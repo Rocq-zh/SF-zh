@@ -1,0 +1,964 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>Trie: Number Representations and Efficient Lookup Tables</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<link href="common/css/vfa.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://coq-zh.github.io/SF-zh/'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 3: 函数式算法验证</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+   <li class='section_name'><a href='deps.html'>路线</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">Trie<span class="subtitle">Number Representations and Efficient Lookup Tables</span></h1>
+
+<div class="code">
+</div>
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+<a name="lab119"></a><h1 class="section">LogN Penalties in Functional Programming</h1>
+
+<div class="paragraph"> </div>
+
+ Purely functional algorithms sometimes suffer from an asymptotic
+  slowdown of order logN compared to imperative algorithms.  The
+  reason is that imperative programs can do <i>indexed array update</i>
+  in constant time, while functional programs cannot.
+
+<div class="paragraph"> </div>
+
+  Let's take an example.  Give an algorithm for detecting duplicate
+  values in a sequence of N integers, each in the range 0..2N.
+  As an imperative program, there's a very simple linear-time algorithm:
+<pre>
+  collisions=0;
+  for (i=0; i&lt;2N; i++)
+     a[i]=0;
+  for (j=0; j&lt;N; j++) {
+     i = input[j];
+     if (a[i] != 0)
+       collisions++;
+     a[i]=1;
+  }
+  return collisions;
+</pre>
+
+<div class="paragraph"> </div>
+
+  In a functional program, we must replace <span class="inlinecode"><span class="id" title="var">a</span>[<span class="id" title="var">i</span>]=1</span> with the update
+  of a finite map.  If we use the inefficient maps in <span class="inlinecode"><span class="id" title="var">Maps.v</span></span>, each
+  lookup and update will take (worst-case) linear time, and the whole
+  algorithm is quadratic time.  If we use balanced binary search trees
+  <span class="inlinecode"><span class="id" title="var">Redblack.v</span></span>, each lookup and update will take (worst-case) logN time,
+  and the whole algorithm takes NlogN.  Comparing O(NlogN) to O(N),
+  we see that there is a logN asymptotic penalty for using a functional
+  implementation of finite maps.  This penalty arises not only in this
+  "duplicates" algorithm, but in any algorithm that relies on random
+  access in arrays.
+
+<div class="paragraph"> </div>
+
+  One way to avoid this problem is to use the imperative (array) features
+  of a not-really-functional language such as ML.  But that's not really
+  a functional program!  In particular, in <i>Verified Functional Algorithms</i>
+  we prove program correct by relying on the <i>tractable proof theory</i>
+  of purely functional programs; if we use nonfunctional features of ML,
+  then this style of proof will not work.  We'd have to use something like
+  Hoare logic instead (see <span class="inlinecode"><span class="id" title="var">Hoare.v</span></span> in volume 2 of <i>Software Foundations</i>),
+  and that is not <i>nearly</i> as nice.
+
+<div class="paragraph"> </div>
+
+  Another choice is to use a purely functional programming language
+  designed for imperative programming:  Haskell with the IO monad.
+  The IO monad provides a pure-functional interface to efficient random-access
+  arrays.  This might be a reasonable approach, but we will not cover it
+  here.
+
+<div class="paragraph"> </div>
+
+  Here, we accept the logN penalty, and focus on making the "constant
+  factors" small: that is, let us at least have efficient functional finite maps.
+
+<div class="paragraph"> </div>
+
+  <a href="Extract.html"><span class="inlineref">Extract</span></a> showed one approach: use Ocaml integers.
+  The advantage: constant-time greater-than comparison.
+  The disadvantages: (1) Need to make sure you axiomatize them correctly
+   in Coq, otherwise your proofs are unsound.  (2) Can't easily axiomatize
+   addition, multiplication, subtraction, because Ocaml integers don't
+   behave like the "mathematical" integers upon 31-bit (or 63-bit) overflow.
+   (3) Can <i>only</i> run the programs in Ocaml, not inside Coq.
+
+<div class="paragraph"> </div>
+
+   So let's examine another approach, which is quite standard inside Coq:
+   use a construction in Coq of arbitrary-precision binary numbers,
+   with logN-time addition, subtraction, and comparison. 
+<div class="paragraph"> </div>
+
+<a name="lab120"></a><h1 class="section">A Simple Program That's Waaaaay Too Slow.</h1>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">Coq</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Strings.String.html#"><span class="id" title="library">Strings.String</span></a>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">Maps</span>.<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">FunctionalExtensionality</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Module</span> <a name="VerySlow"><span class="id" title="module">VerySlow</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="VerySlow.loop"><span class="id" title="definition">loop</span></a> (<span class="id" title="var">input</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<span class="id" title="var">c</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<span class="id" title="var">table</span>: <span class="id" title="definition">total_map</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#input"><span class="id" title="variable">input</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> ⇒ <a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a><br/>
+&nbsp;&nbsp;| <span class="id" title="var">a</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">al</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a> <span class="id" title="var">a</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">then</span> <a class="idref" href="Trie.html#loop"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> (<a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a>1) <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="Trie.html#loop"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> <a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a> (<span class="id" title="definition">t_update</span> <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a> <span class="id" title="var">a</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>)<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="VerySlow.collisions"><span class="id" title="definition">collisions</span></a> (<span class="id" title="var">input</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#VerySlow.loop"><span class="id" title="definition">loop</span></a> <a class="idref" href="Trie.html#input"><span class="id" title="variable">input</span></a> 0 (<span class="id" title="definition">t_empty</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Example</span> <a name="VerySlow.collisions_pi"><span class="id" title="definition">collisions_pi</span></a>: <a class="idref" href="Trie.html#VerySlow.collisions"><span class="id" title="definition">collisions</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>4<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>5<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>9<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>6<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> 1.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+This program takes cubic time, O(N^3).   Let's assume that there are
+      few duplicates, or none at all.  There are <span class="inlinecode"><span class="id" title="var">N</span></span> iterations
+      of <span class="inlinecode"><span class="id" title="var">loop</span></span>, each iteration does a <span class="inlinecode"><span class="id" title="var">table</span></span> lookup, most iterations do
+      a <span class="inlinecode"><span class="id" title="var">t_update</span></span> as well, and those operations each do <span class="inlinecode"><span class="id" title="var">N</span></span> comparisons.
+      The average length of the <span class="inlinecode"><span class="id" title="var">table</span></span> (the number of elements) averages
+      only N/2, and (if there are few duplicates) the lookup will have to
+      traverse the entire list, so really in each iteration there will be only
+      <span class="inlinecode"><span class="id" title="var">N</span>/2</span> comparisons instead of <span class="inlinecode"><span class="id" title="var">N</span></span>, but in asymptotic analysis we ignore
+      the constant factors.
+
+<div class="paragraph"> </div>
+
+      So far it seems like this is a quadratic-time algorithm, O(N^2).  But
+      to compare Coq natural numbers for equality takes O(N) time as well: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Print</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Bool.Bool.html#eqb"><span class="id" title="definition">eqb</span></a>.<br/>
+&nbsp;<span class="comment">(*&nbsp;fix&nbsp;eqb&nbsp;(n&nbsp;m&nbsp;:&nbsp;nat)&nbsp;{struct&nbsp;n}&nbsp;:&nbsp;bool&nbsp;:=<br/>
+&nbsp;&nbsp;match&nbsp;n&nbsp;with<br/>
+&nbsp;&nbsp;|&nbsp;0&nbsp;=&gt;&nbsp;match&nbsp;m&nbsp;with&nbsp;0&nbsp;=&gt;&nbsp;true&nbsp;|&nbsp;S&nbsp;_&nbsp;=&gt;&nbsp;false&nbsp;end<br/>
+&nbsp;&nbsp;|&nbsp;S&nbsp;n<sub>1</sub>&nbsp;=&gt;&nbsp;match&nbsp;m&nbsp;with&nbsp;0&nbsp;=&gt;&nbsp;false&nbsp;|&nbsp;S&nbsp;m<sub>1</sub>&nbsp;=&gt;&nbsp;eqb&nbsp;n<sub>1</sub>&nbsp;m<sub>1</sub>&nbsp;end<br/>
+&nbsp;&nbsp;end&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Remember, <span class="inlinecode"><span class="id" title="var">nat</span></span> is a unary representation, with a number of <span class="inlinecode"><span class="id" title="var">S</span></span> constructors
+     proportional to the number being represented! 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Trie.html#VerySlow"><span class="id" title="module">VerySlow</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab121"></a><h1 class="section">Efficient Positive Numbers</h1>
+ We can do better; we <i>must</i> do better.  In fact, Coq's integer type,
+     called <span class="inlinecode"><span class="id" title="var">Z</span></span>, is a binary representation (not unary), so that operations
+     such as <span class="inlinecode"><span class="id" title="var">plus</span></span> and <span class="inlinecode"><span class="id" title="var">leq</span></span> take time linear in the number of bits, that is,
+     logarithmic in the value of the numbers.  Here we will explore how <span class="inlinecode"><span class="id" title="var">Z</span></span>
+     is built. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="Integers"><span class="id" title="module">Integers</span></a>.<br/>
+</div>
+
+<div class="doc">
+We start with positive numbers. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Inductive</span> <a name="Integers.positive"><span class="id" title="inductive">positive</span></a> : <span class="id" title="keyword">Set</span> :=<br/>
+&nbsp;&nbsp;| <a name="Integers.xI"><span class="id" title="constructor">xI</span></a> : <a class="idref" href="Trie.html#positive"><span class="id" title="inductive">positive</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#positive"><span class="id" title="inductive">positive</span></a><br/>
+&nbsp;&nbsp;| <a name="Integers.xO"><span class="id" title="constructor">xO</span></a> : <a class="idref" href="Trie.html#positive"><span class="id" title="inductive">positive</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#positive"><span class="id" title="inductive">positive</span></a><br/>
+&nbsp;&nbsp;| <a name="Integers.xH"><span class="id" title="constructor">xH</span></a> : <a class="idref" href="Trie.html#positive"><span class="id" title="inductive">positive</span></a>.<br/>
+</div>
+
+<div class="doc">
+A positive number is either
+<ul class="doclist">
+<li>    1, that is, <span class="inlinecode"><span class="id" title="var">xH</span></span>
+
+</li>
+<li>    0+2n, that is,  <span class="inlinecode"><span class="id" title="var">xO</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>
+
+</li>
+<li>    1+2n, that is,  <span class="inlinecode"><span class="id" title="var">xI</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>.
+
+</li>
+</ul>
+    For example, ten is 0+2(1+2(0+2(1))).
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="Integers.ten"><span class="id" title="definition">ten</span></a> := <a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> (<a class="idref" href="Trie.html#Integers.xI"><span class="id" title="constructor">xI</span></a> (<a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>)).<br/>
+</div>
+
+<div class="doc">
+To interpret a <span class="inlinecode"><span class="id" title="var">positive</span></span> number as a <span class="inlinecode"><span class="id" title="var">nat</span></span>, 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> (<span class="id" title="var">p</span>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">q</span> ⇒ 1 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a> 2 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#697e4695610f677ae98a52af81f779d<sub>2</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Trie.html#positive2nat"><span class="id" title="definition">positive2nat</span></a> <span class="id" title="var">q</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">q</span> ⇒ 0 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a> 2 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#697e4695610f677ae98a52af81f779d<sub>2</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Trie.html#positive2nat"><span class="id" title="definition">positive2nat</span></a> <span class="id" title="var">q</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ 1<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="tactic">in</span> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#Integers.ten"><span class="id" title="definition">ten</span></a>. <span class="comment">(*&nbsp;=&nbsp;10&nbsp;:&nbsp;nat&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+We can read the binary representation of a positive number
+    as the <i>backwards</i> sequence of <span class="inlinecode"><span class="id" title="var">xO</span></span> (meaning 0) and <span class="inlinecode"><span class="id" title="var">xI</span>/<span class="id" title="var">xH</span></span> (1).
+    Thus, ten is 1010 in binary. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="Integers.print_in_binary"><span class="id" title="definition">print_in_binary</span></a> (<span class="id" title="var">p</span>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">q</span> ⇒ <a class="idref" href="Trie.html#print_in_binary"><span class="id" title="definition">print_in_binary</span></a> <span class="id" title="var">q</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#5d35a99a6abff1d64bf70538feb70e<sub>36</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">[</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">q</span> ⇒<a class="idref" href="Trie.html#print_in_binary"><span class="id" title="definition">print_in_binary</span></a> <span class="id" title="var">q</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#5d35a99a6abff1d64bf70538feb70e<sub>36</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">[</span></a>0<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">[</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">]</span></a><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="tactic">in</span> <a class="idref" href="Trie.html#Integers.print_in_binary"><span class="id" title="definition">print_in_binary</span></a> <a class="idref" href="Trie.html#Integers.ten"><span class="id" title="definition">ten</span></a>. <span class="comment">(*&nbsp;&nbsp;=&nbsp;<span class="inlinecode">1;</span> <span class="inlinecode">0;</span> <span class="inlinecode">1;</span> <span class="inlinecode">0</span>&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Another way to see the "binary representation" is to make up
+     postfix notation for <span class="inlinecode"><span class="id" title="var">xI</span></span> and <span class="inlinecode"><span class="id" title="var">xO</span></span>, as follows 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a name="12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">&quot;</span></a>p ~ 1" := (<a class="idref" href="Trie.html#Integers.xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">p</span>)<br/>
+&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 7, <span class="id" title="tactic">left</span> <span class="id" title="keyword">associativity</span>, <span class="id" title="var">format</span> "p '~' '1'").<br/>
+<span class="id" title="keyword">Notation</span> <a name="b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">&quot;</span></a>p ~ 0" := (<a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">p</span>)<br/>
+&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 7, <span class="id" title="tactic">left</span> <span class="id" title="keyword">associativity</span>, <span class="id" title="var">format</span> "p '~' '0'").<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Print</span> <a class="idref" href="Trie.html#Integers.ten"><span class="id" title="definition">ten</span></a>. <span class="comment">(*&nbsp;=&nbsp;xH~0~1~0&nbsp;:&nbsp;positive&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Why are we using positive numbers anyway?  Since the zero was
+    invented 2300 years ago by the Babylonians, it's sort of old-fashioned
+    to use number systems that start at 1.
+
+<div class="paragraph"> </div>
+
+    The answer is that it's highly inconvenient to have number systems
+    with several different representations of the same number.
+    For one thing, we don't want to worry about  00110=110.
+    Then, when we extend this to the integers, with a "minus sign",
+    we don't have to worry about -0 = +0.    
+<div class="paragraph"> </div>
+
+  To find the successor of a binary number--that is to increment--
+    we work from low-order to high-order, until we hit a zero bit. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">x</span> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a> ⇒ <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+To add binary numbers, we work from low-order to high-order,
+    keeping track of the carry. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="Integers.addc"><span class="id" title="definition">addc</span></a> (<span class="id" title="var">carry</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) (<span class="id" title="var">x</span> <span class="id" title="var">y</span>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>) {<span class="id" title="keyword">struct</span> <span class="id" title="var">x</span>} : <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#carry"><span class="id" title="variable">carry</span></a>, <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a>, <a class="idref" href="Trie.html#y"><span class="id" title="variable">y</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a> ⇒ <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">p</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="Integers.add"><span class="id" title="definition">add</span></a> (<span class="id" title="var">x</span> <span class="id" title="var">y</span>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>) : <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a> := <a class="idref" href="Trie.html#Integers.addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Trie.html#y"><span class="id" title="variable">y</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab122"></a><h4 class="section">练习：2 星, standard (succ_correct)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="Integers.succ_correct"><span class="id" title="lemma">succ_correct</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">p</span>,<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> (<a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> (<a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab123"></a><h4 class="section">练习：3 星, standard (addc_correct)</h4>
+ You may use <span class="inlinecode"><span class="id" title="tactic">omega</span></span> in this proof if you want, along with induction
+    of course.  But really, using <span class="inlinecode"><span class="id" title="tactic">omega</span></span> is an anachronism in a sense:
+    Coq's <span class="inlinecode"><span class="id" title="tactic">omega</span></span> uses theorems about <span class="inlinecode"><span class="id" title="var">Z</span></span> that are proved from theorems about
+    Coq's standard-library <span class="inlinecode"><span class="id" title="var">positive</span></span> that, in turn, rely on a theorem much
+    like this one.  So the authors of the Coq standard library had to
+    do the associative-commutative rearrangement proofs "by hand."
+    But really, here you can use <span class="inlinecode"><span class="id" title="tactic">omega</span></span> without penalty. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="Integers.addc_correct"><span class="id" title="lemma">addc_correct</span></a>: <span class="id" title="keyword">∀</span> (<span class="id" title="var">c</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) (<span class="id" title="var">p</span> <span class="id" title="var">q</span>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> (<a class="idref" href="Trie.html#Integers.addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a> <a class="idref" href="Trie.html#q"><span class="id" title="variable">q</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">(</span></a><span class="id" title="keyword">if</span> <a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a> <span class="id" title="keyword">then</span> 1 <span class="id" title="keyword">else</span> 0<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#q"><span class="id" title="variable">q</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="Integers.add_correct"><span class="id" title="lemma">add_correct</span></a>: <span class="id" title="keyword">∀</span> (<span class="id" title="var">p</span> <span class="id" title="var">q</span>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> (<a class="idref" href="Trie.html#Integers.add"><span class="id" title="definition">add</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a> <a class="idref" href="Trie.html#q"><span class="id" title="variable">q</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#q"><span class="id" title="variable">q</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Trie.html#Integers.add"><span class="id" title="definition">add</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Trie.html#Integers.addc_correct"><span class="id" title="axiom">addc_correct</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ Claim:  the <span class="inlinecode"><span class="id" title="var">add</span></span> function on positive numbers takes worst-case time
+    proportional to the log base 2 of the result.
+
+<div class="paragraph"> </div>
+
+    We can't prove this in Coq, since Coq has no cost model for execution.
+    But we can prove it informally. Notice that <span class="inlinecode"><span class="id" title="var">addc</span></span> is structurally recursive
+   on <span class="inlinecode"><span class="id" title="var">p</span></span>, that is, the number of recursive calls is at most the height of the
+    <span class="inlinecode"><span class="id" title="var">p</span></span> structure; that's equal to log base 2 of <span class="inlinecode"><span class="id" title="var">p</span></span> (rounded up to the nearest
+    integer). The last call may call <span class="inlinecode"><span class="id" title="var">succ</span></span> <span class="inlinecode"><span class="id" title="var">q</span></span>, which is structurally recursive on <span class="inlinecode"><span class="id" title="var">q</span></span>,
+    but this <span class="inlinecode"><span class="id" title="var">q</span></span> argument is what remained of the original <span class="inlinecode"><span class="id" title="var">q</span></span> after
+    stripping off a number of constructors equal to the height of <span class="inlinecode"><span class="id" title="var">p</span></span>.
+
+<div class="paragraph"> </div>
+
+ To implement comparison algorithms on positives, the recursion
+    (Fixpoint) is easier to implement if we compute not only
+    "less-than / not-less-than", but actually, "less / equal / greater".
+    To express these choices, we use an Inductive data type. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Inductive</span> <a name="Integers.comparison"><span class="id" title="inductive">comparison</span></a> : <span class="id" title="keyword">Set</span> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a name="Integers.Eq"><span class="id" title="constructor">Eq</span></a> : <a class="idref" href="Trie.html#comparison"><span class="id" title="inductive">comparison</span></a> | <a name="Integers.Lt"><span class="id" title="constructor">Lt</span></a> : <a class="idref" href="Trie.html#comparison"><span class="id" title="inductive">comparison</span></a> | <a name="Integers.Gt"><span class="id" title="constructor">Gt</span></a> : <a class="idref" href="Trie.html#comparison"><span class="id" title="inductive">comparison</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab124"></a><h4 class="section">练习：5 星, standard (compare_correct)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Fixpoint</span> <a name="Integers.compare"><span class="id" title="definition">compare</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span> {<span class="id" title="keyword">struct</span> <span class="id" title="var">x</span>}:=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a>, <a class="idref" href="Trie.html#y"><span class="id" title="variable">y</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#compare"><span class="id" title="definition">compare</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#b32481ad44f8d76014341256ec9acc4e"><span class="id" title="notation">~0</span></a> ⇒ <span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#compare"><span class="id" title="definition">compare</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span> <span class="id" title="keyword">with</span> <a class="idref" href="Trie.html#Integers.Lt"><span class="id" title="constructor">Lt</span></a> ⇒ <a class="idref" href="Trie.html#Integers.Lt"><span class="id" title="constructor">Lt</span></a> | <span class="id" title="var">_</span> ⇒ <a class="idref" href="Trie.html#Integers.Gt"><span class="id" title="constructor">Gt</span></a> <span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#12e9cdad358881b7f68a1e6970b68f<sub>66</sub>"><span class="id" title="notation">~1</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Integers.Gt"><span class="id" title="constructor">Gt</span></a><br/>
+<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;DELETE&nbsp;THIS&nbsp;CASE!&nbsp;&nbsp;Replace&nbsp;it&nbsp;with&nbsp;cases&nbsp;that&nbsp;actually&nbsp;work.&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span>, <span class="id" title="var">_</span> ⇒ <a class="idref" href="Trie.html#Integers.Lt"><span class="id" title="constructor">Lt</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="Integers.positive2nat_pos"><span class="id" title="lemma">positive2nat_pos</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">p</span>, <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#19ab5cfd7e4f60fa14f22b576013bd<sub>96</sub>"><span class="id" title="notation">&gt;</span></a> 0.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">induction</span> <span class="id" title="var">p</span>; <span class="id" title="tactic">simpl</span>; <span class="id" title="tactic">omega</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="Integers.compare_correct"><span class="id" title="lemma">compare_correct</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">x</span> <span class="id" title="var">y</span>,<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#Integers.compare"><span class="id" title="definition">compare</span></a> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Trie.html#y"><span class="id" title="variable">y</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.Lt"><span class="id" title="constructor">Lt</span></a> ⇒ <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#989c98e7ddd65d5bf37c334ff2076de<sub>8</sub>"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#y"><span class="id" title="variable">y</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.Eq"><span class="id" title="constructor">Eq</span></a> ⇒ <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#y"><span class="id" title="variable">y</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.Gt"><span class="id" title="constructor">Gt</span></a> ⇒ <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#19ab5cfd7e4f60fa14f22b576013bd<sub>96</sub>"><span class="id" title="notation">&gt;</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#y"><span class="id" title="variable">y</span></a><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">induction</span> <span class="id" title="var">x</span>; <span class="id" title="tactic">destruct</span> <span class="id" title="var">y</span>; <span class="id" title="tactic">simpl</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ Claim: <span class="inlinecode"><span class="id" title="var">compare</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span> takes time proportional to the log base 2 of <span class="inlinecode"><span class="id" title="var">x</span></span>.
+     Proof: it's structurally inductive on the height of <span class="inlinecode"><span class="id" title="var">x</span></span>. 
+<div class="paragraph"> </div>
+
+<a name="lab125"></a><h2 class="section">Coq's Integer Type, <span class="inlinecode"><span class="id" title="var">Z</span></span></h2>
+ Coq's integer type is constructed from positive numbers: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Inductive</span> <a name="Integers.Z"><span class="id" title="inductive">Z</span></a> : <span class="id" title="keyword">Set</span> :=<br/>
+&nbsp;&nbsp;| <a name="Integers.Z0"><span class="id" title="constructor">Z<sub>0</sub></span></a> : <a class="idref" href="Trie.html#Z"><span class="id" title="inductive">Z</span></a><br/>
+&nbsp;&nbsp;| <a name="Integers.Zpos"><span class="id" title="constructor">Zpos</span></a> : <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#Z"><span class="id" title="inductive">Z</span></a><br/>
+&nbsp;&nbsp;| <a name="Integers.Zneg"><span class="id" title="constructor">Zneg</span></a> : <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#Z"><span class="id" title="inductive">Z</span></a>.<br/>
+</div>
+
+<div class="doc">
+We can construct efficient (logN time) algorithms for operations
+   on <span class="inlinecode"><span class="id" title="var">Z</span></span>:  <span class="inlinecode"><span class="id" title="var">add</span></span>, <span class="inlinecode"><span class="id" title="var">subtract</span></span>, <span class="inlinecode"><span class="id" title="var">compare</span></span>, and so on.  These algorithms
+   call upon the efficient algorithms for <span class="inlinecode"><span class="id" title="var">positive</span></span>s.
+
+<div class="paragraph"> </div>
+
+   We won't show these here, because in this chapter we now turn
+   to efficient maps over positive numbers. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Trie.html#Integers"><span class="id" title="module">Integers</span></a>. <span class="comment">(*&nbsp;Hide&nbsp;away&nbsp;our&nbsp;experiments&nbsp;with&nbsp;<span class="inlinecode"><span class="id" title="var">positive</span></span>&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+These types, <span class="inlinecode"><span class="id" title="var">positive</span></span> and <span class="inlinecode"><span class="id" title="var">Z</span></span>, are part of the Coq standard library.
+   We can access them here, because (above) the <span class="inlinecode"><span class="id" title="keyword">Import</span></span> <span class="inlinecode"><span class="id" title="var">Perm</span></span>
+   has also exported <span class="inlinecode"><span class="id" title="var">ZArith</span></span> to us. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Print</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>. <span class="comment">(*&nbsp;from&nbsp;the&nbsp;Coq&nbsp;standard&nbsp;library:<br/>
+&nbsp;&nbsp;Inductive&nbsp;positive&nbsp;:&nbsp;Set&nbsp;:=<br/>
+&nbsp;&nbsp;|&nbsp;&nbsp;xI&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive<br/>
+&nbsp;&nbsp;|&nbsp;xO&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive<br/>
+&nbsp;&nbsp;|&nbsp;xH&nbsp;:&nbsp;positive&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="http://coq.inria.fr/library//Coq.PArith.BinPos.html#Pos.compare"><span class="id" title="definition">Pos.compare</span></a>. <span class="comment">(*&nbsp;&nbsp;&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;comparison&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="http://coq.inria.fr/library//Coq.PArith.BinPos.html#Pos.add"><span class="id" title="definition">Pos.add</span></a>. <span class="comment">(*&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#Z.add"><span class="id" title="definition">Z.add</span></a>. <span class="comment">(*&nbsp;:&nbsp;Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Z&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+<a name="lab126"></a><h2 class="section">From <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">N</span>×<span class="id" title="var">N</span></span> to <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">N</span>×<span class="id" title="var">logN</span></span></h2>
+
+<div class="paragraph"> </div>
+
+ This program runs in <span class="inlinecode">(<span class="id" title="var">N</span>^2)*(<span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span>)</span> time.  The <span class="inlinecode"><span class="id" title="var">loop</span></span> does <span class="inlinecode"><span class="id" title="var">N</span></span>
+    iterations; the table lookup does <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">N</span>)</span> comparisons, and each
+    comparison takes <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span>)</span> time. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="RatherSlow"><span class="id" title="module">RatherSlow</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="RatherSlow.total_mapz"><span class="id" title="definition">total_mapz</span></a> (<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>) := <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="RatherSlow.empty"><span class="id" title="definition">empty</span></a> {<span class="id" title="var">A</span>:<span class="id" title="keyword">Type</span>} (<span class="id" title="var">default</span>: <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) : <a class="idref" href="Trie.html#RatherSlow.total_mapz"><span class="id" title="definition">total_mapz</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> := <span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a name="RatherSlow.update"><span class="id" title="definition">update</span></a> {<span class="id" title="var">A</span>:<span class="id" title="keyword">Type</span>} (<span class="id" title="var">m</span> : <a class="idref" href="Trie.html#RatherSlow.total_mapz"><span class="id" title="definition">total_mapz</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="var">x</span> : <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) (<span class="id" title="var">v</span> : <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">fun</span> <span class="id" title="var">x'</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#Z.eqb"><span class="id" title="definition">Z.eqb</span></a> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Trie.html#x'"><span class="id" title="variable">x'</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Trie.html#v"><span class="id" title="variable">v</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="Trie.html#m"><span class="id" title="variable">m</span></a> <a class="idref" href="Trie.html#x'"><span class="id" title="variable">x'</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="RatherSlow.loop"><span class="id" title="definition">loop</span></a> (<span class="id" title="var">input</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) (<span class="id" title="var">c</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) (<span class="id" title="var">table</span>: <a class="idref" href="Trie.html#RatherSlow.total_mapz"><span class="id" title="definition">total_mapz</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#input"><span class="id" title="variable">input</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> ⇒ <a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a><br/>
+&nbsp;&nbsp;| <span class="id" title="var">a</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">al</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a> <span class="id" title="var">a</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">then</span> <a class="idref" href="Trie.html#loop"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> (<a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#a3448b794f7a26d611ad36492b5d640b"><span class="id" title="notation">+</span></a>1) <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="Trie.html#loop"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> <a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a> (<a class="idref" href="Trie.html#RatherSlow.update"><span class="id" title="definition">update</span></a> <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a> <span class="id" title="var">a</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>)<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="RatherSlow.collisions"><span class="id" title="definition">collisions</span></a> (<span class="id" title="var">input</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) := <a class="idref" href="Trie.html#RatherSlow.loop"><span class="id" title="definition">loop</span></a> <a class="idref" href="Trie.html#input"><span class="id" title="variable">input</span></a> 0 (<a class="idref" href="Trie.html#RatherSlow.empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Example</span> <a name="RatherSlow.collisions_pi"><span class="id" title="definition">collisions_pi</span></a>: <a class="idref" href="Trie.html#RatherSlow.collisions"><span class="id" title="definition">collisions</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>4<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>5<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>9<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>6<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>%<span class="id" title="var">Z</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> 1%<span class="id" title="var">Z</span>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Trie.html#RatherSlow"><span class="id" title="module">RatherSlow</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab127"></a><h2 class="section">From <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">N</span>×<span class="id" title="var">logN</span></span> to <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">logN</span>×<span class="id" title="var">logN</span></span></h2>
+
+<div class="paragraph"> </div>
+
+ We can use balanced binary search trees (red-black trees), with
+   keys of type <span class="inlinecode"><span class="id" title="var">Z</span></span>.  Then the <span class="inlinecode"><span class="id" title="var">loop</span></span> does <span class="inlinecode"><span class="id" title="var">N</span></span> iterations; the table lookup
+   does <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">logN</span>)</span> comparisons, and each comparison takes <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span>)</span> time.
+   Overall, the asymptotic run time is <span class="inlinecode"><span class="id" title="var">N</span>*(<span class="id" title="var">logN</span>)^2</span>. 
+<div class="paragraph"> </div>
+
+<a name="lab128"></a><h1 class="section">Tries: Efficient Lookup Tables on Positive Binary Numbers</h1>
+
+<div class="paragraph"> </div>
+
+ Binary search trees are very nice, because they can implement lookup
+    tables from <i>any</i> totally ordered type to any other type.  But when the
+    type of keys is known specifically to be (small-to-medium size) integers,
+    then we can use a more specialized representation.
+
+<div class="paragraph"> </div>
+
+    By analogy, in imperative programming languages (C, Java, ML),
+    when the index of a table is the integers in a certain range,
+    you can use arrays.    When the keys are not integers, you have
+    to use something like hash tables or binary search trees.
+
+<div class="paragraph"> </div>
+
+    A <i>trie</i> is a tree in which the edges are labeled with letters from
+    an alphabet, and you look up a word by following edges labeled
+    by successive letters of the word.  In fact, a trie is a special case
+    of a Deterministic Finite Automaton (DFA) that happens to be a
+    tree rather than a more general graph.
+
+<div class="paragraph"> </div>
+
+   A <i>binary trie</i> is a trie in which the alphabet is just {0,1}.  The "word"
+   is a sequence of bits, that is, a binary number.  To look up the "word"
+   10001, use 0 as a signal to "go left", and 1 as a signal to "go right."
+
+<div class="paragraph"> </div>
+
+   The binary numbers we use will be type <span class="inlinecode"><span class="id" title="var">positive</span></span>:  
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Print</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>.<br/>
+<span class="comment">(*&nbsp;Inductive&nbsp;positive&nbsp;:&nbsp;Set&nbsp;:=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;xI&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive<br/>
+&nbsp;|&nbsp;xO&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive<br/>
+&nbsp;|&nbsp;xH&nbsp;:&nbsp;positive&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Goal</span>   10%<span class="id" title="var">positive</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xO"><span class="id" title="constructor">xO</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xI"><span class="id" title="constructor">xI</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xO"><span class="id" title="constructor">xO</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xH"><span class="id" title="constructor">xH</span></a>)).<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+Given a <span class="inlinecode"><span class="id" title="var">positive</span></span> number such as ten, we will go left to right in
+   the <span class="inlinecode"><span class="id" title="var">xO</span>/<span class="id" title="var">xI</span>/</span> <span class="inlinecode"><span class="id" title="var">constructors</span></span> <span class="inlinecode">(<span class="id" title="var">which</span></span> <span class="inlinecode"><span class="id" title="keyword">is</span></span> <span class="inlinecode"><span class="id" title="var">from</span></span> <span class="inlinecode"><span class="id" title="var">the</span></span> <span class="inlinecode"><span class="id" title="var">low</span>-<span class="id" title="var">order</span></span> <span class="inlinecode"><span class="id" title="var">bit</span></span> <span class="inlinecode"><span class="id" title="var">to</span></span> <span class="inlinecode"><span class="id" title="var">the</span></span> <span class="inlinecode"><span class="id" title="var">high</span>-<span class="id" title="var">order</span></span> <span class="inlinecode"><span class="id" title="var">bit</span>),</span>
+   <span class="inlinecode"><span class="id" title="keyword">using</span></span> <span class="inlinecode">[<span class="id" title="var">xO</span>]</span> <span class="inlinecode"><span class="id" title="keyword">as</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">signal</span></span> <span class="inlinecode"><span class="id" title="var">to</span></span> <span class="inlinecode"><span class="id" title="var">go</span></span> <span class="inlinecode"><span class="id" title="tactic">left</span>,</span> <span class="inlinecode">[<span class="id" title="var">xI</span>]</span> <span class="inlinecode"><span class="id" title="keyword">as</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">signal</span></span> <span class="inlinecode"><span class="id" title="var">to</span></span> <span class="inlinecode"><span class="id" title="var">go</span></span> <span class="inlinecode"><span class="id" title="tactic">right</span>,</span>
+   <span class="inlinecode"><span class="id" title="var">and</span></span> <span class="inlinecode">[<span class="id" title="var">xH</span>]</span> <span class="inlinecode"><span class="id" title="keyword">as</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">signal</span></span> <span class="inlinecode"><span class="id" title="var">to</span></span> <span class="inlinecode"><span class="id" title="var">stop</span>.</span> <span class="inlinecode"></span>
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Inductive</span> <a name="trie"><span class="id" title="inductive">trie</span></a> (<span class="id" title="var">A</span> : <span class="id" title="keyword">Type</span>) :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a name="Leaf"><span class="id" title="constructor">Leaf</span></a> : <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a name="Node"><span class="id" title="constructor">Node</span></a> : <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>.<br/>
+<span class="id" title="var">Arguments</span> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> {<span class="id" title="var">A</span>}.<br/>
+<span class="id" title="var">Arguments</span> <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> {<span class="id" title="var">A</span>} <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="trie_table"><span class="id" title="definition">trie_table</span></a> (<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>) : <span class="id" title="keyword">Type</span> := (<a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>)%<span class="id" title="keyword">type</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="empty"><span class="id" title="definition">empty</span></a> {<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>} (<span class="id" title="var">default</span>: <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) : <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="look"><span class="id" title="definition">look</span></a> {<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>} (<span class="id" title="var">default</span>: <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) (<span class="id" title="var">i</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<span class="id" title="var">m</span>: <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>): <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#m"><span class="id" title="variable">m</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> ⇒ <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">l</span> <span class="id" title="var">x</span> <span class="id" title="var">r</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xH"><span class="id" title="constructor">xH</span></a> ⇒ <span class="id" title="var">x</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <span class="id" title="var">l</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <span class="id" title="var">r</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="lookup"><span class="id" title="definition">lookup</span></a> {<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>} (<span class="id" title="var">i</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<span class="id" title="var">t</span>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) : <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>) <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="ins"><span class="id" title="definition">ins</span></a> {<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>} <span class="id" title="var">default</span> (<span class="id" title="var">i</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<span class="id" title="var">a</span>: <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) (<span class="id" title="var">m</span>: <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>): <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#m"><span class="id" title="variable">m</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> (<a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a>) <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a> (<a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">l</span> <span class="id" title="var">o</span> <span class="id" title="var">r</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">l</span> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <span class="id" title="var">r</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> (<a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <span class="id" title="var">l</span>) <span class="id" title="var">o</span> <span class="id" title="var">r</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">l</span> <span class="id" title="var">o</span> (<a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <span class="id" title="var">r</span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="insert"><span class="id" title="definition">insert</span></a> {<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>} (<span class="id" title="var">i</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<span class="id" title="var">a</span>: <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) (<span class="id" title="var">t</span>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a> <a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>) <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>)<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="three_ten"><span class="id" title="definition">three_ten</span></a> : <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> :=<br/>
+&nbsp;<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> 3 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> 10 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>)).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="tactic">in</span> <a class="idref" href="Trie.html#three_ten"><span class="id" title="definition">three_ten</span></a>.<br/>
+<span class="comment">(*&nbsp;=&nbsp;(false,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Node&nbsp;(Node&nbsp;Leaf&nbsp;false&nbsp;(Node&nbsp;(Node&nbsp;Leaf&nbsp;true&nbsp;Leaf)&nbsp;false&nbsp;Leaf))<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;false<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(Node&nbsp;Leaf&nbsp;true&nbsp;Leaf))<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;trie_table&nbsp;bool&nbsp;&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="tactic">in</span><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#map"><span class="id" title="definition">map</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">i</span> ⇒ <a class="idref" href="Trie.html#lookup"><span class="id" title="definition">lookup</span></a> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Trie.html#three_ten"><span class="id" title="definition">three_ten</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>4<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>5<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>%<span class="id" title="var">positive</span>.<br/>
+<span class="comment">(*&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;=&nbsp;<span class="inlinecode"><span class="id" title="var">true</span>;</span> <span class="inlinecode"><span class="id" title="var">false</span>;</span> <span class="inlinecode"><span class="id" title="var">false</span>;</span> <span class="inlinecode"><span class="id" title="var">false</span>;</span> <span class="inlinecode"><span class="id" title="var">false</span></span>&nbsp;&nbsp;:&nbsp;list&nbsp;bool&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+<a name="lab129"></a><h2 class="section">From <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">logN</span>×<span class="id" title="var">logN</span></span> to <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">logN</span></span></h2>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="FastEnough"><span class="id" title="module">FastEnough</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="FastEnough.loop"><span class="id" title="definition">loop</span></a> (<span class="id" title="var">input</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<span class="id" title="var">c</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<span class="id" title="var">table</span>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#input"><span class="id" title="variable">input</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> ⇒ <a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a><br/>
+&nbsp;&nbsp;| <span class="id" title="var">a</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">al</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Trie.html#lookup"><span class="id" title="definition">lookup</span></a> <span class="id" title="var">a</span> <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">then</span> <a class="idref" href="Trie.html#loop"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> (1<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a><a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a>) <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="Trie.html#loop"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> <a class="idref" href="Trie.html#c"><span class="id" title="variable">c</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> <span class="id" title="var">a</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <a class="idref" href="Trie.html#table"><span class="id" title="variable">table</span></a>)<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="FastEnough.collisions"><span class="id" title="definition">collisions</span></a> (<span class="id" title="var">input</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) := <a class="idref" href="Trie.html#FastEnough.loop"><span class="id" title="definition">loop</span></a> <a class="idref" href="Trie.html#input"><span class="id" title="variable">input</span></a> 0 (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Example</span> <a name="FastEnough.collisions_pi"><span class="id" title="definition">collisions_pi</span></a>: <a class="idref" href="Trie.html#FastEnough.collisions"><span class="id" title="definition">collisions</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>4<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>5<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>9<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>6<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>%<span class="id" title="var">positive</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> 1.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Trie.html#FastEnough"><span class="id" title="module">FastEnough</span></a>.<br/>
+</div>
+
+<div class="doc">
+This program takes <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">N</span></span> <span class="inlinecode"><span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span>)</span> time:  the loop executes <span class="inlinecode"><span class="id" title="var">N</span></span>
+    iterations, the <span class="inlinecode"><span class="id" title="var">lookup</span></span> takes <span class="inlinecode"><span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> time, the <span class="inlinecode"><span class="id" title="var">insert</span></span> takes <span class="inlinecode"><span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> time.
+    One might worry about <span class="inlinecode">1+<span class="id" title="var">c</span></span> computed in the natural numbers (unary
+    representation), but this evaluates in one step to <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span>, which
+    takes constant time, no matter how long <span class="inlinecode"><span class="id" title="var">c</span></span> is.  In "real life", one
+    might be advised to use <span class="inlinecode"><span class="id" title="var">Z</span></span> instead of <span class="inlinecode"><span class="id" title="var">nat</span></span> for the <span class="inlinecode"><span class="id" title="var">c</span></span> variables,
+    in which case, <span class="inlinecode">1+<span class="id" title="var">c</span></span> takes worst-case <span class="inlinecode"><span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span>, and average-case
+    constant time. 
+<div class="paragraph"> </div>
+
+<a name="lab130"></a><h4 class="section">练习：2 星, standard (successor_of_Z_constant_time)</h4>
+ Explain why the average-case time for successor of a binary
+     integer, with carry, is constant time.  Assume that the input integer
+     is random (uniform distribution from 1 to N), or assume that
+     we are iterating successor starting at 1, so that each number
+     from 1 to N is touched exactly once -- whichever way you like. 
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">explain</span></span> <span class="inlinecode"><span class="id" title="var">here</span></span><br/>
+*)</span><br/>
+<span class="comment">(*&nbsp;请勿修改下面这一行：&nbsp;*)</span><br/>
+<span class="id" title="keyword">Definition</span> <a name="manual_grade_for_successor_of_Z_constant_time"><span class="id" title="definition">manual_grade_for_successor_of_Z_constant_time</span></a> : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Strings.String.html#string"><span class="id" title="inductive">string</span></a>) := <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab131"></a><h1 class="section">Proving the Correctness of Trie Tables</h1>
+
+<div class="paragraph"> </div>
+
+ Trie tables are just another implementation of the <span class="inlinecode"><span class="id" title="var">Maps</span></span>
+     abstract data type.  What we have to prove is the same as usual for an ADT:
+     define a representation invariant, define an abstraction relation, prove
+     that the operations respect the invariant and the abstraction relation.
+
+<div class="paragraph"> </div>
+
+     We will indeed do that.  But this time we'll take a different approach.
+     Instead of defining a "natural" abstraction relation based on what
+     we see in the data structure, we'll define an abstraction relation
+     that says, "what you get is what you get."    This will work, but it means
+     we've moved the work into directly proving some things about the
+     relation between the <span class="inlinecode"><span class="id" title="var">lookup</span></span> and the <span class="inlinecode"><span class="id" title="var">insert</span></span> operators. 
+<div class="paragraph"> </div>
+
+<a name="lab132"></a><h2 class="section">Lemmas About the Relation Between <span class="inlinecode"><span class="id" title="var">lookup</span></span> and <span class="inlinecode"><span class="id" title="var">insert</span></span></h2>
+
+<div class="paragraph"> </div>
+
+<a name="lab133"></a><h4 class="section">练习：1 星, standard (look_leaf)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="look_leaf"><span class="id" title="lemma">look_leaf</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> (<span class="id" title="var">a</span>:<a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) <span class="id" title="var">j</span>, <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#j"><span class="id" title="variable">j</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab134"></a><h4 class="section">练习：2 星, standard (look_ins_same)</h4>
+ This is a rather simple induction. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="look_ins_same"><span class="id" title="lemma">look_ins_same</span></a>: <span class="id" title="keyword">∀</span> {<span class="id" title="var">A</span>} <span class="id" title="var">a</span> <span class="id" title="var">k</span> (<span class="id" title="var">v</span>:<a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) <span class="id" title="var">t</span>, <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#k"><span class="id" title="variable">k</span></a> (<a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Trie.html#v"><span class="id" title="variable">v</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#v"><span class="id" title="variable">v</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab135"></a><h4 class="section">练习：3 星, standard (look_ins_same)</h4>
+ Induction on j? Induction on t?   Do you feel lucky? 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="look_ins_other"><span class="id" title="lemma">look_ins_other</span></a>: <span class="id" title="keyword">∀</span> {<span class="id" title="var">A</span>} <span class="id" title="var">a</span> <span class="id" title="var">j</span> <span class="id" title="var">k</span> (<span class="id" title="var">v</span>:<a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) <span class="id" title="var">t</span>,<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#j"><span class="id" title="variable">j</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <a class="idref" href="Trie.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#j"><span class="id" title="variable">j</span></a> (<a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Trie.html#v"><span class="id" title="variable">v</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#j"><span class="id" title="variable">j</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab136"></a><h2 class="section">Bijection Between <span class="inlinecode"><span class="id" title="var">positive</span></span> and <span class="inlinecode"><span class="id" title="var">nat</span></span>.</h2>
+
+<div class="paragraph"> </div>
+
+ In order to relate <span class="inlinecode"><span class="id" title="var">lookup</span></span> on positives to <span class="inlinecode"><span class="id" title="var">total_map</span></span> on nats,
+   it's helpful to have a bijection between <span class="inlinecode"><span class="id" title="var">positive</span></span> and <span class="inlinecode"><span class="id" title="var">nat</span></span>.
+   We'll relate <span class="inlinecode">1%<span class="id" title="var">positive</span></span> to <span class="inlinecode">0%<span class="id" title="var">nat</span></span>,  <span class="inlinecode">2%<span class="id" title="var">positive</span></span> to <span class="inlinecode">1%<span class="id" title="var">nat</span></span>, and so on. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="nat2pos"><span class="id" title="definition">nat2pos</span></a> (<span class="id" title="var">n</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a> := <a class="idref" href="http://coq.inria.fr/library//Coq.PArith.BinPos.html#Pos.of_succ_nat"><span class="id" title="definition">Pos.of_succ_nat</span></a> <a class="idref" href="Trie.html#n"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a name="pos2nat"><span class="id" title="definition">pos2nat</span></a> (<span class="id" title="var">n</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> := <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#pred"><span class="id" title="abbreviation">pred</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.PArith.BinPos.html#Pos.to_nat"><span class="id" title="definition">Pos.to_nat</span></a> <a class="idref" href="Trie.html#n"><span class="id" title="variable">n</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="pos2nat2pos"><span class="id" title="lemma">pos2nat2pos</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">p</span>, <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;You&nbsp;don't&nbsp;need&nbsp;to&nbsp;read&nbsp;this&nbsp;proof!&nbsp;*)</span><br/>
+<span class="id" title="tactic">intro</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a>, <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a>.<br/>
+<span class="id" title="tactic">rewrite</span> &lt;- (<a class="idref" href="http://coq.inria.fr/library//Coq.PArith.Pnat.html#Pos2Nat.id"><span class="id" title="lemma">Pos2Nat.id</span></a> <span class="id" title="var">p</span>) <span class="id" title="tactic">at</span> 2.<br/>
+<span class="id" title="tactic">destruct</span> (<a class="idref" href="http://coq.inria.fr/library//Coq.PArith.BinPos.html#Pos.to_nat"><span class="id" title="definition">Pos.to_nat</span></a> <span class="id" title="var">p</span>) <span class="id" title="var">eqn</span>:?.<br/>
+<span class="id" title="tactic">pose</span> <span class="id" title="var">proof</span> (<a class="idref" href="http://coq.inria.fr/library//Coq.PArith.Pnat.html#Pos2Nat.is_pos"><span class="id" title="lemma">Pos2Nat.is_pos</span></a> <span class="id" title="var">p</span>). <span class="id" title="tactic">omega</span>.<br/>
+<span class="id" title="tactic">rewrite</span> &lt;- <a class="idref" href="http://coq.inria.fr/library//Coq.PArith.BinPos.html#Pos.of_nat_succ"><span class="id" title="lemma">Pos.of_nat_succ</span></a>.<br/>
+<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="nat2pos2nat"><span class="id" title="lemma">nat2pos2nat</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">i</span>, <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> (<a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;You&nbsp;don't&nbsp;need&nbsp;to&nbsp;read&nbsp;this&nbsp;proof!&nbsp;*)</span><br/>
+<span class="id" title="tactic">intro</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a>, <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a>.<br/>
+<span class="id" title="tactic">rewrite</span> <a class="idref" href="http://coq.inria.fr/library//Coq.PArith.Pnat.html#SuccNat2Pos.id_succ"><span class="id" title="lemma">SuccNat2Pos.id_succ</span></a>.<br/>
+<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+Now, use those two lemmas to prove that it's really a bijection! 
+<div class="paragraph"> </div>
+
+<a name="lab137"></a><h4 class="section">练习：2 星, standard (pos2nat_bijective)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="pos2nat_injective"><span class="id" title="lemma">pos2nat_injective</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">p</span> <span class="id" title="var">q</span>, <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#q"><span class="id" title="variable">q</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#p"><span class="id" title="variable">p</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a><a class="idref" href="Trie.html#q"><span class="id" title="variable">q</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="nat2pos_injective"><span class="id" title="lemma">nat2pos_injective</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">i</span> <span class="id" title="var">j</span>, <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> <a class="idref" href="Trie.html#j"><span class="id" title="variable">j</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a><a class="idref" href="Trie.html#j"><span class="id" title="variable">j</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab138"></a><h2 class="section">Proving That Tries are a "Table" ADT.</h2>
+
+<div class="paragraph"> </div>
+
+ Representation invariant.  Under what conditions is a trie
+    well-formed?  Fill in the simplest thing you can, to start; then
+    correct it later as necessary. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="is_trie"><span class="id" title="definition">is_trie</span></a> {<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>} (<span class="id" title="var">t</span>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) : <span class="id" title="keyword">Prop</span><br/>
+<span class="comment">(*&nbsp;将本行替换成&nbsp;":=&nbsp;_你的_定义_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+Abstraction relation.  This is what we mean by, "what you get is
+    what you get."  That is, the abstraction of a <span class="inlinecode"><span class="id" title="var">trie_table</span></span> is the
+    total function, from naturals to <span class="inlinecode"><span class="id" title="var">A</span></span> values, that you get by
+    running the <span class="inlinecode"><span class="id" title="var">lookup</span></span> function.  Based on this abstraction
+    relation, it'll be trivial to prove <span class="inlinecode"><span class="id" title="var">lookup_relate</span></span>.  But
+    <span class="inlinecode"><span class="id" title="var">insert_relate</span></span> will NOT be trivial. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="abstract"><span class="id" title="definition">abstract</span></a> {<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>} (<span class="id" title="var">t</span>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) (<span class="id" title="var">n</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;<a class="idref" href="Trie.html#lookup"><span class="id" title="definition">lookup</span></a> (<a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> <a class="idref" href="Trie.html#n"><span class="id" title="variable">n</span></a>) <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="Abs"><span class="id" title="definition">Abs</span></a> {<span class="id" title="var">A</span>: <span class="id" title="keyword">Type</span>} (<span class="id" title="var">t</span>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) (<span class="id" title="var">m</span>: <span class="id" title="definition">total_map</span> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) :=<br/>
+&nbsp;&nbsp;<a class="idref" href="Trie.html#abstract"><span class="id" title="definition">abstract</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#m"><span class="id" title="variable">m</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab139"></a><h4 class="section">练习：2 星, standard (is_trie)</h4>
+ If you picked a <i>really simple</i> representation invariant, these should be easy.
+    Later, if you need to change the representation invariant in order to
+    get the <span class="inlinecode"><span class="id" title="var">_relate</span></span> proofs to work, then you'll need to fix these proofs. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="empty_is_trie"><span class="id" title="lemma">empty_is_trie</span></a>: <span class="id" title="keyword">∀</span> {<span class="id" title="var">A</span>} (<span class="id" title="var">default</span>: <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>), <a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="insert_is_trie"><span class="id" title="lemma">insert_is_trie</span></a>: <span class="id" title="keyword">∀</span> {<span class="id" title="var">A</span>} <span class="id" title="var">i</span> <span class="id" title="var">x</span> (<span class="id" title="var">t</span>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Trie.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab140"></a><h4 class="section">练习：2 星, standard (empty_relate)</h4>
+ Just unfold a bunch of definitions, use <span class="inlinecode"><span class="id" title="tactic">extensionality</span></span>, and
+    use one of the lemmas you proved above, in the section
+    "Lemmas about the relation between <span class="inlinecode"><span class="id" title="var">lookup</span></span> and <span class="inlinecode"><span class="id" title="var">insert</span></span>." 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="empty_relate"><span class="id" title="lemma">empty_relate</span></a>: <span class="id" title="keyword">∀</span> {<span class="id" title="var">A</span>} (<span class="id" title="var">default</span>: <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a> (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a>) (<span class="id" title="definition">t_empty</span> <a class="idref" href="Trie.html#default"><span class="id" title="variable">default</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab141"></a><h4 class="section">练习：2 星, standard (lookup_relate)</h4>
+ Given the abstraction relation we've chosen, this one should be really simple. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="lookup_relate"><span class="id" title="lemma">lookup_relate</span></a>: <span class="id" title="keyword">∀</span> {<span class="id" title="var">A</span>} <span class="id" title="var">i</span> (<span class="id" title="var">t</span>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) <span class="id" title="var">m</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Trie.html#m"><span class="id" title="variable">m</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#lookup"><span class="id" title="definition">lookup</span></a> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#m"><span class="id" title="variable">m</span></a> (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#i"><span class="id" title="variable">i</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab142"></a><h4 class="section">练习：3 星, standard (insert_relate)</h4>
+ Given the abstraction relation we've chosen, this one should NOT be simple.
+   However, you've already done the heavy lifting, with the lemmas
+  <span class="inlinecode"><span class="id" title="var">look_ins_same</span></span> and <span class="inlinecode"><span class="id" title="var">look_ins_other</span></span>.   You will not need induction here.
+  Instead, unfold a bunch of things, use extensionality, and get to a case analysis
+  on whether <span class="inlinecode"><span class="id" title="var">pos2nat</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode">=?</span> <span class="inlinecode"><span class="id" title="var">pos2nat</span></span> <span class="inlinecode"><span class="id" title="var">j</span></span>.   To handle that case analysis,
+   use <span class="inlinecode"><span class="id" title="var">bdestruct</span></span>. You may also need <span class="inlinecode"><span class="id" title="var">pos2nat_injective</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="insert_relate"><span class="id" title="lemma">insert_relate</span></a>: <span class="id" title="keyword">∀</span> {<span class="id" title="var">A</span>} <span class="id" title="var">k</span> (<span class="id" title="var">v</span>: <a class="idref" href="Trie.html#A"><span class="id" title="variable">A</span></a>) <span class="id" title="var">t</span> <span class="id" title="var">cts</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Trie.html#cts"><span class="id" title="variable">cts</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> <a class="idref" href="Trie.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Trie.html#v"><span class="id" title="variable">v</span></a> <a class="idref" href="Trie.html#t"><span class="id" title="variable">t</span></a>) (<span class="id" title="definition">t_update</span> <a class="idref" href="Trie.html#cts"><span class="id" title="variable">cts</span></a> (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="Trie.html#v"><span class="id" title="variable">v</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab143"></a><h2 class="section">Sanity Check</h2>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Example</span> <a name="Abs_three_ten"><span class="id" title="definition">Abs_three_ten</span></a>:<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> 3 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> 10 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>)))<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="definition">t_update</span> (<span class="id" title="definition">t_update</span> (<span class="id" title="definition">t_empty</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>) (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> 10) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>) (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> 3) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">try</span> (<span class="id" title="tactic">apply</span> <a class="idref" href="Trie.html#insert_relate"><span class="id" title="axiom">insert_relate</span></a>; [<span class="id" title="tactic">hnf</span>; <span class="id" title="tactic">auto</span> | ]).<br/>
+<span class="id" title="tactic">try</span> (<span class="id" title="tactic">apply</span> <a class="idref" href="Trie.html#insert_relate"><span class="id" title="axiom">insert_relate</span></a>; [<span class="id" title="tactic">hnf</span>; <span class="id" title="tactic">auto</span> | ]).<br/>
+<span class="id" title="tactic">try</span> (<span class="id" title="tactic">apply</span> <a class="idref" href="Trie.html#empty_relate"><span class="id" title="axiom">empty_relate</span></a>).<br/>
+<span class="comment">(*&nbsp;Change&nbsp;this&nbsp;to&nbsp;Qed&nbsp;once&nbsp;you&nbsp;have&nbsp;<span class="inlinecode"><span class="id" title="var">is_trie</span></span>&nbsp;defined&nbsp;and&nbsp;working.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab144"></a><h1 class="section">Conclusion</h1>
+ Efficient functional maps with (positive) integer keys are one of the most
+   important data structures in functional programming.  They are used for
+  symbol tables in compilers and static analyzers; to represent directed graphs
+  (the mapping from node-ID to edge-list); and (in general) anywhere that
+  an imperative algorithm uses an array or <i>requires</i> a mutable pointer.
+
+<div class="paragraph"> </div>
+
+  Therefore, these <i>tries</i> on positive numbers are very important in Coq programming.
+  They were introduced by Xavier Leroy and Sandrine Blazy in the CompCert
+  compiler (2006), and are now available in the Coq standard library as the
+  <span class="inlinecode"><span class="id" title="var">PositiveMap</span></span> module, which implements the <span class="inlinecode"><span class="id" title="var">FMaps</span></span> interface.
+  The core implementation of <span class="inlinecode"><span class="id" title="var">PositiveMap</span></span> is just as shown in this chapter,
+  but <span class="inlinecode"><span class="id" title="var">FMaps</span></span> uses different names for the functions <span class="inlinecode"><span class="id" title="var">insert</span></span> and <span class="inlinecode"><span class="id" title="var">lookup</span></span>,
+  and also provides several other operations on maps.  
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;2022-03-14&nbsp;05:31:24&nbsp;(UTC+00)&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://coq.inria.fr/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

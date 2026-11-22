@@ -1,0 +1,988 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>Induction: 归纳证明</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<script src="common/term.js" defer></script>
+<link href="common/css/term.css" rel="stylesheet" type="text/css"/>
+<link href="common/css/lf.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://softwarefoundations.cis.upenn.edu'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 1: 逻辑基础</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+   <li class='section_name'><a href='deps.html'>路线</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">Induction<span class="subtitle">归纳证明</span></h1>
+
+
+
+<div class="doc">
+<a id="lab63"></a><h1 class="section">单独编译</h1>
+
+<div class="paragraph"> </div>
+
+ 在开始本章之前，我们需要把上一章中所有的定义都导入进来： 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">From</span> <span class="id" title="var">LF</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="Basics.html#"><span class="id" title="library">Basics</span></a>.<br/>
+</div>
+
+<div class="doc">
+为了让这个 <span class="inlinecode"><span class="id" title="keyword">Require</span></span> 命令正常工作，Rocq 需要找到上一章
+    （<span class="inlinecode"><span class="id" title="var">Basics.v</span></span>）编译后的版本。这个编译后的版本被称为 <span class="inlinecode"><span class="id" title="var">Basics.vo</span></span>，
+    类似于从 <span class="inlinecode">.<span class="id" title="var">java</span></span> 源文件编译出来的 <span class="inlinecode">.<span class="id" title="var">class</span></span> 文件，
+    以及从 <span class="inlinecode">.<span class="id" title="var">c</span></span> 文件编译出来的 <span class="inlinecode">.<span class="id" title="var">o</span></span> 文件。
+
+<div class="paragraph"> </div>
+
+    为了编译 <span class="inlinecode"><span class="id" title="var">Basics.v</span></span> 并获得 <span class="inlinecode"><span class="id" title="var">Basics.vo</span></span>，请首先确保文件 <span class="inlinecode"><span class="id" title="var">Basics.v</span></span>、
+    <span class="inlinecode"><span class="id" title="var">Induction.v</span></span> 和 <span class="inlinecode"><span class="id" title="var">_CoqProject</span></span> 都在当前目录下。
+
+<div class="paragraph"> </div>
+
+    <span class="inlinecode"><span class="id" title="var">_CoqProject</span></span> 文件应当只包含以下这行内容：
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-<span class="id" title="var">Q</span> . <span class="id" title="var">LF</span>
+</span>    这会将当前目录（即包含 <span class="inlinecode"><span class="id" title="var">Basics.v</span></span>、<span class="inlinecode"><span class="id" title="var">Induction.v</span></span> 等文件的「.」目录）
+    映射到前缀（或「【逻辑目录|Logical Directory】」）「LF」。
+    Proof General、CoqIDE 和 VSRocq 会自动读取 <span class="inlinecode"><span class="id" title="var">_CoqProject</span></span>，
+    从而得知在何处寻找库 <span class="inlinecode"><span class="id" title="var">LF.Basics</span></span> 对应的 <span class="inlinecode"><span class="id" title="var">Basics.vo</span></span> 文件。
+
+<div class="paragraph"> </div>
+
+    一旦文件准备就绪，有多种方式可以从 IDE 中构建 <span class="inlinecode"><span class="id" title="var">Basics.vo</span></span>，
+    或者你也可以通过命令行来构建它。在 IDE 中……
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> 在 Proof General 中：通过将 Emacs 变量 <span class="inlinecode"><span class="id" title="var">coq</span>-<span class="id" title="var">compile</span>-<span class="id" title="keyword">before</span>-<span class="id" title="var">require</span></span>
+       设置为 <span class="inlinecode"><span class="id" title="var">t</span></span>，可以在向 PG 提交上面的 <span class="inlinecode"><span class="id" title="keyword">Require</span></span> 行时自动进行编译。
+       这也可以在菜单中找到：
+       「Coq」 &gt; 「Auto Compilation」 &gt; 「Compile Before Require」。
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 在 CoqIDE 中：在所有平台上，你都可以打开 <span class="inlinecode"><span class="id" title="var">Basics.v</span></span>；
+       然后在「Compile」菜单中点击「Compile Buffer」。
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 对于 VSCode 用户，打开底部的终端面板，
+       然后按照下面的命令行指令操作。（如果你下载了项目设置的 .tgz 文件，
+       只需运行 `make` 就可以构建所有代码。）
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+    要在命令行中编译 <span class="inlinecode"><span class="id" title="var">Basics.v</span></span>……
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> 首先，使用 Rocq 自带的 <span class="inlinecode"><span class="id" title="var">rocq</span></span> <span class="inlinecode"><span class="id" title="var">makefile</span></span> 工具生成 <span class="inlinecode"><span class="id" title="var">Makefile</span></span>。
+       （如果你是将整个卷作为一个归档文件获取的，<span class="inlinecode"><span class="id" title="var">Makefile</span></span> 应该已经存在，
+       你可以跳过这一步。）
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">rocq</span> <span class="id" title="var">makefile</span> -<span class="id" title="var">f</span> <span class="id" title="var">_CoqProject</span> *.<span class="id" title="var">v</span> -<span class="id" title="var">o</span> <span class="id" title="var">Makefile</span>
+</span>       每当你在该目录下添加或删除 Rocq 文件时，都应当重新运行该命令。
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 现在，你可以通过运行 <span class="inlinecode"><span class="id" title="var">make</span></span> 并指定对应的 <span class="inlinecode">.<span class="id" title="var">vo</span></span> 文件作为目标，
+       来编译 <span class="inlinecode"><span class="id" title="var">Basics.v</span></span>：
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">make</span> <span class="id" title="var">Basics.vo</span>
+</span>       如果不带任何参数，则可以编译目录下的所有文件：
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">make</span>
+</span>
+</li>
+<li> 在幕后，<span class="inlinecode"><span class="id" title="var">make</span></span> 使用的是 Rocq 编译器 <span class="inlinecode"><span class="id" title="var">rocq</span></span> <span class="inlinecode"><span class="id" title="var">compile</span></span>。
+       你也可以直接运行 <span class="inlinecode"><span class="id" title="var">rocq</span></span> <span class="inlinecode"><span class="id" title="var">compile</span></span>：
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">rocq</span> <span class="id" title="var">compile</span> -<span class="id" title="var">Q</span> . <span class="id" title="var">LF</span> <span class="id" title="var">Basics.v</span>
+</span>
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 由于 <span class="inlinecode"><span class="id" title="var">make</span></span> 还会计算源文件之间的依赖关系，以便按正确的顺序编译它们，
+       因此通常应优先选择 <span class="inlinecode"><span class="id" title="var">make</span></span>，而不是显式运行 <span class="inlinecode"><span class="id" title="var">rocq</span></span> <span class="inlinecode"><span class="id" title="var">compile</span></span>。
+       但作为最后的手段（但也并不算糟），你可以随着进度手动编译每个文件。
+       例如，在开始本章的工作之前，你需要运行以下命令：
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">rocq</span> <span class="id" title="var">compile</span> -<span class="id" title="var">Q</span> . <span class="id" title="var">LF</span> <span class="id" title="var">Basics.v</span>
+</span>       然后，一旦你完成了本章，可以运行：
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">rocq</span> <span class="id" title="var">compile</span> -<span class="id" title="var">Q</span> . <span class="id" title="var">LF</span> <span class="id" title="var">Induction.v</span>
+</span>       来为下一章的工作做好准备。如果你删除了 .vo 文件，
+       则需要再次按该顺序运行这两个命令。
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+    故障排除：
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> 对于上述许多方法，你需要确保 <span class="inlinecode"><span class="id" title="var">rocq</span></span> 可执行文件在你的环境变量 <span class="inlinecode"><span class="id" title="var">PATH</span></span> 中。
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 如果你遇到有关缺失标识符的抱怨，可能是因为没有正确设置 Rocq 的
+       「【加载路径|Load Path】」。命令 <span class="inlinecode"><span class="id" title="keyword">Print</span></span> <span class="inlinecode"><span class="id" title="var">LoadPath</span>.</span> 可能有助于排查此类问题。
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 当尝试编译后面的章节时，如果你看到类似以下的信息：
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Compiled</span> <span class="id" title="var">library</span> <span class="id" title="keyword">Induction</span> <span class="id" title="var">makes</span> <span class="id" title="var">inconsistent</span> <span class="id" title="var">assumptions</span> <span class="id" title="var">over</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">library</span> <span class="id" title="var">Basics</span>
+</span>       常见的原因是库 <span class="inlinecode"><span class="id" title="var">Basics</span></span> 被修改并重新编译了，但没有重新编译依赖它的 <span class="inlinecode"><span class="id" title="keyword">Induction</span></span>。
+       请重新编译 <span class="inlinecode"><span class="id" title="keyword">Induction</span></span>；或者在受影响文件过多时重新编译所有内容
+       （例如运行 <span class="inlinecode"><span class="id" title="var">make</span></span>，如果这也不起作用，就运行 <span class="inlinecode"><span class="id" title="var">make</span></span> <span class="inlinecode"><span class="id" title="var">clean</span>;</span> <span class="inlinecode"><span class="id" title="var">make</span></span>）。
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 如果你在本书后面的内容中遇到了缺失标识符的抱怨，可能也是因为没有正确设置
+       Rocq 的「加载路径」。命令 <span class="inlinecode"><span class="id" title="keyword">Print</span></span> <span class="inlinecode"><span class="id" title="var">LoadPath</span>.</span> 对解决此类问题可能会有所帮助。
+
+<div class="paragraph"> </div>
+
+       特别是，如果你看到类似以下的信息：
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Compiled</span> <span class="id" title="var">library</span> <span class="id" title="var">Foo</span> <span class="id" title="var">makes</span> <span class="id" title="var">inconsistent</span> <span class="id" title="var">assumptions</span> <span class="id" title="var">over</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">library</span> <span class="id" title="var">Bar</span>
+</span>       请检查你的机器上是否安装了多个 Rocq。这可能是因为你在终端窗口中执行的命令
+       （如 <span class="inlinecode"><span class="id" title="var">rocq</span></span> <span class="inlinecode"><span class="id" title="var">compile</span></span>）获取的是与 Proof General 或 CoqIDE 中执行时不同的 Rocq 版本。
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 再给 CoqIDE 用户提一个建议：如果你看到类似 <span class="inlinecode"><span class="id" title="var">Error</span>:</span> <span class="inlinecode"><span class="id" title="var">Unable</span></span> <span class="inlinecode"><span class="id" title="var">to</span></span> <span class="inlinecode"><span class="id" title="var">locate</span></span>
+       <span class="inlinecode"><span class="id" title="var">library</span></span> <span class="inlinecode"><span class="id" title="var">Basics</span></span> 的信息，可能的原因是在「CoqIDE 内部」编译与在「命令行使用 <span class="inlinecode"><span class="id" title="var">rocq</span></span>」
+       编译之间存在不一致。这通常发生于系统上安装了两个不兼容的 Rocq 版本时
+       （一个与 CoqIDE 关联，另一个与终端的 <span class="inlinecode"><span class="id" title="var">rocq</span></span> 关联）。
+       此情况的解决方法是仅使用 CoqIDE进行编译（即在菜单中选择「make」），
+       并完全避免直接使用 <span class="inlinecode"><span class="id" title="var">rocq</span></span>。 
+
+</li>
+</ul>
+</div>
+
+<div class="doc">
+<a id="lab64"></a><h1 class="section">归纳证明</h1>
+
+<div class="paragraph"> </div>
+
+ 我们只用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 就证明了 <span class="inlinecode">0</span> 是 <span class="inlinecode">+</span> 的左幺元。
+    不过我们也注意到要证明它也是【右】幺元的话... 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="add_0_r_firsttry" class="idref" href="#add_0_r_firsttry"><span class="id" title="lemma">add_0_r_firsttry</span></a> : <span class="id" title="keyword">∀</span> <a id="n:1" class="idref" href="#n:1"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:1"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:1"><span class="id" title="variable">n</span></a>.<br/>
+</div>
+
+<div class="doc">
+...事情就没这么简单了。只应用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 的话不起作用，因为 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">+</span> <span class="inlinecode">0</span>
+    中的 <span class="inlinecode"><span class="id" title="var">n</span></span> 是任意未知数，所以在 <span class="inlinecode">+</span> 的定义中 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 匹配无法被化简。  
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;Does&nbsp;nothing!&nbsp;*)</span><br/>
+<span class="id" title="keyword">Abort</span>.<br/>
+</div>
+
+<div class="doc">
+即便用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 分类讨论也不会有所改善：诚然，我们能够轻易地证明 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>
+    时的情况；但在证明对于某些 <span class="inlinecode"><span class="id" title="var">n'</span></span> 而言 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> 时，我们又会遇到和此前相同的问题。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="add_0_r_secondtry" class="idref" href="#add_0_r_secondtry"><span class="id" title="lemma">add_0_r_secondtry</span></a> : <span class="id" title="keyword">∀</span> <a id="n:2" class="idref" href="#n:2"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:2"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span>. <span class="id" title="tactic">destruct</span> <span class="id" title="var">n</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">n'</span>] <span class="id" title="var">eqn</span>:<span class="id" title="var">E</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;n&nbsp;=&nbsp;0&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">reflexivity</span>. <span class="comment">(*&nbsp;虽然目前还没啥问题...&nbsp;*)</span><br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;n&nbsp;=&nbsp;S&nbsp;n'&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;...不过我们又卡在这儿了&nbsp;*)</span><br/>
+<span class="id" title="keyword">Abort</span>.<br/>
+</div>
+
+<div class="doc">
+虽然还可以用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> 再推进一步，但由于 <span class="inlinecode"><span class="id" title="var">n</span></span> 可以任意大，
+    如果照这个思路继续证明的话，我们永远也证不完。 
+<div class="paragraph"> </div>
+
+ 为了证明这种关于数字、列表等归纳定义的集合的有趣事实，
+    我们通常需要一个更强大的推理原理：【归纳】。
+
+<div class="paragraph"> </div>
+
+    回想一下 【自然数的归纳法则】，你也许曾在高中的数学课上，在某门离散数学课上或
+    在其它类似的课上学到过它：若 <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">n</span>)</span> 为关于自然数的命题，而当我们想要证明 <span class="inlinecode"><span class="id" title="var">P</span></span>
+    对于所有自然数 <span class="inlinecode"><span class="id" title="var">n</span></span> 都成立时，可以这样推理：
+<ul class="doclist">
+<li> 证明 <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">O</span>)</span> 成立；
+
+</li>
+<li> 证明对于任何 <span class="inlinecode"><span class="id" title="var">n'</span></span>，若 <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">n'</span>)</span> 成立，那么 <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> 也成立。
+
+</li>
+<li> 最后得出 <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">n</span>)</span> 对于所有 <span class="inlinecode"><span class="id" title="var">n</span></span> 都成立的结论。
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+    在 Rocq 中的步骤也一样，但我们通常会以相反的顺序遇到它们：
+    我们以证明 <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">n</span>)</span> 对于所有 <span class="inlinecode"><span class="id" title="var">n</span></span> 都成立的目标开始，
+    然后通过应用 <span class="inlinecode"><span class="id" title="tactic">induction</span></span> 策略把它分为两个子目标：一个是我们必须证明
+    <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">O</span>)</span> 成立，另一个是我们必须证明 <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">n'</span>)</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span>。
+    下面就是对该定理的用法：... 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="add_0_r" class="idref" href="#add_0_r"><span class="id" title="lemma">add_0_r</span></a> : <span class="id" title="keyword">∀</span> <a id="n:3" class="idref" href="#n:3"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="Induction.html#n:3"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:3"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">n</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">n'</span> <span class="id" title="var">IHn'</span>].<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;n&nbsp;=&nbsp;0&nbsp;*)</span>    <span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;n&nbsp;=&nbsp;S&nbsp;n'&nbsp;*)</span> <span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">rewrite</span> → <span class="id" title="var">IHn'</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+和 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 一样，<span class="inlinecode"><span class="id" title="tactic">induction</span></span> 策略也能通过 <span class="inlinecode"><span class="id" title="keyword">as</span>...</span> 子句为引入到
+    子目标中的变量指定名字。由于这次有两个子目标，因此 <span class="inlinecode"><span class="id" title="keyword">as</span>...</span> 有两部分，用 <span class="inlinecode">|</span>
+    隔开。（严格来说，我们可以忽略 <span class="inlinecode"><span class="id" title="keyword">as</span>...</span> 子句，Rocq 会为它们选择名字。
+    然而在实践中这样不好，因为让 Rocq 自行选择名字的话更容易导致理解上的困难。）
+
+<div class="paragraph"> </div>
+
+    在第一个子目标中 <span class="inlinecode"><span class="id" title="var">n</span></span> 被 <span class="inlinecode">0</span> 所取代。由于没有新的变量会被引入，因此 <span class="inlinecode"><span class="id" title="keyword">as</span></span> <span class="inlinecode">...</span>
+    字句的第一部分为空；而当前的目标会变成 <span class="inlinecode">0</span> <span class="inlinecode">+</span> <span class="inlinecode">0</span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>：使用化简就能得到此结论。
+
+<div class="paragraph"> </div>
+
+    在第二个子目标中，<span class="inlinecode"><span class="id" title="var">n</span></span> 被 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> 所取代，而对 <span class="inlinecode"><span class="id" title="var">n'</span></span> 的归纳假设（Inductive
+    Hypothesis），即 <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">+</span> <span class="inlinecode">0</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">n'</span></span> 则以 <span class="inlinecode"><span class="id" title="var">IHn'</span></span> 为名被添加到了语境中。
+    这两个名字在 <span class="inlinecode"><span class="id" title="keyword">as</span>...</span> 子句的第二部分中指定。在此语境中，待证目标变成了
+    <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode">0</span>，它可被化简为 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">n'</span></span> <span class="inlinecode">+</span> <span class="inlinecode">0)</span>，而此结论可通过
+    <span class="inlinecode"><span class="id" title="var">IHn'</span></span> 得出。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="minus_n_n" class="idref" href="#minus_n_n"><span class="id" title="lemma">minus_n_n</span></a> : <span class="id" title="keyword">∀</span> <a id="n:4" class="idref" href="#n:4"><span class="id" title="binder">n</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#minus"><span class="id" title="abbreviation">minus</span></a> <a class="idref" href="Induction.html#n:4"><span class="id" title="variable">n</span></a> <a class="idref" href="Induction.html#n:4"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 0.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;WORKED&nbsp;IN&nbsp;CLASS&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">n</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">n'</span> <span class="id" title="var">IHn'</span>].<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;n&nbsp;=&nbsp;0&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;n&nbsp;=&nbsp;S&nbsp;n'&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">rewrite</span> → <span class="id" title="var">IHn'</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+（其实在这些证明中我们并不需要 <span class="inlinecode"><span class="id" title="tactic">intros</span></span>：当 <span class="inlinecode"><span class="id" title="tactic">induction</span></span>
+    策略被应用到包含量化变量的目标中时，它会自动将需要的变量移到语境中。） 
+<div class="paragraph"> </div>
+
+<a id="lab65"></a><h4 class="section">Exercise: 2 stars, standard, especially useful (basic_induction)</h4>
+ 用归纳法证明以下命题。你可能需要之前的证明结果。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="mul_0_r" class="idref" href="#mul_0_r"><span class="id" title="lemma">mul_0_r</span></a> : <span class="id" title="keyword">∀</span> <a id="n:5" class="idref" href="#n:5"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:5"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> 0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 0.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="plus_n_Sm" class="idref" href="#plus_n_Sm"><span class="id" title="lemma">plus_n_Sm</span></a> : <span class="id" title="keyword">∀</span> <a id="n:6" class="idref" href="#n:6"><span class="id" title="binder">n</span></a> <a id="m:7" class="idref" href="#m:7"><span class="id" title="binder">m</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> (<a class="idref" href="Induction.html#n:6"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#m:7"><span class="id" title="variable">m</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:6"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="Induction.html#m:7"><span class="id" title="variable">m</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="add_comm" class="idref" href="#add_comm"><span class="id" title="lemma">add_comm</span></a> : <span class="id" title="keyword">∀</span> <a id="n:8" class="idref" href="#n:8"><span class="id" title="binder">n</span></a> <a id="m:9" class="idref" href="#m:9"><span class="id" title="binder">m</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:8"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#m:9"><span class="id" title="variable">m</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#m:9"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#n:8"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="add_assoc" class="idref" href="#add_assoc"><span class="id" title="lemma">add_assoc</span></a> : <span class="id" title="keyword">∀</span> <a id="n:10" class="idref" href="#n:10"><span class="id" title="binder">n</span></a> <a id="m:11" class="idref" href="#m:11"><span class="id" title="binder">m</span></a> <a id="p:12" class="idref" href="#p:12"><span class="id" title="binder">p</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:10"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#m:11"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#p:12"><span class="id" title="variable">p</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:10"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#m:11"><span class="id" title="variable">m</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#p:12"><span class="id" title="variable">p</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab66"></a><h4 class="section">Exercise: 2 stars, standard (double_plus)</h4>
+ 考虑以下函数，它将参数乘以二： 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="double" class="idref" href="#double"><span class="id" title="definition">double</span></a> (<a id="n:13" class="idref" href="#n:13"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Induction.html#n:13"><span class="id" title="variable">n</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#O"><span class="id" title="constructor">O</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#O"><span class="id" title="constructor">O</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <span class="id" title="var">n'</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> (<a class="idref" href="Induction.html#double:14"><span class="id" title="definition">double</span></a> <span class="id" title="var">n'</span>))<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+用归纳法证明以下关于 <span class="inlinecode"><span class="id" title="var">double</span></span> 的简单事实： 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="double_plus" class="idref" href="#double_plus"><span class="id" title="lemma">double_plus</span></a> : <span class="id" title="keyword">∀</span> <a id="n:16" class="idref" href="#n:16"><span class="id" title="binder">n</span></a>, <a class="idref" href="Induction.html#double"><span class="id" title="definition">double</span></a> <a class="idref" href="Induction.html#n:16"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:16"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#n:16"><span class="id" title="variable">n</span></a> .<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab67"></a><h4 class="section">Exercise: 2 stars, standard (eqb_refl)</h4>
+ 以下定理将 <span class="inlinecode"><span class="id" title="var">nat</span></span> 上的「【计算等价|Computational Equality】」<span class="inlinecode">=?</span>
+    与 <span class="inlinecode"><span class="id" title="var">bool</span></span> 上的「【定义等价|Definitional Equality】」<span class="inlinecode">=</span> 联系起来。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="eqb_refl" class="idref" href="#eqb_refl"><span class="id" title="lemma">eqb_refl</span></a> : <span class="id" title="keyword">∀</span> <a id="n:17" class="idref" href="#n:17"><span class="id" title="binder">n</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:17"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> <a class="idref" href="Induction.html#n:17"><span class="id" title="variable">n</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#true"><span class="id" title="constructor">true</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab68"></a><h4 class="section">Exercise: 2 stars, standard, optional (even_S)</h4>
+ 我们的 <span class="inlinecode"><span class="id" title="var">even</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 定义中，对 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">-</span> <span class="inlinecode">2</span> 的递归调用有些不便。
+    这使得在对 <span class="inlinecode"><span class="id" title="var">n</span></span> 进行归纳来证明关于 <span class="inlinecode"><span class="id" title="var">even</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 的性质时变得更加困难，
+    因为我们可能会需要一个关于 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">-</span> <span class="inlinecode">2</span> 的「【归纳假设|Induction Hypothesis】」。
+    以下引理给出了 <span class="inlinecode"><span class="id" title="var">even</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> 的另一种刻画，它能更好地与归纳协同工作： 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="even_S" class="idref" href="#even_S"><span class="id" title="lemma">even_S</span></a> : <span class="id" title="keyword">∀</span> <a id="n:18" class="idref" href="#n:18"><span class="id" title="binder">n</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Basics.html#even"><span class="id" title="definition">even</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="Induction.html#n:18"><span class="id" title="variable">n</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#negb"><span class="id" title="definition">negb</span></a> (<a class="idref" href="Basics.html#even"><span class="id" title="definition">even</span></a> <a class="idref" href="Induction.html#n:18"><span class="id" title="variable">n</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+
+<div class="doc">
+<a id="lab69"></a><h1 class="section">证明里的证明</h1>
+
+<div class="paragraph"> </div>
+
+ 和在非形式化的数学中一样，在 Rocq 中，大的证明通常会被分为一系列定理，
+    后面的定理引用之前的定理。但有时一个证明会需要一些繁杂琐碎的事实，
+    而这些事实缺乏普遍性，以至于我们甚至都不应该给它们单独取顶级的名字。
+    此时，如果能在需要的地方直接使用该事实，随后在单独的步骤中证明它，
+    就会非常方便。<span class="inlinecode"><span class="id" title="tactic">replace</span></span> 策略能让我们做到这一点。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="mult_0_plus'" class="idref" href="#mult_0_plus'"><span class="id" title="lemma">mult_0_plus'</span></a> : <span class="id" title="keyword">∀</span> <a id="n:19" class="idref" href="#n:19"><span class="id" title="binder">n</span></a> <a id="m:20" class="idref" href="#m:20"><span class="id" title="binder">m</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:19"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 0 <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 0<a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#m:20"><span class="id" title="variable">m</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:19"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#m:20"><span class="id" title="variable">m</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">m</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">replace</span> (<span class="id" title="var">n</span> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 0 <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 0) <span class="id" title="keyword">with</span> <span class="id" title="var">n</span>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">rewrite</span> <a class="idref" href="Induction.html#add_comm"><span class="id" title="axiom">add_comm</span></a>. <span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">rewrite</span> <a class="idref" href="Induction.html#add_comm"><span class="id" title="axiom">add_comm</span></a>. <span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+策略 <span class="inlinecode"><span class="id" title="tactic">replace</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span> 会引入两个子目标。
+    第一个子目标与我们调用 <span class="inlinecode"><span class="id" title="tactic">replace</span></span> 时的目标相同，只是其中的 <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span>
+    被替换成了 <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>。第二个子目标则是等式 <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span> 本身。 
+<div class="paragraph"> </div>
+
+ 举例来说，假设我们要证明 <span class="inlinecode">(<span class="id" title="var">n</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">m</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode">(<span class="id" title="var">p</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">q</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">m</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode">(<span class="id" title="var">p</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">q</span>)</span>。
+    等式 <span class="inlinecode">=</span> 两边唯一的区别就是内层第一个 <span class="inlinecode">+</span> 的参数 <span class="inlinecode"><span class="id" title="var">m</span></span> 和 <span class="inlinecode"><span class="id" title="var">n</span></span> 交换了位置，
+    因此我们似乎应当能够使用加法交换律（<span class="inlinecode"><span class="id" title="var">add_comm</span></span>）来将一侧改写为另一侧。
+    然而，<span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> 策略对于改写作用的「位置」并不够智能。
+    这里一共使用了三次 <span class="inlinecode">+</span>，而执行 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">add_comm</span></span> 只会影响「最外层」的那个…… 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="plus_rearrange_firsttry" class="idref" href="#plus_rearrange_firsttry"><span class="id" title="lemma">plus_rearrange_firsttry</span></a> : <span class="id" title="keyword">∀</span> <a id="n:21" class="idref" href="#n:21"><span class="id" title="binder">n</span></a> <a id="m:22" class="idref" href="#m:22"><span class="id" title="binder">m</span></a> <a id="p:23" class="idref" href="#p:23"><span class="id" title="binder">p</span></a> <a id="q:24" class="idref" href="#q:24"><span class="id" title="binder">q</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:21"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#m:22"><span class="id" title="variable">m</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#p:23"><span class="id" title="variable">p</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#q:24"><span class="id" title="variable">q</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#m:22"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#n:21"><span class="id" title="variable">n</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#p:23"><span class="id" title="variable">p</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#q:24"><span class="id" title="variable">q</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">m</span> <span class="id" title="var">p</span> <span class="id" title="var">q</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;我们只需要将&nbsp;(m&nbsp;+&nbsp;n)&nbsp;交换为&nbsp;(n&nbsp;+&nbsp;m)...&nbsp;看起来&nbsp;add_comm&nbsp;能搞定！*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <a class="idref" href="Induction.html#add_comm"><span class="id" title="axiom">add_comm</span></a>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;搞不定...&nbsp;Rocq&nbsp;选错了要改写的加法！&nbsp;*)</span><br/>
+<span class="id" title="keyword">Abort</span>.<br/>
+</div>
+
+<div class="doc">
+为了在需要的地方使用 <span class="inlinecode"><span class="id" title="var">add_comm</span></span>，我们可以使用 <span class="inlinecode"><span class="id" title="tactic">replace</span></span>
+    将 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">m</span></span> 改写为 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n</span></span>，然后使用 <span class="inlinecode"><span class="id" title="var">add_comm</span></span>
+    来证明 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n</span></span>。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="plus_rearrange" class="idref" href="#plus_rearrange"><span class="id" title="lemma">plus_rearrange</span></a> : <span class="id" title="keyword">∀</span> <a id="n:25" class="idref" href="#n:25"><span class="id" title="binder">n</span></a> <a id="m:26" class="idref" href="#m:26"><span class="id" title="binder">m</span></a> <a id="p:27" class="idref" href="#p:27"><span class="id" title="binder">p</span></a> <a id="q:28" class="idref" href="#q:28"><span class="id" title="binder">q</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:25"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#m:26"><span class="id" title="variable">m</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#p:27"><span class="id" title="variable">p</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#q:28"><span class="id" title="variable">q</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#m:26"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#n:25"><span class="id" title="variable">n</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#p:27"><span class="id" title="variable">p</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#q:28"><span class="id" title="variable">q</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">m</span> <span class="id" title="var">p</span> <span class="id" title="var">q</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">replace</span> (<span class="id" title="var">n</span> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <span class="id" title="var">m</span>) <span class="id" title="keyword">with</span> (<span class="id" title="var">m</span> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <span class="id" title="var">n</span>).<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">rewrite</span> <a class="idref" href="Induction.html#add_comm"><span class="id" title="axiom">add_comm</span></a>. <span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab70"></a><h1 class="section">形式化证明 vs. 非形式化证明</h1>
+
+<div class="paragraph"> </div>
+
+ <div class="quote">「【非形式化证明是算法，形式化证明是代码。】」</div> 
+<div class="paragraph"> </div>
+
+ 数学声明的成功证明由什么构成？
+
+<div class="paragraph"> </div>
+
+    这个问题已经困扰了哲学家数千年，不过这儿有个还算凑合的定义：
+    数学命题 <span class="inlinecode"><span class="id" title="var">P</span></span> 的证明是一段书面（或口头）的文本，它对 <span class="inlinecode"><span class="id" title="var">P</span></span>
+    的真实性进行无可辩驳的论证，逐步说服读者或听者使其确信 <span class="inlinecode"><span class="id" title="var">P</span></span> 为真。
+    也就是说，证明是一种交流行为。
+
+<div class="paragraph"> </div>
+
+    交流活动会涉及不同类型的读者。一方面，「读者」可以是像 Rocq 这样的程序，
+    此时灌输的「确信」是 <span class="inlinecode"><span class="id" title="var">P</span></span> 能够从一个确定的，由形式化逻辑规则组成的集合中
+    机械地推导出来，而证明则是指导程序检验这一事实的方法。这种方法就是
+    【形式化】证明。
+
+<div class="paragraph"> </div>
+
+    另一方面，读者也可以是人类，这种情况下证明可以用英语或其它自然语言写出，
+    因此必然是【非形式化】的，此时成功的标准不太明确。一个「有效的」证明是让读者
+    相信 <span class="inlinecode"><span class="id" title="var">P</span></span>。但同一个证明可能被很多不同的读者阅读，其中一些人可能会被某种特定
+    的表述论证方式说服，而其他人则不会。有些读者太爱钻牛角尖，或者缺乏经验，
+    或者只是单纯地过于愚钝，说服他们的唯一方法就是细致入微地进行论证。
+    不过熟悉这一领域的读者可能会觉得所有细节都太过繁琐，让他们无法抓住
+    整体的思路；他们想要的不过是抓住主要思路，因为相对于事无巨细的描述而言，
+    让他们自行补充所需细节更为容易。总之，我们没有一个通用的标准，
+    因为没有一种编写非形式化证明的方式能够说服所能顾及的每一个读者。
+
+<div class="paragraph"> </div>
+
+    然而在实践中，数学家们已经发展出了一套用于描述复杂数学对象的约定和习语，
+    这让交流（至少在特定的社区内）变得十分可靠。这种约定俗成的交流形式已然成风，
+    它为证明的好坏给出了清晰的判断标准。
+
+<div class="paragraph"> </div>
+
+    由于我们在本课程中使用 Rocq，因此会重度使用形式化证明。但这并不意味着我们
+    可以完全忽略掉非形式化的证明过程！形式化证明在很多方面都非常有用，
+    不过它们对人类之间的思想交流而言 【并不】 十分高效。 
+<div class="paragraph"> </div>
+
+ 例如，下面是一段加法结合律的证明： 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="add_assoc'" class="idref" href="#add_assoc'"><span class="id" title="lemma">add_assoc'</span></a> : <span class="id" title="keyword">∀</span> <a id="n:29" class="idref" href="#n:29"><span class="id" title="binder">n</span></a> <a id="m:30" class="idref" href="#m:30"><span class="id" title="binder">m</span></a> <a id="p:31" class="idref" href="#p:31"><span class="id" title="binder">p</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:29"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#m:30"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#p:31"><span class="id" title="variable">p</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:29"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#m:30"><span class="id" title="variable">m</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#p:31"><span class="id" title="variable">p</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">m</span> <span class="id" title="var">p</span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">n</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">n'</span> <span class="id" title="var">IHn'</span>]. <span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHn'</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+Rocq 对此表示十分满意。然而人类却很难理解它。
+    我们可以用注释和标号让它的结构看上去更清晰一点... 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="add_assoc''" class="idref" href="#add_assoc''"><span class="id" title="lemma">add_assoc''</span></a> : <span class="id" title="keyword">∀</span> <a id="n:32" class="idref" href="#n:32"><span class="id" title="binder">n</span></a> <a id="m:33" class="idref" href="#m:33"><span class="id" title="binder">m</span></a> <a id="p:34" class="idref" href="#p:34"><span class="id" title="binder">p</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:32"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#m:33"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#p:34"><span class="id" title="variable">p</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:32"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#m:33"><span class="id" title="variable">m</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#p:34"><span class="id" title="variable">p</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">m</span> <span class="id" title="var">p</span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">n</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">n'</span> <span class="id" title="var">IHn'</span>].<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;n&nbsp;=&nbsp;0&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;n&nbsp;=&nbsp;S&nbsp;n'&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHn'</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+而且如果你习惯了 Rocq，你可能会在脑袋里逐步过一遍策略，并想象出
+    每一处语境和目标栈的状态。不过若证明再复杂一点，那就几乎不可能了。
+
+<div class="paragraph"> </div>
+
+    一个（迂腐的）数学家可能把证明写成这样： 
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> 【定理】：对于任何 <span class="inlinecode"><span class="id" title="var">n</span></span>、<span class="inlinecode"><span class="id" title="var">m</span></span> 和 <span class="inlinecode"><span class="id" title="var">p</span></span>，
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">n</span> + (<span class="id" title="var">m</span> + <span class="id" title="var">p</span>) = (<span class="id" title="var">n</span> + <span class="id" title="var">m</span>) + <span class="id" title="var">p</span>.
+</span>    【证明】：对 <span class="inlinecode"><span class="id" title="var">n</span></span> 使用归纳法。
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> 首先，设 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>。我们必须证明
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0 + (<span class="id" title="var">m</span> + <span class="id" title="var">p</span>) = (0 + <span class="id" title="var">m</span>) + <span class="id" title="var">p</span>.
+</span>      此结论可从 <span class="inlinecode">+</span> 的定义直接得到。
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> 然后，设 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span>，其中
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">n'</span> + (<span class="id" title="var">m</span> + <span class="id" title="var">p</span>) = (<span class="id" title="var">n'</span> + <span class="id" title="var">m</span>) + <span class="id" title="var">p</span>.
+</span>      我们必须证明
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="var">S</span> <span class="id" title="var">n'</span>) + (<span class="id" title="var">m</span> + <span class="id" title="var">p</span>) = ((<span class="id" title="var">S</span> <span class="id" title="var">n'</span>) + <span class="id" title="var">m</span>) + <span class="id" title="var">p</span>.
+</span>      根据 <span class="inlinecode">+</span> 的定义，该式可写成
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">S</span> (<span class="id" title="var">n'</span> + (<span class="id" title="var">m</span> + <span class="id" title="var">p</span>)) = <span class="id" title="var">S</span> ((<span class="id" title="var">n'</span> + <span class="id" title="var">m</span>) + <span class="id" title="var">p</span>),
+</span>      它由归纳假设直接得出。【证毕】。 
+</li>
+</ul>
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+ 证明的总体形式大体类似，当然这并非偶然：Rocq 的设计使其 <span class="inlinecode"><span class="id" title="tactic">induction</span></span>
+    策略会像数学家写出的标号那样，按相同的顺序生成相同的子目标。但在细节上则有
+    明显的不同：形式化证明在某些方面更为明确（例如对 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 的使用），
+    但在其它方面则不够明确（特别是 Rocq 证明中任何一处的「证明状态」都是完全
+    隐含的，而非形式化证明则经常反复提醒读者目前证明进行的状态）。 
+<div class="paragraph"> </div>
+
+<a id="lab71"></a><h4 class="section">Exercise: 2 stars, advanced, optional (add_comm_informal)</h4>
+ 将你对 <span class="inlinecode"><span class="id" title="var">add_comm</span></span> 的解答翻译成非形式化证明：
+
+<div class="paragraph"> </div>
+
+    定理：加法满足交换律。
+
+<div class="paragraph"> </div>
+
+    证明：<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span><br/>
+
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;Do&nbsp;not&nbsp;modify&nbsp;the&nbsp;following&nbsp;line:&nbsp;*)</span><br/>
+<span class="id" title="keyword">Definition</span> <a id="manual_grade_for_add_comm_informal" class="idref" href="#manual_grade_for_add_comm_informal"><span class="id" title="definition">manual_grade_for_add_comm_informal</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#string"><span class="id" title="inductive">string</span></a>) := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab72"></a><h4 class="section">Exercise: 2 stars, standard, optional (eqb_refl_informal)</h4>
+ 以 <span class="inlinecode"><span class="id" title="var">add_assoc</span></span> 的非形式化证明为范本，写出以下定理的非形式化证明。
+    不要只是用中文来解释 Rocq 策略！
+
+<div class="paragraph"> </div>
+
+    定理：对于任何 <span class="inlinecode"><span class="id" title="var">n</span></span>，均有 <span class="inlinecode">(<span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span>。
+
+<div class="paragraph"> </div>
+
+    证明： <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span><br/>
+
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;Do&nbsp;not&nbsp;modify&nbsp;the&nbsp;following&nbsp;line:&nbsp;*)</span><br/>
+<span class="id" title="keyword">Definition</span> <a id="manual_grade_for_eqb_refl_informal" class="idref" href="#manual_grade_for_eqb_refl_informal"><span class="id" title="definition">manual_grade_for_eqb_refl_informal</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#string"><span class="id" title="inductive">string</span></a>) := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+
+<div class="doc">
+<a id="lab73"></a><h1 class="section">更多练习</h1>
+
+<div class="paragraph"> </div>
+
+<a id="lab74"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (mul_comm)</h4>
+ 用 <span class="inlinecode"><span class="id" title="tactic">replace</span></span> 来帮助证明  <span class="inlinecode"><span class="id" title="var">add_shuffle3</span></span>。你应该不需要使用归纳法。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="add_shuffle3" class="idref" href="#add_shuffle3"><span class="id" title="lemma">add_shuffle3</span></a> : <span class="id" title="keyword">∀</span> <a id="n:35" class="idref" href="#n:35"><span class="id" title="binder">n</span></a> <a id="m:36" class="idref" href="#m:36"><span class="id" title="binder">m</span></a> <a id="p:37" class="idref" href="#p:37"><span class="id" title="binder">p</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:35"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#m:36"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#p:37"><span class="id" title="variable">p</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#m:36"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:35"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#p:37"><span class="id" title="variable">p</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+现在证明乘法交换律。（你在证明过程中可能想要定义并证明一个辅助定理。
+    提示：<span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(1</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">k</span>)</span> 是什么？） 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="mul_comm" class="idref" href="#mul_comm"><span class="id" title="lemma">mul_comm</span></a> : <span class="id" title="keyword">∀</span> <a id="m:38" class="idref" href="#m:38"><span class="id" title="binder">m</span></a> <a id="n:39" class="idref" href="#n:39"><span class="id" title="binder">n</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#m:38"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#n:39"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:39"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#m:38"><span class="id" title="variable">m</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab75"></a><h4 class="section">Exercise: 3 stars, standard, optional (more_exercises)</h4>
+ 找一张纸。对于以下定理，首先请 【思考】 (a) 它能否能只用化简和改写来证明，
+    (b) 它还需要分类讨论（<span class="inlinecode"><span class="id" title="tactic">destruct</span></span>），以及 (c) 它还需要归纳证明。先写下你的
+    预判，然后填写下面的证明（你的纸不用交上来，这只是鼓励你先思考再行动！） 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="leb_refl" class="idref" href="#leb_refl"><span class="id" title="lemma">leb_refl</span></a> : <span class="id" title="keyword">∀</span> <a id="n:40" class="idref" href="#n:40"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:40"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0f31f5c1c6b6a21a3a187247222bc9e<sub>4</sub>"><span class="id" title="notation">&lt;=?</span></a> <a class="idref" href="Induction.html#n:40"><span class="id" title="variable">n</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#true"><span class="id" title="constructor">true</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="zero_neqb_S" class="idref" href="#zero_neqb_S"><span class="id" title="lemma">zero_neqb_S</span></a> : <span class="id" title="keyword">∀</span> <a id="n:41" class="idref" href="#n:41"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;0 <a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> <a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="Induction.html#n:41"><span class="id" title="variable">n</span></a><a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#false"><span class="id" title="constructor">false</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="andb_false_r" class="idref" href="#andb_false_r"><span class="id" title="lemma">andb_false_r</span></a> : <span class="id" title="keyword">∀</span> <a id="b:42" class="idref" href="#b:42"><span class="id" title="binder">b</span></a> : <a class="idref" href="Basics.html#bool"><span class="id" title="inductive">bool</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Basics.html#andb"><span class="id" title="definition">andb</span></a> <a class="idref" href="Induction.html#b:42"><span class="id" title="variable">b</span></a> <a class="idref" href="Basics.html#false"><span class="id" title="constructor">false</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#false"><span class="id" title="constructor">false</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="S_neqb_0" class="idref" href="#S_neqb_0"><span class="id" title="lemma">S_neqb_0</span></a> : <span class="id" title="keyword">∀</span> <a id="n:43" class="idref" href="#n:43"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="Induction.html#n:43"><span class="id" title="variable">n</span></a><a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#false"><span class="id" title="constructor">false</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="mult_1_l" class="idref" href="#mult_1_l"><span class="id" title="lemma">mult_1_l</span></a> : <span class="id" title="keyword">∀</span> <a id="n:44" class="idref" href="#n:44"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, 1 <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#n:44"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:44"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="all3_spec" class="idref" href="#all3_spec"><span class="id" title="lemma">all3_spec</span></a> : <span class="id" title="keyword">∀</span> <a id="b:45" class="idref" href="#b:45"><span class="id" title="binder">b</span></a> <a id="c:46" class="idref" href="#c:46"><span class="id" title="binder">c</span></a> : <a class="idref" href="Basics.html#bool"><span class="id" title="inductive">bool</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Basics.html#orb"><span class="id" title="definition">orb</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="Basics.html#andb"><span class="id" title="definition">andb</span></a> <a class="idref" href="Induction.html#b:45"><span class="id" title="variable">b</span></a> <a class="idref" href="Induction.html#c:46"><span class="id" title="variable">c</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="Basics.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="Basics.html#negb"><span class="id" title="definition">negb</span></a> <a class="idref" href="Induction.html#b:45"><span class="id" title="variable">b</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="Basics.html#negb"><span class="id" title="definition">negb</span></a> <a class="idref" href="Induction.html#c:46"><span class="id" title="variable">c</span></a>))<br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#true"><span class="id" title="constructor">true</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="mult_plus_distr_r" class="idref" href="#mult_plus_distr_r"><span class="id" title="lemma">mult_plus_distr_r</span></a> : <span class="id" title="keyword">∀</span> <a id="n:47" class="idref" href="#n:47"><span class="id" title="binder">n</span></a> <a id="m:48" class="idref" href="#m:48"><span class="id" title="binder">m</span></a> <a id="p:49" class="idref" href="#p:49"><span class="id" title="binder">p</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:47"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#m:48"><span class="id" title="variable">m</span></a><a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#p:49"><span class="id" title="variable">p</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:47"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#p:49"><span class="id" title="variable">p</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#m:48"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#p:49"><span class="id" title="variable">p</span></a><a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="mult_assoc" class="idref" href="#mult_assoc"><span class="id" title="lemma">mult_assoc</span></a> : <span class="id" title="keyword">∀</span> <a id="n:50" class="idref" href="#n:50"><span class="id" title="binder">n</span></a> <a id="m:51" class="idref" href="#m:51"><span class="id" title="binder">m</span></a> <a id="p:52" class="idref" href="#p:52"><span class="id" title="binder">p</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#n:50"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#m:51"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#p:52"><span class="id" title="variable">p</span></a><a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Induction.html#n:50"><span class="id" title="variable">n</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#m:51"><span class="id" title="variable">m</span></a><a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="Basics.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Induction.html#p:52"><span class="id" title="variable">p</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab76"></a><h1 class="section">从 Nat 到 Bin 再到 Nat</h1>
+
+<div class="paragraph"> </div>
+
+ 回顾我们在 <a href="Basics.html"><span class="inlineref">Basics</span></a> 中定义的 <span class="inlinecode"><span class="id" title="var">bin</span></span> 类型： 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Inductive</span> <a id="bin" class="idref" href="#bin"><span class="id" title="definition, inductive"><span id="bin_rect" class="id"><span id="bin_ind" class="id"><span id="bin_rec" class="id"><span id="bin_sind" class="id">bin</span></span></span></span></span></a> : <span class="id" title="keyword">Type</span> :=<br/>
+&nbsp;&nbsp;| <a id="Z" class="idref" href="#Z"><span class="id" title="constructor">Z</span></a><br/>
+&nbsp;&nbsp;| <a id="B<sub>0</sub>" class="idref" href="#B<sub>0</sub>"><span class="id" title="constructor">B<sub>0</sub></span></a> (<a id="n:55" class="idref" href="#n:55"><span class="id" title="binder">n</span></a> : <a class="idref" href="Induction.html#bin:53"><span class="id" title="inductive">bin</span></a>)<br/>
+&nbsp;&nbsp;| <a id="B<sub>1</sub>" class="idref" href="#B<sub>1</sub>"><span class="id" title="constructor">B<sub>1</sub></span></a> (<a id="n:56" class="idref" href="#n:56"><span class="id" title="binder">n</span></a> : <a class="idref" href="Induction.html#bin:53"><span class="id" title="inductive">bin</span></a>)<br/>
+.<br/>
+</div>
+
+<div class="doc">
+在开始下一个练习之前，请将下面 <span class="inlinecode"><span class="id" title="var">incr</span></span> 和 <span class="inlinecode"><span class="id" title="var">bin_to_nat</span></span>
+    的占位定义替换为你在 <a href="Basics.html"><span class="inlineref">Basics</span></a> 中给出的解答。
+    这样本文件就可以独立进行评分。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="incr" class="idref" href="#incr"><span class="id" title="definition">incr</span></a> (<a id="m:57" class="idref" href="#m:57"><span class="id" title="binder">m</span></a>:<a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a>) : <a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a id="bin_to_nat" class="idref" href="#bin_to_nat"><span class="id" title="definition">bin_to_nat</span></a> (<a id="m:59" class="idref" href="#m:59"><span class="id" title="binder">m</span></a>:<a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+在 <a href="Basics.html"><span class="inlineref">Basics</span></a> 一章中，我们对 <span class="inlinecode"><span class="id" title="var">bin_to_nat</span></span> 进行了一些单元测试，
+    但没有证明其正确性。现在我们将证明它。 
+<div class="paragraph"> </div>
+
+<a id="lab77"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (binary_commute)</h4>
+ 证明下图可交换：
+
+<div class="paragraph"> </div>
+
+<pre>
+                            incr
+              bin --------------------<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span> bin
+               |                           |
+    bin_to_nat |                           |  bin_to_nat
+               |                           |
+               v                           v
+              nat --------------------<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span> nat
+                             S
+</pre>
+    也就是说，一个二进制数先自增然后将它转换为（一进制）自然数，和先将它转换为
+    自然数后再自增会产生相同的结果。
+
+<div class="paragraph"> </div>
+
+    如果你想修改之前对 <span class="inlinecode"><span class="id" title="var">incr</span></span> 或 <span class="inlinecode"><span class="id" title="var">bin_to_nat</span></span> 的定义，让此性质更容易证明，
+    请随意！ 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="bin_to_nat_pres_incr" class="idref" href="#bin_to_nat_pres_incr"><span class="id" title="lemma">bin_to_nat_pres_incr</span></a> : <span class="id" title="keyword">∀</span> <a id="b:61" class="idref" href="#b:61"><span class="id" title="binder">b</span></a> : <a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Induction.html#bin_to_nat"><span class="id" title="axiom">bin_to_nat</span></a> (<a class="idref" href="Induction.html#incr"><span class="id" title="axiom">incr</span></a> <a class="idref" href="Induction.html#b:61"><span class="id" title="variable">b</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 1 <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Induction.html#bin_to_nat"><span class="id" title="axiom">bin_to_nat</span></a> <a class="idref" href="Induction.html#b:61"><span class="id" title="variable">b</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab78"></a><h4 class="section">Exercise: 3 stars, standard (nat_bin_nat)</h4>
+
+<div class="paragraph"> </div>
+
+ 编写一个函数，将自然数转换为二进制数。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="nat_to_bin" class="idref" href="#nat_to_bin"><span class="id" title="definition">nat_to_bin</span></a> (<a id="n:62" class="idref" href="#n:62"><span class="id" title="binder">n</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+证明：如果我们从任意 <span class="inlinecode"><span class="id" title="var">nat</span></span> 开始，将它转换为 <span class="inlinecode"><span class="id" title="var">bin</span></span>，然后再转换回来，
+    就会得到开始时的同一个 <span class="inlinecode"><span class="id" title="var">nat</span></span>。
+
+<div class="paragraph"> </div>
+
+    提示：这个证明应当能顺利地使用之前关于 <span class="inlinecode"><span class="id" title="var">incr</span></span> 的练习作为
+    【引理|Lemma】来完成。如果不能，请重新审视所涉及函数的定义，
+    并考虑它们是否比必要的更复杂：归纳证明的形状会匹配被验证程序的
+    【递归结构|Recursive Structure】，所以请让递归尽可能简单。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="nat_bin_nat" class="idref" href="#nat_bin_nat"><span class="id" title="lemma">nat_bin_nat</span></a> : <span class="id" title="keyword">∀</span> <a id="n:64" class="idref" href="#n:64"><span class="id" title="binder">n</span></a>, <a class="idref" href="Induction.html#bin_to_nat"><span class="id" title="axiom">bin_to_nat</span></a> (<a class="idref" href="Induction.html#nat_to_bin"><span class="id" title="axiom">nat_to_bin</span></a> <a class="idref" href="Induction.html#n:64"><span class="id" title="variable">n</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#n:64"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab79"></a><h1 class="section">从二进制到自然数再回到二进制（进阶）</h1>
+
+<div class="paragraph"> </div>
+
+ 反方向，即从一个 <span class="inlinecode"><span class="id" title="var">bin</span></span> 开始，将它转换为 <span class="inlinecode"><span class="id" title="var">nat</span></span>，然后再转换回 <span class="inlinecode"><span class="id" title="var">bin</span></span>，
+    这样会出问题。也就是说，以下「【定理|Theorem】」并不成立。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="bin_nat_bin_fails" class="idref" href="#bin_nat_bin_fails"><span class="id" title="lemma">bin_nat_bin_fails</span></a> : <span class="id" title="keyword">∀</span> <a id="b:65" class="idref" href="#b:65"><span class="id" title="binder">b</span></a>, <a class="idref" href="Induction.html#nat_to_bin"><span class="id" title="axiom">nat_to_bin</span></a> (<a class="idref" href="Induction.html#bin_to_nat"><span class="id" title="axiom">bin_to_nat</span></a> <a class="idref" href="Induction.html#b:65"><span class="id" title="variable">b</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#b:65"><span class="id" title="variable">b</span></a>.<br/>
+<span class="id" title="keyword">Abort</span>.<br/>
+</div>
+
+<div class="doc">
+让我们探究一下为什么该定理会失败，以及如何证明它的一个修改版本。
+    我们会先从一些看似无关、但最终会相关的引理开始。 
+<div class="paragraph"> </div>
+
+<a id="lab80"></a><h4 class="section">Exercise: 2 stars, advanced (double_bin)</h4>
+
+<div class="paragraph"> </div>
+
+ 证明这个关于 <span class="inlinecode"><span class="id" title="var">double</span></span> 的引理，它是我们在本章前面定义的。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="double_incr" class="idref" href="#double_incr"><span class="id" title="lemma">double_incr</span></a> : <span class="id" title="keyword">∀</span> <a id="n:66" class="idref" href="#n:66"><span class="id" title="binder">n</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="Induction.html#double"><span class="id" title="definition">double</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="Induction.html#n:66"><span class="id" title="variable">n</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> (<a class="idref" href="Induction.html#double"><span class="id" title="definition">double</span></a> <a class="idref" href="Induction.html#n:66"><span class="id" title="variable">n</span></a>)).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+现在为 <span class="inlinecode"><span class="id" title="var">bin</span></span> 定义一个类似的倍增函数。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="double_bin" class="idref" href="#double_bin"><span class="id" title="definition">double_bin</span></a> (<a id="b:67" class="idref" href="#b:67"><span class="id" title="binder">b</span></a>:<a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a>) : <a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+检查你的函数是否正确地将零倍增。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Example</span> <a id="double_bin_zero" class="idref" href="#double_bin_zero"><span class="id" title="definition">double_bin_zero</span></a> : <a class="idref" href="Induction.html#double_bin"><span class="id" title="axiom">double_bin</span></a> <a class="idref" href="Induction.html#Z"><span class="id" title="constructor">Z</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#Z"><span class="id" title="constructor">Z</span></a>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+证明这个与 <span class="inlinecode"><span class="id" title="var">double_incr</span></span> 对应的引理。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="double_incr_bin" class="idref" href="#double_incr_bin"><span class="id" title="lemma">double_incr_bin</span></a> : <span class="id" title="keyword">∀</span> <a id="b:68" class="idref" href="#b:68"><span class="id" title="binder">b</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Induction.html#double_bin"><span class="id" title="axiom">double_bin</span></a> (<a class="idref" href="Induction.html#incr"><span class="id" title="axiom">incr</span></a> <a class="idref" href="Induction.html#b:68"><span class="id" title="variable">b</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#incr"><span class="id" title="axiom">incr</span></a> (<a class="idref" href="Induction.html#incr"><span class="id" title="axiom">incr</span></a> (<a class="idref" href="Induction.html#double_bin"><span class="id" title="axiom">double_bin</span></a> <a class="idref" href="Induction.html#b:68"><span class="id" title="variable">b</span></a>)).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ 让我们回到想要的定理： 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="bin_nat_bin_fails" class="idref" href="#bin_nat_bin_fails"><span class="id" title="lemma">bin_nat_bin_fails</span></a> : <span class="id" title="keyword">∀</span> <a id="b:69" class="idref" href="#b:69"><span class="id" title="binder">b</span></a>, <a class="idref" href="Induction.html#nat_to_bin"><span class="id" title="axiom">nat_to_bin</span></a> (<a class="idref" href="Induction.html#bin_to_nat"><span class="id" title="axiom">bin_to_nat</span></a> <a class="idref" href="Induction.html#b:69"><span class="id" title="variable">b</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#b:69"><span class="id" title="variable">b</span></a>.<br/>
+<span class="id" title="keyword">Abort</span>.<br/>
+</div>
+
+<div class="doc">
+该定理会失败，是因为存在某些 <span class="inlinecode"><span class="id" title="var">bin</span></span>，使得我们不一定会得到
+    【原始】的 <span class="inlinecode"><span class="id" title="var">bin</span></span>，而是会得到一个「【等价|Equivalent】」的 <span class="inlinecode"><span class="id" title="var">bin</span></span>。
+    （我们有意在这里不定义这个概念，留给你思考。）
+
+<div class="paragraph"> </div>
+
+    请在下面的注释中解释为什么会发生这种失败。你的解释不会被评分，
+    但在继续下一部分之前，在脑中把它弄清楚很重要。如果你卡在这里，
+    请想一想 <span class="inlinecode"><span class="id" title="var">double_bin</span></span> 的其它实现：它们可能无法满足 <span class="inlinecode"><span class="id" title="var">double_bin_zero</span></span>，
+    但在其它方面看起来是正确的。 
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+为了解决这个问题，我们可以引入一个【规范化】函数，它会从所有等价的
+    <span class="inlinecode"><span class="id" title="var">bin</span></span> 中选出最简单的那个。然后我们可以证明，从 <span class="inlinecode"><span class="id" title="var">bin</span></span> 转换到 <span class="inlinecode"><span class="id" title="var">nat</span></span>
+    再转换回来，会产生那个经过规范化的、最简单的 <span class="inlinecode"><span class="id" title="var">bin</span></span>。 
+<div class="paragraph"> </div>
+
+<a id="lab81"></a><h4 class="section">Exercise: 4 stars, advanced (bin_nat_bin)</h4>
+
+<div class="paragraph"> </div>
+
+ 定义 <span class="inlinecode"><span class="id" title="var">normalize</span></span>。你需要让它的定义尽可能简单，以便之后的证明能够顺利进行。
+    不要使用 <span class="inlinecode"><span class="id" title="var">bin_to_nat</span></span> 或 <span class="inlinecode"><span class="id" title="var">nat_to_bin</span></span>，但要使用 <span class="inlinecode"><span class="id" title="var">double_bin</span></span>。
+
+<div class="paragraph"> </div>
+
+    提示：组织递归，使其【总是】到达 <span class="inlinecode"><span class="id" title="var">bin</span></span> 的末尾，并且【只】处理每一位一次。
+    不要试图「向后查看」未来的位。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="normalize" class="idref" href="#normalize"><span class="id" title="definition">normalize</span></a> (<a id="b:70" class="idref" href="#b:70"><span class="id" title="binder">b</span></a>:<a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a>) : <a class="idref" href="Induction.html#bin"><span class="id" title="inductive">bin</span></a><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+在继续之前，最好做一些 <span class="inlinecode"><span class="id" title="keyword">Example</span></span> 证明，检查你对 <span class="inlinecode"><span class="id" title="var">normalize</span></span> 的定义是否按
+    预期工作。它们不会被评分，但请在下面填上它们。 
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+最后，证明主定理。归纳情况可能有点棘手。
+
+<div class="paragraph"> </div>
+
+    提示：先尝试证明主陈述，看看你会在哪里卡住，再看看能否找到一个引理
+    （它或许需要自己的归纳证明），从而让主证明取得进展。我们有一个用于 <span class="inlinecode"><span class="id" title="var">B<sub>0</sub></span></span>
+    情况的引理（它也会用到 <span class="inlinecode"><span class="id" title="var">double_incr_bin</span></span>），以及另一个用于 <span class="inlinecode"><span class="id" title="var">B<sub>1</sub></span></span>
+    情况的引理。 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="bin_nat_bin" class="idref" href="#bin_nat_bin"><span class="id" title="lemma">bin_nat_bin</span></a> : <span class="id" title="keyword">∀</span> <a id="b:72" class="idref" href="#b:72"><span class="id" title="binder">b</span></a>, <a class="idref" href="Induction.html#nat_to_bin"><span class="id" title="axiom">nat_to_bin</span></a> (<a class="idref" href="Induction.html#bin_to_nat"><span class="id" title="axiom">bin_to_nat</span></a> <a class="idref" href="Induction.html#b:72"><span class="id" title="variable">b</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Induction.html#normalize"><span class="id" title="axiom">normalize</span></a> <a class="idref" href="Induction.html#b:72"><span class="id" title="variable">b</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="code">
+
+<span class="comment">(*&nbsp;2026-06-19&nbsp;18:13&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://rocq-prover.org/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

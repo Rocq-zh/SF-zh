@@ -1,0 +1,1054 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>Redblack: Implementation and Proof of Red-Black Trees</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<link href="common/css/vfa.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://coq-zh.github.io/SF-zh/'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 3: 函数式算法验证</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+   <li class='section_name'><a href='deps.html'>路线</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">Redblack<span class="subtitle">Implementation and Proof of Red-Black Trees</span></h1>
+
+<div class="code">
+</div>
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+<a name="lab106"></a><h1 class="section">Required Reading</h1>
+
+<div class="paragraph"> </div>
+
+
+<div class="paragraph"> </div>
+
+ (1) General background on red-black trees, 
+<ul class="doclist">
+<li> Section 3.3 of  <i>Algorithms, Fourth Edition</i>,
+       by Sedgewick and Wayne, Addison Wesley 2011;  or
+
+</li>
+<li> Chapter 13 of <i>Introduction to Algorithms, 3rd Edition</i>,
+       by Cormen, Leiserson, and Rivest, MIT Press 2009
+
+</li>
+<li> or Wikipedia.
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+ (2) an explanation of the particular implementation we use here.
+ Red-Black Trees in a Functional Setting, by Chris Okasaki. 
+<i>Journal of Functional Programming</i>, 9(4):471-477, July 1999. 
+ <a href="https://www.cs.tufts.edu/~nr/cs257/archive/chris-okasaki/redblack99.pdf"><span class="inlineref">https://www.cs.tufts.edu/~nr/cs257/archive/chris-okasaki/redblack99.pdf</span></a>
+
+<div class="paragraph"> </div>
+
+ (3) Optional reading:
+  Efficient Verified Red-Black Trees, by Andrew W. Appel, September 2011. 
+  <a href="https://www.cs.princeton.edu/~appel/papers/redblack.pdf"><span class="inlineref">https://www.cs.princeton.edu/~appel/papers/redblack.pdf</span></a>
+
+<div class="paragraph"> </div>
+
+ Red-black trees are a form of binary search tree (BST), but with
+     <i>balance</i>.   Recall that the <i>depth</i> of a node in a tree is the
+    distance from the root to that node.  The <i>height</i> of a tree is
+    the depth of the deepest node.  The <span class="inlinecode"><span class="id" title="var">insert</span></span> or <span class="inlinecode"><span class="id" title="var">lookup</span></span> function
+    of the BST algorithm (Chapter <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a>) takes time 
+    proportional to the depth of the node that is found (or inserted).
+    To make these functions run fast, we want trees where the
+    worst-case depth (or the average depth) is as small as possible.
+
+<div class="paragraph"> </div>
+
+    In a perfectly balanced tree of N nodes, every node has depth less
+    than or or equal to log N, using logarithms base 2.   In an 
+    approximately balanced tree, every node has depth less than or
+    equal to 2 log N.  That's good enough to make <span class="inlinecode"><span class="id" title="var">insert</span></span> and <span class="inlinecode"><span class="id" title="var">lookup</span></span>
+    run in time proportional to log N.
+
+<div class="paragraph"> </div>
+
+    The trick is to mark the nodes Red and Black, and by these marks
+    to know when to locally rebalance the tree.  For more explanation
+    and pictures, see the Required Reading above.
+
+<div class="paragraph"> </div>
+
+ We will use the same framework as in Extract.v:  keys are Ocaml
+   integers. We don't repeat the <span class="inlinecode"><span class="id" title="keyword">Extract</span></span> commands, because they are
+   imported implicitly from Extract.v 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Extract.html#"><span class="id" title="library">Extract</span></a>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">Coq</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#"><span class="id" title="library">Lists.List</span></a>.<br/>
+<span class="id" title="keyword">Export</span> <span class="id" title="var">ListNotations</span>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">Coq</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Logic.FunctionalExtensionality.html#"><span class="id" title="library">Logic.FunctionalExtensionality</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.ZArith.html#"><span class="id" title="library">ZArith</span></a>.<br/>
+<span class="id" title="keyword">Open</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">Z_scope</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="key"><span class="id" title="definition">key</span></a> := <a class="idref" href="Extract.html#int"><span class="id" title="axiom">int</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Inductive</span> <a name="color"><span class="id" title="inductive">color</span></a> := <a name="Red"><span class="id" title="constructor">Red</span></a> | <a name="Black"><span class="id" title="constructor">Black</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Section</span> <a name="TREES"><span class="id" title="section">TREES</span></a>.<br/>
+<span class="id" title="keyword">Variable</span> <a name="TREES.V"><span class="id" title="variable">V</span></a> : <span class="id" title="keyword">Type</span>.<br/>
+<span class="id" title="keyword">Variable</span> <a name="TREES.default"><span class="id" title="variable">default</span></a>: <a class="idref" href="Redblack.html#TREES.V"><span class="id" title="variable">V</span></a>.<br/><hr class='doublespaceincode'/>
+&nbsp;<span class="id" title="keyword">Inductive</span> <a name="tree"><span class="id" title="inductive">tree</span></a>  : <span class="id" title="keyword">Type</span> :=<br/>
+&nbsp;| <a name="E"><span class="id" title="constructor">E</span></a> : <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a> <br/>
+&nbsp;| <a name="T"><span class="id" title="constructor">T</span></a>: <a class="idref" href="Redblack.html#color"><span class="id" title="inductive">color</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#key"><span class="id" title="definition">key</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#TREES.V"><span class="id" title="variable">V</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a>.<br/><hr class='doublespaceincode'/>
+&nbsp;<span class="id" title="keyword">Definition</span> <a name="empty_tree"><span class="id" title="definition">empty_tree</span></a> := <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a>.<br/>
+</div>
+
+<div class="doc">
+lookup is exactly as in our (unbalanced) search-tree algorithm in
+  Extract.v, except that the <span class="inlinecode"><span class="id" title="var">T</span></span> constructor carries a <span class="inlinecode"><span class="id" title="var">color</span></span> component,
+  which we can ignore here. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="lookup"><span class="id" title="definition">lookup</span></a> (<span class="id" title="var">x</span>: <a class="idref" href="Redblack.html#key"><span class="id" title="definition">key</span></a>) (<span class="id" title="var">t</span> : <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a>) : <a class="idref" href="Redblack.html#TREES.V"><span class="id" title="variable">V</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <a class="idref" href="Redblack.html#TREES.default"><span class="id" title="variable">default</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">tl</span> <span class="id" title="var">k</span> <span class="id" title="var">v</span> <span class="id" title="var">tr</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Extract.html#ltb"><span class="id" title="axiom">ltb</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <span class="id" title="var">k</span> <span class="id" title="keyword">then</span> <a class="idref" href="Redblack.html#lookup"><span class="id" title="definition">lookup</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <span class="id" title="var">tl</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <span class="id" title="keyword">if</span> <a class="idref" href="Extract.html#ltb"><span class="id" title="axiom">ltb</span></a> <span class="id" title="var">k</span> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Redblack.html#lookup"><span class="id" title="definition">lookup</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <span class="id" title="var">tr</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <span class="id" title="var">v</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+The <span class="inlinecode"><span class="id" title="var">balance</span></span> function is copied directly from Okasaki's paper.
+  Now, the nice thing about machine-checked proof in Coq is that you
+  can prove this correct without actually understanding it!
+  So, do read Okasaki's paper, but don't worry too much about the details
+  of this <span class="inlinecode"><span class="id" title="var">balance</span></span> function.
+
+<div class="paragraph"> </div>
+
+  In contrast, Sedgewick has proposed <i>left-leaning red-black trees</i>,
+  which have a simpler balance function (but a more complicated invariant).
+  He does this in order to make the proof of correctness easier: there
+  are fewer cases in the <span class="inlinecode"><span class="id" title="var">balance</span></span> function, and therefore fewer cases
+  in the case-analysis of the proof of correctness of <span class="inlinecode"><span class="id" title="var">balance</span></span>.  But as you
+  will see, our proofs about <span class="inlinecode"><span class="id" title="var">balance</span></span> will have automated case analyses,
+  so we don't care how many cases there are! 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="balance"><span class="id" title="definition">balance</span></a> <span class="id" title="var">rb</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">k</span> <span class="id" title="var">vk</span> <span class="id" title="var">t<sub>2</sub></span> :=<br/>
+&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Redblack.html#rb"><span class="id" title="variable">rb</span></a> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> ⇒ <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#t<sub>1</sub>"><span class="id" title="variable">t<sub>1</sub></span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <a class="idref" href="Redblack.html#t<sub>2</sub>"><span class="id" title="variable">t<sub>2</sub></span></a><br/>
+&nbsp;| <span class="id" title="var">_</span> ⇒ <br/>
+&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Redblack.html#t<sub>1</sub>"><span class="id" title="variable">t<sub>1</sub></span></a> <span class="id" title="keyword">with</span> <br/>
+&nbsp;| <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <span class="id" title="var">a</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">b</span>) <span class="id" title="var">y</span> <span class="id" title="var">vy</span> <span class="id" title="var">c</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <span class="id" title="var">a</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">b</span>) <span class="id" title="var">y</span> <span class="id" title="var">vy</span> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <span class="id" title="var">c</span> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <a class="idref" href="Redblack.html#t<sub>2</sub>"><span class="id" title="variable">t<sub>2</sub></span></a>)<br/>
+&nbsp;| <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <span class="id" title="var">a</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <span class="id" title="var">b</span> <span class="id" title="var">y</span> <span class="id" title="var">vy</span> <span class="id" title="var">c</span>) ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <span class="id" title="var">a</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">b</span>) <span class="id" title="var">y</span> <span class="id" title="var">vy</span> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <span class="id" title="var">c</span> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <a class="idref" href="Redblack.html#t<sub>2</sub>"><span class="id" title="variable">t<sub>2</sub></span></a>)<br/>
+&nbsp;| <span class="id" title="var">a</span> ⇒ <span class="id" title="keyword">match</span> <a class="idref" href="Redblack.html#t<sub>2</sub>"><span class="id" title="variable">t<sub>2</sub></span></a> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <span class="id" title="var">b</span> <span class="id" title="var">y</span> <span class="id" title="var">vy</span> <span class="id" title="var">c</span>) <span class="id" title="var">z</span> <span class="id" title="var">vz</span> <span class="id" title="var">d</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#t<sub>1</sub>"><span class="id" title="variable">t<sub>1</sub></span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <span class="id" title="var">b</span>) <span class="id" title="var">y</span> <span class="id" title="var">vy</span> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <span class="id" title="var">c</span> <span class="id" title="var">z</span> <span class="id" title="var">vz</span> <span class="id" title="var">d</span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <span class="id" title="var">b</span> <span class="id" title="var">y</span> <span class="id" title="var">vy</span> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <span class="id" title="var">c</span> <span class="id" title="var">z</span> <span class="id" title="var">vz</span> <span class="id" title="var">d</span>)  ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#t<sub>1</sub>"><span class="id" title="variable">t<sub>1</sub></span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <span class="id" title="var">b</span>) <span class="id" title="var">y</span> <span class="id" title="var">vy</span> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <span class="id" title="var">c</span> <span class="id" title="var">z</span> <span class="id" title="var">vz</span> <span class="id" title="var">d</span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#t<sub>1</sub>"><span class="id" title="variable">t<sub>1</sub></span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <a class="idref" href="Redblack.html#t<sub>2</sub>"><span class="id" title="variable">t<sub>2</sub></span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="makeBlack"><span class="id" title="definition">makeBlack</span></a> <span class="id" title="var">t</span> := <br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;| <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">a</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">b</span> ⇒ <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <span class="id" title="var">a</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">b</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="ins"><span class="id" title="definition">ins</span></a> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s</span> :=<br/>
+&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <span class="id" title="keyword">with</span> <br/>
+&nbsp;| <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a><br/>
+&nbsp;| <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">c</span> <span class="id" title="var">a</span> <span class="id" title="var">y</span> <span class="id" title="var">vy</span> <span class="id" title="var">b</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Extract.html#ltb"><span class="id" title="axiom">ltb</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <span class="id" title="var">y</span> <span class="id" title="keyword">then</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a> <span class="id" title="var">c</span> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <span class="id" title="var">a</span>) <span class="id" title="var">y</span> <span class="id" title="var">vy</span> <span class="id" title="var">b</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <span class="id" title="keyword">if</span> <a class="idref" href="Extract.html#ltb"><span class="id" title="axiom">ltb</span></a> <span class="id" title="var">y</span> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a> <span class="id" title="var">c</span> <span class="id" title="var">a</span> <span class="id" title="var">y</span> <span class="id" title="var">vy</span> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <span class="id" title="var">b</span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">c</span> <span class="id" title="var">a</span> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <span class="id" title="var">b</span><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="insert"><span class="id" title="definition">insert</span></a> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s</span> := <a class="idref" href="Redblack.html#makeBlack"><span class="id" title="definition">makeBlack</span></a> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a>).<br/>
+</div>
+
+<div class="doc">
+Now that the program has been defined, it's time to prove its properties.
+   A red-black tree has two kinds of properties:
+<ul class="doclist">
+<li> <span class="inlinecode"><span class="id" title="var">SearchTree</span></span>: the keys in each left subtree are all less than the
+       node's key, and the keys in each right subtree are greater
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">Balanced</span></span>:  there is the same number of black nodes on any path from
+     the root to each leaf; and there are never two red nodes in a row.
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+  First, we'll treat the <span class="inlinecode"><span class="id" title="var">SearchTree</span></span> property. 
+<div class="paragraph"> </div>
+
+<a name="lab107"></a><h1 class="section">Proof Automation for Case-Analysis Proofs.</h1>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">c</span> <span class="id" title="var">l</span> <span class="id" title="var">k</span> <span class="id" title="var">v</span> <span class="id" title="var">r</span>, <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#v"><span class="id" title="variable">v</span></a> <a class="idref" href="Redblack.html#r"><span class="id" title="variable">r</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">intro</span> <span class="id" title="var">Hx</span>. <span class="id" title="tactic">inversion</span> <span class="id" title="var">Hx</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+Several of the proofs for red-black trees require a big case analysis
+   over all the clauses of the <span class="inlinecode"><span class="id" title="var">balance</span></span> function. These proofs are very tedious
+   to do "by hand," but are easy to automate. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="ins_not_E"><span class="id" title="lemma">ins_not_E</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s</span>, <a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span>; <span class="id" title="tactic">simpl</span>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="var">remember</span> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s<sub>1</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">a<sub>1</sub></span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a>.<br/>
+</div>
+
+<div class="doc">
+Here we go!  Let's just "destruct" on the topmost case.
+   Right, here it's <span class="inlinecode"><span class="id" title="var">ltb</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span>.  We can use <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> instead of <span class="inlinecode"><span class="id" title="var">bdestruct</span></span>
+   because we don't need to remember whether <span class="inlinecode"><span class="id" title="var">x</span>&lt;<span class="id" title="var">k</span></span> or <span class="inlinecode"><span class="id" title="var">x</span>≥<span class="id" title="var">k</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="tactic">destruct</span> (<a class="idref" href="Extract.html#ltb"><span class="id" title="axiom">ltb</span></a> <span class="id" title="var">x</span> <span class="id" title="var">k</span>).<br/>
+<span class="comment">(*&nbsp;The&nbsp;topmost&nbsp;test&nbsp;is&nbsp;<span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span>...</span>,&nbsp;so&nbsp;just&nbsp;<span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span>&nbsp;*)</span><br/>
+<span class="id" title="tactic">destruct</span> <span class="id" title="var">c</span>.<br/>
+<span class="comment">(*&nbsp;This&nbsp;one&nbsp;is&nbsp;easy.&nbsp;*)</span><br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="comment">(*&nbsp;The&nbsp;topmost&nbsp;test&nbsp;is&nbsp;<span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="var">a<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="keyword">with</span>...</span>,&nbsp;so&nbsp;just&nbsp;<span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">a<sub>1</sub></span></span>&nbsp;*)</span><br/>
+<span class="id" title="tactic">destruct</span> <span class="id" title="var">a<sub>1</sub></span>.<br/>
+<span class="comment">(*&nbsp;The&nbsp;topmost&nbsp;test&nbsp;is&nbsp;<span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="var">s<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="keyword">with</span>...</span>,&nbsp;so&nbsp;just&nbsp;<span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">s<sub>2</sub></span></span>&nbsp;*)</span><br/>
+<span class="id" title="tactic">destruct</span> <span class="id" title="var">s<sub>2</sub></span>.<br/>
+<span class="comment">(*&nbsp;This&nbsp;one&nbsp;is&nbsp;easy&nbsp;by&nbsp;inversion.&nbsp;*)</span><br/>
+<span class="id" title="tactic">intro</span> <span class="id" title="var">Hx</span>; <span class="id" title="tactic">inversion</span> <span class="id" title="var">Hx</span>.<br/>
+</div>
+
+<div class="doc">
+How long will this go on?  A long time!  But it will terminate.
+    Just keep typing.  Better yet, let's automate.
+    The following tactic applies whenever the current goal looks like,
+      <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode">?<span class="id" title="var">c</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="var">Red</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">|</span> <span class="inlinecode"><span class="id" title="var">Black</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">_</span></span>  <span class="inlinecode"><span class="id" title="keyword">end</span></span> <span class="inlinecode">≠</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"></span>,
+     and what it does in that case is, <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span> 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span> <br/>
+| &#x22A2; <span class="id" title="keyword">match</span> ?<span class="id" title="var">c</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> ⇒ <span class="id" title="var">_</span>  <span class="id" title="keyword">end</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span>⇒ <span class="id" title="tactic">destruct</span> <span class="id" title="var">c</span><br/>
+<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+ The following tactic applies whenever the current goal looks like,
+
+<div class="paragraph"> </div>
+
+     <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode">?<span class="id" title="var">s</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">|</span> <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="keyword">end</span></span>  <span class="inlinecode">≠</span> <span class="inlinecode"><span class="id" title="var">_</span></span>,
+
+<div class="paragraph"> </div>
+
+     and what it does in that case is, <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| &#x22A2; <span class="id" title="keyword">match</span> ?<span class="id" title="var">s</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>  <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span>⇒<span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span><br/>
+<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+Let's apply that tactic again, and then try it on the subgoals, recursively.
+    Recall that the <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> tactical keeps trying the same tactic on subgoals. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="tactic">repeat</span> <span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| &#x22A2; <span class="id" title="keyword">match</span> ?<span class="id" title="var">s</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>  <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span>⇒<span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span><br/>
+<span class="id" title="keyword">end</span>.<br/>
+<span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;| &#x22A2; <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a><br/>
+<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+Let's start the proof all over again. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Abort</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="ins_not_E"><span class="id" title="lemma">ins_not_E</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s</span>, <a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span>; <span class="id" title="tactic">simpl</span>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="var">remember</span> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s<sub>1</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">a<sub>1</sub></span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a>.<br/>
+</div>
+
+<div class="doc">
+This is the beginning of the big case analysis.  This time,
+  let's combine several tactics together: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="tactic">repeat</span> <span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;| &#x22A2; <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">(</span></a><span class="id" title="keyword">if</span> ?<span class="id" title="var">x</span> <span class="id" title="keyword">then</span> <span class="id" title="var">_</span> <span class="id" title="keyword">else</span> <span class="id" title="var">_</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span> ⇒ <span class="id" title="tactic">destruct</span> <span class="id" title="var">x</span><br/>
+&nbsp;&nbsp;| &#x22A2; <span class="id" title="keyword">match</span> ?<span class="id" title="var">c</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> ⇒ <span class="id" title="var">_</span>  <span class="id" title="keyword">end</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span>⇒ <span class="id" title="tactic">destruct</span> <span class="id" title="var">c</span><br/>
+&nbsp;&nbsp;| &#x22A2; <span class="id" title="keyword">match</span> ?<span class="id" title="var">s</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>  <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span>⇒<span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span><br/>
+<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+What we have left is 117 cases, every one of which can be proved
+  the same way: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="comment">(*&nbsp;Only&nbsp;111&nbsp;cases&nbsp;to&nbsp;go...&nbsp;*)</span><br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="comment">(*&nbsp;Only&nbsp;107&nbsp;cases&nbsp;to&nbsp;go...&nbsp;*)</span><br/>
+<span class="id" title="keyword">Abort</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="ins_not_E"><span class="id" title="lemma">ins_not_E</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s</span>, <a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span>; <span class="id" title="tactic">simpl</span>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a>.<br/>
+<span class="id" title="var">remember</span> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s<sub>1</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">a<sub>1</sub></span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a>.<br/>
+</div>
+
+<div class="doc">
+This is the beginning of the big case analysis.  This time,
+  we add one more clause to the <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span> command: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="tactic">repeat</span> <span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;| &#x22A2; <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">(</span></a><span class="id" title="keyword">if</span> ?<span class="id" title="var">x</span> <span class="id" title="keyword">then</span> <span class="id" title="var">_</span> <span class="id" title="keyword">else</span> <span class="id" title="var">_</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span> ⇒ <span class="id" title="tactic">destruct</span> <span class="id" title="var">x</span><br/>
+&nbsp;&nbsp;| &#x22A2; <span class="id" title="keyword">match</span> ?<span class="id" title="var">c</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> ⇒ <span class="id" title="var">_</span>  <span class="id" title="keyword">end</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span>⇒ <span class="id" title="tactic">destruct</span> <span class="id" title="var">c</span><br/>
+&nbsp;&nbsp;| &#x22A2; <span class="id" title="keyword">match</span> ?<span class="id" title="var">s</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>  <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <span class="id" title="var">_</span>⇒<span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span><br/>
+&nbsp;&nbsp;| &#x22A2; <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#T_neq_E"><span class="id" title="lemma">T_neq_E</span></a><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab108"></a><h1 class="section">The SearchTree Property</h1>
+
+<div class="paragraph"> </div>
+
+ The SearchTree property for red-black trees is exactly the
+   same as for ordinary searchtrees (we just ignore the color <span class="inlinecode"><span class="id" title="var">c</span></span>
+   of each node). 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Inductive</span> <a name="SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> : <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> :=<br/>
+| <a name="ST_E"><span class="id" title="constructor">ST_E</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">lo</span> <span class="id" title="var">hi</span>, <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#208bafb0e148fe7fb7dcd812c227f4ee"><span class="id" title="notation">≤</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a><br/>
+| <a name="ST_T"><span class="id" title="constructor">ST_T</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">lo</span> <span class="id" title="var">c</span> <span class="id" title="var">l</span> <span class="id" title="var">k</span> <span class="id" title="var">v</span> <span class="id" title="var">r</span> <span class="id" title="var">hi</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#l"><span class="id" title="variable">l</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#a3448b794f7a26d611ad36492b5d640b"><span class="id" title="notation">+</span></a> 1) <a class="idref" href="Redblack.html#r"><span class="id" title="variable">r</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#v"><span class="id" title="variable">v</span></a> <a class="idref" href="Redblack.html#r"><span class="id" title="variable">r</span></a>) <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Inductive</span> <a name="SearchTree"><span class="id" title="inductive">SearchTree</span></a>: <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> :=<br/>
+| <a name="ST_intro"><span class="id" title="constructor">ST_intro</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">t</span> <span class="id" title="var">lo</span> <span class="id" title="var">hi</span>, <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#SearchTree"><span class="id" title="inductive">SearchTree</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a>.<br/>
+</div>
+
+<div class="doc">
+Now we prove that if <span class="inlinecode"><span class="id" title="var">t</span></span> is a SearchTree, then the rebalanced 
+     version of <span class="inlinecode"><span class="id" title="var">t</span></span> is also a SearchTree. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="balance_SearchTree"><span class="id" title="lemma">balance_SearchTree</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">c</span>  <span class="id" title="var">s<sub>1</sub></span> <span class="id" title="var">k</span> <span class="id" title="var">kv</span> <span class="id" title="var">s<sub>2</sub></span> <span class="id" title="var">lo</span> <span class="id" title="var">hi</span>, <br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#s<sub>1</sub>"><span class="id" title="variable">s<sub>1</sub></span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#a3448b794f7a26d611ad36492b5d640b"><span class="id" title="notation">+</span></a> 1) <a class="idref" href="Redblack.html#s<sub>2</sub>"><span class="id" title="variable">s<sub>2</sub></span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> (<a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#s<sub>1</sub>"><span class="id" title="variable">s<sub>1</sub></span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#kv"><span class="id" title="variable">kv</span></a> <a class="idref" href="Redblack.html#s<sub>2</sub>"><span class="id" title="variable">s<sub>2</sub></span></a>) <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a>.<br/>
+</div>
+
+<div class="doc">
+Use proof automation for this case analysis. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="tactic">repeat</span>  <span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;|  &#x22A2; <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> (<span class="id" title="keyword">match</span> ?<span class="id" title="var">c</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>) <span class="id" title="var">_</span> ⇒ <span class="id" title="tactic">destruct</span> <span class="id" title="var">c</span><br/>
+&nbsp;&nbsp;|  &#x22A2; <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> (<span class="id" title="keyword">match</span> ?<span class="id" title="var">s</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>) <span class="id" title="var">_</span> ⇒ <span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+58 cases to consider! 
+</div>
+<div class="code">
+
+<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;To&nbsp;prove&nbsp;this&nbsp;one,&nbsp;we&nbsp;have&nbsp;to&nbsp;do&nbsp;<span class="inlinecode"><span class="id" title="tactic">inversion</span></span>&nbsp;on&nbsp;&nbsp;the&nbsp;proof&nbsp;goals&nbsp;above&nbsp;the&nbsp;line.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="var">inv</span> <span class="id" title="var">H</span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>8</sub></span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>9</sub></span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="var">inv</span> <span class="id" title="var">H</span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>8</sub></span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>9</sub></span>. <span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="var">inv</span> <span class="id" title="var">H</span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>8</sub></span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>9</sub></span>. <span class="id" title="tactic">auto</span>.<br/>
+</div>
+
+<div class="doc">
+There's a pattern here.  Whenever we have a hypothesis above the line
+    that looks like,
+<ul class="doclist">
+<li>  H: SearchTree' _ E _    
+
+</li>
+<li>  H: SearchTree' _ (T _    ) _
+
+
+</li>
+</ul>
+   we should invert it.   Let's build that idea into our proof automation.
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Abort</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="balance_SearchTree"><span class="id" title="lemma">balance_SearchTree</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">c</span>  <span class="id" title="var">s<sub>1</sub></span> <span class="id" title="var">k</span> <span class="id" title="var">kv</span> <span class="id" title="var">s<sub>2</sub></span> <span class="id" title="var">lo</span> <span class="id" title="var">hi</span>, <br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#s<sub>1</sub>"><span class="id" title="variable">s<sub>1</sub></span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#a3448b794f7a26d611ad36492b5d640b"><span class="id" title="notation">+</span></a> 1) <a class="idref" href="Redblack.html#s<sub>2</sub>"><span class="id" title="variable">s<sub>2</sub></span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> (<a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#s<sub>1</sub>"><span class="id" title="variable">s<sub>1</sub></span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#kv"><span class="id" title="variable">kv</span></a> <a class="idref" href="Redblack.html#s<sub>2</sub>"><span class="id" title="variable">s<sub>2</sub></span></a>) <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a>.<br/>
+</div>
+
+<div class="doc">
+Use proof automation for this case analysis. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="tactic">repeat</span>  <span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| &#x22A2; <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> (<span class="id" title="keyword">match</span> ?<span class="id" title="var">c</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>) <span class="id" title="var">_</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">c</span><br/>
+&nbsp;&nbsp;| &#x22A2; <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> (<span class="id" title="keyword">match</span> ?<span class="id" title="var">s</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>) <span class="id" title="var">_</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">H</span>: <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> <span class="id" title="var">_</span>   &#x22A2; <span class="id" title="var">_</span>  ⇒ <span class="id" title="var">inv</span> <span class="id" title="var">H</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">H</span>: <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span>) <span class="id" title="var">_</span>   &#x22A2; <span class="id" title="var">_</span>  ⇒ <span class="id" title="var">inv</span> <span class="id" title="var">H</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+58 cases to consider! 
+</div>
+<div class="code">
+
+<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+× <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>. <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+</div>
+
+<div class="doc">
+Do we see a pattern here?  We can add that to our automation! 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Abort</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="balance_SearchTree"><span class="id" title="lemma">balance_SearchTree</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">c</span>  <span class="id" title="var">s<sub>1</sub></span> <span class="id" title="var">k</span> <span class="id" title="var">kv</span> <span class="id" title="var">s<sub>2</sub></span> <span class="id" title="var">lo</span> <span class="id" title="var">hi</span>, <br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#s<sub>1</sub>"><span class="id" title="variable">s<sub>1</sub></span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#a3448b794f7a26d611ad36492b5d640b"><span class="id" title="notation">+</span></a> 1) <a class="idref" href="Redblack.html#s<sub>2</sub>"><span class="id" title="variable">s<sub>2</sub></span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> (<a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#s<sub>1</sub>"><span class="id" title="variable">s<sub>1</sub></span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#kv"><span class="id" title="variable">kv</span></a> <a class="idref" href="Redblack.html#s<sub>2</sub>"><span class="id" title="variable">s<sub>2</sub></span></a>) <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a>.<br/>
+</div>
+
+<div class="doc">
+Use proof automation for this case analysis. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="tactic">repeat</span>  <span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| &#x22A2; <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> (<span class="id" title="keyword">match</span> ?<span class="id" title="var">c</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>) <span class="id" title="var">_</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">c</span><br/>
+&nbsp;&nbsp;| &#x22A2; <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> (<span class="id" title="keyword">match</span> ?<span class="id" title="var">s</span> <span class="id" title="keyword">with</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <span class="id" title="var">_</span> | <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <span class="id" title="var">_</span> <span class="id" title="keyword">end</span>) <span class="id" title="var">_</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">s</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">H</span>: <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> <span class="id" title="var">_</span>   &#x22A2; <span class="id" title="var">_</span>  ⇒ <span class="id" title="var">inv</span> <span class="id" title="var">H</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">H</span>: <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <span class="id" title="var">_</span> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span>) <span class="id" title="var">_</span>   &#x22A2; <span class="id" title="var">_</span>  ⇒ <span class="id" title="var">inv</span> <span class="id" title="var">H</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>;<br/>
+&nbsp;<span class="id" title="tactic">repeat</span> (<span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>).<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab109"></a><h4 class="section">练习：2 星, standard (ins_SearchTree)</h4>
+ This one is pretty easy, even without proof automation.
+  Copy-paste your proof of insert_SearchTree from Extract.v.
+  You will need to apply <span class="inlinecode"><span class="id" title="var">balance_SearchTree</span></span> in two places.
+ 
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="ins_SearchTree"><span class="id" title="lemma">ins_SearchTree</span></a>: <br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s</span> <span class="id" title="var">lo</span> <span class="id" title="var">hi</span>, <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#208bafb0e148fe7fb7dcd812c227f4ee"><span class="id" title="notation">≤</span></a> <a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#273beba4f3453dbb29192b3ac740bb<sub>71</sub>"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab110"></a><h4 class="section">练习：2 星, standard (valid)</h4>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="empty_tree_SearchTree"><span class="id" title="lemma">empty_tree_SearchTree</span></a>: <a class="idref" href="Redblack.html#SearchTree"><span class="id" title="inductive">SearchTree</span></a> <a class="idref" href="Redblack.html#empty_tree"><span class="id" title="definition">empty_tree</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="SearchTree'_le"><span class="id" title="lemma">SearchTree'_le</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">lo</span> <span class="id" title="var">t</span> <span class="id" title="var">hi</span>, <a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#208bafb0e148fe7fb7dcd812c227f4ee"><span class="id" title="notation">≤</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">induction</span> 1; <span class="id" title="tactic">omega</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="expand_range_SearchTree'"><span class="id" title="lemma">expand_range_SearchTree'</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">s</span> <span class="id" title="var">lo</span> <span class="id" title="var">hi</span>,<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">lo'</span> <span class="id" title="var">hi'</span>,<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#lo'"><span class="id" title="variable">lo'</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#208bafb0e148fe7fb7dcd812c227f4ee"><span class="id" title="notation">≤</span></a> <a class="idref" href="Redblack.html#lo"><span class="id" title="variable">lo</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#hi"><span class="id" title="variable">hi</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#208bafb0e148fe7fb7dcd812c227f4ee"><span class="id" title="notation">≤</span></a> <a class="idref" href="Redblack.html#hi'"><span class="id" title="variable">hi'</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree'"><span class="id" title="inductive">SearchTree'</span></a> <a class="idref" href="Redblack.html#lo'"><span class="id" title="variable">lo'</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#hi'"><span class="id" title="variable">hi'</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">induction</span> 1; <span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">constructor</span>.<br/>
+<span class="id" title="tactic">omega</span>.<br/>
+<span class="id" title="tactic">constructor</span>.<br/>
+<span class="id" title="tactic">apply</span> <span class="id" title="var">IHSearchTree'1</span>; <span class="id" title="tactic">omega</span>.<br/>
+<span class="id" title="tactic">apply</span> <span class="id" title="var">IHSearchTree'2</span>; <span class="id" title="tactic">omega</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="insert_SearchTree"><span class="id" title="lemma">insert_SearchTree</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree"><span class="id" title="inductive">SearchTree</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#SearchTree"><span class="id" title="inductive">SearchTree</span></a> (<a class="idref" href="Redblack.html#insert"><span class="id" title="definition">insert</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">IntMaps</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="combine"><span class="id" title="definition">combine</span></a> {<span class="id" title="var">A</span>} (<span class="id" title="var">pivot</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) (<span class="id" title="var">m<sub>1</sub></span> <span class="id" title="var">m<sub>2</sub></span>: <a class="idref" href="Extract.html#IntMaps.total_map"><span class="id" title="definition">total_map</span></a> <a class="idref" href="Redblack.html#A"><span class="id" title="variable">A</span></a>) : <a class="idref" href="Extract.html#IntMaps.total_map"><span class="id" title="definition">total_map</span></a> <a class="idref" href="Redblack.html#A"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">fun</span> <span class="id" title="var">x</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="http://coq.inria.fr/library//Coq.ZArith.BinInt.html#Z.ltb"><span class="id" title="definition">Z.ltb</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#pivot"><span class="id" title="variable">pivot</span></a>  <span class="id" title="keyword">then</span> <a class="idref" href="Redblack.html#m<sub>1</sub>"><span class="id" title="variable">m<sub>1</sub></span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="Redblack.html#m<sub>2</sub>"><span class="id" title="variable">m<sub>2</sub></span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Inductive</span> <a name="Abs"><span class="id" title="inductive">Abs</span></a>:  <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Extract.html#IntMaps.total_map"><span class="id" title="definition">total_map</span></a> <a class="idref" href="Redblack.html#TREES.V"><span class="id" title="variable">V</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> :=<br/>
+| <a name="Abs_E"><span class="id" title="constructor">Abs_E</span></a>: <a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> (<a class="idref" href="Extract.html#IntMaps.t_empty"><span class="id" title="definition">t_empty</span></a> <a class="idref" href="Redblack.html#TREES.default"><span class="id" title="variable">default</span></a>)<br/>
+| <a name="Abs_T"><span class="id" title="constructor">Abs_T</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">a</span> <span class="id" title="var">b</span> <span class="id" title="var">c</span> <span class="id" title="var">l</span> <span class="id" title="var">k</span> <span class="id" title="var">vk</span> <span class="id" title="var">r</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="Redblack.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#r"><span class="id" title="variable">r</span></a> <a class="idref" href="Redblack.html#b"><span class="id" title="variable">b</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <a class="idref" href="Redblack.html#r"><span class="id" title="variable">r</span></a>)  (<a class="idref" href="Extract.html#IntMaps.t_update"><span class="id" title="definition">t_update</span></a> (<a class="idref" href="Redblack.html#combine"><span class="id" title="definition">combine</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="Redblack.html#a"><span class="id" title="variable">a</span></a> <a class="idref" href="Redblack.html#b"><span class="id" title="variable">b</span></a>) (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="empty_tree_relate"><span class="id" title="lemma">empty_tree_relate</span></a>: <a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#empty_tree"><span class="id" title="definition">empty_tree</span></a> (<a class="idref" href="Extract.html#IntMaps.t_empty"><span class="id" title="definition">t_empty</span></a> <a class="idref" href="Redblack.html#TREES.default"><span class="id" title="variable">default</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">constructor</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab111"></a><h4 class="section">练习：3 星, standard (lookup_relate)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Theorem</span> <a name="lookup_relate"><span class="id" title="lemma">lookup_relate</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">k</span> <span class="id" title="var">t</span> <span class="id" title="var">cts</span> ,   <a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#lookup"><span class="id" title="definition">lookup</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a>  <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;Copy&nbsp;your&nbsp;proof&nbsp;from&nbsp;Extract.v,&nbsp;and&nbsp;adapt&nbsp;it.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="Abs_helper"><span class="id" title="lemma">Abs_helper</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">m'</span> <span class="id" title="var">t</span> <span class="id" title="var">m</span>, <a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#m'"><span class="id" title="variable">m'</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a>    <a class="idref" href="Redblack.html#m'"><span class="id" title="variable">m'</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Redblack.html#m"><span class="id" title="variable">m</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a>     <a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#m"><span class="id" title="variable">m</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">subst</span>. <span class="id" title="tactic">auto</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Ltac</span> <span class="id" title="var">contents_equivalent_prover</span> :=<br/>
+&nbsp;<span class="id" title="tactic">extensionality</span> <span class="id" title="var">x</span>; <span class="id" title="tactic">unfold</span> <a class="idref" href="Extract.html#IntMaps.t_update"><span class="id" title="definition">t_update</span></a>, <a class="idref" href="Redblack.html#combine"><span class="id" title="definition">combine</span></a>, <a class="idref" href="Extract.html#IntMaps.t_empty"><span class="id" title="definition">t_empty</span></a>;<br/>
+&nbsp;<span class="id" title="tactic">repeat</span> <span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| &#x22A2; <span class="id" title="keyword">context</span> [<span class="id" title="keyword">if</span> ?<span class="id" title="var">A</span> <span class="id" title="keyword">then</span> <span class="id" title="var">_</span> <span class="id" title="keyword">else</span> <span class="id" title="var">_</span>] ⇒ <span class="id" title="var">bdestruct</span> <span class="id" title="var">A</span><br/>
+&nbsp;<span class="id" title="keyword">end</span>;<br/>
+&nbsp;<span class="id" title="tactic">auto</span>;<br/>
+&nbsp;<span class="id" title="tactic">omega</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab112"></a><h4 class="section">练习：4 星, standard (balance_relate)</h4>
+ You will need proof automation for this one.  Study the methods used
+  in <span class="inlinecode"><span class="id" title="var">ins_not_E</span></span> and <span class="inlinecode"><span class="id" title="var">balance_SearchTree</span></span>, and try them here.
+  Add one clause at a time to your <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="balance_relate"><span class="id" title="lemma">balance_relate</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">c</span> <span class="id" title="var">l</span> <span class="id" title="var">k</span> <span class="id" title="var">vk</span> <span class="id" title="var">r</span> <span class="id" title="var">m</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree"><span class="id" title="inductive">SearchTree</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <a class="idref" href="Redblack.html#r"><span class="id" title="variable">r</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <a class="idref" href="Redblack.html#r"><span class="id" title="variable">r</span></a>) <a class="idref" href="Redblack.html#m"><span class="id" title="variable">m</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> (<a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Redblack.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#vk"><span class="id" title="variable">vk</span></a> <a class="idref" href="Redblack.html#r"><span class="id" title="variable">r</span></a>) <a class="idref" href="Redblack.html#m"><span class="id" title="variable">m</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a>.<br/>
+<span class="id" title="tactic">repeat</span> <span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;| <span class="id" title="var">H</span>: <a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> <span class="id" title="var">_</span> &#x22A2; <span class="id" title="var">_</span> ⇒ <span class="id" title="var">inv</span> <span class="id" title="var">H</span><br/>
+<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+Add these clauses, one at a time, to your <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span> tactic,
+   and try it out:
+<ul class="doclist">
+<li>1. Whenever a clause <span class="inlinecode"><span class="id" title="var">H</span>:</span> <span class="inlinecode"><span class="id" title="var">Abs</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> is above the line, invert it by <span class="inlinecode"><span class="id" title="var">inv</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>.
+             Take note: with just this one clause, how many subgoals remain?
+
+</li>
+<li>2. Whenever <span class="inlinecode"><span class="id" title="var">Abs</span></span> <span class="inlinecode">(<span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span>)</span> <span class="inlinecode"><span class="id" title="var">_</span></span> is above the line, invert it.
+             Take note: with just these two clause, how many subgoals remain?
+
+</li>
+<li>3. Whenever <span class="inlinecode"><span class="id" title="var">SearchTree'</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> is above the line, invert it.
+             Take note after this step and each step: how many subgoals remain?
+
+</li>
+<li>4. Same for <span class="inlinecode"><span class="id" title="var">SearchTree'</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">(<span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span>)</span> <span class="inlinecode"><span class="id" title="var">_</span></span>.
+
+</li>
+<li>5. When <span class="inlinecode"><span class="id" title="var">Abs</span></span> <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="var">Red</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">|</span> <span class="inlinecode"><span class="id" title="var">Black</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="keyword">end</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> is below the line,
+          <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span>.
+
+</li>
+<li>6. When <span class="inlinecode"><span class="id" title="var">Abs</span></span> <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">|</span> <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode">...</span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="keyword">end</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> is below the line,
+          <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span>.
+
+</li>
+<li>7. Whenever <span class="inlinecode"><span class="id" title="var">Abs</span></span> <span class="inlinecode">(<span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span>)</span> <span class="inlinecode"><span class="id" title="var">_</span></span> is below the line, 
+                  prove it by <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">Abs_T</span></span>.   This won't always work;
+         Sometimes the "cts" in the proof goal does not exactly match the form
+         of the "cts" required by the <span class="inlinecode"><span class="id" title="var">Abs_T</span></span> constructor.  But it's all right if
+         a clause fails; in that case, the <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span> will just try the next clause.
+          Take note, as usual: how many clauses remain?
+
+</li>
+<li>8.  Whenever <span class="inlinecode"><span class="id" title="var">Abs</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> is below the line, solve it by <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">Abs_E</span></span>.
+
+</li>
+<li>9.  Whenever the current proof goal matches a hypothesis above the line,
+          just use it.  That is, just add this clause:
+       | &#x22A2; _ =&gt; assumption
+
+</li>
+<li>10.  At this point, if all has gone well, you should have exactly 21 subgoals.
+       Each one should be of the form, <span class="inlinecode"></span>  <span class="inlinecode"><span class="id" title="var">Abs</span></span> <span class="inlinecode">(<span class="id" title="var">T</span></span> <span class="inlinecode">...)</span> <span class="inlinecode">(<span class="id" title="var">t_update</span>...)</span> <span class="inlinecode"></span>
+       What you want to do is replace (t_update...) with a different "contents"
+       that matches the form required by the Abs_T constructor.
+       In the first proof goal, do this: <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">Abs_helper</span></span>.
+       Notice that you have two subgoals.
+       The first subgoal you can prove by:
+           apply Abs_T. apply Abs_T. apply Abs_E. apply Abs_E. 
+           apply Abs_T. eassumption. eassumption.
+       Step through that, one at a time, to see what it's doing.
+       Now, undo those 7 commands, and do this instead:
+            repeat econstructor; eassumption.
+       That solves the subgoal in exactly the same way.
+       Now, wrap this all up, by adding this clause to your <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span>:
+       | &#x22A2; _ =&gt;  eapply Abs_helper; <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> <span class="inlinecode"><span class="id" title="tactic">econstructor</span>;</span> <span class="inlinecode"><span class="id" title="var">eassumption</span></span> <span class="inlinecode">|</span> <span class="inlinecode"></span>
+
+</li>
+<li>11.  You should still have exactly 21 subgoals, each one of the form,
+             <span class="inlinecode"></span> <span class="inlinecode"><span class="id" title="var">t_update</span>...</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t_update</span>...</span> <span class="inlinecode"></span>.  Notice above the line you have some 
+           assumptions of the form,  <span class="inlinecode"></span> <span class="inlinecode"><span class="id" title="var">H</span>:</span> <span class="inlinecode"><span class="id" title="var">SearchTree'</span></span> <span class="inlinecode"><span class="id" title="var">lo</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">hi</span></span> <span class="inlinecode"></span>.  For this equality 
+         proof, we'll need to know that <span class="inlinecode"><span class="id" title="var">lo</span></span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">hi</span></span>.  So, add a clause at the end 
+        of your <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span> to apply SearchTree'_le in any such assumption,
+        when below the line the proof goal is an equality <span class="inlinecode"></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"></span>.
+
+</li>
+<li>12.  Still exactly 21 subgoals.  In the first subgoal, try:
+          <span class="inlinecode"><span class="id" title="var">contents_equivalent_prover</span></span>.   That should solve the goal.
+          Look above, at <span class="inlinecode"><span class="id" title="keyword">Ltac</span></span> <span class="inlinecode"><span class="id" title="var">contents_equivalent_prover</span></span>, to see how it works.
+          Now, add a clause to  <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span> that does this for all the subgoals.
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li>Qed! 
+</li>
+</ul>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+Extend this list, so that the nth entry shows how many subgoals
+    were remaining after you followed the nth instruction in the list above.
+    Your list should be exactly 13 elements long; there was one subgoal 
+    *before* step 1, after all. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="how_many_subgoals_remaining"><span class="id" title="definition">how_many_subgoals_remaining</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 2<br/>
+&nbsp;<br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab113"></a><h4 class="section">练习：3 星, standard (ins_relate)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Theorem</span> <a name="ins_relate"><span class="id" title="lemma">ins_relate</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">k</span> <span class="id" title="var">v</span> <span class="id" title="var">t</span> <span class="id" title="var">cts</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree"><span class="id" title="inductive">SearchTree</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#v"><span class="id" title="variable">v</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a>) (<a class="idref" href="Extract.html#IntMaps.t_update"><span class="id" title="definition">t_update</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="Redblack.html#v"><span class="id" title="variable">v</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;Copy&nbsp;your&nbsp;proof&nbsp;from&nbsp;SearchTree.v,&nbsp;and&nbsp;adapt&nbsp;it.&nbsp;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;No&nbsp;need&nbsp;for&nbsp;fancy&nbsp;proof&nbsp;automation.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="makeBlack_relate"><span class="id" title="lemma">makeBlack_relate</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">t</span> <span class="id" title="var">cts</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> (<a class="idref" href="Redblack.html#makeBlack"><span class="id" title="definition">makeBlack</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a>) <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">destruct</span> <span class="id" title="var">t</span>; <span class="id" title="tactic">simpl</span>; <span class="id" title="tactic">auto</span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H</span>; <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="insert_relate"><span class="id" title="lemma">insert_relate</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">k</span> <span class="id" title="var">v</span> <span class="id" title="var">t</span> <span class="id" title="var">cts</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree"><span class="id" title="inductive">SearchTree</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> (<a class="idref" href="Redblack.html#insert"><span class="id" title="definition">insert</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#v"><span class="id" title="variable">v</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a>) (<a class="idref" href="Extract.html#IntMaps.t_update"><span class="id" title="definition">t_update</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="Redblack.html#v"><span class="id" title="variable">v</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#insert"><span class="id" title="definition">insert</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#makeBlack_relate"><span class="id" title="lemma">makeBlack_relate</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Redblack.html#ins_relate"><span class="id" title="axiom">ins_relate</span></a>; <span class="id" title="tactic">auto</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+OK, we're almost done!  We have proved all these main theorems: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Redblack.html#empty_tree_SearchTree"><span class="id" title="axiom">empty_tree_SearchTree</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Redblack.html#empty_tree_relate"><span class="id" title="lemma">empty_tree_relate</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Redblack.html#lookup_relate"><span class="id" title="axiom">lookup_relate</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Redblack.html#insert_SearchTree"><span class="id" title="axiom">insert_SearchTree</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Redblack.html#insert_relate"><span class="id" title="lemma">insert_relate</span></a>.<br/>
+</div>
+
+<div class="doc">
+Together these imply that this implementation of red-black trees
+     (1) preserves the representation invariant, and
+     (2) respects the abstraction relation. 
+<div class="paragraph"> </div>
+
+<a name="lab114"></a><h4 class="section">练习：4 星, standard, optional (elements)</h4>
+ Prove the correctness of the <span class="inlinecode"><span class="id" title="var">elements</span></span> function.  Because <span class="inlinecode"><span class="id" title="var">elements</span></span>
+    does not pay attention to colors, and does not rebalance the tree,
+    then its proof should be a simple copy-paste from SearchTree.v,
+    with only minor edits. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="elements'"><span class="id" title="definition">elements'</span></a> (<span class="id" title="var">s</span>: <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a>) (<span class="id" title="var">base</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> (<a class="idref" href="Redblack.html#key"><span class="id" title="definition">key</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="Redblack.html#TREES.V"><span class="id" title="variable">V</span></a>)) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> (<a class="idref" href="Redblack.html#key"><span class="id" title="definition">key</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Redblack.html#TREES.V"><span class="id" title="variable">V</span></a>) :=<br/>
+&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;| <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> ⇒ <a class="idref" href="Redblack.html#base"><span class="id" title="variable">base</span></a><br/>
+&nbsp;| <a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <span class="id" title="var">_</span> <span class="id" title="var">a</span> <span class="id" title="var">k</span> <span class="id" title="var">v</span> <span class="id" title="var">b</span> ⇒ <a class="idref" href="Redblack.html#elements'"><span class="id" title="definition">elements'</span></a> <span class="id" title="var">a</span> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><span class="id" title="var">k</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a><span class="id" title="var">v</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a> <a class="idref" href="Redblack.html#elements'"><span class="id" title="definition">elements'</span></a> <span class="id" title="var">b</span> <a class="idref" href="Redblack.html#base"><span class="id" title="variable">base</span></a>)<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="elements"><span class="id" title="definition">elements</span></a> (<span class="id" title="var">s</span>: <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> (<a class="idref" href="Redblack.html#key"><span class="id" title="definition">key</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Redblack.html#TREES.V"><span class="id" title="variable">V</span></a>) := <a class="idref" href="Redblack.html#elements'"><span class="id" title="definition">elements'</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="elements_property"><span class="id" title="definition">elements_property</span></a> (<span class="id" title="var">t</span>: <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a>) (<span class="id" title="var">cts</span>: <a class="idref" href="Extract.html#IntMaps.total_map"><span class="id" title="definition">total_map</span></a> <a class="idref" href="Redblack.html#TREES.V"><span class="id" title="variable">V</span></a>) : <span class="id" title="keyword">Prop</span> :=<br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">k</span> <span class="id" title="var">v</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">(</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#In"><span class="id" title="definition">In</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a><a class="idref" href="Redblack.html#v"><span class="id" title="variable">v</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> (<a class="idref" href="Redblack.html#elements"><span class="id" title="definition">elements</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Redblack.html#v"><span class="id" title="variable">v</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">(</span></a><a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a> <a class="idref" href="Redblack.html#TREES.default"><span class="id" title="variable">default</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#84eb6d2849dbf3581b1c0c05add5f2d<sub>8</sub>"><span class="id" title="notation">∃</span></a> <span class="id" title="var">k'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#84eb6d2849dbf3581b1c0c05add5f2d<sub>8</sub>"><span class="id" title="notation">,</span></a> <a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k'"><span class="id" title="variable">k'</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#In"><span class="id" title="definition">In</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Redblack.html#k'"><span class="id" title="variable">k'</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> (<a class="idref" href="Extract.html#int2Z"><span class="id" title="axiom">int2Z</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a>)<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> (<a class="idref" href="Redblack.html#elements"><span class="id" title="definition">elements</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a>)<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">)</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="elements_relate"><span class="id" title="lemma">elements_relate</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">t</span> <span class="id" title="var">cts</span>,  <br/>
+&nbsp;&nbsp;<a class="idref" href="Redblack.html#SearchTree"><span class="id" title="inductive">SearchTree</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;<a class="idref" href="Redblack.html#Abs"><span class="id" title="inductive">Abs</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;<a class="idref" href="Redblack.html#elements_property"><span class="id" title="definition">elements_property</span></a> <a class="idref" href="Redblack.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Redblack.html#cts"><span class="id" title="variable">cts</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab115"></a><h1 class="section">Proving Efficiency</h1>
+
+<div class="paragraph"> </div>
+
+ Red-black trees are supposed to be more efficient than ordinary search trees,
+   because they stay balanced.  In a perfectly balanced tree, any two leaves
+   have exactly the same depth, or the difference in depth is at most 1.
+   In an approximately balanced tree, no leaf is more than twice as deep as
+   another leaf.   Red-black trees are approximately balanced.
+   Consequently, no node is more then 2logN deep, and the run time for
+   insert or lookup is bounded by a constant times 2logN.
+
+<div class="paragraph"> </div>
+
+   We can't prove anything <i>directly</i> about the run time, because we don't
+   have a cost model for Coq functions.  But we can prove that the trees
+   stay approximately balanced; this tells us important information about
+   their efficiency. 
+<div class="paragraph"> </div>
+
+<a name="lab116"></a><h4 class="section">练习：4 星, standard (is_redblack_properties)</h4>
+ The relation <span class="inlinecode"><span class="id" title="var">is_redblack</span></span> ensures that there are exactly <span class="inlinecode"><span class="id" title="var">n</span></span> black 
+   nodes in every path from the root to a leaf, and that there are never
+   two red nodes in a row. 
+</div>
+<div class="code">
+
+<br/>
+&nbsp;<span class="id" title="keyword">Inductive</span> <a name="is_redblack"><span class="id" title="inductive">is_redblack</span></a> : <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#color"><span class="id" title="inductive">color</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> :=<br/>
+&nbsp;| <a name="IsRB_leaf"><span class="id" title="constructor">IsRB_leaf</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">c</span>, <a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#E"><span class="id" title="constructor">E</span></a> <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> 0<br/>
+&nbsp;| <a name="IsRB_r"><span class="id" title="constructor">IsRB_r</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">tl</span> <span class="id" title="var">k</span> <span class="id" title="var">kv</span> <span class="id" title="var">tr</span> <span class="id" title="var">n</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#tl"><span class="id" title="variable">tl</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#tr"><span class="id" title="variable">tr</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#tl"><span class="id" title="variable">tl</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#kv"><span class="id" title="variable">kv</span></a> <a class="idref" href="Redblack.html#tr"><span class="id" title="variable">tr</span></a>) <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a><br/>
+&nbsp;| <a name="IsRB_b"><span class="id" title="constructor">IsRB_b</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">c</span> <span class="id" title="var">tl</span> <span class="id" title="var">k</span> <span class="id" title="var">kv</span> <span class="id" title="var">tr</span> <span class="id" title="var">n</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#tl"><span class="id" title="variable">tl</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#tr"><span class="id" title="variable">tr</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#tl"><span class="id" title="variable">tl</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#kv"><span class="id" title="variable">kv</span></a> <a class="idref" href="Redblack.html#tr"><span class="id" title="variable">tr</span></a>) <a class="idref" href="Redblack.html#c"><span class="id" title="variable">c</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="is_redblack_toblack"><span class="id" title="lemma">is_redblack_toblack</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">s</span> <span class="id" title="var">n</span>, <a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="makeblack_fiddle"><span class="id" title="lemma">makeblack_fiddle</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">s</span> <span class="id" title="var">n</span>, <a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#84eb6d2849dbf3581b1c0c05add5f2d<sub>8</sub>"><span class="id" title="notation">∃</span></a> <span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#84eb6d2849dbf3581b1c0c05add5f2d<sub>8</sub>"><span class="id" title="notation">,</span></a> <a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> (<a class="idref" href="Redblack.html#makeBlack"><span class="id" title="definition">makeBlack</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+<span class="inlinecode"><span class="id" title="var">nearly_redblack</span></span> expresses, "the tree is a red-black tree, except that
+  it's nonempty and it is permitted to have two red nodes in a row at 
+  the very root (only)."   
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Inductive</span> <a name="nearly_redblack"><span class="id" title="inductive">nearly_redblack</span></a> : <a class="idref" href="Redblack.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> :=<br/>
+| <a name="nrRB_r"><span class="id" title="constructor">nrRB_r</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">tl</span> <span class="id" title="var">k</span> <span class="id" title="var">kv</span> <span class="id" title="var">tr</span> <span class="id" title="var">n</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#tl"><span class="id" title="variable">tl</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#tr"><span class="id" title="variable">tr</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#nearly_redblack"><span class="id" title="inductive">nearly_redblack</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#tl"><span class="id" title="variable">tl</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#kv"><span class="id" title="variable">kv</span></a> <a class="idref" href="Redblack.html#tr"><span class="id" title="variable">tr</span></a>) <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a><br/>
+| <a name="nrRB_b"><span class="id" title="constructor">nrRB_b</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">tl</span> <span class="id" title="var">k</span> <span class="id" title="var">kv</span> <span class="id" title="var">tr</span> <span class="id" title="var">n</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#tl"><span class="id" title="variable">tl</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#tr"><span class="id" title="variable">tr</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Redblack.html#nearly_redblack"><span class="id" title="inductive">nearly_redblack</span></a> (<a class="idref" href="Redblack.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#tl"><span class="id" title="variable">tl</span></a> <a class="idref" href="Redblack.html#k"><span class="id" title="variable">k</span></a> <a class="idref" href="Redblack.html#kv"><span class="id" title="variable">kv</span></a> <a class="idref" href="Redblack.html#tr"><span class="id" title="variable">tr</span></a>) (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="ins_is_redblack"><span class="id" title="lemma">ins_is_redblack</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">x</span> <span class="id" title="var">vx</span> <span class="id" title="var">s</span> <span class="id" title="var">n</span>, <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">(</span></a><a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#nearly_redblack"><span class="id" title="inductive">nearly_redblack</span></a> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">(</span></a><a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> (<a class="idref" href="Redblack.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#vx"><span class="id" title="variable">vx</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="Redblack.html#Black"><span class="id" title="constructor">Black</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">)</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">induction</span> <span class="id" title="var">s</span>; <span class="id" title="tactic">intro</span> <span class="id" title="var">n</span>; <span class="id" title="tactic">simpl</span>; <span class="id" title="tactic">split</span>; <span class="id" title="tactic">intros</span>; <span class="id" title="var">inv</span> <span class="id" title="var">H</span>; <span class="id" title="tactic">repeat</span> <span class="id" title="tactic">constructor</span>; <span class="id" title="tactic">auto</span>.<br/>
+×<br/>
+<span class="id" title="tactic">destruct</span> (<span class="id" title="var">IHs1</span> <span class="id" title="var">n</span>); <span class="id" title="tactic">clear</span> <span class="id" title="var">IHs1</span>.<br/>
+<span class="id" title="tactic">destruct</span> (<span class="id" title="var">IHs2</span> <span class="id" title="var">n</span>); <span class="id" title="tactic">clear</span> <span class="id" title="var">IHs2</span>.<br/>
+<span class="id" title="tactic">specialize</span> (<span class="id" title="var">H<sub>0</sub></span> <span class="id" title="var">H<sub>6</sub></span>).<br/>
+<span class="id" title="tactic">specialize</span> (<span class="id" title="var">H<sub>2</sub></span> <span class="id" title="var">H<sub>7</sub></span>).<br/>
+<span class="id" title="tactic">clear</span> <span class="id" title="var">H</span> <span class="id" title="var">H<sub>1</sub></span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Redblack.html#balance"><span class="id" title="definition">balance</span></a>.<br/>
+</div>
+
+<div class="doc">
+You will need proof automation, in a similar style to
+   the proofs of <span class="inlinecode"><span class="id" title="var">ins_not_E</span></span> and <span class="inlinecode"><span class="id" title="var">balance_relate</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="insert_is_redblack"><span class="id" title="lemma">insert_is_redblack</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">x</span> <span class="id" title="var">xv</span> <span class="id" title="var">s</span> <span class="id" title="var">n</span>, <a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#84eb6d2849dbf3581b1c0c05add5f2d<sub>8</sub>"><span class="id" title="notation">∃</span></a> <span class="id" title="var">n'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#84eb6d2849dbf3581b1c0c05add5f2d<sub>8</sub>"><span class="id" title="notation">,</span></a> <a class="idref" href="Redblack.html#is_redblack"><span class="id" title="inductive">is_redblack</span></a> (<a class="idref" href="Redblack.html#insert"><span class="id" title="definition">insert</span></a> <a class="idref" href="Redblack.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Redblack.html#xv"><span class="id" title="variable">xv</span></a> <a class="idref" href="Redblack.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="Redblack.html#Red"><span class="id" title="constructor">Red</span></a> <a class="idref" href="Redblack.html#n'"><span class="id" title="variable">n'</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;Just&nbsp;apply&nbsp;a&nbsp;couple&nbsp;of&nbsp;lemmas:&nbsp;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ins_is_redblack&nbsp;and&nbsp;makeblack_fiddle&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Redblack.html#TREES"><span class="id" title="section">TREES</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab117"></a><h1 class="section">Extracting and Measuring Red-Black Trees</h1>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Extraction</span> "redblack.ml" <span class="id" title="var">empty_tree</span> <span class="id" title="var">insert</span> <span class="id" title="var">lookup</span> <span class="id" title="var">elements</span>.<br/>
+</div>
+
+<div class="doc">
+You can run this inside the ocaml top level by:
+<pre>
+#use "redblack.ml";;
+#use "test_searchtree.ml";;
+run_tests();;
+</pre>
+
+<div class="paragraph"> </div>
+
+On my machine, in the byte-code interpreter this prints,
+<pre>
+Insert and lookup 1000000 random integers in 0.889 seconds.
+Insert and lookup 20000 random integers in 0.016 seconds.
+Insert and lookup 20000 consecutive integers in 0.015 seconds.
+</pre>
+
+<div class="paragraph"> </div>
+
+You can compile and run this with the ocaml native-code compiler by:
+<pre>
+ocamlopt redblack.mli redblack.ml -open Redblack test_searchtree.ml -o test_redblack
+./test_redblack
+</pre>
+
+<div class="paragraph"> </div>
+
+On my machine this prints,
+<pre>
+Insert and lookup 1000000 random integers in 0.436 seconds.
+Insert and lookup 20000 random integers in 0. seconds.
+Insert and lookup 20000 consecutive integers in 0. seconds.
+</pre>
+
+<div class="paragraph"> </div>
+
+<a name="lab118"></a><h1 class="section">Success!</h1>
+ The benchmark measurements above (and in Extract.v) demonstrate that:
+<ul class="doclist">
+<li> On random insertions, red-black trees are slightly faster than ordinary BSTs
+     (red-black 0.436 seconds, vs ordinary 0.468 seconds)
+
+</li>
+<li> On consecutive insertions, red-black trees are <i>much</i> faster than ordinary BSTs
+     (red-black 0. seconds, vs ordinary 0.374 seconds)
+
+</li>
+</ul>
+  In particular, red-black trees are almost exactly as fast on the
+     consecutive insertions (0.015 seconds) as on the random (0.016 seconds).
+
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;2022-03-14&nbsp;05:31:24&nbsp;(UTC+00)&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://coq.inria.fr/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,934 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>Trie: Number Representations and Efficient Lookup Tables</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<script src="common/term.js" defer></script>
+<link href="common/css/term.css" rel="stylesheet" type="text/css"/>
+<link href="common/css/vfa.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://softwarefoundations.cis.upenn.edu'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 3: 函数式算法验证</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+   <li class='section_name'><a href='deps.html'>路线</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">Trie<span class="subtitle">Number Representations and Efficient Lookup Tables</span></h1>
+
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+<a id="lab219"></a><h1 class="section">LogN Penalties in Functional Programming</h1>
+
+<div class="paragraph"> </div>
+
+ Purely functional algorithms sometimes suffer from an asymptotic
+  slowdown of order logN compared to imperative algorithms.  The
+  reason is that imperative programs can do <i>indexed array update</i>
+  in constant time, while functional programs cannot.
+
+<div class="paragraph"> </div>
+
+  Let's take an example.  Give an algorithm for detecting duplicate
+  values in a sequence of N integers, each in the range 0..2N.
+  As an imperative program, there's a very simple linear-time algorithm:
+<pre>
+  collisions=0;
+  for (i=0; i&lt;2N; i++)
+     a[i]=0;
+  for (j=0; j&lt;N; j++) {
+     i = input[j];
+     if (a[i] != 0)
+       collisions++;
+     a[i]=1;
+  }
+  return collisions;
+</pre>
+
+<div class="paragraph"> </div>
+
+  In a functional program, we must replace <span class="inlinecode"><span class="id" title="var">a</span>[<span class="id" title="var">i</span>]=1</span> with the update
+  of a finite map.  If we use the inefficient maps in <span class="inlinecode"><span class="id" title="var">Maps.v</span></span>, each
+  lookup and update will take (worst-case) linear time, and the whole
+  algorithm is quadratic time.  If we use balanced binary search trees
+  <span class="inlinecode"><span class="id" title="var">Redblack.v</span></span>, each lookup and update will take (worst-case) logN time,
+  and the whole algorithm takes NlogN.  Comparing O(NlogN) to O(N),
+  we see that there is a logN asymptotic penalty for using a functional
+  implementation of finite maps.  This penalty arises not only in this
+  "duplicates" algorithm, but in any algorithm that relies on random
+  access in arrays.
+
+<div class="paragraph"> </div>
+
+  One way to avoid this problem is to use the imperative (array) features
+  of a not-really-functional language such as ML.  But that's not really
+  a functional program!  In particular, in <i>Verified Functional Algorithms</i>
+  we prove program correct by relying on the <i>tractable proof theory</i>
+  of purely functional programs; if we use nonfunctional features of ML,
+  then this style of proof will not work.  We'd have to use something like
+  Hoare logic instead (see <span class="inlinecode"><span class="id" title="var">Hoare.v</span></span> in volume 2 of <i>Software Foundations</i>),
+  and that is not <i>nearly</i> as nice.
+
+<div class="paragraph"> </div>
+
+  Another choice is to use a purely functional programming language
+  designed for imperative programming:  Haskell with the IO monad.
+  The IO monad provides a pure-functional interface to efficient random-access
+  arrays.  This might be a reasonable approach, but we will not cover it
+  here.
+
+<div class="paragraph"> </div>
+
+  Here, we accept the logN penalty, and focus on making the "constant
+  factors" small: that is, let us at least have efficient functional finite maps.
+
+<div class="paragraph"> </div>
+
+  <a href="Extract.html"><span class="inlineref">Extract</span></a> showed one approach: use Ocaml integers.
+  The advantage: constant-time greater-than comparison.
+  The disadvantages: (1) Need to make sure you axiomatize them correctly
+   in Coq, otherwise your proofs are unsound.  (2) Can't easily axiomatize
+   addition, multiplication, subtraction, because Ocaml integers don't
+   behave like the "mathematical" integers upon 31-bit (or 63-bit) overflow.
+   (3) Can <i>only</i> run the programs in Ocaml, not inside Coq.
+
+<div class="paragraph"> </div>
+
+   So let's examine another approach, which is quite standard inside Coq:
+   use a construction in Coq of arbitrary-precision binary numbers,
+   with logN-time addition, subtraction, and comparison. 
+<div class="paragraph"> </div>
+
+<a id="lab220"></a><h1 class="section">A Simple Program That's Waaaaay Too Slow.</h1>
+
+</div>
+<div class="code">
+
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#"><span class="id" title="library">Strings.String</span></a>. <span class="comment">(*&nbsp;for&nbsp;manual&nbsp;grading&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.ZArith.html#"><span class="id" title="library">ZArith</span></a>.<br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.PArith.html#"><span class="id" title="library">PArith</span></a>.<br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>.<br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Maps.html#"><span class="id" title="library">Maps</span></a>.<br/>
+<span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Logic.FunctionalExtensionality.html#"><span class="id" title="module">FunctionalExtensionality</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Module</span> <a id="VerySlow" class="idref" href="#VerySlow"><span class="id" title="module">VerySlow</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a id="VerySlow.loop" class="idref" href="#VerySlow.loop"><span class="id" title="definition">loop</span></a> (<a id="input:1" class="idref" href="#input:1"><span class="id" title="binder">input</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="c:2" class="idref" href="#c:2"><span class="id" title="binder">c</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="table:3" class="idref" href="#table:3"><span class="id" title="binder">table</span></a>: <a class="idref" href="Maps.html#total_map"><span class="id" title="definition">total_map</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#input:1"><span class="id" title="variable">input</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> ⇒ <a class="idref" href="Trie.html#c:2"><span class="id" title="variable">c</span></a><br/>
+&nbsp;&nbsp;| <span class="id" title="var">a</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><span class="id" title="var">al</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Trie.html#table:3"><span class="id" title="variable">table</span></a> <span class="id" title="var">a</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">then</span> <a class="idref" href="Trie.html#loop:4"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> (<a class="idref" href="Trie.html#c:2"><span class="id" title="variable">c</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a>1) <a class="idref" href="Trie.html#table:3"><span class="id" title="variable">table</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="Trie.html#loop:4"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> <a class="idref" href="Trie.html#c:2"><span class="id" title="variable">c</span></a> (<a class="idref" href="Maps.html#t_update"><span class="id" title="definition">t_update</span></a> <a class="idref" href="Trie.html#table:3"><span class="id" title="variable">table</span></a> <span class="id" title="var">a</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>)<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="VerySlow.collisions" class="idref" href="#VerySlow.collisions"><span class="id" title="definition">collisions</span></a> (<a id="input:6" class="idref" href="#input:6"><span class="id" title="binder">input</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#VerySlow.loop"><span class="id" title="definition">loop</span></a> <a class="idref" href="Trie.html#input:6"><span class="id" title="variable">input</span></a> 0 (<a class="idref" href="Maps.html#t_empty"><span class="id" title="definition">t_empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Example</span> <a id="VerySlow.collisions_pi" class="idref" href="#VerySlow.collisions_pi"><span class="id" title="definition">collisions_pi</span></a>: <a class="idref" href="Trie.html#VerySlow.collisions"><span class="id" title="definition">collisions</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>5<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>9<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>2<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>6<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 1.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+This program takes cubic time, O(N^3).   Let's assume that there are
+      few duplicates, or none at all.  There are <span class="inlinecode"><span class="id" title="var">N</span></span> iterations
+      of <span class="inlinecode"><span class="id" title="var">loop</span></span>, each iteration does a <span class="inlinecode"><span class="id" title="var">table</span></span> lookup, most iterations do
+      a <span class="inlinecode"><span class="id" title="var">t_update</span></span> as well, and those operations each do <span class="inlinecode"><span class="id" title="var">N</span></span> comparisons.
+      The average length of the <span class="inlinecode"><span class="id" title="var">table</span></span> (the number of elements) averages
+      only N/2, and (if there are few duplicates) the lookup will have to
+      traverse the entire list, so really in each iteration there will be only
+      <span class="inlinecode"><span class="id" title="var">N</span>/2</span> comparisons instead of <span class="inlinecode"><span class="id" title="var">N</span></span>, but in asymptotic analysis we ignore
+      the constant factors.
+
+<div class="paragraph"> </div>
+
+      So far it seems like this is a quadratic-time algorithm, O(N^2).  But
+      to compare Coq natural numbers for equality takes O(N) time as well: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Print</span> <span class="id" title="var">eqb</span>.<br/>
+&nbsp;<span class="comment">(*&nbsp;fix&nbsp;eqb&nbsp;(n&nbsp;m&nbsp;:&nbsp;nat)&nbsp;{struct&nbsp;n}&nbsp;:&nbsp;bool&nbsp;:=<br/>
+&nbsp;&nbsp;match&nbsp;n&nbsp;with<br/>
+&nbsp;&nbsp;|&nbsp;0&nbsp;=&gt;&nbsp;match&nbsp;m&nbsp;with&nbsp;0&nbsp;=&gt;&nbsp;true&nbsp;|&nbsp;S&nbsp;_&nbsp;=&gt;&nbsp;false&nbsp;end<br/>
+&nbsp;&nbsp;|&nbsp;S&nbsp;n<sub>1</sub>&nbsp;=&gt;&nbsp;match&nbsp;m&nbsp;with&nbsp;0&nbsp;=&gt;&nbsp;false&nbsp;|&nbsp;S&nbsp;m<sub>1</sub>&nbsp;=&gt;&nbsp;eqb&nbsp;n<sub>1</sub>&nbsp;m<sub>1</sub>&nbsp;end<br/>
+&nbsp;&nbsp;end&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Remember, <span class="inlinecode"><span class="id" title="var">nat</span></span> is a unary representation, with a number of <span class="inlinecode"><span class="id" title="var">S</span></span> constructors
+     proportional to the number being represented! 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">End</span> <a class="idref" href="Trie.html#VerySlow"><span class="id" title="module">VerySlow</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab221"></a><h1 class="section">Efficient Positive Numbers</h1>
+ We can do better; we <i>must</i> do better.  In fact, Coq's integer type,
+     called <span class="inlinecode"><span class="id" title="var">Z</span></span>, is a binary representation (not unary), so that operations
+     such as <span class="inlinecode"><span class="id" title="var">plus</span></span> and <span class="inlinecode"><span class="id" title="var">leq</span></span> take time linear in the number of bits, that is,
+     logarithmic in the value of the numbers.  Here we will explore how <span class="inlinecode"><span class="id" title="var">Z</span></span>
+     is built. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Module</span> <a id="Integers" class="idref" href="#Integers"><span class="id" title="module">Integers</span></a>.<br/>
+</div>
+
+<div class="doc">
+We start with positive numbers. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Inductive</span> <a id="Integers.positive" class="idref" href="#Integers.positive"><span class="id" title="definition, inductive"><span id="Integers.positive_rect" class="id"><span id="Integers.positive_ind" class="id"><span id="Integers.positive_rec" class="id"><span id="Integers.positive_sind" class="id">positive</span></span></span></span></span></a> : <span class="id" title="keyword">Set</span> :=<br/>
+&nbsp;&nbsp;| <a id="Integers.xI" class="idref" href="#Integers.xI"><span class="id" title="constructor">xI</span></a> : <a class="idref" href="Trie.html#positive:7"><span class="id" title="inductive">positive</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#positive:7"><span class="id" title="inductive">positive</span></a><br/>
+&nbsp;&nbsp;| <a id="Integers.xO" class="idref" href="#Integers.xO"><span class="id" title="constructor">xO</span></a> : <a class="idref" href="Trie.html#positive:7"><span class="id" title="inductive">positive</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#positive:7"><span class="id" title="inductive">positive</span></a><br/>
+&nbsp;&nbsp;| <a id="Integers.xH" class="idref" href="#Integers.xH"><span class="id" title="constructor">xH</span></a> : <a class="idref" href="Trie.html#positive:7"><span class="id" title="inductive">positive</span></a>.<br/>
+</div>
+
+<div class="doc">
+A positive number is either
+<ul class="doclist">
+<li>    1, that is, <span class="inlinecode"><span class="id" title="var">xH</span></span>
+
+</li>
+<li>    0+2n, that is,  <span class="inlinecode"><span class="id" title="var">xO</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>
+
+</li>
+<li>    1+2n, that is,  <span class="inlinecode"><span class="id" title="var">xI</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>.
+
+</li>
+</ul>
+    For example, ten is 0+2(1+2(0+2(1))).
+
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="Integers.ten" class="idref" href="#Integers.ten"><span class="id" title="definition">ten</span></a> := <a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> (<a class="idref" href="Trie.html#Integers.xI"><span class="id" title="constructor">xI</span></a> (<a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>)).<br/>
+</div>
+
+<div class="doc">
+To interpret a <span class="inlinecode"><span class="id" title="var">positive</span></span> number as a <span class="inlinecode"><span class="id" title="var">nat</span></span>, 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="Integers.positive2nat" class="idref" href="#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> (<a id="p:9" class="idref" href="#p:9"><span class="id" title="binder">p</span></a>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#p:9"><span class="id" title="variable">p</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">q</span> ⇒ 1 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 2 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Trie.html#positive2nat:10"><span class="id" title="definition">positive2nat</span></a> <span class="id" title="var">q</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">q</span> ⇒ 0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 2 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#ea2ff3d561159081cea6fb2e8113cc<sub>54</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Trie.html#positive2nat:10"><span class="id" title="definition">positive2nat</span></a> <span class="id" title="var">q</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ 1<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#Integers.ten"><span class="id" title="definition">ten</span></a>. <span class="comment">(*&nbsp;=&nbsp;10&nbsp;:&nbsp;nat&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+We can read the binary representation of a positive number
+    as the <i>backwards</i> sequence of <span class="inlinecode"><span class="id" title="var">xO</span></span> (meaning 0) and <span class="inlinecode"><span class="id" title="var">xI</span>/<span class="id" title="var">xH</span></span> (1).
+    Thus, ten is 1010 in binary. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="Integers.print_in_binary" class="idref" href="#Integers.print_in_binary"><span class="id" title="definition">print_in_binary</span></a> (<a id="p:12" class="idref" href="#p:12"><span class="id" title="binder">p</span></a>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#p:12"><span class="id" title="variable">p</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">q</span> ⇒ <a class="idref" href="Trie.html#print_in_binary:13"><span class="id" title="definition">print_in_binary</span></a> <span class="id" title="var">q</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">[</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">q</span> ⇒<a class="idref" href="Trie.html#print_in_binary:13"><span class="id" title="definition">print_in_binary</span></a> <span class="id" title="var">q</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">[</span></a>0<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">[</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">]</span></a><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span> <a class="idref" href="Trie.html#Integers.print_in_binary"><span class="id" title="definition">print_in_binary</span></a> <a class="idref" href="Trie.html#Integers.ten"><span class="id" title="definition">ten</span></a>. <span class="comment">(*&nbsp;&nbsp;=&nbsp;<span class="inlinecode">1;</span> <span class="inlinecode">0;</span> <span class="inlinecode">1;</span> <span class="inlinecode">0</span>&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Another way to see the "binary representation" is to make up
+     postfix notation for <span class="inlinecode"><span class="id" title="var">xI</span></span> and <span class="inlinecode"><span class="id" title="var">xO</span></span>, as follows 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Notation</span> <a id="433b5ce79893447c6957b3291be7a879" class="idref" href="#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">&quot;</span></a>p ~ 1" := (<a class="idref" href="Trie.html#Integers.xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">p</span>)<br/>
+&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 7, <span class="id" title="tactic">left</span> <span class="id" title="keyword">associativity</span>, <span class="id" title="var">format</span> "p '~' '1'").<br/>
+<span class="id" title="keyword">Notation</span> <a id="73d16a89e193ffebeb626a66aa50e1aa" class="idref" href="#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">&quot;</span></a>p ~ 0" := (<a class="idref" href="Trie.html#Integers.xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">p</span>)<br/>
+&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 7, <span class="id" title="tactic">left</span> <span class="id" title="keyword">associativity</span>, <span class="id" title="var">format</span> "p '~' '0'").<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Print</span> <span class="id" title="var">ten</span>. <span class="comment">(*&nbsp;=&nbsp;xH~0~1~0&nbsp;:&nbsp;positive&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Why are we using positive numbers anyway?  Since the zero was
+    invented 2300 years ago by the Babylonians, it's sort of old-fashioned
+    to use number systems that start at 1.
+
+<div class="paragraph"> </div>
+
+    The answer is that it's highly inconvenient to have number systems
+    with several different representations of the same number.
+    For one thing, we don't want to worry about  00110=110.
+    Then, when we extend this to the integers, with a "minus sign",
+    we don't have to worry about -0 = +0.    
+<div class="paragraph"> </div>
+
+  To find the successor of a binary number--that is to increment--
+    we work from low-order to high-order, until we hit a zero bit. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="Integers.succ" class="idref" href="#Integers.succ"><span class="id" title="definition">succ</span></a> <a id="x:15" class="idref" href="#x:15"><span class="id" title="binder">x</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#x:15"><span class="id" title="variable">x</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#succ:16"><span class="id" title="definition">succ</span></a> <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a> ⇒ <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+To add binary numbers, we work from low-order to high-order,
+    keeping track of the carry. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="Integers.addc" class="idref" href="#Integers.addc"><span class="id" title="definition">addc</span></a> (<a id="carry:18" class="idref" href="#carry:18"><span class="id" title="binder">carry</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) (<a id="x:19" class="idref" href="#x:19"><span class="id" title="binder">x</span></a> <a id="y:20" class="idref" href="#y:20"><span class="id" title="binder">y</span></a>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>) {<span class="id" title="keyword">struct</span> <span class="id" title="var">x</span>} : <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#carry:18"><span class="id" title="variable">carry</span></a>, <a class="idref" href="Trie.html#x:19"><span class="id" title="variable">x</span></a>, <a class="idref" href="Trie.html#y:20"><span class="id" title="variable">y</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc:21"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc:21"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc:21"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc:21"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a> ⇒ <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc:21"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc:21"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc:21"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#addc:21"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">p</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">)~1</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a> ⇒ <a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">)~0</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="Integers.add" class="idref" href="#Integers.add"><span class="id" title="definition">add</span></a> (<a id="x:25" class="idref" href="#x:25"><span class="id" title="binder">x</span></a> <a id="y:26" class="idref" href="#y:26"><span class="id" title="binder">y</span></a>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>) : <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a> := <a class="idref" href="Trie.html#Integers.addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <a class="idref" href="Trie.html#x:25"><span class="id" title="variable">x</span></a> <a class="idref" href="Trie.html#y:26"><span class="id" title="variable">y</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab222"></a><h4 class="section">Exercise: 2 stars, standard (succ_correct)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a id="Integers.succ_correct" class="idref" href="#Integers.succ_correct"><span class="id" title="lemma">succ_correct</span></a>: <span class="id" title="keyword">∀</span> <a id="p:27" class="idref" href="#p:27"><span class="id" title="binder">p</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> (<a class="idref" href="Trie.html#Integers.succ"><span class="id" title="definition">succ</span></a> <a class="idref" href="Trie.html#p:27"><span class="id" title="variable">p</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> (<a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#p:27"><span class="id" title="variable">p</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab223"></a><h4 class="section">Exercise: 3 stars, standard (addc_correct)</h4>
+ You may use <span class="inlinecode"><span class="id" title="var">lia</span></span> in this proof if you want, along with induction
+    of course.  But really, using <span class="inlinecode"><span class="id" title="var">lia</span></span> is an anachronism in a sense:
+    Coq's <span class="inlinecode"><span class="id" title="var">lia</span></span> uses theorems about <span class="inlinecode"><span class="id" title="var">Z</span></span> that are proved from theorems about
+    Coq's standard-library <span class="inlinecode"><span class="id" title="var">positive</span></span> that, in turn, rely on a theorem much
+    like this one.  So the authors of the Coq standard library had to
+    do the associative-commutative rearrangement proofs "by hand."
+    But really, here you can use <span class="inlinecode"><span class="id" title="var">lia</span></span> without penalty. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="Integers.addc_correct" class="idref" href="#Integers.addc_correct"><span class="id" title="lemma">addc_correct</span></a>: <span class="id" title="keyword">∀</span> (<a id="c:28" class="idref" href="#c:28"><span class="id" title="binder">c</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) (<a id="p:29" class="idref" href="#p:29"><span class="id" title="binder">p</span></a> <a id="q:30" class="idref" href="#q:30"><span class="id" title="binder">q</span></a>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> (<a class="idref" href="Trie.html#Integers.addc"><span class="id" title="definition">addc</span></a> <a class="idref" href="Trie.html#c:28"><span class="id" title="variable">c</span></a> <a class="idref" href="Trie.html#p:29"><span class="id" title="variable">p</span></a> <a class="idref" href="Trie.html#q:30"><span class="id" title="variable">q</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">(</span></a><span class="id" title="keyword">if</span> <a class="idref" href="Trie.html#c:28"><span class="id" title="variable">c</span></a> <span class="id" title="keyword">then</span> 1 <span class="id" title="keyword">else</span> 0<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#p:29"><span class="id" title="variable">p</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#q:30"><span class="id" title="variable">q</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="Integers.add_correct" class="idref" href="#Integers.add_correct"><span class="id" title="lemma">add_correct</span></a>: <span class="id" title="keyword">∀</span> (<a id="p:31" class="idref" href="#p:31"><span class="id" title="binder">p</span></a> <a id="q:32" class="idref" href="#q:32"><span class="id" title="binder">q</span></a>: <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> (<a class="idref" href="Trie.html#Integers.add"><span class="id" title="definition">add</span></a> <a class="idref" href="Trie.html#p:31"><span class="id" title="variable">p</span></a> <a class="idref" href="Trie.html#q:32"><span class="id" title="variable">q</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#p:31"><span class="id" title="variable">p</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#q:32"><span class="id" title="variable">q</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Trie.html#Integers.add"><span class="id" title="definition">add</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Trie.html#Integers.addc_correct"><span class="id" title="axiom">addc_correct</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ Claim:  the <span class="inlinecode"><span class="id" title="var">add</span></span> function on positive numbers takes worst-case time
+    proportional to the log base 2 of the result.
+
+<div class="paragraph"> </div>
+
+    We can't prove this in Coq, since Coq has no cost model for execution.
+    But we can prove it informally. Notice that <span class="inlinecode"><span class="id" title="var">addc</span></span> is structurally recursive
+   on <span class="inlinecode"><span class="id" title="var">p</span></span>, that is, the number of recursive calls is at most the height of the
+    <span class="inlinecode"><span class="id" title="var">p</span></span> structure; that's equal to log base 2 of <span class="inlinecode"><span class="id" title="var">p</span></span> (rounded up to the nearest
+    integer). The last call may call <span class="inlinecode"><span class="id" title="var">succ</span></span> <span class="inlinecode"><span class="id" title="var">q</span></span>, which is structurally recursive on <span class="inlinecode"><span class="id" title="var">q</span></span>,
+    but this <span class="inlinecode"><span class="id" title="var">q</span></span> argument is what remained of the original <span class="inlinecode"><span class="id" title="var">q</span></span> after
+    stripping off a number of constructors equal to the height of <span class="inlinecode"><span class="id" title="var">p</span></span>.
+
+<div class="paragraph"> </div>
+
+ To implement comparison algorithms on positives, the recursion
+    (Fixpoint) is easier to implement if we compute not only
+    "less-than / not-less-than", but actually, "less / equal / greater".
+    To express these choices, we use an Inductive data type. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Inductive</span> <a id="Integers.comparison" class="idref" href="#Integers.comparison"><span class="id" title="definition, inductive"><span id="Integers.comparison_rect" class="id"><span id="Integers.comparison_ind" class="id"><span id="Integers.comparison_rec" class="id"><span id="Integers.comparison_sind" class="id">comparison</span></span></span></span></span></a> : <span class="id" title="keyword">Set</span> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a id="Integers.Eq" class="idref" href="#Integers.Eq"><span class="id" title="constructor">Eq</span></a> : <a class="idref" href="Trie.html#comparison:33"><span class="id" title="inductive">comparison</span></a> | <a id="Integers.Lt" class="idref" href="#Integers.Lt"><span class="id" title="constructor">Lt</span></a> : <a class="idref" href="Trie.html#comparison:33"><span class="id" title="inductive">comparison</span></a> | <a id="Integers.Gt" class="idref" href="#Integers.Gt"><span class="id" title="constructor">Gt</span></a> : <a class="idref" href="Trie.html#comparison:33"><span class="id" title="inductive">comparison</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab224"></a><h4 class="section">Exercise: 5 stars, standard (compare_correct)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Fixpoint</span> <a id="Integers.compare" class="idref" href="#Integers.compare"><span class="id" title="definition">compare</span></a> <a id="x:35" class="idref" href="#x:35"><span class="id" title="binder">x</span></a> <a id="y:36" class="idref" href="#y:36"><span class="id" title="binder">y</span></a> {<span class="id" title="keyword">struct</span> <span class="id" title="var">x</span>}:=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#x:35"><span class="id" title="variable">x</span></a>, <a class="idref" href="Trie.html#y:36"><span class="id" title="variable">y</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a> ⇒ <a class="idref" href="Trie.html#compare:37"><span class="id" title="definition">compare</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <span class="id" title="var">q</span><a class="idref" href="Trie.html#73d16a89e193ffebeb626a66aa50e1aa"><span class="id" title="notation">~0</span></a> ⇒ <span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#compare:37"><span class="id" title="definition">compare</span></a> <span class="id" title="var">p</span> <span class="id" title="var">q</span> <span class="id" title="keyword">with</span> <a class="idref" href="Trie.html#Integers.Lt"><span class="id" title="constructor">Lt</span></a> ⇒ <a class="idref" href="Trie.html#Integers.Lt"><span class="id" title="constructor">Lt</span></a> | <span class="id" title="var">_</span> ⇒ <a class="idref" href="Trie.html#Integers.Gt"><span class="id" title="constructor">Gt</span></a> <span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">p</span><a class="idref" href="Trie.html#433b5ce79893447c6957b3291be7a879"><span class="id" title="notation">~1</span></a>, <a class="idref" href="Trie.html#Integers.xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Integers.Gt"><span class="id" title="constructor">Gt</span></a><br/>
+<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;DELETE&nbsp;THIS&nbsp;CASE!&nbsp;&nbsp;Replace&nbsp;it&nbsp;with&nbsp;cases&nbsp;that&nbsp;actually&nbsp;work.&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span>, <span class="id" title="var">_</span> ⇒ <a class="idref" href="Trie.html#Integers.Lt"><span class="id" title="constructor">Lt</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a id="Integers.positive2nat_pos" class="idref" href="#Integers.positive2nat_pos"><span class="id" title="lemma">positive2nat_pos</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <a id="p:40" class="idref" href="#p:40"><span class="id" title="binder">p</span></a>, <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#p:40"><span class="id" title="variable">p</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&gt;'_x"><span class="id" title="notation">&gt;</span></a> 0.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">induction</span> <span class="id" title="var">p</span>; <span class="id" title="tactic">simpl</span>; <span class="id" title="var">lia</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="Integers.compare_correct" class="idref" href="#Integers.compare_correct"><span class="id" title="lemma">compare_correct</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <a id="x:41" class="idref" href="#x:41"><span class="id" title="binder">x</span></a> <a id="y:42" class="idref" href="#y:42"><span class="id" title="binder">y</span></a>,<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#Integers.compare"><span class="id" title="definition">compare</span></a> <a class="idref" href="Trie.html#x:41"><span class="id" title="variable">x</span></a> <a class="idref" href="Trie.html#y:42"><span class="id" title="variable">y</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.Lt"><span class="id" title="constructor">Lt</span></a> ⇒ <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#x:41"><span class="id" title="variable">x</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#y:42"><span class="id" title="variable">y</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.Eq"><span class="id" title="constructor">Eq</span></a> ⇒ <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#x:41"><span class="id" title="variable">x</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#y:42"><span class="id" title="variable">y</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Trie.html#Integers.Gt"><span class="id" title="constructor">Gt</span></a> ⇒ <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#x:41"><span class="id" title="variable">x</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&gt;'_x"><span class="id" title="notation">&gt;</span></a> <a class="idref" href="Trie.html#Integers.positive2nat"><span class="id" title="definition">positive2nat</span></a> <a class="idref" href="Trie.html#y:42"><span class="id" title="variable">y</span></a><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">induction</span> <span class="id" title="var">x</span>; <span class="id" title="tactic">destruct</span> <span class="id" title="var">y</span>; <span class="id" title="tactic">simpl</span>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ Claim: <span class="inlinecode"><span class="id" title="var">compare</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span> takes time proportional to the log base 2 of <span class="inlinecode"><span class="id" title="var">x</span></span>.
+     Proof: it's structurally inductive on the height of <span class="inlinecode"><span class="id" title="var">x</span></span>. 
+<div class="paragraph"> </div>
+
+<a id="lab225"></a><h2 class="section">Coq's Integer Type, <span class="inlinecode"><span class="id" title="var">Z</span></span></h2>
+ Coq's integer type is constructed from positive numbers: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Inductive</span> <a id="Integers.Z" class="idref" href="#Integers.Z"><span class="id" title="definition, inductive"><span id="Integers.Z_rect" class="id"><span id="Integers.Z_ind" class="id"><span id="Integers.Z_rec" class="id"><span id="Integers.Z_sind" class="id">Z</span></span></span></span></span></a> : <span class="id" title="keyword">Set</span> :=<br/>
+&nbsp;&nbsp;| <a id="Integers.Z0" class="idref" href="#Integers.Z0"><span class="id" title="constructor">Z<sub>0</sub></span></a> : <a class="idref" href="Trie.html#Z:43"><span class="id" title="inductive">Z</span></a><br/>
+&nbsp;&nbsp;| <a id="Integers.Zpos" class="idref" href="#Integers.Zpos"><span class="id" title="constructor">Zpos</span></a> : <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#Z:43"><span class="id" title="inductive">Z</span></a><br/>
+&nbsp;&nbsp;| <a id="Integers.Zneg" class="idref" href="#Integers.Zneg"><span class="id" title="constructor">Zneg</span></a> : <a class="idref" href="Trie.html#Integers.positive"><span class="id" title="inductive">positive</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#Z:43"><span class="id" title="inductive">Z</span></a>.<br/>
+</div>
+
+<div class="doc">
+We can construct efficient (logN time) algorithms for operations
+   on <span class="inlinecode"><span class="id" title="var">Z</span></span>:  <span class="inlinecode"><span class="id" title="var">add</span></span>, <span class="inlinecode"><span class="id" title="var">subtract</span></span>, <span class="inlinecode"><span class="id" title="var">compare</span></span>, and so on.  These algorithms
+   call upon the efficient algorithms for <span class="inlinecode"><span class="id" title="var">positive</span></span>s.
+
+<div class="paragraph"> </div>
+
+   We won't show these here, because in this chapter we now turn
+   to efficient maps over positive numbers. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">End</span> <a class="idref" href="Trie.html#Integers"><span class="id" title="module">Integers</span></a>. <span class="comment">(*&nbsp;Hide&nbsp;away&nbsp;our&nbsp;experiments&nbsp;with&nbsp;<span class="inlinecode"><span class="id" title="var">positive</span></span>&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+These types, <span class="inlinecode"><span class="id" title="var">positive</span></span> and <span class="inlinecode"><span class="id" title="var">Z</span></span>, are part of the Coq standard library.
+   We can access them here, because we imported <span class="inlinecode"><span class="id" title="var">PArith</span></span> and <span class="inlinecode"><span class="id" title="var">ZArith</span></span>
+   at the top of the file. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Print</span> <span class="id" title="var">positive</span>. <span class="comment">(*&nbsp;from&nbsp;the&nbsp;Coq&nbsp;standard&nbsp;library:<br/>
+&nbsp;&nbsp;Inductive&nbsp;positive&nbsp;:&nbsp;Set&nbsp;:=<br/>
+&nbsp;&nbsp;|&nbsp;&nbsp;xI&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive<br/>
+&nbsp;&nbsp;|&nbsp;xO&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive<br/>
+&nbsp;&nbsp;|&nbsp;xH&nbsp;:&nbsp;positive&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.BinPos.html#Pos.compare"><span class="id" title="definition">Pos.compare</span></a>. <span class="comment">(*&nbsp;&nbsp;&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;comparison&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.BinPos.html#Pos.add"><span class="id" title="definition">Pos.add</span></a>. <span class="comment">(*&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#Z.add"><span class="id" title="definition">Z.add</span></a>. <span class="comment">(*&nbsp;:&nbsp;Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Z&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+<a id="lab226"></a><h2 class="section">From <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">N</span>×<span class="id" title="var">N</span></span> to <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">N</span>×<span class="id" title="var">logN</span></span></h2>
+
+<div class="paragraph"> </div>
+
+ This program runs in <span class="inlinecode">(<span class="id" title="var">N</span>^2)*(<span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span>)</span> time.  The <span class="inlinecode"><span class="id" title="var">loop</span></span> does <span class="inlinecode"><span class="id" title="var">N</span></span>
+    iterations; the table lookup does <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">N</span>)</span> comparisons, and each
+    comparison takes <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span>)</span> time. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Module</span> <a id="RatherSlow" class="idref" href="#RatherSlow"><span class="id" title="module">RatherSlow</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="RatherSlow.total_mapz" class="idref" href="#RatherSlow.total_mapz"><span class="id" title="definition">total_mapz</span></a> (<a id="A:45" class="idref" href="#A:45"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>) := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#A:45"><span class="id" title="variable">A</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="RatherSlow.empty" class="idref" href="#RatherSlow.empty"><span class="id" title="definition">empty</span></a> {<a id="A:46" class="idref" href="#A:46"><span class="id" title="binder">A</span></a>:<span class="id" title="keyword">Type</span>} (<a id="default:47" class="idref" href="#default:47"><span class="id" title="binder">default</span></a>: <a class="idref" href="Trie.html#A:46"><span class="id" title="variable">A</span></a>) : <a class="idref" href="Trie.html#RatherSlow.total_mapz"><span class="id" title="definition">total_mapz</span></a> <a class="idref" href="Trie.html#A:46"><span class="id" title="variable">A</span></a> := <span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="Trie.html#default:47"><span class="id" title="variable">default</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a id="RatherSlow.update" class="idref" href="#RatherSlow.update"><span class="id" title="definition">update</span></a> {<a id="A:48" class="idref" href="#A:48"><span class="id" title="binder">A</span></a>:<span class="id" title="keyword">Type</span>} (<a id="m:49" class="idref" href="#m:49"><span class="id" title="binder">m</span></a> : <a class="idref" href="Trie.html#RatherSlow.total_mapz"><span class="id" title="definition">total_mapz</span></a> <a class="idref" href="Trie.html#A:48"><span class="id" title="variable">A</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a id="x:50" class="idref" href="#x:50"><span class="id" title="binder">x</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) (<a id="v:51" class="idref" href="#v:51"><span class="id" title="binder">v</span></a> : <a class="idref" href="Trie.html#A:48"><span class="id" title="variable">A</span></a>) :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">fun</span> <a id="x':52" class="idref" href="#x':52"><span class="id" title="binder">x'</span></a> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#Z.eqb"><span class="id" title="definition">Z.eqb</span></a> <a class="idref" href="Trie.html#x:50"><span class="id" title="variable">x</span></a> <a class="idref" href="Trie.html#x':52"><span class="id" title="variable">x'</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Trie.html#v:51"><span class="id" title="variable">v</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="Trie.html#m:49"><span class="id" title="variable">m</span></a> <a class="idref" href="Trie.html#x':52"><span class="id" title="variable">x'</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a id="RatherSlow.loop" class="idref" href="#RatherSlow.loop"><span class="id" title="definition">loop</span></a> (<a id="input:53" class="idref" href="#input:53"><span class="id" title="binder">input</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) (<a id="c:54" class="idref" href="#c:54"><span class="id" title="binder">c</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) (<a id="table:55" class="idref" href="#table:55"><span class="id" title="binder">table</span></a>: <a class="idref" href="Trie.html#RatherSlow.total_mapz"><span class="id" title="definition">total_mapz</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#input:53"><span class="id" title="variable">input</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> ⇒ <a class="idref" href="Trie.html#c:54"><span class="id" title="variable">c</span></a><br/>
+&nbsp;&nbsp;| <span class="id" title="var">a</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><span class="id" title="var">al</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Trie.html#table:55"><span class="id" title="variable">table</span></a> <span class="id" title="var">a</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">then</span> <a class="idref" href="Trie.html#loop:56"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> (<a class="idref" href="Trie.html#c:54"><span class="id" title="variable">c</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#46584eddd5fdb16176a10a2843177d3a"><span class="id" title="notation">+</span></a>1) <a class="idref" href="Trie.html#table:55"><span class="id" title="variable">table</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="Trie.html#loop:56"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> <a class="idref" href="Trie.html#c:54"><span class="id" title="variable">c</span></a> (<a class="idref" href="Trie.html#RatherSlow.update"><span class="id" title="definition">update</span></a> <a class="idref" href="Trie.html#table:55"><span class="id" title="variable">table</span></a> <span class="id" title="var">a</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>)<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="RatherSlow.collisions" class="idref" href="#RatherSlow.collisions"><span class="id" title="definition">collisions</span></a> (<a id="input:58" class="idref" href="#input:58"><span class="id" title="binder">input</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) := <a class="idref" href="Trie.html#RatherSlow.loop"><span class="id" title="definition">loop</span></a> <a class="idref" href="Trie.html#input:58"><span class="id" title="variable">input</span></a> 0 (<a class="idref" href="Trie.html#RatherSlow.empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Example</span> <a id="RatherSlow.collisions_pi" class="idref" href="#RatherSlow.collisions_pi"><span class="id" title="definition">collisions_pi</span></a>: <a class="idref" href="Trie.html#RatherSlow.collisions"><span class="id" title="definition">collisions</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>5<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>9<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>2<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>6<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a>%<span class="id" title="var">Z</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 1%<span class="id" title="var">Z</span>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Trie.html#RatherSlow"><span class="id" title="module">RatherSlow</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab227"></a><h2 class="section">From <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">N</span>×<span class="id" title="var">logN</span></span> to <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">logN</span>×<span class="id" title="var">logN</span></span></h2>
+
+<div class="paragraph"> </div>
+
+ We can use balanced binary search trees (red-black trees), with
+   keys of type <span class="inlinecode"><span class="id" title="var">Z</span></span>.  Then the <span class="inlinecode"><span class="id" title="var">loop</span></span> does <span class="inlinecode"><span class="id" title="var">N</span></span> iterations; the table lookup
+   does <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">logN</span>)</span> comparisons, and each comparison takes <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span>)</span> time.
+   Overall, the asymptotic run time is <span class="inlinecode"><span class="id" title="var">N</span>*(<span class="id" title="var">logN</span>)^2</span>. 
+<div class="paragraph"> </div>
+
+<a id="lab228"></a><h1 class="section">Tries: Efficient Lookup Tables on Positive Binary Numbers</h1>
+
+<div class="paragraph"> </div>
+
+ Binary search trees are very nice, because they can implement lookup
+    tables from <i>any</i> totally ordered type to any other type.  But when the
+    type of keys is known specifically to be (small-to-medium size) integers,
+    then we can use a more specialized representation.
+
+<div class="paragraph"> </div>
+
+    By analogy, in imperative programming languages (C, Java, ML),
+    when the index of a table is the integers in a certain range,
+    you can use arrays.    When the keys are not integers, you have
+    to use something like hash tables or binary search trees.
+
+<div class="paragraph"> </div>
+
+    A <i>trie</i> is a tree in which the edges are labeled with letters from
+    an alphabet, and you look up a word by following edges labeled
+    by successive letters of the word.  In fact, a trie is a special case
+    of a Deterministic Finite Automaton (DFA) that happens to be a
+    tree rather than a more general graph.
+
+<div class="paragraph"> </div>
+
+   A <i>binary trie</i> is a trie in which the alphabet is just {0,1}.  The "word"
+   is a sequence of bits, that is, a binary number.  To look up the "word"
+   10001, use 0 as a signal to "go left", and 1 as a signal to "go right."
+
+<div class="paragraph"> </div>
+
+   The binary numbers we use will be type <span class="inlinecode"><span class="id" title="var">positive</span></span>:  
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Print</span> <span class="id" title="var">positive</span>.<br/>
+<span class="comment">(*&nbsp;Inductive&nbsp;positive&nbsp;:&nbsp;Set&nbsp;:=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;xI&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive<br/>
+&nbsp;|&nbsp;xO&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive<br/>
+&nbsp;|&nbsp;xH&nbsp;:&nbsp;positive&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Goal</span>   <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">10%</span></a><a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">positive</span></a> <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">=</span></a> <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">xO</span></a> <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">(</span></a><a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">xI</span></a> <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">(</span></a><a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">xO</span></a> <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">xH</span></a><a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">))</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+Given a <span class="inlinecode"><span class="id" title="var">positive</span></span> number such as ten, we will go left to right in
+   the <span class="inlinecode"><span class="id" title="var">xO</span></span>/<span class="inlinecode"><span class="id" title="var">xI</span></span> constructors (which is from the low-order bit to the high-order bit),
+   using <span class="inlinecode"><span class="id" title="var">xO</span></span> as a signal to go left, <span class="inlinecode"><span class="id" title="var">xI</span></span> as a signal to go right,
+   and <span class="inlinecode"><span class="id" title="var">xH</span></span> as a signal to stop. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Inductive</span> <a id="trie" class="idref" href="#trie"><span class="id" title="definition, inductive"><span id="trie_rect" class="id"><span id="trie_ind" class="id"><span id="trie_rec" class="id"><span id="trie_sind" class="id">trie</span></span></span></span></span></a> (<a id="A:59" class="idref" href="#A:59"><span class="id" title="binder">A</span></a> : <span class="id" title="keyword">Type</span>) :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a id="Leaf" class="idref" href="#Leaf"><span class="id" title="constructor">Leaf</span></a> : <a class="idref" href="Trie.html#trie:60"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A:59"><span class="id" title="variable">A</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a id="Node" class="idref" href="#Node"><span class="id" title="constructor">Node</span></a> : <a class="idref" href="Trie.html#trie:60"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A:59"><span class="id" title="variable">A</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#A:59"><span class="id" title="variable">A</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#trie:60"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A:59"><span class="id" title="variable">A</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#trie:60"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A:59"><span class="id" title="variable">A</span></a>.<br/>
+<span class="id" title="keyword">Arguments</span> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> {<span class="id" title="var">A</span>}.<br/>
+<span class="id" title="keyword">Arguments</span> <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> {<span class="id" title="var">A</span>} <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="trie_table" class="idref" href="#trie_table"><span class="id" title="definition">trie_table</span></a> (<a id="A:62" class="idref" href="#A:62"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>) : <span class="id" title="keyword">Type</span> := (<a class="idref" href="Trie.html#A:62"><span class="id" title="variable">A</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A:62"><span class="id" title="variable">A</span></a>)%<span class="id" title="keyword">type</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="empty" class="idref" href="#empty"><span class="id" title="definition">empty</span></a> {<a id="A:63" class="idref" href="#A:63"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>} (<a id="default:64" class="idref" href="#default:64"><span class="id" title="binder">default</span></a>: <a class="idref" href="Trie.html#A:63"><span class="id" title="variable">A</span></a>) : <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:63"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="Trie.html#default:64"><span class="id" title="variable">default</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a id="look" class="idref" href="#look"><span class="id" title="definition">look</span></a> {<a id="A:65" class="idref" href="#A:65"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>} (<a id="default:66" class="idref" href="#default:66"><span class="id" title="binder">default</span></a>: <a class="idref" href="Trie.html#A:65"><span class="id" title="variable">A</span></a>) (<a id="i:67" class="idref" href="#i:67"><span class="id" title="binder">i</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<a id="m:68" class="idref" href="#m:68"><span class="id" title="binder">m</span></a>: <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A:65"><span class="id" title="variable">A</span></a>): <a class="idref" href="Trie.html#A:65"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#m:68"><span class="id" title="variable">m</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> ⇒ <a class="idref" href="Trie.html#default:66"><span class="id" title="variable">default</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">l</span> <span class="id" title="var">x</span> <span class="id" title="var">r</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#i:67"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xH"><span class="id" title="constructor">xH</span></a> ⇒ <span class="id" title="var">x</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#look:69"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#default:66"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <span class="id" title="var">l</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#look:69"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#default:66"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <span class="id" title="var">r</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="lookup" class="idref" href="#lookup"><span class="id" title="definition">lookup</span></a> {<a id="A:72" class="idref" href="#A:72"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>} (<a id="i:73" class="idref" href="#i:73"><span class="id" title="binder">i</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<a id="t:74" class="idref" href="#t:74"><span class="id" title="binder">t</span></a>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:72"><span class="id" title="variable">A</span></a>) : <a class="idref" href="Trie.html#A:72"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Trie.html#t:74"><span class="id" title="variable">t</span></a>) <a class="idref" href="Trie.html#i:73"><span class="id" title="variable">i</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> <a class="idref" href="Trie.html#t:74"><span class="id" title="variable">t</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a id="ins" class="idref" href="#ins"><span class="id" title="definition">ins</span></a> {<a id="A:75" class="idref" href="#A:75"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>} <a id="default:76" class="idref" href="#default:76"><span class="id" title="binder">default</span></a> (<a id="i:77" class="idref" href="#i:77"><span class="id" title="binder">i</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<a id="a:78" class="idref" href="#a:78"><span class="id" title="binder">a</span></a>: <a class="idref" href="Trie.html#A:75"><span class="id" title="variable">A</span></a>) (<a id="m:79" class="idref" href="#m:79"><span class="id" title="binder">m</span></a>: <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A:75"><span class="id" title="variable">A</span></a>): <a class="idref" href="Trie.html#trie"><span class="id" title="inductive">trie</span></a> <a class="idref" href="Trie.html#A:75"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#m:79"><span class="id" title="variable">m</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#i:77"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> <a class="idref" href="Trie.html#a:78"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> (<a class="idref" href="Trie.html#ins:80"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#default:76"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <a class="idref" href="Trie.html#a:78"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a>) <a class="idref" href="Trie.html#default:76"><span class="id" title="variable">default</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> <a class="idref" href="Trie.html#default:76"><span class="id" title="variable">default</span></a> (<a class="idref" href="Trie.html#ins:80"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#default:76"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <a class="idref" href="Trie.html#a:78"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">l</span> <span class="id" title="var">o</span> <span class="id" title="var">r</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#i:77"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xH"><span class="id" title="constructor">xH</span></a> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">l</span> <a class="idref" href="Trie.html#a:78"><span class="id" title="variable">a</span></a> <span class="id" title="var">r</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xO"><span class="id" title="constructor">xO</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> (<a class="idref" href="Trie.html#ins:80"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#default:76"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <a class="idref" href="Trie.html#a:78"><span class="id" title="variable">a</span></a> <span class="id" title="var">l</span>) <span class="id" title="var">o</span> <span class="id" title="var">r</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#xI"><span class="id" title="constructor">xI</span></a> <span class="id" title="var">i'</span> ⇒ <a class="idref" href="Trie.html#Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">l</span> <span class="id" title="var">o</span> (<a class="idref" href="Trie.html#ins:80"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#default:76"><span class="id" title="variable">default</span></a> <span class="id" title="var">i'</span> <a class="idref" href="Trie.html#a:78"><span class="id" title="variable">a</span></a> <span class="id" title="var">r</span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="insert" class="idref" href="#insert"><span class="id" title="definition">insert</span></a> {<a id="A:84" class="idref" href="#A:84"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>} (<a id="i:85" class="idref" href="#i:85"><span class="id" title="binder">i</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<a id="a:86" class="idref" href="#a:86"><span class="id" title="binder">a</span></a>: <a class="idref" href="Trie.html#A:84"><span class="id" title="variable">A</span></a>) (<a id="t:87" class="idref" href="#t:87"><span class="id" title="binder">t</span></a>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:84"><span class="id" title="variable">A</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:84"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Trie.html#t:87"><span class="id" title="variable">t</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Trie.html#t:87"><span class="id" title="variable">t</span></a>) <a class="idref" href="Trie.html#i:85"><span class="id" title="variable">i</span></a> <a class="idref" href="Trie.html#a:86"><span class="id" title="variable">a</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> <a class="idref" href="Trie.html#t:87"><span class="id" title="variable">t</span></a>)<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="three_ten" class="idref" href="#three_ten"><span class="id" title="definition">three_ten</span></a> : <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> :=<br/>
+&nbsp;<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> 3 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> 10 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>)).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span> <a class="idref" href="Trie.html#three_ten"><span class="id" title="definition">three_ten</span></a>.<br/>
+<span class="comment">(*&nbsp;=&nbsp;(false,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Node&nbsp;(Node&nbsp;Leaf&nbsp;false&nbsp;(Node&nbsp;(Node&nbsp;Leaf&nbsp;true&nbsp;Leaf)&nbsp;false&nbsp;Leaf))<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;false<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(Node&nbsp;Leaf&nbsp;true&nbsp;Leaf))<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;trie_table&nbsp;bool&nbsp;&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span><br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Lists.ListDef.html#map"><span class="id" title="definition">map</span></a> (<span class="id" title="keyword">fun</span> <a id="i:88" class="idref" href="#i:88"><span class="id" title="binder">i</span></a> ⇒ <a class="idref" href="Trie.html#lookup"><span class="id" title="definition">lookup</span></a> <a class="idref" href="Trie.html#i:88"><span class="id" title="variable">i</span></a> <a class="idref" href="Trie.html#three_ten"><span class="id" title="definition">three_ten</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>5<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a>%<span class="id" title="var">positive</span>.<br/>
+<span class="comment">(*&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;=&nbsp;<span class="inlinecode"><span class="id" title="var">true</span>;</span> <span class="inlinecode"><span class="id" title="var">false</span>;</span> <span class="inlinecode"><span class="id" title="var">false</span>;</span> <span class="inlinecode"><span class="id" title="var">false</span>;</span> <span class="inlinecode"><span class="id" title="var">false</span></span>&nbsp;&nbsp;:&nbsp;list&nbsp;bool&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+<a id="lab229"></a><h2 class="section">From <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">logN</span>×<span class="id" title="var">logN</span></span> to <span class="inlinecode"><span class="id" title="var">N</span>×<span class="id" title="var">logN</span></span></h2>
+
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Module</span> <a id="FastEnough" class="idref" href="#FastEnough"><span class="id" title="module">FastEnough</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a id="FastEnough.loop" class="idref" href="#FastEnough.loop"><span class="id" title="definition">loop</span></a> (<a id="input:89" class="idref" href="#input:89"><span class="id" title="binder">input</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) (<a id="c:90" class="idref" href="#c:90"><span class="id" title="binder">c</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="table:91" class="idref" href="#table:91"><span class="id" title="binder">table</span></a>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Trie.html#input:89"><span class="id" title="variable">input</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> ⇒ <a class="idref" href="Trie.html#c:90"><span class="id" title="variable">c</span></a><br/>
+&nbsp;&nbsp;| <span class="id" title="var">a</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><span class="id" title="var">al</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Trie.html#lookup"><span class="id" title="definition">lookup</span></a> <span class="id" title="var">a</span> <a class="idref" href="Trie.html#table:91"><span class="id" title="variable">table</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">then</span> <a class="idref" href="Trie.html#loop:92"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> (1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a><a class="idref" href="Trie.html#c:90"><span class="id" title="variable">c</span></a>) <a class="idref" href="Trie.html#table:91"><span class="id" title="variable">table</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="Trie.html#loop:92"><span class="id" title="definition">loop</span></a> <span class="id" title="var">al</span> <a class="idref" href="Trie.html#c:90"><span class="id" title="variable">c</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> <span class="id" title="var">a</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <a class="idref" href="Trie.html#table:91"><span class="id" title="variable">table</span></a>)<br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="FastEnough.collisions" class="idref" href="#FastEnough.collisions"><span class="id" title="definition">collisions</span></a> (<a id="input:94" class="idref" href="#input:94"><span class="id" title="binder">input</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) := <a class="idref" href="Trie.html#FastEnough.loop"><span class="id" title="definition">loop</span></a> <a class="idref" href="Trie.html#input:94"><span class="id" title="variable">input</span></a> 0 (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Example</span> <a id="FastEnough.collisions_pi" class="idref" href="#FastEnough.collisions_pi"><span class="id" title="definition">collisions_pi</span></a>: <a class="idref" href="Trie.html#FastEnough.collisions"><span class="id" title="definition">collisions</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>5<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>9<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>2<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>6<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a>%<span class="id" title="var">positive</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 1.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Trie.html#FastEnough"><span class="id" title="module">FastEnough</span></a>.<br/>
+</div>
+
+<div class="doc">
+This program takes <span class="inlinecode"><span class="id" title="var">O</span>(<span class="id" title="var">N</span></span> <span class="inlinecode"><span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span>)</span> time:  the loop executes <span class="inlinecode"><span class="id" title="var">N</span></span>
+    iterations, the <span class="inlinecode"><span class="id" title="var">lookup</span></span> takes <span class="inlinecode"><span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> time, the <span class="inlinecode"><span class="id" title="var">insert</span></span> takes <span class="inlinecode"><span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> time.
+    One might worry about <span class="inlinecode">1+<span class="id" title="var">c</span></span> computed in the natural numbers (unary
+    representation), but this evaluates in one step to <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span>, which
+    takes constant time, no matter how long <span class="inlinecode"><span class="id" title="var">c</span></span> is.  In "real life", one
+    might be advised to use <span class="inlinecode"><span class="id" title="var">Z</span></span> instead of <span class="inlinecode"><span class="id" title="var">nat</span></span> for the <span class="inlinecode"><span class="id" title="var">c</span></span> variables,
+    in which case, <span class="inlinecode">1+<span class="id" title="var">c</span></span> takes worst-case <span class="inlinecode"><span class="id" title="var">log</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span>, and average-case
+    constant time. 
+<div class="paragraph"> </div>
+
+<a id="lab230"></a><h4 class="section">Exercise: 2 stars, standard (successor_of_Z_constant_time)</h4>
+ Explain why the average-case time for successor of a binary
+     integer, with carry, is constant time.  Assume that the input integer
+     is random (uniform distribution from 1 to N), or assume that
+     we are iterating successor starting at 1, so that each number
+     from 1 to N is touched exactly once -- whichever way you like. 
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">explain</span></span> <span class="inlinecode"><span class="id" title="var">here</span></span><br/>
+*)</span><br/>
+<span class="comment">(*&nbsp;Do&nbsp;not&nbsp;modify&nbsp;the&nbsp;following&nbsp;line:&nbsp;*)</span><br/>
+<span class="id" title="keyword">Definition</span> <a id="manual_grade_for_successor_of_Z_constant_time" class="idref" href="#manual_grade_for_successor_of_Z_constant_time"><span class="id" title="definition">manual_grade_for_successor_of_Z_constant_time</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#string"><span class="id" title="inductive">string</span></a>) := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab231"></a><h1 class="section">Proving the Correctness of Trie Tables</h1>
+
+<div class="paragraph"> </div>
+
+ Trie tables are just another implementation of the <span class="inlinecode"><span class="id" title="var">Maps</span></span>
+     abstract data type.  What we have to prove is the same as usual for an ADT:
+     define a representation invariant, define an abstraction relation, prove
+     that the operations respect the invariant and the abstraction relation.
+
+<div class="paragraph"> </div>
+
+     We will indeed do that.  But this time we'll take a different approach.
+     Instead of defining a "natural" abstraction relation based on what
+     we see in the data structure, we'll define an abstraction relation
+     that says, "what you get is what you get."    This will work, but it means
+     we've moved the work into directly proving some things about the
+     relation between the <span class="inlinecode"><span class="id" title="var">lookup</span></span> and the <span class="inlinecode"><span class="id" title="var">insert</span></span> operators. 
+<div class="paragraph"> </div>
+
+<a id="lab232"></a><h2 class="section">Lemmas About the Relation Between <span class="inlinecode"><span class="id" title="var">lookup</span></span> and <span class="inlinecode"><span class="id" title="var">insert</span></span></h2>
+
+<div class="paragraph"> </div>
+
+<a id="lab233"></a><h4 class="section">Exercise: 1 star, standard (look_leaf)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a id="look_leaf" class="idref" href="#look_leaf"><span class="id" title="lemma">look_leaf</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <a id="A:95" class="idref" href="#A:95"><span class="id" title="binder">A</span></a> (<a id="a:96" class="idref" href="#a:96"><span class="id" title="binder">a</span></a>:<a class="idref" href="Trie.html#A:95"><span class="id" title="variable">A</span></a>) <a id="j:97" class="idref" href="#j:97"><span class="id" title="binder">j</span></a>, <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#a:96"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#j:97"><span class="id" title="variable">j</span></a> <a class="idref" href="Trie.html#Leaf"><span class="id" title="constructor">Leaf</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#a:96"><span class="id" title="variable">a</span></a>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab234"></a><h4 class="section">Exercise: 2 stars, standard (look_ins_same)</h4>
+ This is a rather simple induction. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="look_ins_same" class="idref" href="#look_ins_same"><span class="id" title="lemma">look_ins_same</span></a>: <span class="id" title="keyword">∀</span> {<a id="A:98" class="idref" href="#A:98"><span class="id" title="binder">A</span></a>} <a id="a:99" class="idref" href="#a:99"><span class="id" title="binder">a</span></a> <a id="k:100" class="idref" href="#k:100"><span class="id" title="binder">k</span></a> (<a id="v:101" class="idref" href="#v:101"><span class="id" title="binder">v</span></a>:<a class="idref" href="Trie.html#A:98"><span class="id" title="variable">A</span></a>) <a id="t:102" class="idref" href="#t:102"><span class="id" title="binder">t</span></a>, <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#a:99"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#k:100"><span class="id" title="variable">k</span></a> (<a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#a:99"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#k:100"><span class="id" title="variable">k</span></a> <a class="idref" href="Trie.html#v:101"><span class="id" title="variable">v</span></a> <a class="idref" href="Trie.html#t:102"><span class="id" title="variable">t</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#v:101"><span class="id" title="variable">v</span></a>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab235"></a><h4 class="section">Exercise: 3 stars, standard (look_ins_same)</h4>
+ Induction on j? Induction on t?   Do you feel lucky? 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="look_ins_other" class="idref" href="#look_ins_other"><span class="id" title="lemma">look_ins_other</span></a>: <span class="id" title="keyword">∀</span> {<a id="A:103" class="idref" href="#A:103"><span class="id" title="binder">A</span></a>} <a id="a:104" class="idref" href="#a:104"><span class="id" title="binder">a</span></a> <a id="j:105" class="idref" href="#j:105"><span class="id" title="binder">j</span></a> <a id="k:106" class="idref" href="#k:106"><span class="id" title="binder">k</span></a> (<a id="v:107" class="idref" href="#v:107"><span class="id" title="binder">v</span></a>:<a class="idref" href="Trie.html#A:103"><span class="id" title="variable">A</span></a>) <a id="t:108" class="idref" href="#t:108"><span class="id" title="binder">t</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#j:105"><span class="id" title="variable">j</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'&lt;&gt;'_x"><span class="id" title="notation">≠</span></a> <a class="idref" href="Trie.html#k:106"><span class="id" title="variable">k</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#a:104"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#j:105"><span class="id" title="variable">j</span></a> (<a class="idref" href="Trie.html#ins"><span class="id" title="definition">ins</span></a> <a class="idref" href="Trie.html#a:104"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#k:106"><span class="id" title="variable">k</span></a> <a class="idref" href="Trie.html#v:107"><span class="id" title="variable">v</span></a> <a class="idref" href="Trie.html#t:108"><span class="id" title="variable">t</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#look"><span class="id" title="definition">look</span></a> <a class="idref" href="Trie.html#a:104"><span class="id" title="variable">a</span></a> <a class="idref" href="Trie.html#j:105"><span class="id" title="variable">j</span></a> <a class="idref" href="Trie.html#t:108"><span class="id" title="variable">t</span></a>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab236"></a><h2 class="section">Bijection Between <span class="inlinecode"><span class="id" title="var">positive</span></span> and <span class="inlinecode"><span class="id" title="var">nat</span></span>.</h2>
+
+<div class="paragraph"> </div>
+
+ In order to relate <span class="inlinecode"><span class="id" title="var">lookup</span></span> on positives to <span class="inlinecode"><span class="id" title="var">total_map</span></span> on nats,
+   it's helpful to have a bijection between <span class="inlinecode"><span class="id" title="var">positive</span></span> and <span class="inlinecode"><span class="id" title="var">nat</span></span>.
+   We'll relate <span class="inlinecode">1%<span class="id" title="var">positive</span></span> to <span class="inlinecode">0%<span class="id" title="var">nat</span></span>,  <span class="inlinecode">2%<span class="id" title="var">positive</span></span> to <span class="inlinecode">1%<span class="id" title="var">nat</span></span>, and so on. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="nat2pos" class="idref" href="#nat2pos"><span class="id" title="definition">nat2pos</span></a> (<a id="n:109" class="idref" href="#n:109"><span class="id" title="binder">n</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.BinPos.html#Pos.of_succ_nat"><span class="id" title="definition">Pos.of_succ_nat</span></a> <a class="idref" href="Trie.html#n:109"><span class="id" title="variable">n</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a id="pos2nat" class="idref" href="#pos2nat"><span class="id" title="definition">pos2nat</span></a> (<a id="n:110" class="idref" href="#n:110"><span class="id" title="binder">n</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#pred"><span class="id" title="abbreviation">pred</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.BinPos.html#Pos.to_nat"><span class="id" title="definition">Pos.to_nat</span></a> <a class="idref" href="Trie.html#n:110"><span class="id" title="variable">n</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a id="pos2nat2pos" class="idref" href="#pos2nat2pos"><span class="id" title="lemma">pos2nat2pos</span></a>: <span class="id" title="keyword">∀</span> <a id="p:111" class="idref" href="#p:111"><span class="id" title="binder">p</span></a>, <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#p:111"><span class="id" title="variable">p</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#p:111"><span class="id" title="variable">p</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;You&nbsp;don't&nbsp;need&nbsp;to&nbsp;read&nbsp;this&nbsp;proof!&nbsp;*)</span><br/>
+<span class="id" title="tactic">intro</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a>, <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a>.<br/>
+<span class="id" title="tactic">rewrite</span> &lt;- (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.Pnat.html#Pos2Nat.id"><span class="id" title="lemma">Pos2Nat.id</span></a> <span class="id" title="var">p</span>) <span class="id" title="tactic">at</span> 2.<br/>
+<span class="id" title="tactic">destruct</span> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.BinPos.html#Pos.to_nat"><span class="id" title="definition">Pos.to_nat</span></a> <span class="id" title="var">p</span>) <span class="id" title="var">eqn</span>:?.<br/>
+<span class="id" title="tactic">pose</span> <span class="id" title="var">proof</span> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.Pnat.html#Pos2Nat.is_pos"><span class="id" title="lemma">Pos2Nat.is_pos</span></a> <span class="id" title="var">p</span>). <span class="id" title="var">lia</span>.<br/>
+<span class="id" title="tactic">rewrite</span> &lt;- <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.BinPos.html#Pos.of_nat_succ"><span class="id" title="lemma">Pos.of_nat_succ</span></a>.<br/>
+<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a id="nat2pos2nat" class="idref" href="#nat2pos2nat"><span class="id" title="lemma">nat2pos2nat</span></a>: <span class="id" title="keyword">∀</span> <a id="i:112" class="idref" href="#i:112"><span class="id" title="binder">i</span></a>, <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> (<a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> <a class="idref" href="Trie.html#i:112"><span class="id" title="variable">i</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#i:112"><span class="id" title="variable">i</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;You&nbsp;don't&nbsp;need&nbsp;to&nbsp;read&nbsp;this&nbsp;proof!&nbsp;*)</span><br/>
+<span class="id" title="tactic">intro</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a>, <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a>.<br/>
+<span class="id" title="tactic">rewrite</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.Pnat.html#SuccNat2Pos.id_succ"><span class="id" title="lemma">SuccNat2Pos.id_succ</span></a>.<br/>
+<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+Now, use those two lemmas to prove that it's really a bijection! 
+<div class="paragraph"> </div>
+
+<a id="lab237"></a><h4 class="section">Exercise: 2 stars, standard (pos2nat_bijective)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a id="pos2nat_injective" class="idref" href="#pos2nat_injective"><span class="id" title="lemma">pos2nat_injective</span></a>: <span class="id" title="keyword">∀</span> <a id="p:113" class="idref" href="#p:113"><span class="id" title="binder">p</span></a> <a id="q:114" class="idref" href="#q:114"><span class="id" title="binder">q</span></a>, <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#p:113"><span class="id" title="variable">p</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#q:114"><span class="id" title="variable">q</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#p:113"><span class="id" title="variable">p</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><a class="idref" href="Trie.html#q:114"><span class="id" title="variable">q</span></a>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a id="nat2pos_injective" class="idref" href="#nat2pos_injective"><span class="id" title="lemma">nat2pos_injective</span></a>: <span class="id" title="keyword">∀</span> <a id="i:115" class="idref" href="#i:115"><span class="id" title="binder">i</span></a> <a id="j:116" class="idref" href="#j:116"><span class="id" title="binder">j</span></a>, <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> <a class="idref" href="Trie.html#i:115"><span class="id" title="variable">i</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> <a class="idref" href="Trie.html#j:116"><span class="id" title="variable">j</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#i:115"><span class="id" title="variable">i</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><a class="idref" href="Trie.html#j:116"><span class="id" title="variable">j</span></a>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab238"></a><h2 class="section">Proving That Tries are a "Table" ADT.</h2>
+
+<div class="paragraph"> </div>
+
+ Representation invariant.  Under what conditions is a trie
+    well-formed?  Fill in the simplest thing you can, to start; then
+    correct it later as necessary. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="is_trie" class="idref" href="#is_trie"><span class="id" title="definition">is_trie</span></a> {<a id="A:117" class="idref" href="#A:117"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>} (<a id="t:118" class="idref" href="#t:118"><span class="id" title="binder">t</span></a>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:117"><span class="id" title="variable">A</span></a>) : <span class="id" title="keyword">Prop</span><br/>
+<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+Abstraction relation.  This is what we mean by, "what you get is
+    what you get."  That is, the abstraction of a <span class="inlinecode"><span class="id" title="var">trie_table</span></span> is the
+    total function, from naturals to <span class="inlinecode"><span class="id" title="var">A</span></span> values, that you get by
+    running the <span class="inlinecode"><span class="id" title="var">lookup</span></span> function.  Based on this abstraction
+    relation, it'll be trivial to prove <span class="inlinecode"><span class="id" title="var">lookup_relate</span></span>.  But
+    <span class="inlinecode"><span class="id" title="var">insert_relate</span></span> will NOT be trivial. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="abstract" class="idref" href="#abstract"><span class="id" title="definition">abstract</span></a> {<a id="A:119" class="idref" href="#A:119"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>} (<a id="t:120" class="idref" href="#t:120"><span class="id" title="binder">t</span></a>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:119"><span class="id" title="variable">A</span></a>) (<a id="n:121" class="idref" href="#n:121"><span class="id" title="binder">n</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="Trie.html#A:119"><span class="id" title="variable">A</span></a> :=<br/>
+&nbsp;&nbsp;<a class="idref" href="Trie.html#lookup"><span class="id" title="definition">lookup</span></a> (<a class="idref" href="Trie.html#nat2pos"><span class="id" title="definition">nat2pos</span></a> <a class="idref" href="Trie.html#n:121"><span class="id" title="variable">n</span></a>) <a class="idref" href="Trie.html#t:120"><span class="id" title="variable">t</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="Abs" class="idref" href="#Abs"><span class="id" title="definition">Abs</span></a> {<a id="A:122" class="idref" href="#A:122"><span class="id" title="binder">A</span></a>: <span class="id" title="keyword">Type</span>} (<a id="t:123" class="idref" href="#t:123"><span class="id" title="binder">t</span></a>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:122"><span class="id" title="variable">A</span></a>) (<a id="m:124" class="idref" href="#m:124"><span class="id" title="binder">m</span></a>: <a class="idref" href="Maps.html#total_map"><span class="id" title="definition">total_map</span></a> <a class="idref" href="Trie.html#A:122"><span class="id" title="variable">A</span></a>) :=<br/>
+&nbsp;&nbsp;<a class="idref" href="Trie.html#abstract"><span class="id" title="definition">abstract</span></a> <a class="idref" href="Trie.html#t:123"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#m:124"><span class="id" title="variable">m</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab239"></a><h4 class="section">Exercise: 2 stars, standard (is_trie)</h4>
+ If you picked a <i>really simple</i> representation invariant, these should be easy.
+    Later, if you need to change the representation invariant in order to
+    get the <span class="inlinecode"><span class="id" title="var">_relate</span></span> proofs to work, then you'll need to fix these proofs. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="empty_is_trie" class="idref" href="#empty_is_trie"><span class="id" title="lemma">empty_is_trie</span></a>: <span class="id" title="keyword">∀</span> {<a id="A:125" class="idref" href="#A:125"><span class="id" title="binder">A</span></a>} (<a id="default:126" class="idref" href="#default:126"><span class="id" title="binder">default</span></a>: <a class="idref" href="Trie.html#A:125"><span class="id" title="variable">A</span></a>), <a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="Trie.html#default:126"><span class="id" title="variable">default</span></a>).<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="insert_is_trie" class="idref" href="#insert_is_trie"><span class="id" title="lemma">insert_is_trie</span></a>: <span class="id" title="keyword">∀</span> {<a id="A:127" class="idref" href="#A:127"><span class="id" title="binder">A</span></a>} <a id="i:128" class="idref" href="#i:128"><span class="id" title="binder">i</span></a> <a id="x:129" class="idref" href="#x:129"><span class="id" title="binder">x</span></a> (<a id="t:130" class="idref" href="#t:130"><span class="id" title="binder">t</span></a>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:127"><span class="id" title="variable">A</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> <a class="idref" href="Trie.html#t:130"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> <a class="idref" href="Trie.html#i:128"><span class="id" title="variable">i</span></a> <a class="idref" href="Trie.html#x:129"><span class="id" title="variable">x</span></a> <a class="idref" href="Trie.html#t:130"><span class="id" title="variable">t</span></a>).<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab240"></a><h4 class="section">Exercise: 2 stars, standard (empty_relate)</h4>
+ Just unfold a bunch of definitions, use <span class="inlinecode"><span class="id" title="tactic">extensionality</span></span>, and
+    use one of the lemmas you proved above, in the section
+    "Lemmas about the relation between <span class="inlinecode"><span class="id" title="var">lookup</span></span> and <span class="inlinecode"><span class="id" title="var">insert</span></span>." 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="empty_relate" class="idref" href="#empty_relate"><span class="id" title="lemma">empty_relate</span></a>: <span class="id" title="keyword">∀</span> {<a id="A:131" class="idref" href="#A:131"><span class="id" title="binder">A</span></a>} (<a id="default:132" class="idref" href="#default:132"><span class="id" title="binder">default</span></a>: <a class="idref" href="Trie.html#A:131"><span class="id" title="variable">A</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a> (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="Trie.html#default:132"><span class="id" title="variable">default</span></a>) (<a class="idref" href="Maps.html#t_empty"><span class="id" title="definition">t_empty</span></a> <a class="idref" href="Trie.html#default:132"><span class="id" title="variable">default</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab241"></a><h4 class="section">Exercise: 2 stars, standard (lookup_relate)</h4>
+ Given the abstraction relation we've chosen, this one should be really simple. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="lookup_relate" class="idref" href="#lookup_relate"><span class="id" title="lemma">lookup_relate</span></a>: <span class="id" title="keyword">∀</span> {<a id="A:133" class="idref" href="#A:133"><span class="id" title="binder">A</span></a>} <a id="i:134" class="idref" href="#i:134"><span class="id" title="binder">i</span></a> (<a id="t:135" class="idref" href="#t:135"><span class="id" title="binder">t</span></a>: <a class="idref" href="Trie.html#trie_table"><span class="id" title="definition">trie_table</span></a> <a class="idref" href="Trie.html#A:133"><span class="id" title="variable">A</span></a>) <a id="m:136" class="idref" href="#m:136"><span class="id" title="binder">m</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> <a class="idref" href="Trie.html#t:135"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a> <a class="idref" href="Trie.html#t:135"><span class="id" title="variable">t</span></a> <a class="idref" href="Trie.html#m:136"><span class="id" title="variable">m</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Trie.html#lookup"><span class="id" title="definition">lookup</span></a> <a class="idref" href="Trie.html#i:134"><span class="id" title="variable">i</span></a> <a class="idref" href="Trie.html#t:135"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Trie.html#m:136"><span class="id" title="variable">m</span></a> (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#i:134"><span class="id" title="variable">i</span></a>).<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab242"></a><h4 class="section">Exercise: 3 stars, standard (insert_relate)</h4>
+ Given the abstraction relation we've chosen, this one should NOT be simple.
+   However, you've already done the heavy lifting, with the lemmas
+  <span class="inlinecode"><span class="id" title="var">look_ins_same</span></span> and <span class="inlinecode"><span class="id" title="var">look_ins_other</span></span>.   You will not need induction here.
+  Instead, unfold a bunch of things, use extensionality, and get to a case analysis
+  on whether <span class="inlinecode"><span class="id" title="var">pos2nat</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode">=?</span> <span class="inlinecode"><span class="id" title="var">pos2nat</span></span> <span class="inlinecode"><span class="id" title="var">j</span></span>.   To handle that case analysis,
+   use <span class="inlinecode"><span class="id" title="var">bdestruct</span></span>. You may also need <span class="inlinecode"><span class="id" title="var">pos2nat_injective</span></span>. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="insert_relate" class="idref" href="#insert_relate"><span class="id" title="lemma">insert_relate</span></a>: <span class="id" title="keyword">∀</span> {<a id="A:137" class="idref" href="#A:137"><span class="id" title="binder">A</span></a>} <a id="k:138" class="idref" href="#k:138"><span class="id" title="binder">k</span></a> (<a id="v:139" class="idref" href="#v:139"><span class="id" title="binder">v</span></a>: <a class="idref" href="Trie.html#A:137"><span class="id" title="variable">A</span></a>) <a id="t:140" class="idref" href="#t:140"><span class="id" title="binder">t</span></a> <a id="cts:141" class="idref" href="#cts:141"><span class="id" title="binder">cts</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#is_trie"><span class="id" title="axiom">is_trie</span></a> <a class="idref" href="Trie.html#t:140"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a> <a class="idref" href="Trie.html#t:140"><span class="id" title="variable">t</span></a> <a class="idref" href="Trie.html#cts:141"><span class="id" title="variable">cts</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> <a class="idref" href="Trie.html#k:138"><span class="id" title="variable">k</span></a> <a class="idref" href="Trie.html#v:139"><span class="id" title="variable">v</span></a> <a class="idref" href="Trie.html#t:140"><span class="id" title="variable">t</span></a>) (<a class="idref" href="Maps.html#t_update"><span class="id" title="definition">t_update</span></a> <a class="idref" href="Trie.html#cts:141"><span class="id" title="variable">cts</span></a> (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> <a class="idref" href="Trie.html#k:138"><span class="id" title="variable">k</span></a>) <a class="idref" href="Trie.html#v:139"><span class="id" title="variable">v</span></a>).<br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab243"></a><h2 class="section">Sanity Check</h2>
+
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Example</span> <a id="Abs_three_ten" class="idref" href="#Abs_three_ten"><span class="id" title="definition">Abs_three_ten</span></a>:<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Trie.html#Abs"><span class="id" title="definition">Abs</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> 3 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> (<a class="idref" href="Trie.html#insert"><span class="id" title="definition">insert</span></a> 10 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> (<a class="idref" href="Trie.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>)))<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="Maps.html#t_update"><span class="id" title="definition">t_update</span></a> (<a class="idref" href="Maps.html#t_update"><span class="id" title="definition">t_update</span></a> (<a class="idref" href="Maps.html#t_empty"><span class="id" title="definition">t_empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>) (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> 10) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>) (<a class="idref" href="Trie.html#pos2nat"><span class="id" title="definition">pos2nat</span></a> 3) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">try</span> (<span class="id" title="tactic">apply</span> <a class="idref" href="Trie.html#insert_relate"><span class="id" title="axiom">insert_relate</span></a>; [<span class="id" title="tactic">hnf</span>; <span class="id" title="tactic">auto</span> | ]).<br/>
+<span class="id" title="tactic">try</span> (<span class="id" title="tactic">apply</span> <a class="idref" href="Trie.html#insert_relate"><span class="id" title="axiom">insert_relate</span></a>; [<span class="id" title="tactic">hnf</span>; <span class="id" title="tactic">auto</span> | ]).<br/>
+<span class="id" title="tactic">try</span> (<span class="id" title="tactic">apply</span> <a class="idref" href="Trie.html#empty_relate"><span class="id" title="axiom">empty_relate</span></a>).<br/>
+<span class="comment">(*&nbsp;Change&nbsp;this&nbsp;to&nbsp;Qed&nbsp;once&nbsp;you&nbsp;have&nbsp;<span class="inlinecode"><span class="id" title="var">is_trie</span></span>&nbsp;defined&nbsp;and&nbsp;working.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab244"></a><h1 class="section">Conclusion</h1>
+ Efficient functional maps with (positive) integer keys are one of the most
+   important data structures in functional programming.  They are used for
+  symbol tables in compilers and static analyzers; to represent directed graphs
+  (the mapping from node-ID to edge-list); and (in general) anywhere that
+  an imperative algorithm uses an array or <i>requires</i> a mutable pointer.
+
+<div class="paragraph"> </div>
+
+  Therefore, these <i>tries</i> on positive numbers are very important in Coq programming.
+  They were introduced by Xavier Leroy and Sandrine Blazy in the CompCert
+  compiler (2006), and are now available in the Coq standard library as the
+  <span class="inlinecode"><span class="id" title="var">PositiveMap</span></span> module, which implements the <span class="inlinecode"><span class="id" title="var">FMaps</span></span> interface.
+  The core implementation of <span class="inlinecode"><span class="id" title="var">PositiveMap</span></span> is just as shown in this chapter,
+  but <span class="inlinecode"><span class="id" title="var">FMaps</span></span> uses different names for the functions <span class="inlinecode"><span class="id" title="var">insert</span></span> and <span class="inlinecode"><span class="id" title="var">lookup</span></span>,
+  and also provides several other operations on maps.  
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;2026-06-19&nbsp;18:18&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://rocq-prover.org/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

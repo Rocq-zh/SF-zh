@@ -1,0 +1,709 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>QuickChickTool: The QuickChick Command-Line Tool</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<link href="common/css/qc.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://coq-zh.github.io/SF-zh/'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 4: QuickChick: Property-Based Testing in Coq</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">QuickChickTool<span class="subtitle">The QuickChick Command-Line Tool</span></h1>
+
+<div class="code">
+</div>
+
+
+<div class="doc">
+<a name="lab102"></a><h1 class="section">Overview</h1>
+
+<div class="paragraph"> </div>
+
+ In this chapter we will introduce the QuickChick command-line
+    tool, which supports testing of larger-scale projects than the
+    examples we have seen so far. The command-line tool offers several
+    useful features:
+<ul class="doclist">
+<li> Batch processing, compilation and execution of tests
+
+</li>
+<li> Mutation testing
+
+</li>
+<li> Sectioning of tests and mutants
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+    This chapter reads a bit differently than most SF chapters, as it
+    deals with a command-line tool. The code that it discusses, a
+    simple compiler from a high-level expression language to a
+    low-level stack machine, can be found in the directory
+    <span class="inlinecode"><span class="id" title="var">stack</span>-<span class="id" title="var">compiler</span></span>, broken up into two files: <span class="inlinecode"><span class="id" title="var">Exp.v</span></span> containing the
+    high-level expression languages and <span class="inlinecode"><span class="id" title="var">Stack.v</span></span> containing the low-level
+    stack machine and the compiler. The chapter's
+    text will tell you what to type on the command line or where to
+    look in the subdirectory as needed.
+
+<div class="paragraph"> </div>
+
+    To get started, let's try the tool out and see it's output! Go to
+    the <span class="inlinecode"><span class="id" title="var">stack</span>-<span class="id" title="var">compiler</span></span> subdirectory and run the following command:
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">quickChick</span> -<span class="id" title="var">color</span> -<span class="id" title="var">top</span> <span class="id" title="var">Stack</span>
+<div class="paragraph"> </div>
+
+</span>
+<div class="paragraph"> </div>
+
+ The <span class="inlinecode">-<span class="id" title="var">color</span></span> flag colors certain lines in the output for easier reading.
+    The <span class="inlinecode">-<span class="id" title="var">top</span></span> flag controls the namespace for the compilation and should 
+    be the same as the <span class="inlinecode">-<span class="id" title="var">R</span></span> or <span class="inlinecode">-<span class="id" title="var">Q</span></span> command in your <span class="inlinecode"><span class="id" title="var">_CoqProject</span></span> file.
+    Running this command should produce quite a bit of output in your
+    terminal.
+ 
+<div class="paragraph"> </div>
+
+
+<div class="paragraph"> </div>
+
+    The output consists of four parts, delimited by (colored) headers such as 
+<pre>
+    Testing base...
+</pre>
+    or     
+<pre>
+    Testing mutant 2 (./Exp.v: line 20): Plus-copy-paste-error
+</pre>
+    Let's take a closer look at the first one.
+<pre>
+    Testing base...
+    make -f Makefile.coq 
+    make[1]: Entering directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    COQDEP VFILES
+    COQC Exp.v
+    COQC Stack.v
+    COQC QuickChickTop.v
+    make[1]: Leaving directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    Checking Exp.optimize_correct_prop...
+    +++ Passed 10000 tests (0 discards)
+    Checking Stack.compiles_correctly...
+    +++ Passed 10000 tests (0 discards)
+</pre>
+
+<div class="paragraph"> </div>
+
+    As we will see later in this chapter, the <span class="inlinecode"><span class="id" title="var">QuickChick</span></span> command-line tool
+    gathers <span class="inlinecode"><span class="id" title="var">QuickChick</span></span> tests from the sources and runs them together in one
+    single, efficient extraction. To do that, it copies all the files (here <span class="inlinecode"><span class="id" title="var">Exp.v</span></span>
+    and <span class="inlinecode"><span class="id" title="var">Stack.v</span></span>) in a new subdirectory that is a "sibling" of the current one 
+    (that is both the directory where you ran <span class="inlinecode"><span class="id" title="var">quickChick</span></span> and the new directory 
+    are subdirectories of the same parent). This new directory is always named 
+    <span class="inlinecode"><span class="id" title="var">_qc_</span>&lt;<span class="id" title="var">DIRNAME</span>&gt;.<span class="id" title="var">tmp</span></span>. <span class="inlinecode"><span class="id" title="var">QuickChick</span></span> also produces a new file
+    <span class="inlinecode"><span class="id" title="var">QuickChickTop.v</span></span> that contains all the tests that will be run and more 
+    extraction directives. 
+
+<div class="paragraph"> </div>
+
+    Following the output of the <span class="inlinecode"><span class="id" title="var">QuickChick</span></span> command-line tool, all it does is 
+    compile everything in <span class="inlinecode"><span class="id" title="var">_qc_stack</span>-<span class="id" title="var">compiler.tmp</span></span>, using the <span class="inlinecode"><span class="id" title="var">Makefile</span></span> of 
+    the original development as is and a <span class="inlinecode"><span class="id" title="var">_CoqProject</span></span> modified to include the 
+    new <span class="inlinecode"><span class="id" title="var">QuickChickTop.v</span></span> file. This compilation leads to extracting all necessary
+    files in <i>separate</i> OCaml modules, which are in turn compiled using 
+    <span class="inlinecode"><span class="id" title="var">ocamlbuild</span></span>, and then run. The separate extraction into distinct
+    ocaml modules allows us to reuse compilation effort across different 
+    mutants as well as different calls to <span class="inlinecode"><span class="id" title="var">quickChick</span></span>, as we can identify whether 
+    newly extracted modules are actually different and recompile them or 
+    not accordingly!
+
+<div class="paragraph"> </div>
+
+    The rest of the 3 parts of the output are similar, with the main difference
+    being that instead of running all the tests on the unaltered, base development,
+    they run the same tests on <i>mutated</i> code. We will see exactly what 
+    mutation testing is later in this chapter. 
+
+<div class="paragraph"> </div>
+
+    If all is well, the last line should be a reassuring success report:
+<pre>
+    All tests produced the expected results
+</pre>
+
+<div class="paragraph"> </div>
+
+<a name="lab103"></a><h1 class="section">Arithmetic Expressions</h1>
+
+<div class="paragraph"> </div>
+
+ The code in the <span class="inlinecode"><span class="id" title="var">stack</span>-<span class="id" title="var">compiler</span></span> subdirectory consists of two
+    modules, <span class="inlinecode"><span class="id" title="var">Exp</span></span> and <span class="inlinecode"><span class="id" title="var">Stack</span></span>, each containing a number of
+    definitions and properties. After some <span class="inlinecode"><span class="id" title="keyword">Import</span></span>s at the top, the
+    <span class="inlinecode"><span class="id" title="var">Exp</span></span> module begins with a <i>section declaration</i>:
+
+<div class="paragraph"> </div>
+
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;Section&nbsp;arithmetic_expressions&nbsp;*)</span><br/>
+
+<div class="paragraph"> </div>
+
+</span>
+<div class="paragraph"> </div>
+
+   We will explain what quickChick sections are and how to use them
+   later in this chapter.
+
+<div class="paragraph"> </div>
+
+ It then defines a little arithmetic language, consisting of
+    natural literals, addition, subtraction and multiplication. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Inductive</span> <a name="exp"><span class="id" title="inductive">exp</span></a> : <span class="id" title="keyword">Type</span> :=<br/>
+&nbsp;&nbsp;| <a name="ANum"><span class="id" title="constructor">ANum</span></a> : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a><br/>
+&nbsp;&nbsp;| <a name="APlus"><span class="id" title="constructor">APlus</span></a> : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a><br/>
+&nbsp;&nbsp;| <a name="AMinus"><span class="id" title="constructor">AMinus</span></a> : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a><br/>
+&nbsp;&nbsp;| <a name="AMult"><span class="id" title="constructor">AMult</span></a> : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a>.<br/>
+</div>
+
+<div class="doc">
+Since <span class="inlinecode"><span class="id" title="var">exp</span></span> is a simple datatype, QuickChick can derive a generator, a 
+    shrinker, and a printer automatically. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="var">Derive</span> (<span class="id" title="var">Arbitrary</span>, <span class="id" title="keyword">Show</span>) <span class="id" title="keyword">for</span> <span class="id" title="var">exp</span>.<br/>
+</div>
+
+<div class="doc">
+The <span class="inlinecode"><span class="id" title="tactic">eval</span></span> function evaluates an expression to a number. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Fixpoint</span> <a name="eval"><span class="id" title="definition">eval</span></a> (<span class="id" title="var">e</span> : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#ANum"><span class="id" title="constructor">ANum</span></a> <span class="id" title="var">n</span> ⇒ <span class="id" title="var">n</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#APlus"><span class="id" title="constructor">APlus</span></a> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> <span class="id" title="var">e<sub>1</sub></span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> <span class="id" title="var">e<sub>2</sub></span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">)</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#AMinus"><span class="id" title="constructor">AMinus</span></a> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span>  ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#9482aae3d3b06e249765c1225dbb8cbb"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> <span class="id" title="var">e<sub>1</sub></span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#9482aae3d3b06e249765c1225dbb8cbb"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#9482aae3d3b06e249765c1225dbb8cbb"><span class="id" title="notation">-</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#9482aae3d3b06e249765c1225dbb8cbb"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> <span class="id" title="var">e<sub>2</sub></span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#9482aae3d3b06e249765c1225dbb8cbb"><span class="id" title="notation">)</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#AMult"><span class="id" title="constructor">AMult</span></a> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#697e4695610f677ae98a52af81f779d<sub>2</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> <span class="id" title="var">e<sub>1</sub></span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#697e4695610f677ae98a52af81f779d<sub>2</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#697e4695610f677ae98a52af81f779d<sub>2</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#697e4695610f677ae98a52af81f779d<sub>2</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> <span class="id" title="var">e<sub>2</sub></span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#697e4695610f677ae98a52af81f779d<sub>2</sub>"><span class="id" title="notation">)</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+(The actual definition in the file <span class="inlinecode"><span class="id" title="var">Exp.v</span></span> contains a few more
+    annotations in comments, defining a <i>mutant</i>. We will discuss
+    these annotations later in this chapter. 
+<div class="paragraph"> </div>
+
+ Now let's write a simple optimization: whenever we see an
+    unnecessary operation (adding/subtracting 0) we optimize it
+    away. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Fixpoint</span> <a name="optimize"><span class="id" title="definition">optimize</span></a> (<span class="id" title="var">e</span> : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a>) : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#ANum"><span class="id" title="constructor">ANum</span></a> <span class="id" title="var">n</span> ⇒ <a class="idref" href="QuickChickTool.html#ANum"><span class="id" title="constructor">ANum</span></a> <span class="id" title="var">n</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#APlus"><span class="id" title="constructor">APlus</span></a> <span class="id" title="var">e</span> (<a class="idref" href="QuickChickTool.html#ANum"><span class="id" title="constructor">ANum</span></a> 0)  ⇒ <a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#APlus"><span class="id" title="constructor">APlus</span></a> (<a class="idref" href="QuickChickTool.html#ANum"><span class="id" title="constructor">ANum</span></a> 0) <span class="id" title="var">e</span>  ⇒ <a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#APlus"><span class="id" title="constructor">APlus</span></a> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <a class="idref" href="QuickChickTool.html#APlus"><span class="id" title="constructor">APlus</span></a> (<a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <span class="id" title="var">e<sub>1</sub></span>) (<a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <span class="id" title="var">e<sub>2</sub></span>)<br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#AMinus"><span class="id" title="constructor">AMinus</span></a> <span class="id" title="var">e</span> (<a class="idref" href="QuickChickTool.html#ANum"><span class="id" title="constructor">ANum</span></a> 0) ⇒ <a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#AMinus"><span class="id" title="constructor">AMinus</span></a> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <a class="idref" href="QuickChickTool.html#AMinus"><span class="id" title="constructor">AMinus</span></a> (<a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <span class="id" title="var">e<sub>1</sub></span>) (<a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <span class="id" title="var">e<sub>2</sub></span>)<br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#AMult"><span class="id" title="constructor">AMult</span></a> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <a class="idref" href="QuickChickTool.html#AMult"><span class="id" title="constructor">AMult</span></a> (<a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <span class="id" title="var">e<sub>1</sub></span>) (<a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <span class="id" title="var">e<sub>2</sub></span>)<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+Again, the actual definition in <span class="inlinecode"><span class="id" title="var">Exp.v</span></span> contains again a few more
+    annotations in comments (another section annotation and another
+    mutant). 
+<div class="paragraph"> </div>
+
+ We can now write a simple correctness property for the optimizer,
+    namely that evaluating an optimized expression yields the same
+    number as evaluating the original one. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="optimize_correct_prop"><span class="id" title="definition">optimize_correct_prop</span></a> (<span class="id" title="var">e</span> : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a>) := <a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> (<a class="idref" href="QuickChickTool.html#optimize"><span class="id" title="definition">optimize</span></a> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a><span class="id" title="notation">?</span>.<br/>
+</div>
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;QuickChick&nbsp;optimize_correct_prop.&nbsp;*)</span><br/>
+
+<div class="paragraph"> </div>
+
+</span> 
+<div class="paragraph"> </div>
+
+<pre>
+    QuickChecking optimize_correct_prop
+    +++ Passed 10000 tests (0 discards)
+</pre>
+ 
+<div class="paragraph"> </div>
+
+<a name="lab104"></a><h1 class="section">QuickChick Test Annotations</h1>
+
+<div class="paragraph"> </div>
+
+ In earlier chapters, we have included <span class="inlinecode"><span class="id" title="var">QuickChick</span></span> commands in
+    comments, with an invitation to the reader to uncomment and
+    execute them. This has been done to avoid executing each and every
+    test when compiling the volume as a whole. If we were to leave the
+    <span class="inlinecode"><span class="id" title="var">QuickChick</span></span> commands uncommented, then for each test we would
+    extract the entire volume up to that point, compile the extracted
+    OCaml, execute the test (up to 10000 tests by default for
+    successes), and report the outcome.  While this process is often
+    adequate for small developments, it quickly becomes intractable
+    for large Coq files, multi-file developments, or large numbers of
+    properties that need to be tested.
+
+<div class="paragraph"> </div>
+
+    One main feature of the command line tool is to gather all
+    QuickChick commands, perform a <i>single</i> extraction and compilation
+    pass, and report the results for all tests. This is achieved with
+    special QuickChick annotations. 
+<div class="paragraph"> </div>
+
+ Notice that this QuickChick comment, just like all
+    QuickChick-specific annotations in the file, begin with an
+    exclamation mark. <i>Comments that begin with an exclamation mark
+    are special to the QuickChick command-line tool parser and signify
+    a test, a section, or a mutant</i>.
+
+<div class="paragraph"> </div>
+
+    The annotation above defines a test of the property
+    <span class="inlinecode"><span class="id" title="var">optimize_correct_prop</span></span>. For simplicity, each test annotation
+    requires a <i>named</i> property, like <span class="inlinecode"><span class="id" title="var">optimize_correct_prop</span></span>. That
+    is, while inline one could successfully execute a command like the
+    one below, the command-line tool requires a defined constant in
+    the test annotation.
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">QuickChick</span> (<span class="id" title="keyword">fun</span> <span class="id" title="var">e</span> ⇒ <span class="id" title="tactic">eval</span> (<span class="id" title="var">optimize</span> <span class="id" title="var">e</span>) = <span class="id" title="tactic">eval</span> <span class="id" title="var">e</span>?).
+<div class="paragraph"> </div>
+
+</span><a name="lab105"></a><h1 class="section">Sections</h1>
+
+<div class="paragraph"> </div>
+
+ When in the middle of a large development, it is useful to be able
+    to concentrate your tests in the parts of the development you are
+    actively changing. For example, if you are playing with the
+    optimizer for your high-level language it is not ideal to spend
+    time re-running the (successful) tests of the code generator. This
+    is where QuickChick's sections come in.
+
+<div class="paragraph"> </div>
+
+    Sections are contiguous blocks of code within modules, and are
+    allowed to depend on earlier ones. They contain sets of
+    tests (and later on mutants) that correspond to a single aspect of
+    the development and that are meant to be run together. 
+<div class="paragraph"> </div>
+
+ Thare are two kinds of section declarations in QuickChick.
+    The first section declaration in the <span class="inlinecode"><span class="id" title="var">Exp</span></span> module simply defines 
+    the start of a new block that can be identified by the name 
+    "arithmetic_expressions".
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;Section&nbsp;arithmetic_expressions&nbsp;*)</span><br/>
+
+<div class="paragraph"> </div>
+
+</span>    The second also includes an <span class="inlinecode"><span class="id" title="var">extends</span></span> clause. 
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;Section&nbsp;optimizations&nbsp;*)</span><span class="comment">(*!&nbsp;extends&nbsp;arithmetic_expressions&nbsp;*)</span><br/>
+
+<div class="paragraph"> </div>
+
+</span>   This signifies that this new block (until the end of the file, 
+   in this case, since there are no further section headers), also 
+   contains all tests and mutants from the <span class="inlinecode"><span class="id" title="var">arithmetic_expressions</span></span> 
+   section as well. 
+
+<div class="paragraph"> </div>
+
+ To see sectioning in action, execute the following command from
+    the <span class="inlinecode"><span class="id" title="var">stack</span>-<span class="id" title="var">compiler</span></span> directory:
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">quickChick</span> -<span class="id" title="var">color</span> -<span class="id" title="var">top</span> <span class="id" title="var">Stack</span> -<span class="id" title="var">s</span> <span class="id" title="var">optimizations</span>
+<div class="paragraph"> </div>
+
+</span>
+<div class="paragraph"> </div>
+
+<pre>
+    Testing base...
+    make -f Makefile.coq 
+    make[1]: Entering directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    COQDEP VFILES
+    COQC Exp.v
+    COQC Stack.v
+    COQC QuickChickTop.v
+    make[1]: Leaving directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    Checking Exp.optimize_correct_prop...
+    +++ Passed 10000 tests (0 discards)
+    ... etc ...
+</pre>
+
+<div class="paragraph"> </div>
+
+    In addition to the standard arguments (<span class="inlinecode">-<span class="id" title="var">color</span></span>, <span class="inlinecode">-<span class="id" title="var">top</span></span> <span class="inlinecode"><span class="id" title="var">Stack</span></span>)
+    we also specified that we only care about the <span class="inlinecode"><span class="id" title="var">optimizations</span></span> section
+    with the <span class="inlinecode">-<span class="id" title="var">s</span></span> flag. Therefore this time, when testing the base 
+    development, only the single test in <span class="inlinecode"><span class="id" title="var">optimizations</span></span> was executed.
+
+<div class="paragraph"> </div>
+
+<a name="lab106"></a><h1 class="section">Mutation Testing</h1>
+
+<div class="paragraph"> </div>
+
+ The last major feature of the QuickChick command-line tool is
+    <i>mutation testing</i>.
+
+<div class="paragraph"> </div>
+
+    A question that naturally arises when random testing a software
+    artifact is whether the testing is actually good. Does our
+    property succeed for 10000 tests because everything is correct, or
+    because we are not covering enough of the input space? How much
+    testing is enough? Mutation testing can be used to answer such
+    questions, by intentionally introducing bugs in either the
+    artifacts or the properties we are testing and then checking that
+    the tests can detect them. 
+<div class="paragraph"> </div>
+
+ Here is an excerpt of the <span class="inlinecode"><span class="id" title="tactic">eval</span></span> function with a simple mutant annotation:
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">APlus</span> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ (<span class="id" title="tactic">eval</span> <span class="id" title="var">e<sub>1</sub></span>) + (<span class="id" title="tactic">eval</span> <span class="id" title="var">e<sub>2</sub></span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!!&nbsp;Plus-copy-paste-error&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;|&nbsp;APlus&nbsp;e<sub>1</sub>&nbsp;e<sub>2</sub>&nbsp;=&gt;&nbsp;(eval&nbsp;e<sub>1</sub>)&nbsp;+&nbsp;(eval&nbsp;e<sub>1</sub>)&nbsp;*)</span><br/>
+
+<div class="paragraph"> </div>
+
+</span>    Let's break it down into its parts.
+
+<div class="paragraph"> </div>
+
+ QuickChick mutants come in three parts. First, an annotation
+    that signifies the beginning of a mutant. That is always the same:
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;*)</span><br/>
+
+<div class="paragraph"> </div>
+
+</span>    This is followed by the correct code. In our example, by the evaluation
+    of <span class="inlinecode"><span class="id" title="var">APlus</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>. 
+
+<div class="paragraph"> </div>
+
+    Afterwards, we can include an optional (but recommended) name for 
+    the mutant, which begins with two exclamation marks to help the parser. 
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!!&nbsp;Plus-copy-paste-error&nbsp;*)</span><br/>
+
+<div class="paragraph"> </div>
+
+</span>
+<div class="paragraph"> </div>
+
+    Finally, we include mutations of the original code, each in a QuickChick 
+    single-exclamation-mark annotation. The code of the mutation is meant to be 
+    able to verbatim replace the original code. Here, a copy-paste error 
+    has been made to evaluate <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> twice as both operands in an addition. 
+<div class="paragraph"> </div>
+
+ Similarly, in the <span class="inlinecode"><span class="id" title="var">optimize</span></span> function we encounter the following mutant.
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">AMinus</span> <span class="id" title="var">e</span> (<span class="id" title="var">ANum</span> 0) ⇒ <span class="id" title="var">optimize</span> <span class="id" title="var">e</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!!&nbsp;Minus-Reverse&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;AMinus&nbsp;(ANum&nbsp;0)&nbsp;e&nbsp;=&gt;&nbsp;optimize&nbsp;e&nbsp;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;*)</span><br/>
+
+<div class="paragraph"> </div>
+
+</span>    This bug allows the optimization of <span class="inlinecode">0-<span class="id" title="var">e</span></span> to <span class="inlinecode"><span class="id" title="var">e</span></span> instead of <span class="inlinecode"><span class="id" title="var">e</span>-0</span> to <span class="inlinecode"><span class="id" title="var">e</span></span>. 
+<div class="paragraph"> </div>
+
+ To see these mutants in action, let's look at the rest of the output of the
+    last <span class="inlinecode"><span class="id" title="var">quickChick</span></span> command we ran:
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">quickChick</span> -<span class="id" title="var">color</span> -<span class="id" title="var">top</span> <span class="id" title="var">Stack</span> -<span class="id" title="var">s</span> <span class="id" title="var">optimizations</span>
+<div class="paragraph"> </div>
+
+</span><pre>
+    Testing mutant 0 (./Exp.v: line 35): Minus-Reverse
+    make -f Makefile.coq 
+    make[1]: Entering directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    COQDEP VFILES
+    COQC Exp.v
+    COQC Stack.v
+    COQC QuickChickTop.v
+    make[1]: Leaving directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    AMinus (ANum 0) (ANum 1)
+    Checking Exp.optimize_correct_prop...
+    *** Failed after 13 tests and 4 shrinks. (0 discards)
+     
+    Testing mutant 1 (./Exp.v: line 20): Plus-copy-paste-error
+    make -f Makefile.coq 
+    make[1]: Entering directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    COQDEP VFILES
+    COQC Exp.v
+    COQC Stack.v
+    COQC QuickChickTop.v
+    make[1]: Leaving directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    APlus (ANum 1) (ANum 0)
+    Checking Exp.optimize_correct_prop...
+    *** Failed after 5 tests and 3 shrinks. (0 discards)
+    All tests produced the expected results
+</pre>
+
+<div class="paragraph"> </div>
+
+    After running all the tests for <span class="inlinecode"><span class="id" title="var">base</span></span> (the unmutated artifact), the
+    <span class="inlinecode"><span class="id" title="var">quickChick</span></span> tool proceeds to run the single test in the <span class="inlinecode"><span class="id" title="var">optimizations</span></span>
+    section for each of the mutants it finds. Since the <span class="inlinecode"><span class="id" title="var">optimizations</span></span> section
+    <i>extends</i> the <span class="inlinecode"><span class="id" title="var">arithmetic_expressions</span></span> section, the mutants from both 
+    sections will be included. As expected, the optimize property fails in 
+    both cases. 
+<div class="paragraph"> </div>
+
+<a name="lab107"></a><h1 class="section">A Low-Level Stack Machine</h1>
+
+<div class="paragraph"> </div>
+
+ The second module of our development is <span class="inlinecode"><span class="id" title="var">Stack.v</span></span>, which describes
+    a low-level stack machine for arithmetic expressions. It contains
+    a single section, <span class="inlinecode"><span class="id" title="var">stack_instructions</span></span> which extends
+    <span class="inlinecode"><span class="id" title="var">arithmetic_expressions</span></span> but not <span class="inlinecode"><span class="id" title="var">optimizations</span></span>. This allows us
+    to independently run tests for the compiler or the optimzer
+    without worrying about extra tests or mutants. 
+<div class="paragraph"> </div>
+
+ We begin by defining a low-level stack machine instruction set,
+    which closely corresponds to the high-level expression language. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Inductive</span> <a name="sinstr"><span class="id" title="inductive">sinstr</span></a> : <span class="id" title="keyword">Type</span> :=<br/>
+| <a name="SPush"><span class="id" title="constructor">SPush</span></a> : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="QuickChickTool.html#sinstr"><span class="id" title="inductive">sinstr</span></a><br/>
+| <a name="SPlus"><span class="id" title="constructor">SPlus</span></a> : <a class="idref" href="QuickChickTool.html#sinstr"><span class="id" title="inductive">sinstr</span></a><br/>
+| <a name="SMinus"><span class="id" title="constructor">SMinus</span></a> : <a class="idref" href="QuickChickTool.html#sinstr"><span class="id" title="inductive">sinstr</span></a><br/>
+| <a name="SMult"><span class="id" title="constructor">SMult</span></a> : <a class="idref" href="QuickChickTool.html#sinstr"><span class="id" title="inductive">sinstr</span></a>.<br/>
+</div>
+
+<div class="doc">
+Then we describe how to execute the stack machine. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="execute"><span class="id" title="definition">execute</span></a> (<span class="id" title="var">stack</span> : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<span class="id" title="var">prog</span> : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="QuickChickTool.html#sinstr"><span class="id" title="inductive">sinstr</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#prog"><span class="id" title="variable">prog</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a> <a class="idref" href="QuickChickTool.html#stack"><span class="id" title="variable">stack</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>             <span class="id" title="var">_</span>           <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> ⇒ <a class="idref" href="QuickChickTool.html#stack"><span class="id" title="variable">stack</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#SPush"><span class="id" title="constructor">SPush</span></a> <span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">prog'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>  <span class="id" title="var">_</span>           <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> ⇒ <a class="idref" href="QuickChickTool.html#execute"><span class="id" title="definition">execute</span></a> (<span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><a class="idref" href="QuickChickTool.html#stack"><span class="id" title="variable">stack</span></a>) <span class="id" title="var">prog'</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#SPlus"><span class="id" title="constructor">SPlus</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">prog'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>    <span class="id" title="var">m</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">stack'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> ⇒ <a class="idref" href="QuickChickTool.html#execute"><span class="id" title="definition">execute</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">(</span></a><span class="id" title="var">m</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#b3eea360671e1b32b18a26e15b3aace3"><span class="id" title="notation">+</span></a><span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">)::</span></a><span class="id" title="var">stack'</span>) <span class="id" title="var">prog'</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#SMinus"><span class="id" title="constructor">SMinus</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">prog'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>   <span class="id" title="var">m</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">stack'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> ⇒ <a class="idref" href="QuickChickTool.html#execute"><span class="id" title="definition">execute</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">(</span></a><span class="id" title="var">m</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#9482aae3d3b06e249765c1225dbb8cbb"><span class="id" title="notation">-</span></a><span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">)::</span></a><span class="id" title="var">stack'</span>) <span class="id" title="var">prog'</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#SMult"><span class="id" title="constructor">SMult</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">prog'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>    <span class="id" title="var">m</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">stack'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> ⇒ <a class="idref" href="QuickChickTool.html#execute"><span class="id" title="definition">execute</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">(</span></a><span class="id" title="var">m</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#697e4695610f677ae98a52af81f779d<sub>2</sub>"><span class="id" title="notation">×</span></a><span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">)::</span></a><span class="id" title="var">stack'</span>) <span class="id" title="var">prog'</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><span class="id" title="var">_</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a><span class="id" title="var">prog'</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>        <span class="id" title="var">_</span>           <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> ⇒ <a class="idref" href="QuickChickTool.html#execute"><span class="id" title="definition">execute</span></a> <a class="idref" href="QuickChickTool.html#stack"><span class="id" title="variable">stack</span></a> <span class="id" title="var">prog'</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+Given the current <span class="inlinecode"><span class="id" title="var">stack</span></span> (a list of natural numbers) and the
+    <span class="inlinecode"><span class="id" title="var">prog</span></span>ram to be executed, we will produce a resulting stack.
+<ul class="doclist">
+<li> If <span class="inlinecode"><span class="id" title="var">prog</span></span> is empty, we return the current <span class="inlinecode"><span class="id" title="var">stack</span></span>. 
+
+</li>
+<li> To <span class="inlinecode"><span class="id" title="var">Push</span></span> an integer, we cons it in the front of the list 
+        and execute the remainder of the program.
+
+</li>
+<li> To perform an arithmetic operation, we expect two integers
+        at the top of the stack, operate, push the result, and execute
+        the remainder of the program.
+
+</li>
+<li> Finally, if such a thing is not possible (i.e. we tried to 
+        perform a binary operation with less than 2 elements on the 
+        stack), we ignore the instruction and proceed to the rest. 
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+ Now we can compile expressions to their corresponding
+    stack-instruction sequences. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="compile"><span class="id" title="definition">compile</span></a> (<span class="id" title="var">e</span> : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="QuickChickTool.html#sinstr"><span class="id" title="inductive">sinstr</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#ANum"><span class="id" title="constructor">ANum</span></a> <span class="id" title="var">n</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">[</span></a><a class="idref" href="QuickChickTool.html#SPush"><span class="id" title="constructor">SPush</span></a> <span class="id" title="var">n</span><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#APlus"><span class="id" title="constructor">APlus</span></a>  <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <a class="idref" href="QuickChickTool.html#compile"><span class="id" title="definition">compile</span></a> <span class="id" title="var">e<sub>1</sub></span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#5d35a99a6abff1d64bf70538feb70e<sub>36</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="QuickChickTool.html#compile"><span class="id" title="definition">compile</span></a> <span class="id" title="var">e<sub>2</sub></span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#5d35a99a6abff1d64bf70538feb70e<sub>36</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">[</span></a><a class="idref" href="QuickChickTool.html#SPlus"><span class="id" title="constructor">SPlus</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#AMinus"><span class="id" title="constructor">AMinus</span></a> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <a class="idref" href="QuickChickTool.html#compile"><span class="id" title="definition">compile</span></a> <span class="id" title="var">e<sub>1</sub></span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#5d35a99a6abff1d64bf70538feb70e<sub>36</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="QuickChickTool.html#compile"><span class="id" title="definition">compile</span></a> <span class="id" title="var">e<sub>2</sub></span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#5d35a99a6abff1d64bf70538feb70e<sub>36</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">[</span></a><a class="idref" href="QuickChickTool.html#SMinus"><span class="id" title="constructor">SMinus</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="QuickChickTool.html#AMult"><span class="id" title="constructor">AMult</span></a>  <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <a class="idref" href="QuickChickTool.html#compile"><span class="id" title="definition">compile</span></a> <span class="id" title="var">e<sub>1</sub></span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#5d35a99a6abff1d64bf70538feb70e<sub>36</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="QuickChickTool.html#compile"><span class="id" title="definition">compile</span></a> <span class="id" title="var">e<sub>2</sub></span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#5d35a99a6abff1d64bf70538feb70e<sub>36</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">[</span></a><a class="idref" href="QuickChickTool.html#SMult"><span class="id" title="constructor">SMult</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+In the compilation above we have made a rookie compiler-writer
+    mistake.  (Can you spot it without running QuickChick?)
+
+<div class="paragraph"> </div>
+
+    The property we would expect to hold is that executing the
+    compiled instruction sequence of a given expression <span class="inlinecode"><span class="id" title="var">e</span></span>, would
+    result in a single element stack with <span class="inlinecode"><span class="id" title="tactic">eval</span></span> <span class="inlinecode"><span class="id" title="var">e</span></span> as its only
+    element. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="compiles_correctly"><span class="id" title="definition">compiles_correctly</span></a> (<span class="id" title="var">e</span> : <a class="idref" href="QuickChickTool.html#exp"><span class="id" title="inductive">exp</span></a>) := <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">(</span></a><a class="idref" href="QuickChickTool.html#execute"><span class="id" title="definition">execute</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#145bedf8a5d4a541831f3f70db03085c"><span class="id" title="notation">[]</span></a> (<a class="idref" href="QuickChickTool.html#compile"><span class="id" title="definition">compile</span></a> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a>)<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">[</span></a><a class="idref" href="QuickChickTool.html#eval"><span class="id" title="definition">eval</span></a> <a class="idref" href="QuickChickTool.html#e"><span class="id" title="variable">e</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#64ee52ab9627fca8d637e2f1207a2990"><span class="id" title="notation">]</span></a><span class="id" title="notation">?</span>.<br/><hr class='doublespaceincode'/>
+<span class="comment">(*!&nbsp;QuickChick&nbsp;compiles_correctly.&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+<br/>
+<span class="inlinecode">===&gt;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">QuickChecking</span> <span class="id" title="var">compiles_correctly</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">AMinus</span> (<span class="id" title="var">ANum</span> 0) (<span class="id" title="var">ANum</span> 1)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;*** <span class="id" title="var">Failed</span> <span class="id" title="keyword">after</span> 3 <span class="id" title="var">tests</span> <span class="id" title="var">and</span> 2 <span class="id" title="var">shrinks</span>. (0 <span class="id" title="var">discards</span>)
+<div class="paragraph"> </div>
+
+</span>
+<div class="paragraph"> </div>
+
+    The problem is that subtraction is not associative and we have compiled
+    the two operands in the wrong order! We can now log that mutant in our 
+    development as shown in the <span class="inlinecode"><span class="id" title="var">Stack</span></span> module.
+
+<div class="paragraph"> </div>
+
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Fixpoint</span> <span class="id" title="var">compile</span> (<span class="id" title="var">e</span> : <span class="id" title="var">exp</span>) : <span class="id" title="var">list</span> <span class="id" title="var">sinstr</span> :=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <span class="id" title="var">e</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">ANum</span> <span class="id" title="var">n</span> ⇒ [<span class="id" title="var">SPush</span> <span class="id" title="var">n</span>]<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">APlus</span>  <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <span class="id" title="var">compile</span> <span class="id" title="var">e<sub>2</sub></span> ++ <span class="id" title="var">compile</span> <span class="id" title="var">e<sub>1</sub></span> ++ [<span class="id" title="var">SPlus</span>]<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">AMinus</span> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <span class="id" title="var">compile</span> <span class="id" title="var">e<sub>2</sub></span> ++ <span class="id" title="var">compile</span> <span class="id" title="var">e<sub>1</sub></span> ++ [<span class="id" title="var">SMinus</span>]<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">AMult</span>  <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> ⇒ <span class="id" title="var">compile</span> <span class="id" title="var">e<sub>2</sub></span> ++ <span class="id" title="var">compile</span> <span class="id" title="var">e<sub>1</sub></span> ++ [<span class="id" title="var">SMult</span>]<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!!&nbsp;Wrong&nbsp;associativity&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*!<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;APlus&nbsp;&nbsp;e<sub>1</sub>&nbsp;e<sub>2</sub>&nbsp;=&gt;&nbsp;compile&nbsp;e<sub>1</sub>&nbsp;++&nbsp;compile&nbsp;e<sub>2</sub>&nbsp;++&nbsp;<span class="inlinecode"><span class="id" title="var">SPlus</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;AMinus&nbsp;e<sub>1</sub>&nbsp;e<sub>2</sub>&nbsp;=&gt;&nbsp;compile&nbsp;e<sub>1</sub>&nbsp;++&nbsp;compile&nbsp;e<sub>2</sub>&nbsp;++&nbsp;<span class="inlinecode"><span class="id" title="var">SMinus</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;AMult&nbsp;&nbsp;e<sub>1</sub>&nbsp;e<sub>2</sub>&nbsp;=&gt;&nbsp;compile&nbsp;e<sub>1</sub>&nbsp;++&nbsp;compile&nbsp;e<sub>2</sub>&nbsp;++&nbsp;<span class="inlinecode"><span class="id" title="var">SMult</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>.
+<div class="paragraph"> </div>
+
+</span>
+<div class="paragraph"> </div>
+
+    We can now run a different command to test <span class="inlinecode"><span class="id" title="var">compiles_correctly</span></span>, using 
+    <span class="inlinecode">-<span class="id" title="var">s</span></span> <span class="inlinecode"><span class="id" title="var">stack</span></span> to only check the <span class="inlinecode"><span class="id" title="var">stack</span></span> section.
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">quickChick</span> -<span class="id" title="var">color</span> -<span class="id" title="var">top</span> <span class="id" title="var">Stack</span> -<span class="id" title="var">s</span> <span class="id" title="var">stack</span>
+<div class="paragraph"> </div>
+
+</span><pre>
+    Testing base...
+    make -f Makefile.coq 
+    make[1]: Entering directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    COQDEP VFILES
+    COQC Exp.v
+    COQC Stack.v
+    COQC QuickChickTop.v
+    make[1]: Leaving directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    Checking Stack.compiles_correctly...
+    +++ Passed 10000 tests (0 discards)
+     
+    Testing mutant 0 (./Stack.v: line 33): Wrong associativity
+    make -f Makefile.coq 
+    make[1]: Entering directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    COQDEP VFILES
+    COQC Stack.v
+    COQC QuickChickTop.v
+    make[1]: Leaving directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    AMinus (ANum 0) (ANum 1)
+    Checking Stack.compiles_correctly...
+    *** Failed after 5 tests and 6 shrinks. (0 discards)
+     
+    Testing mutant 1 (./Exp.v: line 20): Plus-copy-paste-error
+    make -f Makefile.coq 
+    make[1]: Entering directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    COQDEP VFILES
+    COQC Exp.v
+    COQC Stack.v
+    COQC QuickChickTop.v
+    make[1]: Leaving directory '/home/lemonidas/sfdev/qc/_qc_stack-compiler.tmp'
+    APlus (ANum 0) (ANum 1)
+    Checking Stack.compiles_correctly...
+    *** Failed after 5 tests and 2 shrinks. (0 discards)
+    All tests produced the expected results
+</pre>
+    We can see that the main property succeeds, while the two mutants (the one 
+    in <span class="inlinecode"><span class="id" title="var">arithmetic_expressions</span></span> that was included because of the extension
+    and the one in <span class="inlinecode"><span class="id" title="var">stack</span></span>) both fail. 
+<div class="paragraph"> </div>
+
+<a name="lab108"></a><h1 class="section">QuickChick Command-Line Tool Flags</h1>
+
+<div class="paragraph"> </div>
+
+ For more information on the tool's flags, look at the reference manual
+    in <a href="QuickChickInterface.html"><span class="inlineref">QuickChickInterface</span></a>.
+
+</div>
+<div class="code">
+<span class="comment">(*&nbsp;2022-03-14&nbsp;05:33:04&nbsp;(UTC+00)&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://coq.inria.fr/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

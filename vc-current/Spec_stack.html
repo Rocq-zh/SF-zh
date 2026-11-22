@@ -1,0 +1,258 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>Spec_stack: VSU specification of the Stack module</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<script src="common/term.js" defer></script>
+<link href="common/css/term.css" rel="stylesheet" type="text/css"/>
+<link href="common/css/vc.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://softwarefoundations.cis.upenn.edu'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 5: 可验证的 C</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">Spec_stack<span class="subtitle">VSU specification of the Stack module</span></h1>
+
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+ Recall the Stack module described in <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>.  Recall that
+   <span class="inlinecode"><span class="id" title="var">stack.c</span></span> really contained two modules, "stack" and "triang".  We 
+   will break this program into four pieces, as follows:
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> <span class="inlinecode"><span class="id" title="var">stdlib.c</span></span>  (and <span class="inlinecode"><span class="id" title="var">stdlib.h</span></span>) characterizing the external library functions, malloc, free, exit. 
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">stack2.c</span></span>  (and <span class="inlinecode"><span class="id" title="var">stack2.h</span></span>) with newstack, push, pop.
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">triang2.c</span></span> (and <span class="inlinecode"><span class="id" title="var">triang2.h</span></span>) with push_increasing, pop_and_add, and triang.
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">main2.c</span></span> with a main function that calls triang.
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+For the <span class="inlinecode"><span class="id" title="var">stack</span></span> module we have the header file <span class="inlinecode"><span class="id" title="var">stack2.h</span></span>: 
+
+<div class="paragraph"> </div>
+
+<pre>
+    /* stack2.h */
+    #include &lt;stddef.h&gt;
+    struct stack;
+    struct stack *newstack(void);
+    void push (struct stack *p, int i);
+    int pop (struct stack *p);
+</pre>
+
+<div class="paragraph"> </div>
+
+<a id="lab166"></a><h1 class="section">Let's verify!</h1>
+
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VST.floyd.proofauto</span>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.stack2</span>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Spec_stdlib.html#"><span class="id" title="library">VC.Spec_stdlib</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab167"></a><h2 class="section">Abstract Predicate Declaration (APD)</h2>
+ As you recall from <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>, the stack module implements
+  an abstract data type; that is, a data structure with a private representation
+  and public operators.  In the C program, the name of the type is <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">stack</span></span>,
+  and in the header file above, we emphasize that the representation is
+  private by writing <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">stack</span>;</span> instead of <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">stack</span></span> <span class="inlinecode">{...<span class="id" title="var">fields</span>...};</span>.
+
+<div class="paragraph"> </div>
+
+  That means any .c file that imports just <span class="inlinecode"><span class="id" title="var">stack.h</span></span> can't access the individual
+  fields, and is meant to use the API functions <span class="inlinecode"><span class="id" title="var">newstack</span></span>, <span class="inlinecode"><span class="id" title="var">push</span></span>, and <span class="inlinecode"><span class="id" title="var">pop</span></span> to
+  create and manipulate values of type &lt;struct stack *&gt;.  C programs can't
+  exactly <i>enforce</i> this, because the client could "cheat" by declaring
+  &lt;struct stack {...fields...}&gt; or by casting values of type &lt;struct stack *&gt; to 
+  other types.  But in our VST verification, we <i>can</i> enforce this data abstraction.
+  We do so by making an <i>Abstract Predicate Declaration</i>  (APD) . 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Record</span> <a id="StackAPD" class="idref" href="#StackAPD"><span class="id" title="record">StackAPD</span></a> := {<br/>
+&nbsp;&nbsp;<a id="stackrep" class="idref" href="#stackrep"><span class="id" title="projection">stackrep</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="inductive">val</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="definition">mpred</span>;<br/>
+&nbsp;&nbsp;<a id="stackrep_local_facts" class="idref" href="#stackrep_local_facts"><span class="id" title="projection">stackrep_local_facts</span></a>: <span class="id" title="keyword">∀</span> <a id="il:3" class="idref" href="#il:3"><span class="id" title="binder">il</span></a> <a id="p:4" class="idref" href="#p:4"><span class="id" title="binder">p</span></a>, <a class="idref" href="Spec_stack.html#stackrep:2"><span class="id" title="method">stackrep</span></a> <a class="idref" href="Spec_stack.html#il:3"><span class="id" title="variable">il</span></a> <a class="idref" href="Spec_stack.html#p:4"><span class="id" title="variable">p</span></a> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span> <span class="id" title="notation">!!</span> <span class="id" title="notation">(</span><span class="id" title="definition">isptr</span> <a class="idref" href="Spec_stack.html#p:4"><span class="id" title="variable">p</span></a><span class="id" title="notation">)</span>;<br/>
+&nbsp;&nbsp;<a id="stackrep_valid_pointer" class="idref" href="#stackrep_valid_pointer"><span class="id" title="projection">stackrep_valid_pointer</span></a>: <span class="id" title="keyword">∀</span> <a id="il:6" class="idref" href="#il:6"><span class="id" title="binder">il</span></a> <a id="p:7" class="idref" href="#p:7"><span class="id" title="binder">p</span></a>, <a class="idref" href="Spec_stack.html#stackrep:2"><span class="id" title="method">stackrep</span></a> <a class="idref" href="Spec_stack.html#il:6"><span class="id" title="variable">il</span></a> <a class="idref" href="Spec_stack.html#p:7"><span class="id" title="variable">p</span></a> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span> <span class="id" title="definition">valid_pointer</span> <a class="idref" href="Spec_stack.html#p:7"><span class="id" title="variable">p</span></a><br/>
+}.<br/>
+</div>
+
+<div class="doc">
+Here, <span class="inlinecode"><span class="id" title="var">stackrep</span></span> serves the same purpose as <span class="inlinecode"><span class="id" title="var">stack</span></span> in <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>;
+  that is, it is the separation-logic representation relation for stacks.
+  In particular, <span class="inlinecode"><span class="id" title="var">stackrep</span></span> <span class="inlinecode"><span class="id" title="var">il</span></span> <span class="inlinecode"><span class="id" title="var">p</span></span>  is an <span class="inlinecode"><span class="id" title="var">mpred</span></span> that says, "at address p is
+  a data structure representing the sequence il".  But the difference here
+  is that we don't say <i>what</i> the representation is, we just give its type
+  signature, <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">val</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">mpred</span></span>.  In addition, we must provide
+  the <span class="inlinecode"><span class="id" title="var">local_facts</span></span> and the <span class="inlinecode"><span class="id" title="var">valid_pointer</span></span> lemmas for this relation, just
+  as we did in <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>; but here we just present them as axioms,
+  not as theorems.  All of this is bundled into a Record, the <i>abstract
+  predicate declaration</i> (APD).  The client need never know how the 
+  data structure is really represented, that is, the details of the stackrep 
+  predicate. 
+<div class="paragraph"> </div>
+
+ If we examine the type of <span class="inlinecode"><span class="id" title="var">stackrep</span></span>, ... 
+</div>
+<div class="code">
+<span class="id" title="keyword">Check</span> <a class="idref" href="Spec_stack.html#stackrep"><span class="id" title="projection">stackrep</span></a>. <span class="comment">(*&nbsp;:&nbsp;StackAPD&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;list&nbsp;Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;val&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;mpred&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+we find that, given an <i>instance</i>    <span class="inlinecode"><span class="id" title="var">S</span>:<span class="id" title="var">StackAPD</span></span>, then
+   <span class="inlinecode"><span class="id" title="var">stackrep</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> will be a relation of type <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">val</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">mpred</span></span>.
+  At the moment, we don't yet have an instance; after all, this is an
+  abstract data type whose representation will be provided by the 
+  implementation of a module, and in this file we are describing only
+  the interface, not the implementation. 
+<div class="paragraph"> </div>
+
+ Now, just as we did in <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>, we add the lemmas/axioms
+    about stackrep to the respective hint databases. 
+</div>
+<div class="code">
+#[<span class="id" title="var">export</span>] <span class="id" title="keyword">Hint</span> <span class="id" title="keyword">Resolve</span> <span class="id" title="var">stackrep_local_facts</span> : <span class="id" title="var">saturate_local</span>.<br/>
+#[<span class="id" title="var">export</span>] <span class="id" title="keyword">Hint</span> <span class="id" title="keyword">Resolve</span> <span class="id" title="var">stackrep_valid_pointer</span>: <span class="id" title="var">valid_pointer</span>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab168"></a><h2 class="section">Abstract Specification Interface (ASI)</h2>
+
+<div class="paragraph"> </div>
+
+ The specification interface between one module and another consists
+  primarily of the <i>funspecs</i> of API functions that the client module
+  can call upon.  In an Abstract Specification Interface (ASI) we present those
+  funspecs, but not their proofs.  Those funspecs, in their preconditions and
+  postconditions, may use separation-logic predicates (mpreds) that are
+  APDs -- of this module or of other modules -- and these APDs will be
+  parameters of the module.  The funspecs can also use ordinary mpreds
+  such as <span class="inlinecode"><span class="id" title="var">data_at</span></span>.
+
+<div class="paragraph"> </div>
+
+  In this case, the Stack ASI needs to refer to 2 APDs: the <span class="inlinecode"><span class="id" title="var">MallocFreeAPD</span></span>
+  imported from the MallocFree module, and the <span class="inlinecode"><span class="id" title="var">StackAPD</span></span> that will be
+  exported from this module.  That is, every funspec will be parameterized
+  by <span class="inlinecode"><span class="id" title="var">M</span></span> (an instance of <span class="inlinecode"><span class="id" title="var">MallocFreeAPD</span></span>), and by STACK (an instance of
+  <span class="inlinecode"><span class="id" title="var">StackAPD</span></span>).  We do this using a <span class="inlinecode"><span class="id" title="keyword">Section</span></span>. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Section</span> <a id="StackASI" class="idref" href="#StackASI"><span class="id" title="section">StackASI</span></a>.<br/>
+<span class="id" title="keyword">Variable</span> <a id="StackASI.M" class="idref" href="#StackASI.M"><span class="id" title="variable">M</span></a>: <a class="idref" href="Spec_stdlib.html#MallocFreeAPD"><span class="id" title="record">MallocFreeAPD</span></a>.<br/>
+<span class="id" title="keyword">Variable</span> <a id="StackASI.STACK" class="idref" href="#StackASI.STACK"><span class="id" title="variable">STACK</span></a>: <a class="idref" href="Spec_stack.html#StackAPD"><span class="id" title="record">StackAPD</span></a>.<br/>
+</div>
+
+<div class="doc">
+Now the funspecs look just as they did in <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>, except that
+  we write <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> instead of <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span>, and we write <span class="inlinecode"><span class="id" title="var">stackrep</span></span> <span class="inlinecode"><span class="id" title="var">STACK</span></span>
+  instead of <span class="inlinecode"><span class="id" title="var">stack</span></span>.  By the way, in <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a> the identifier 
+  mem_mgr referred to <span class="inlinecode"><span class="id" title="var">VST.floyd.library.mem_mgr</span></span>, but here we are 
+  referring to <span class="inlinecode"><span class="id" title="var">Spec_stdlib.mem_mgr</span></span> which is not the same.
+  We'll explain that one in Chapter <a href="Spec_stdlib.html"><span class="inlineref">Spec_stdlib</span></a>. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Locate</span> <span class="id" title="var">mem_mgr</span>. <span class="comment">(*&nbsp;short&nbsp;for&nbsp;&nbsp;VC.Spec_stdlib.mem_mgr&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Spec_stdlib.html#mem_mgr"><span class="id" title="projection">mem_mgr</span></a>. <span class="comment">(*&nbsp;MallocFreeAPD&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;globals&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;mpred.&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="newstack_spec" class="idref" href="#newstack_spec"><span class="id" title="definition">newstack_spec</span></a> : <span class="id" title="definition">ident</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <span class="id" title="inductive">funspec</span> :=<br/>
+&nbsp;<span class="id" title="notation">DECLARE</span> <span class="id" title="definition">_newstack</span><br/>
+&nbsp;<span class="id" title="notation">WITH</span> <a id="gv:13" class="idref" href="#gv:13"><span class="id" title="binder"><span id="gv:14" class="id">gv</span></span></a><span class="id" title="notation">:</span> <span class="id" title="definition">globals</span><br/>
+&nbsp;<span class="id" title="notation">PRE</span> <span class="id" title="notation">[</span> <span class="id" title="notation">]</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">PROP</span> <span class="id" title="notation">()</span> <span class="id" title="notation">PARAMS</span><span class="id" title="notation">()</span> <span class="id" title="notation">GLOBALS</span><span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#gv:13"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span> <span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stdlib.html#mem_mgr"><span class="id" title="projection">mem_mgr</span></a> <a class="idref" href="Spec_stack.html#StackASI.M"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stack.html#gv:13"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span><br/>
+&nbsp;<span class="id" title="notation">POST</span> <span class="id" title="notation">[</span> <span class="id" title="definition">tptr</span> (<span class="id" title="constructor">Tstruct</span> <span class="id" title="definition">_stack</span> <span class="id" title="definition">noattr</span>) <span class="id" title="notation">]</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">EX</span> <a id="p:15" class="idref" href="#p:15"><span class="id" title="binder">p</span></a>: <span class="id" title="inductive">val</span><span class="id" title="notation">,</span> <span class="id" title="notation">PROP</span> <span class="id" title="notation">(</span> <span class="id" title="notation">)</span> <span class="id" title="notation">RETURN</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#p:15"><span class="id" title="variable">p</span></a><span class="id" title="notation">)</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#stackrep"><span class="id" title="projection">stackrep</span></a> <a class="idref" href="Spec_stack.html#StackASI.STACK"><span class="id" title="variable">STACK</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> <a class="idref" href="Spec_stack.html#p:15"><span class="id" title="variable">p</span></a><span class="id" title="notation">;</span> <a class="idref" href="Spec_stdlib.html#mem_mgr"><span class="id" title="projection">mem_mgr</span></a> <a class="idref" href="Spec_stack.html#StackASI.M"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stack.html#gv:14"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="push_spec" class="idref" href="#push_spec"><span class="id" title="definition">push_spec</span></a> : <span class="id" title="definition">ident</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <span class="id" title="inductive">funspec</span> :=<br/>
+&nbsp;<span class="id" title="notation">DECLARE</span> <span class="id" title="definition">_push</span><br/>
+&nbsp;<span class="id" title="notation">WITH</span> <a id="p:16" class="idref" href="#p:16"><span class="id" title="binder"><span id="p:20" class="id">p</span></span></a><span class="id" title="notation">:</span> <span class="id" title="inductive">val</span><span class="id" title="notation">,</span> <a id="i:17" class="idref" href="#i:17"><span class="id" title="binder"><span id="i:21" class="id">i</span></span></a><span class="id" title="notation">:</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a><span class="id" title="notation">,</span> <a id="il:18" class="idref" href="#il:18"><span class="id" title="binder"><span id="il:22" class="id">il</span></span></a><span class="id" title="notation">:</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a><span class="id" title="notation">,</span> <a id="gv:19" class="idref" href="#gv:19"><span class="id" title="binder"><span id="gv:23" class="id">gv</span></span></a><span class="id" title="notation">:</span> <span class="id" title="definition">globals</span><br/>
+&nbsp;<span class="id" title="notation">PRE</span> <span class="id" title="notation">[</span> <span class="id" title="definition">tptr</span> (<span class="id" title="constructor">Tstruct</span> <span class="id" title="definition">_stack</span> <span class="id" title="definition">noattr</span>)<span class="id" title="notation">,</span> <span class="id" title="definition">tint</span> <span class="id" title="notation">]</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">PROP</span> <span class="id" title="notation">(</span><span class="id" title="definition">Int.min_signed</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#6f909ea2391c6073ff1047e870dd64e<sub>2</sub>"><span class="id" title="notation">≤</span></a> <a class="idref" href="Spec_stack.html#i:17"><span class="id" title="variable">i</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#6f909ea2391c6073ff1047e870dd64e<sub>2</sub>"><span class="id" title="notation">≤</span></a> <span class="id" title="definition">Int.max_signed</span><span class="id" title="notation">)</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">PARAMS</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#p:16"><span class="id" title="variable">p</span></a><span class="id" title="notation">;</span> <span class="id" title="constructor">Vint</span> (<span class="id" title="definition">Int.repr</span> <a class="idref" href="Spec_stack.html#i:17"><span class="id" title="variable">i</span></a>)<span class="id" title="notation">)</span> <span class="id" title="notation">GLOBALS</span><span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#gv:19"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#stackrep"><span class="id" title="projection">stackrep</span></a> <a class="idref" href="Spec_stack.html#StackASI.STACK"><span class="id" title="variable">STACK</span></a> <a class="idref" href="Spec_stack.html#il:18"><span class="id" title="variable">il</span></a> <a class="idref" href="Spec_stack.html#p:16"><span class="id" title="variable">p</span></a><span class="id" title="notation">;</span> <a class="idref" href="Spec_stdlib.html#mem_mgr"><span class="id" title="projection">mem_mgr</span></a> <a class="idref" href="Spec_stack.html#StackASI.M"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stack.html#gv:19"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span><br/>
+&nbsp;<span class="id" title="notation">POST</span> <span class="id" title="notation">[</span> <span class="id" title="definition">tvoid</span> <span class="id" title="notation">]</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">PROP</span> <span class="id" title="notation">(</span> <span class="id" title="notation">)</span> <span class="id" title="notation">RETURN</span> <span class="id" title="notation">()</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#stackrep"><span class="id" title="projection">stackrep</span></a> <a class="idref" href="Spec_stack.html#StackASI.STACK"><span class="id" title="variable">STACK</span></a> (<a class="idref" href="Spec_stack.html#i:21"><span class="id" title="variable">i</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="Spec_stack.html#il:22"><span class="id" title="variable">il</span></a>) <a class="idref" href="Spec_stack.html#p:20"><span class="id" title="variable">p</span></a><span class="id" title="notation">;</span> <a class="idref" href="Spec_stdlib.html#mem_mgr"><span class="id" title="projection">mem_mgr</span></a> <a class="idref" href="Spec_stack.html#StackASI.M"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stack.html#gv:23"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="pop_spec" class="idref" href="#pop_spec"><span class="id" title="definition">pop_spec</span></a> : <span class="id" title="definition">ident</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <span class="id" title="inductive">funspec</span> :=<br/>
+&nbsp;<span class="id" title="notation">DECLARE</span> <span class="id" title="definition">_pop</span><br/>
+&nbsp;<span class="id" title="notation">WITH</span> <a id="p:24" class="idref" href="#p:24"><span class="id" title="binder"><span id="p:28" class="id">p</span></span></a><span class="id" title="notation">:</span> <span class="id" title="inductive">val</span><span class="id" title="notation">,</span> <a id="i:25" class="idref" href="#i:25"><span class="id" title="binder"><span id="i:29" class="id">i</span></span></a><span class="id" title="notation">:</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a><span class="id" title="notation">,</span> <a id="il:26" class="idref" href="#il:26"><span class="id" title="binder"><span id="il:30" class="id">il</span></span></a><span class="id" title="notation">:</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a><span class="id" title="notation">,</span> <a id="gv:27" class="idref" href="#gv:27"><span class="id" title="binder"><span id="gv:31" class="id">gv</span></span></a><span class="id" title="notation">:</span> <span class="id" title="definition">globals</span><br/>
+&nbsp;<span class="id" title="notation">PRE</span> <span class="id" title="notation">[</span> <span class="id" title="definition">tptr</span> (<span class="id" title="constructor">Tstruct</span> <span class="id" title="definition">_stack</span> <span class="id" title="definition">noattr</span>) <span class="id" title="notation">]</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">PROP</span> <span class="id" title="notation">()</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">PARAMS</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#p:24"><span class="id" title="variable">p</span></a><span class="id" title="notation">)</span> <span class="id" title="notation">GLOBALS</span><span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#gv:27"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#stackrep"><span class="id" title="projection">stackrep</span></a> <a class="idref" href="Spec_stack.html#StackASI.STACK"><span class="id" title="variable">STACK</span></a> (<a class="idref" href="Spec_stack.html#i:25"><span class="id" title="variable">i</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="Spec_stack.html#il:26"><span class="id" title="variable">il</span></a>) <a class="idref" href="Spec_stack.html#p:24"><span class="id" title="variable">p</span></a><span class="id" title="notation">;</span> <a class="idref" href="Spec_stdlib.html#mem_mgr"><span class="id" title="projection">mem_mgr</span></a> <a class="idref" href="Spec_stack.html#StackASI.M"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stack.html#gv:27"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span><br/>
+&nbsp;<span class="id" title="notation">POST</span> <span class="id" title="notation">[</span> <span class="id" title="definition">tint</span> <span class="id" title="notation">]</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">PROP</span> <span class="id" title="notation">(</span> <span class="id" title="notation">)</span> <span class="id" title="notation">RETURN</span> <span class="id" title="notation">(</span><span class="id" title="constructor">Vint</span> (<span class="id" title="definition">Int.repr</span> <a class="idref" href="Spec_stack.html#i:29"><span class="id" title="variable">i</span></a>)<span class="id" title="notation">)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><a class="idref" href="Spec_stack.html#stackrep"><span class="id" title="projection">stackrep</span></a> <a class="idref" href="Spec_stack.html#StackASI.STACK"><span class="id" title="variable">STACK</span></a> <a class="idref" href="Spec_stack.html#il:30"><span class="id" title="variable">il</span></a> <a class="idref" href="Spec_stack.html#p:28"><span class="id" title="variable">p</span></a><span class="id" title="notation">;</span> <a class="idref" href="Spec_stdlib.html#mem_mgr"><span class="id" title="projection">mem_mgr</span></a> <a class="idref" href="Spec_stack.html#StackASI.M"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stack.html#gv:31"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span>.<br/>
+</div>
+
+<div class="doc">
+Now the "Stack Abstract Specification Interface" is just a list of the 
+   exported funspecs 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="StackASI" class="idref" href="#StackASI"><span class="id" title="definition">StackASI</span></a> : <span class="id" title="definition">funspecs</span> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>  <a class="idref" href="Spec_stack.html#newstack_spec"><span class="id" title="definition">newstack_spec</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a> <a class="idref" href="Spec_stack.html#push_spec"><span class="id" title="definition">push_spec</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a> <a class="idref" href="Spec_stack.html#pop_spec"><span class="id" title="definition">pop_spec</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Spec_stack.html#StackASI"><span class="id" title="section">StackASI</span></a>.<br/>
+</div>
+
+<div class="doc">
+And remember that StackASI is parameterized by the Variables of the Section: 
+</div>
+<div class="code">
+<span class="id" title="keyword">Check</span> <a class="idref" href="Spec_stack.html#StackASI"><span class="id" title="definition">StackASI</span></a>. <span class="comment">(*&nbsp;&nbsp;&nbsp;:&nbsp;MallocFreeAPD&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;StackAPD&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;funspecs&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+<a id="lab169"></a><h2 class="section">Next Chapter: <a href="Spec_triang.html"><span class="inlineref">Spec_triang</span></a></h2>
+
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;2026-06-19&nbsp;18:20&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://rocq-prover.org/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

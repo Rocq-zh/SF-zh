@@ -1,0 +1,750 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>Decide: Programming with Decision Procedures</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<script src="common/term.js" defer></script>
+<link href="common/css/term.css" rel="stylesheet" type="text/css"/>
+<link href="common/css/vfa.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://softwarefoundations.cis.upenn.edu'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 3: 函数式算法验证</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+   <li class='section_name'><a href='deps.html'>路线</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">Decide<span class="subtitle">Programming with Decision Procedures</span></h1>
+
+
+<div class="code">
+
+<span class="id" title="keyword">Set</span> <span class="id" title="var">Warnings</span> "-notation-overridden,-parsing,-deprecated-hint-without-locality".<br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab286"></a><h1 class="section">Using <span class="inlinecode"><span class="id" title="var">reflect</span></span> to characterize decision procedures</h1>
+
+<div class="paragraph"> </div>
+
+ Thus far in <i>Verified Functional Algorithms</i> we have been using
+<ul class="doclist">
+<li> propositions (<span class="inlinecode"><span class="id" title="keyword">Prop</span></span>) such as <span class="inlinecode"><span class="id" title="var">a</span>&lt;<span class="id" title="var">b</span></span> (which is Notation for <span class="inlinecode"><span class="id" title="var">lt</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">b</span></span>)
+
+</li>
+<li> booleans (<span class="inlinecode"><span class="id" title="var">bool</span></span>) such as <span class="inlinecode"><span class="id" title="var">a</span>&lt;?<span class="id" title="var">b</span></span> (which is Notation for <span class="inlinecode"><span class="id" title="var">ltb</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">b</span></span>). 
+
+</li>
+</ul>
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Check</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Arith.PeanoNat.html#Nat.lt"><span class="id" title="definition">Nat.lt</span></a>. <span class="comment">(*&nbsp;:&nbsp;nat&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;nat&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Prop&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Arith.PeanoNat.html#Nat.ltb"><span class="id" title="definition">Nat.ltb</span></a>. <span class="comment">(*&nbsp;:&nbsp;nat&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;nat&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;bool&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+The <a href="Perm.html"><span class="inlineref">Perm</span></a> chapter defined a tactic called <span class="inlinecode"><span class="id" title="var">bdestruct</span></span> that
+    does case analysis on (x &lt;? y) while giving you hypotheses (above
+    the line) of the form (x&lt;y).   This tactic is built using the <span class="inlinecode"><span class="id" title="var">reflect</span></span> 
+    type and the <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span> theorem. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Print</span> <span class="id" title="var">reflect</span>.<br/>
+<span class="comment">(*&nbsp;Inductive&nbsp;reflect&nbsp;(P&nbsp;:&nbsp;Prop)&nbsp;:&nbsp;bool&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Set&nbsp;:=<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;ReflectT&nbsp;:&nbsp;P&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;reflect&nbsp;P&nbsp;true&nbsp;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;ReflectF&nbsp;:&nbsp;~&nbsp;P&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;reflect&nbsp;P&nbsp;false&nbsp;&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Perm.html#ltb_reflect"><span class="id" title="lemma">ltb_reflect</span></a>. <span class="comment">(*&nbsp;:&nbsp;forall&nbsp;x&nbsp;y,&nbsp;reflect&nbsp;(x&lt;y)&nbsp;(x&nbsp;&lt;?&nbsp;y)&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+The name <span class="inlinecode"><span class="id" title="var">reflect</span></span> for this type is a reference to <i>computational
+   reflection</i>,  a technique in logic.  One takes a logical formula, or 
+   proposition, or predicate,  and designs a syntactic embedding of 
+   this formula as an "object value" in the logic.  That is, <i>reflect</i> the
+   formula back into the logic. Then one can design computations 
+   expressible inside the logic that manipulate these syntactic object 
+   values.  Finally, one proves that the computations make transformations
+   that are equivalent to derivations (or equivalences) in the logic.
+
+<div class="paragraph"> </div>
+
+   The first use of computational reflection was by Goedel, in 1931:
+   his syntactic embedding encoded formulas as natural numbers, a 
+   "Goedel numbering."  The second and third uses of reflection were
+   by Church and Turing, in 1936: they encoded (respectively) 
+   lambda-expressions and Turing machines.
+
+<div class="paragraph"> </div>
+
+   In Coq it is easy to do reflection, because the Calculus of Inductive
+   Constructions (CiC) has Inductive data types that can easily encode 
+   syntax trees.  We could, for example, take some of our propositional 
+   operators such as <span class="inlinecode"><span class="id" title="var">and</span></span>, <span class="inlinecode"><span class="id" title="var">or</span></span>, and make an <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> type that is an 
+   encoding of these, and build a computational reasoning system for
+   boolean satisfiability.
+
+<div class="paragraph"> </div>
+
+   But in this chapter I will show something much simpler.  When 
+   reasoning about less-than comparisons on natural numbers, we have
+   the advantage that <span class="inlinecode"><span class="id" title="var">nat</span></span> is already an inductive type; it is "pre-reflected,"
+   in some sense.  (The same for <span class="inlinecode"><span class="id" title="var">Z</span></span>, <span class="inlinecode"><span class="id" title="var">list</span></span>, <span class="inlinecode"><span class="id" title="var">bool</span></span>, etc.)  
+<div class="paragraph"> </div>
+
+ Now, let's examine how <span class="inlinecode"><span class="id" title="var">reflect</span></span> expresses the coherence between
+  <span class="inlinecode"><span class="id" title="var">lt</span></span> and <span class="inlinecode"><span class="id" title="var">ltb</span></span>. Suppose we have a value <span class="inlinecode"><span class="id" title="var">v</span></span> whose type is 
+  <span class="inlinecode"><span class="id" title="var">reflect</span></span> <span class="inlinecode">(3&lt;7)</span> <span class="inlinecode">(3&lt;?7)</span>.  What is <span class="inlinecode"><span class="id" title="var">v</span></span>?  Either it is
+<ul class="doclist">
+<li> ReflectT <span class="inlinecode"><span class="id" title="var">P</span></span> (3&lt;?7), where <span class="inlinecode"><span class="id" title="var">P</span></span> is a proof of <span class="inlinecode">3&lt;7</span>,  and <span class="inlinecode">3&lt;?7</span> is <span class="inlinecode"><span class="id" title="var">true</span></span>, or
+
+</li>
+<li> ReflectF <span class="inlinecode"><span class="id" title="var">Q</span></span> (3&lt;?7), where <span class="inlinecode"><span class="id" title="var">Q</span></span> is a proof of <span class="inlinecode">~(3&lt;7)</span>, and <span class="inlinecode">3&lt;?7</span> is <span class="inlinecode"><span class="id" title="var">false</span></span>.
+
+</li>
+</ul>
+  In the case of <span class="inlinecode">3,7</span>, we are well advised to use <span class="inlinecode"><span class="id" title="var">ReflectT</span></span>, because
+   (3&lt;?7) cannot match the <span class="inlinecode"><span class="id" title="var">false</span></span> required by <span class="inlinecode"><span class="id" title="var">ReflectF</span></span>. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Goal</span> <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">(3&lt;?7</span></a> <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">=</span></a> <a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">true</span></a><a id="Unnamed_thm" class="idref" href="#Unnamed_thm"><span class="id" title="definition">)</span></a>. <span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+So <span class="inlinecode"><span class="id" title="var">v</span></span> cannot be <span class="inlinecode"><span class="id" title="var">ReflectF</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode">(3&lt;?7)</span> for any <span class="inlinecode"><span class="id" title="var">Q</span></span>, because that would
+   not type-check.  Now, the next question:  must there exist a value
+   of type <span class="inlinecode"><span class="id" title="var">reflect</span></span> <span class="inlinecode">(3&lt;7)</span> <span class="inlinecode">(3&lt;?7)</span>  ?  The answer is yes; that is the
+   <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span> theorem.  The result of <span class="inlinecode"><span class="id" title="keyword">Check</span></span> <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span>, above, says that
+   for any <span class="inlinecode"><span class="id" title="var">x</span>,<span class="id" title="var">y</span></span>, there does exist a value (ltb_reflect x y) whose type
+   is exactly <span class="inlinecode"><span class="id" title="var">reflect</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>&lt;<span class="id" title="var">y</span>)(<span class="id" title="var">x</span>&lt;?<span class="id" title="var">y</span>)</span>.     So let's look at that value!  That is,
+   examine what <span class="inlinecode"><span class="id" title="var">H</span></span>, and <span class="inlinecode"><span class="id" title="var">P</span></span>, and <span class="inlinecode"><span class="id" title="var">Q</span></span> are equal to at "Case 1" and "Case 2": 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="three_less_seven_1" class="idref" href="#three_less_seven_1"><span class="id" title="lemma">three_less_seven_1</span></a>: 3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">assert</span> (<span class="id" title="var">H</span> := <a class="idref" href="Perm.html#ltb_reflect"><span class="id" title="lemma">ltb_reflect</span></a> 3 7).<br/>
+<span class="id" title="var">remember</span> (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Arith.PeanoNat.html#6b7621b45fff0af5e2b2cbb2bc2d4e1d"><span class="id" title="notation">&lt;?</span></a>7) <span class="id" title="keyword">as</span> <span class="id" title="var">b</span>.<br/>
+<span class="id" title="tactic">destruct</span> <span class="id" title="var">H</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">P</span>|<span class="id" title="var">Q</span>] <span class="id" title="var">eqn</span>:?.<br/>
+× <span class="comment">(*&nbsp;Case&nbsp;1:&nbsp;H&nbsp;=&nbsp;ReflectT&nbsp;(3&lt;7)&nbsp;P&nbsp;*)</span><br/>
+<span class="id" title="tactic">apply</span> <span class="id" title="var">P</span>.<br/>
+× <span class="comment">(*&nbsp;Case&nbsp;2:&nbsp;H&nbsp;=&nbsp;ReflectF&nbsp;(3&lt;7)&nbsp;Q&nbsp;*)</span><br/>
+<span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span> <span class="id" title="var">Heqb</span>.<br/>
+<span class="id" title="tactic">inversion</span> <span class="id" title="var">Heqb</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+Here is another proof that uses <span class="inlinecode"><span class="id" title="tactic">inversion</span></span> instead of <span class="inlinecode"><span class="id" title="tactic">destruct</span></span>.
+   The <span class="inlinecode"><span class="id" title="var">ReflectF</span></span> case is eliminated automatically by <span class="inlinecode"><span class="id" title="tactic">inversion</span></span>
+   because <span class="inlinecode">3&lt;?7</span> does not match <span class="inlinecode"><span class="id" title="var">false</span></span>. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Theorem</span> <a id="three_less_seven_2" class="idref" href="#three_less_seven_2"><span class="id" title="lemma">three_less_seven_2</span></a>: 3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">assert</span> (<span class="id" title="var">H</span> := <a class="idref" href="Perm.html#ltb_reflect"><span class="id" title="lemma">ltb_reflect</span></a> 3 7).<br/>
+<span class="id" title="tactic">inversion</span> <span class="id" title="var">H</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">P</span>|<span class="id" title="var">Q</span>].<br/>
+<span class="id" title="tactic">apply</span> <span class="id" title="var">P</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+The <span class="inlinecode"><span class="id" title="var">reflect</span></span> inductive data type is a way of relating a <i>decision
+   procedure</i> (a function from X to <span class="inlinecode"><span class="id" title="var">bool</span></span>) with a predicate (a function
+   from X to <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>).   The convenience of <span class="inlinecode"><span class="id" title="var">reflect</span></span>, in the verification
+   of functional programs, is that we can do <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode">(<span class="id" title="var">ltb_reflect</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">b</span>)</span>,
+   which relates <span class="inlinecode"><span class="id" title="var">a</span>&lt;?<span class="id" title="var">b</span></span> (in the program) to the <span class="inlinecode"><span class="id" title="var">a</span>&lt;<span class="id" title="var">b</span></span> (in the proof).
+   That's just how the <span class="inlinecode"><span class="id" title="var">bdestruct</span></span> tactic works; you can go back
+   to <span class="inlinecode"><span class="id" title="var">Perm.v</span></span> and examine how it is implemented in the <span class="inlinecode"><span class="id" title="keyword">Ltac</span></span>
+   tactic-definition language. 
+<div class="paragraph"> </div>
+
+<a id="lab287"></a><h1 class="section">Using <span class="inlinecode"><span class="id" title="var">sumbool</span></span> to Characterize Decision Procedures</h1>
+
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Module</span> <a id="ScratchPad" class="idref" href="#ScratchPad"><span class="id" title="module">ScratchPad</span></a>.<br/>
+</div>
+
+<div class="doc">
+An alternate way to characterize decision procedures,
+   widely used in Coq, is via the inductive type <span class="inlinecode"><span class="id" title="var">sumbool</span></span>.
+
+<div class="paragraph"> </div>
+
+   Suppose <span class="inlinecode"><span class="id" title="var">Q</span></span>  is a proposition, that is, <span class="inlinecode"><span class="id" title="var">Q</span>:</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>.  We say <span class="inlinecode"><span class="id" title="var">Q</span></span> is
+   <i>decidable</i> if there is an algorithm for computing a proof of
+   <span class="inlinecode"><span class="id" title="var">Q</span></span> or <span class="inlinecode">¬<span class="id" title="var">Q</span></span>.  More generally, when <span class="inlinecode"><span class="id" title="var">P</span></span> is a predicate (a function 
+   from some type <span class="inlinecode"><span class="id" title="var">T</span></span> to <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>), we say <span class="inlinecode"><span class="id" title="var">P</span></span> is decidable when 
+   <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>:<span class="id" title="var">T</span>,</span> <span class="inlinecode"><span class="id" title="var">decidable</span>(<span class="id" title="var">P</span>)</span>.
+
+<div class="paragraph"> </div>
+
+   We represent this concept in Coq by an inductive datatype: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Inductive</span> <a id="ScratchPad.sumbool" class="idref" href="#ScratchPad.sumbool"><span class="id" title="definition, inductive"><span id="ScratchPad.sumbool_rect" class="id"><span id="ScratchPad.sumbool_ind" class="id"><span id="ScratchPad.sumbool_rec" class="id"><span id="ScratchPad.sumbool_sind" class="id">sumbool</span></span></span></span></span></a> (<a id="A:1" class="idref" href="#A:1"><span class="id" title="binder">A</span></a> <a id="B:2" class="idref" href="#B:2"><span class="id" title="binder">B</span></a> : <span class="id" title="keyword">Prop</span>) : <span class="id" title="keyword">Set</span> :=<br/>
+&nbsp;| <a id="ScratchPad.left" class="idref" href="#ScratchPad.left"><span class="id" title="constructor">left</span></a> : <a class="idref" href="Decide.html#A:1"><span class="id" title="variable">A</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Decide.html#sumbool:3"><span class="id" title="inductive">sumbool</span></a> <a class="idref" href="Decide.html#A:1"><span class="id" title="variable">A</span></a> <a class="idref" href="Decide.html#B:2"><span class="id" title="variable">B</span></a><br/>
+&nbsp;| <a id="ScratchPad.right" class="idref" href="#ScratchPad.right"><span class="id" title="constructor">right</span></a> : <a class="idref" href="Decide.html#B:2"><span class="id" title="variable">B</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Decide.html#sumbool:3"><span class="id" title="inductive">sumbool</span></a> <a class="idref" href="Decide.html#A:1"><span class="id" title="variable">A</span></a> <a class="idref" href="Decide.html#B:2"><span class="id" title="variable">B</span></a>.<br/>
+</div>
+
+<div class="doc">
+Let's consider <span class="inlinecode"><span class="id" title="var">sumbool</span></span> applied to two propositions: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.t1" class="idref" href="#ScratchPad.t1"><span class="id" title="definition">t<sub>1</sub></span></a> := <a class="idref" href="Decide.html#ScratchPad.sumbool"><span class="id" title="inductive">sumbool</span></a> (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7) (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&gt;'_x"><span class="id" title="notation">&gt;</span></a>2).<br/>
+<span class="id" title="keyword">Lemma</span> <a id="ScratchPad.less37" class="idref" href="#ScratchPad.less37"><span class="id" title="lemma">less37</span></a>: 3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7. <span class="id" title="keyword">Proof</span>. <span class="id" title="var">lia</span>. <span class="id" title="keyword">Qed</span>.<br/>
+<span class="id" title="keyword">Lemma</span> <a id="ScratchPad.greater23" class="idref" href="#ScratchPad.greater23"><span class="id" title="lemma">greater23</span></a>: 3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&gt;'_x"><span class="id" title="notation">&gt;</span></a>2. <span class="id" title="keyword">Proof</span>. <span class="id" title="var">lia</span>. <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.v1a" class="idref" href="#ScratchPad.v1a"><span class="id" title="definition">v1a</span></a>: <a class="idref" href="Decide.html#ScratchPad.t1"><span class="id" title="definition">t<sub>1</sub></span></a> := <a class="idref" href="Decide.html#ScratchPad.left"><span class="id" title="constructor">left</span></a> (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7) (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&gt;'_x"><span class="id" title="notation">&gt;</span></a>2) <a class="idref" href="Decide.html#ScratchPad.less37"><span class="id" title="lemma">less37</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.v1b" class="idref" href="#ScratchPad.v1b"><span class="id" title="definition">v1b</span></a>: <a class="idref" href="Decide.html#ScratchPad.t1"><span class="id" title="definition">t<sub>1</sub></span></a> := <a class="idref" href="Decide.html#ScratchPad.right"><span class="id" title="constructor">right</span></a> (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7) (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&gt;'_x"><span class="id" title="notation">&gt;</span></a>2) <a class="idref" href="Decide.html#ScratchPad.greater23"><span class="id" title="lemma">greater23</span></a>.<br/>
+</div>
+
+<div class="doc">
+A value of type <span class="inlinecode"><span class="id" title="var">sumbool</span></span> <span class="inlinecode">(3&lt;7)</span> <span class="inlinecode">(3&gt;2)</span> is either one of:
+<ul class="doclist">
+<li> <span class="inlinecode"><span class="id" title="tactic">left</span></span> applied to a proof of (3&lt;7), or
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="tactic">right</span></span> applied to a proof of (3&gt;2).   
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+ Now let's consider: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.t2" class="idref" href="#ScratchPad.t2"><span class="id" title="definition">t<sub>2</sub></span></a> := <a class="idref" href="Decide.html#ScratchPad.sumbool"><span class="id" title="inductive">sumbool</span></a> (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7) (2<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&gt;'_x"><span class="id" title="notation">&gt;</span></a>3).<br/>
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.v2a" class="idref" href="#ScratchPad.v2a"><span class="id" title="definition">v2a</span></a>: <a class="idref" href="Decide.html#ScratchPad.t2"><span class="id" title="definition">t<sub>2</sub></span></a> := <a class="idref" href="Decide.html#ScratchPad.left"><span class="id" title="constructor">left</span></a> (3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7) (2<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&gt;'_x"><span class="id" title="notation">&gt;</span></a>3) <a class="idref" href="Decide.html#ScratchPad.less37"><span class="id" title="lemma">less37</span></a>.<br/>
+</div>
+
+<div class="doc">
+A value of type <span class="inlinecode"><span class="id" title="var">sumbool</span></span> <span class="inlinecode">(3&lt;7)</span> <span class="inlinecode">(2&gt;3)</span> is either one of:
+<ul class="doclist">
+<li> <span class="inlinecode"><span class="id" title="tactic">left</span></span> applied to a proof of (3&lt;7), or
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="tactic">right</span></span> applied to a proof of (2&gt;3).
+
+</li>
+</ul>
+  But since there are no proofs of 2&gt;3, only <span class="inlinecode"><span class="id" title="tactic">left</span></span> values (such as <span class="inlinecode"><span class="id" title="var">v2a</span></span>)
+  exist.  That's OK. 
+<div class="paragraph"> </div>
+
+ <span class="inlinecode"><span class="id" title="var">sumbool</span></span> is in the Coq standard library, where there is <span class="inlinecode"><span class="id" title="keyword">Notation</span></span> 
+   for it:  the expression <span class="inlinecode"></span> <span class="inlinecode">{<span class="id" title="var">A</span>}+{<span class="id" title="var">B</span>}</span> <span class="inlinecode"></span> means <span class="inlinecode"><span class="id" title="var">sumbool</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode"><span class="id" title="var">B</span></span>. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Notation</span> <a id="ffcec99bdd46b6c78ce85154184e284f" class="idref" href="#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">&quot;</span></a>{ A } + { B }" := (<a class="idref" href="Decide.html#ScratchPad.sumbool"><span class="id" title="inductive">sumbool</span></a> <span class="id" title="var">A</span> <span class="id" title="var">B</span>) : <span class="id" title="var">type_scope</span>.<br/>
+</div>
+
+<div class="doc">
+A very common use of <span class="inlinecode"><span class="id" title="var">sumbool</span></span> is on a proposition and its negation.
+   For example, 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.t4" class="idref" href="#ScratchPad.t4"><span class="id" title="definition">t<sub>4</sub></span></a> := <span class="id" title="keyword">∀</span> <a id="a:5" class="idref" href="#a:5"><span class="id" title="binder">a</span></a> <a id="b:6" class="idref" href="#b:6"><span class="id" title="binder">b</span></a>, <a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">{</span></a><a class="idref" href="Decide.html#a:5"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#b:6"><span class="id" title="variable">b</span></a><a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">}+{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">~(</span></a><a class="idref" href="Decide.html#a:5"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#b:6"><span class="id" title="variable">b</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">)</span></a><a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">}</span></a>.<br/>
+</div>
+
+<div class="doc">
+That expression, <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">b</span>,</span> <span class="inlinecode">{<span class="id" title="var">a</span>&lt;<span class="id" title="var">b</span>}+{~(<span class="id" title="var">a</span>&lt;<span class="id" title="var">b</span>)}</span>, says that for any 
+ natural numbers <span class="inlinecode"><span class="id" title="var">a</span></span> and <span class="inlinecode"><span class="id" title="var">b</span></span>, either <span class="inlinecode"><span class="id" title="var">a</span>&lt;<span class="id" title="var">b</span></span> or <span class="inlinecode"><span class="id" title="var">a</span>≥<span class="id" title="var">b</span></span>.  But it is <i>more</i>
+ than that!  Because <span class="inlinecode"><span class="id" title="var">sumbool</span></span> is an Inductive type with two constructors
+ <span class="inlinecode"><span class="id" title="tactic">left</span></span> and <span class="inlinecode"><span class="id" title="tactic">right</span></span>, then given the <span class="inlinecode">{3&lt;7}+{~(3&lt;7)}</span> you can pattern-match
+ on it and learn <i>constructively</i> which thing is true.  
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.v3" class="idref" href="#ScratchPad.v3"><span class="id" title="definition">v<sub>3</sub></span></a>: <a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">{</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7<a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">}+{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">~(</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a>7<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">)</span></a><a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">}</span></a> := <a class="idref" href="Decide.html#ScratchPad.left"><span class="id" title="constructor">left</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <a class="idref" href="Decide.html#ScratchPad.less37"><span class="id" title="lemma">less37</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.is_3_less_7" class="idref" href="#ScratchPad.is_3_less_7"><span class="id" title="definition">is_3_less_7</span></a>:  <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> :=<br/>
+&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Decide.html#ScratchPad.v3"><span class="id" title="definition">v<sub>3</sub></span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;| <a class="idref" href="Decide.html#ScratchPad.left"><span class="id" title="constructor">left</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a><br/>
+&nbsp;| <a class="idref" href="Decide.html#ScratchPad.right"><span class="id" title="constructor">right</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span> <a class="idref" href="Decide.html#ScratchPad.is_3_less_7"><span class="id" title="definition">is_3_less_7</span></a>. <span class="comment">(*&nbsp;=&nbsp;true&nbsp;:&nbsp;bool&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Print</span> <span class="id" title="var">t<sub>4</sub></span>. <span class="comment">(*&nbsp;=&nbsp;forall&nbsp;a&nbsp;b&nbsp;:&nbsp;nat,&nbsp;{a&nbsp;&lt;&nbsp;b}&nbsp;+&nbsp;{~&nbsp;a&nbsp;&lt;&nbsp;b}&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Suppose there existed a value <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> of type <span class="inlinecode"><span class="id" title="var">t<sub>4</sub></span></span>.  That would be a 
+  <i>decision procedure</i> for the less-than function on natural numbers.
+  For any nats <span class="inlinecode"><span class="id" title="var">a</span></span> and <span class="inlinecode"><span class="id" title="var">b</span></span>, you could calculate <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">b</span></span>, which would
+  be either <span class="inlinecode"><span class="id" title="tactic">left</span></span> <span class="inlinecode">...</span> (if <span class="inlinecode"><span class="id" title="var">a</span>&lt;<span class="id" title="var">b</span></span> was provable) or <span class="inlinecode"><span class="id" title="tactic">right</span></span> <span class="inlinecode">...</span> (if <span class="inlinecode">~(<span class="id" title="var">a</span>&lt;<span class="id" title="var">b</span>)</span> was
+  provable).
+
+<div class="paragraph"> </div>
+
+  Let's go ahead and implement <span class="inlinecode"><span class="id" title="var">lt_dec</span></span>.  We can base it on the function
+  <span class="inlinecode"><span class="id" title="var">ltb</span>:</span> <span class="inlinecode"><span class="id" title="var">nat</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">nat</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span></span> which calculates whether <span class="inlinecode"><span class="id" title="var">a</span></span> is less than <span class="inlinecode"><span class="id" title="var">b</span></span>,
+  as a boolean.  We already have a theorem that this function on booleans
+  is related to the proposition <span class="inlinecode"><span class="id" title="var">a</span>&lt;<span class="id" title="var">b</span></span>; that theorem is called <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span>. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Check</span> <a class="idref" href="Perm.html#ltb_reflect"><span class="id" title="lemma">ltb_reflect</span></a>. <span class="comment">(*&nbsp;:&nbsp;forall&nbsp;x&nbsp;y,&nbsp;reflect&nbsp;(x&lt;y)&nbsp;(x&lt;?y)&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+It's not too hard to use <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span> to define <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.lt_dec" class="idref" href="#ScratchPad.lt_dec"><span class="id" title="definition">lt_dec</span></a> (<a id="a:7" class="idref" href="#a:7"><span class="id" title="binder">a</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="b:8" class="idref" href="#b:8"><span class="id" title="binder">b</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">{</span></a><a class="idref" href="Decide.html#a:7"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#b:8"><span class="id" title="variable">b</span></a><a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">}+{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">~(</span></a><a class="idref" href="Decide.html#a:7"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#b:8"><span class="id" title="variable">b</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">)</span></a><a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">}</span></a> :=<br/>
+<span class="id" title="keyword">match</span> <a class="idref" href="Perm.html#ltb_reflect"><span class="id" title="lemma">ltb_reflect</span></a> <a class="idref" href="Decide.html#a:7"><span class="id" title="variable">a</span></a> <a class="idref" href="Decide.html#b:8"><span class="id" title="variable">b</span></a> <span class="id" title="keyword">with</span><br/>
+| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#ReflectT"><span class="id" title="constructor">ReflectT</span></a> <span class="id" title="var">_</span> <span class="id" title="var">P</span> ⇒ <a class="idref" href="Decide.html#ScratchPad.left"><span class="id" title="constructor">left</span></a> (<a class="idref" href="Decide.html#a:7"><span class="id" title="variable">a</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Decide.html#b:8"><span class="id" title="variable">b</span></a>) (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">¬</span></a> <a class="idref" href="Decide.html#a:7"><span class="id" title="variable">a</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Decide.html#b:8"><span class="id" title="variable">b</span></a>) <span class="id" title="var">P</span><br/>
+| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#ReflectF"><span class="id" title="constructor">ReflectF</span></a> <span class="id" title="var">_</span> <span class="id" title="var">Q</span> ⇒ <a class="idref" href="Decide.html#ScratchPad.right"><span class="id" title="constructor">right</span></a> (<a class="idref" href="Decide.html#a:7"><span class="id" title="variable">a</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Decide.html#b:8"><span class="id" title="variable">b</span></a>) (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">¬</span></a> <a class="idref" href="Decide.html#a:7"><span class="id" title="variable">a</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Decide.html#b:8"><span class="id" title="variable">b</span></a>) <span class="id" title="var">Q</span><br/>
+<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+Another, equivalent way to define <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> is to use 
+     definition-by-tactic: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad.lt_dec'" class="idref" href="#ScratchPad.lt_dec'"><span class="id" title="definition">lt_dec'</span></a> (<a id="a:9" class="idref" href="#a:9"><span class="id" title="binder">a</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="b:10" class="idref" href="#b:10"><span class="id" title="binder">b</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">{</span></a><a class="idref" href="Decide.html#a:9"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#b:10"><span class="id" title="variable">b</span></a><a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">}+{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">~(</span></a><a class="idref" href="Decide.html#a:9"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#b:10"><span class="id" title="variable">b</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">)</span></a><a class="idref" href="Decide.html#ffcec99bdd46b6c78ce85154184e284f"><span class="id" title="notation">}</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="Perm.html#ltb_reflect"><span class="id" title="lemma">ltb_reflect</span></a> <span class="id" title="var">a</span> <span class="id" title="var">b</span>) <span class="id" title="keyword">as</span> [<span class="id" title="var">P</span>|<span class="id" title="var">Q</span>]. <span class="id" title="tactic">left</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">P</span>. <span class="id" title="tactic">right</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">Q</span>.<br/>
+<span class="id" title="keyword">Defined</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Print</span> <span class="id" title="var">lt_dec</span>.<br/>
+<span class="id" title="keyword">Print</span> <span class="id" title="var">lt_dec'</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a id="ScratchPad.lt_dec_equivalent" class="idref" href="#ScratchPad.lt_dec_equivalent"><span class="id" title="lemma">lt_dec_equivalent</span></a>: <span class="id" title="keyword">∀</span> <a id="a:11" class="idref" href="#a:11"><span class="id" title="binder">a</span></a> <a id="b:12" class="idref" href="#b:12"><span class="id" title="binder">b</span></a>, <a class="idref" href="Decide.html#ScratchPad.lt_dec"><span class="id" title="definition">lt_dec</span></a> <a class="idref" href="Decide.html#a:11"><span class="id" title="variable">a</span></a> <a class="idref" href="Decide.html#b:12"><span class="id" title="variable">b</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Decide.html#ScratchPad.lt_dec'"><span class="id" title="definition">lt_dec'</span></a> <a class="idref" href="Decide.html#a:11"><span class="id" title="variable">a</span></a> <a class="idref" href="Decide.html#b:12"><span class="id" title="variable">b</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Decide.html#ScratchPad.lt_dec"><span class="id" title="definition">lt_dec</span></a>, <a class="idref" href="Decide.html#ScratchPad.lt_dec'"><span class="id" title="definition">lt_dec'</span></a>.<br/>
+<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+Warning: these definitions of <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> are not as nice as the
+  definition in the Coq standard library, because these are not
+  fully computable.  See the discussion below. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">End</span> <a class="idref" href="Decide.html#ScratchPad"><span class="id" title="module">ScratchPad</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab288"></a><h2 class="section"><span class="inlinecode"><span class="id" title="var">sumbool</span></span> in the Coq Standard Library</h2>
+
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Module</span> <a id="ScratchPad2" class="idref" href="#ScratchPad2"><span class="id" title="module">ScratchPad2</span></a>.<br/>
+<span class="id" title="keyword">Locate</span> <span class="id" title="var">sumbool</span>. <span class="comment">(*&nbsp;Coq.Init.Specif.sumbool&nbsp;*)</span><br/>
+<span class="id" title="keyword">Print</span> <span class="id" title="var">sumbool</span>.<br/>
+</div>
+
+<div class="doc">
+The output of <span class="inlinecode"><span class="id" title="keyword">Print</span></span> <span class="inlinecode"><span class="id" title="var">sumbool</span></span> explains that the first two arguments 
+   of <span class="inlinecode"><span class="id" title="tactic">left</span></span> and <span class="inlinecode"><span class="id" title="tactic">right</span></span> are implicit.  We use them as follows (notice that
+   <span class="inlinecode"><span class="id" title="tactic">left</span></span> has only one explicit argument <span class="inlinecode"><span class="id" title="var">P</span></span>:  
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad2.lt_dec" class="idref" href="#ScratchPad2.lt_dec"><span class="id" title="definition">lt_dec</span></a> (<a id="a:13" class="idref" href="#a:13"><span class="id" title="binder">a</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="b:14" class="idref" href="#b:14"><span class="id" title="binder">b</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">{</span></a><a class="idref" href="Decide.html#a:13"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#b:14"><span class="id" title="variable">b</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}+{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">~(</span></a><a class="idref" href="Decide.html#a:13"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#b:14"><span class="id" title="variable">b</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">)</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}</span></a> :=<br/>
+<span class="id" title="keyword">match</span> <a class="idref" href="Perm.html#ltb_reflect"><span class="id" title="lemma">ltb_reflect</span></a> <a class="idref" href="Decide.html#a:13"><span class="id" title="variable">a</span></a> <a class="idref" href="Decide.html#b:14"><span class="id" title="variable">b</span></a> <span class="id" title="keyword">with</span><br/>
+| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#ReflectT"><span class="id" title="constructor">ReflectT</span></a> <span class="id" title="var">_</span> <span class="id" title="var">P</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#left"><span class="id" title="constructor">left</span></a> <span class="id" title="var">P</span><br/>
+| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#ReflectF"><span class="id" title="constructor">ReflectF</span></a> <span class="id" title="var">_</span> <span class="id" title="var">Q</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#right"><span class="id" title="constructor">right</span></a> <span class="id" title="var">Q</span><br/>
+<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad2.le_dec" class="idref" href="#ScratchPad2.le_dec"><span class="id" title="definition">le_dec</span></a> (<a id="a:15" class="idref" href="#a:15"><span class="id" title="binder">a</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="b:16" class="idref" href="#b:16"><span class="id" title="binder">b</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">{</span></a><a class="idref" href="Decide.html#a:15"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#cb53cf0ee22c036a03b4a9281c68b5a<sub>3</sub>"><span class="id" title="notation">≤</span></a><a class="idref" href="Decide.html#b:16"><span class="id" title="variable">b</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}+{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">~(</span></a><a class="idref" href="Decide.html#a:15"><span class="id" title="variable">a</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#cb53cf0ee22c036a03b4a9281c68b5a<sub>3</sub>"><span class="id" title="notation">≤</span></a><a class="idref" href="Decide.html#b:16"><span class="id" title="variable">b</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">)</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}</span></a> :=<br/>
+<span class="id" title="keyword">match</span> <a class="idref" href="Perm.html#leb_reflect"><span class="id" title="lemma">leb_reflect</span></a> <a class="idref" href="Decide.html#a:15"><span class="id" title="variable">a</span></a> <a class="idref" href="Decide.html#b:16"><span class="id" title="variable">b</span></a> <span class="id" title="keyword">with</span><br/>
+| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#ReflectT"><span class="id" title="constructor">ReflectT</span></a> <span class="id" title="var">_</span> <span class="id" title="var">P</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#left"><span class="id" title="constructor">left</span></a> <span class="id" title="var">P</span><br/>
+| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#ReflectF"><span class="id" title="constructor">ReflectF</span></a> <span class="id" title="var">_</span> <span class="id" title="var">Q</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#right"><span class="id" title="constructor">right</span></a> <span class="id" title="var">Q</span><br/>
+<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+Now, let's use <span class="inlinecode"><span class="id" title="var">le_dec</span></span> directly in the implementation of insertion
+   sort, without mentioning <span class="inlinecode"><span class="id" title="var">ltb</span></span> at all. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Fixpoint</span> <a id="ScratchPad2.insert" class="idref" href="#ScratchPad2.insert"><span class="id" title="definition">insert</span></a> (<a id="x:17" class="idref" href="#x:17"><span class="id" title="binder">x</span></a>:<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="l:18" class="idref" href="#l:18"><span class="id" title="binder">l</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) := <br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Decide.html#l:18"><span class="id" title="variable">l</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> ⇒ <a class="idref" href="Decide.html#x:17"><span class="id" title="variable">x</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><br/>
+&nbsp;&nbsp;| <span class="id" title="var">h</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><span class="id" title="var">t</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Decide.html#ScratchPad2.le_dec"><span class="id" title="definition">le_dec</span></a> <a class="idref" href="Decide.html#x:17"><span class="id" title="variable">x</span></a> <span class="id" title="var">h</span> <span class="id" title="keyword">then</span> <a class="idref" href="Decide.html#x:17"><span class="id" title="variable">x</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><span class="id" title="var">h</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><span class="id" title="var">t</span> <span class="id" title="keyword">else</span> <span class="id" title="var">h</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a> <a class="idref" href="Decide.html#insert:19"><span class="id" title="definition">insert</span></a> <a class="idref" href="Decide.html#x:17"><span class="id" title="variable">x</span></a> <span class="id" title="var">t</span><br/>
+&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a id="ScratchPad2.sort" class="idref" href="#ScratchPad2.sort"><span class="id" title="definition">sort</span></a> (<a id="l:21" class="idref" href="#l:21"><span class="id" title="binder">l</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Decide.html#l:21"><span class="id" title="variable">l</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><br/>
+&nbsp;&nbsp;| <span class="id" title="var">h</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><span class="id" title="var">t</span> ⇒ <a class="idref" href="Decide.html#ScratchPad2.insert"><span class="id" title="definition">insert</span></a> <span class="id" title="var">h</span> (<a class="idref" href="Decide.html#sort:22"><span class="id" title="definition">sort</span></a> <span class="id" title="var">t</span>)<br/>
+<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Inductive</span> <a id="ScratchPad2.sorted" class="idref" href="#ScratchPad2.sorted"><span class="id" title="definition, inductive"><span id="ScratchPad2.sorted_ind" class="id"><span id="ScratchPad2.sorted_sind" class="id">sorted</span></span></span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> := <br/>
+| <a id="ScratchPad2.sorted_nil" class="idref" href="#ScratchPad2.sorted_nil"><span class="id" title="constructor">sorted_nil</span></a>:<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Decide.html#sorted:24"><span class="id" title="inductive">sorted</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><br/>
+| <a id="ScratchPad2.sorted_1" class="idref" href="#ScratchPad2.sorted_1"><span class="id" title="constructor">sorted_1</span></a>: <span class="id" title="keyword">∀</span> <a id="x:26" class="idref" href="#x:26"><span class="id" title="binder">x</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Decide.html#sorted:24"><span class="id" title="inductive">sorted</span></a> (<a class="idref" href="Decide.html#x:26"><span class="id" title="variable">x</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a>)<br/>
+| <a id="ScratchPad2.sorted_cons" class="idref" href="#ScratchPad2.sorted_cons"><span class="id" title="constructor">sorted_cons</span></a>: <span class="id" title="keyword">∀</span> <a id="x:27" class="idref" href="#x:27"><span class="id" title="binder">x</span></a> <a id="y:28" class="idref" href="#y:28"><span class="id" title="binder">y</span></a> <a id="l:29" class="idref" href="#l:29"><span class="id" title="binder">l</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Decide.html#x:27"><span class="id" title="variable">x</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#cb53cf0ee22c036a03b4a9281c68b5a<sub>3</sub>"><span class="id" title="notation">≤</span></a> <a class="idref" href="Decide.html#y:28"><span class="id" title="variable">y</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Decide.html#sorted:24"><span class="id" title="inductive">sorted</span></a> (<a class="idref" href="Decide.html#y:28"><span class="id" title="variable">y</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="Decide.html#l:29"><span class="id" title="variable">l</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Decide.html#sorted:24"><span class="id" title="inductive">sorted</span></a> (<a class="idref" href="Decide.html#x:27"><span class="id" title="variable">x</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="Decide.html#y:28"><span class="id" title="variable">y</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="Decide.html#l:29"><span class="id" title="variable">l</span></a>).<br/>
+</div>
+
+<div class="doc">
+<a id="lab289"></a><h4 class="section">Exercise: 2 stars, standard (insert_sorted_le_dec)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a id="ScratchPad2.insert_sorted" class="idref" href="#ScratchPad2.insert_sorted"><span class="id" title="lemma">insert_sorted</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="a:30" class="idref" href="#a:30"><span class="id" title="binder">a</span></a> <a id="l:31" class="idref" href="#l:31"><span class="id" title="binder">l</span></a>, <a class="idref" href="Decide.html#ScratchPad2.sorted"><span class="id" title="inductive">sorted</span></a> <a class="idref" href="Decide.html#l:31"><span class="id" title="variable">l</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Decide.html#ScratchPad2.sorted"><span class="id" title="inductive">sorted</span></a> (<a class="idref" href="Decide.html#ScratchPad2.insert"><span class="id" title="definition">insert</span></a> <a class="idref" href="Decide.html#a:30"><span class="id" title="variable">a</span></a> <a class="idref" href="Decide.html#l:31"><span class="id" title="variable">l</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">a</span> <span class="id" title="var">l</span> <span class="id" title="var">H</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">H</span>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">constructor</span>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">unfold</span> <a class="idref" href="Decide.html#ScratchPad2.insert"><span class="id" title="definition">insert</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="Decide.html#ScratchPad2.le_dec"><span class="id" title="definition">le_dec</span></a> <span class="id" title="var">a</span> <span class="id" title="var">x</span>) <span class="id" title="keyword">as</span> [ <span class="id" title="var">Hle</span> | <span class="id" title="var">Hgt</span>].<br/>
+</div>
+
+<div class="doc">
+Look at the proof state now.  In the first subgoal, we have
+      above the line, <span class="inlinecode"><span class="id" title="var">Hle</span>:</span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">x</span></span>.  In the second subgoal, we have
+      <span class="inlinecode"><span class="id" title="var">Hgt</span>:</span> <span class="inlinecode">¬</span> <span class="inlinecode">(<span class="id" title="var">a</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">x</span>)</span>.  These are put there automatically by the 
+      <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode">(<span class="id" title="var">le_dec</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode"><span class="id" title="var">x</span>)</span>.  Now, the rest of the proof can proceed
+      as it did in <span class="inlinecode"><span class="id" title="var">Sort.v</span></span>, but using <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode">(<span class="id" title="var">le_dec</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span>)</span> instead of
+      <span class="inlinecode"><span class="id" title="var">bdestruct</span></span> <span class="inlinecode">(<span class="id" title="var">_</span></span> <span class="inlinecode">&lt;=?</span> <span class="inlinecode"><span class="id" title="var">_</span>)</span>. 
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a id="lab290"></a><h1 class="section">Decidability and Computability</h1>
+
+<div class="paragraph"> </div>
+
+ Before studying the rest of this chapter, it is helpful to study the
+   <span class="inlinecode"><span class="id" title="var">ProofObjects</span></span> chapter of <i>Software Foundations volume 1</i> if you
+   have not done so already.
+
+<div class="paragraph"> </div>
+
+   A predicate <span class="inlinecode"><span class="id" title="var">P</span>:</span> <span class="inlinecode"><span class="id" title="var">T</span>→<span class="id" title="keyword">Prop</span></span> is <i>decidable</i> if there is a computable
+   function <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">T</span>→<span class="id" title="var">bool</span></span> such that, forall <span class="inlinecode"><span class="id" title="var">x</span>:<span class="id" title="var">T</span></span>, <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span> <span class="inlinecode">↔</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>.
+   The second and most famous example of an <i>undecidable</i> predicate
+   is the Halting Problem (Turing, 1936): <span class="inlinecode"><span class="id" title="var">T</span></span> is the type of Turing-machine
+   descriptions, and <span class="inlinecode"><span class="id" title="var">P</span>(<span class="id" title="var">x</span>)</span> is, Turing machine <span class="inlinecode"><span class="id" title="var">x</span></span> halts.  The first, and not
+   as famous, example is due to Church, 1936 (six months earlier): test
+   whether a lambda-expression has a normal form.  In 1936-37, as a 
+   first-year PhD student before beginning his PhD thesis work, Turing
+   proved these two problems are equivalent.
+
+<div class="paragraph"> </div>
+
+   Classical logic contains the axiom <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">P</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">∨</span> <span class="inlinecode">¬<span class="id" title="var">P</span></span>.  This is not provable
+   in core Coq, that is, in the bare Calculus of Inductive Constructions.  But
+   its negation is not provable either.   You could add this axiom to Coq
+   and the system would still be consistent (i.e., no way to prove <span class="inlinecode"><span class="id" title="var">False</span></span>).
+
+<div class="paragraph"> </div>
+
+   But <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">∨</span> <span class="inlinecode">¬<span class="id" title="var">P</span></span> is a weaker statement than <span class="inlinecode"></span> <span class="inlinecode">{<span class="id" title="var">P</span>}+{~<span class="id" title="var">P</span>}</span> <span class="inlinecode"></span>, that is,
+   <span class="inlinecode"><span class="id" title="var">sumbool</span></span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(~<span class="id" title="var">P</span>)</span>.  From <span class="inlinecode"></span> <span class="inlinecode">{<span class="id" title="var">P</span>}+{~<span class="id" title="var">P</span>}</span> <span class="inlinecode"></span> you can actually <i>calculate</i> or
+   <span class="inlinecode"><span class="id" title="tactic">compute</span></span> either <span class="inlinecode"><span class="id" title="tactic">left</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">P</span>)</span> or <span class="inlinecode"><span class="id" title="tactic">right</span>(<span class="id" title="var">y</span>:</span> <span class="inlinecode">¬<span class="id" title="var">P</span>)</span>.     From <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">∨</span> <span class="inlinecode">¬<span class="id" title="var">P</span></span> you cannot 
+   <span class="inlinecode"><span class="id" title="tactic">compute</span></span> whether <span class="inlinecode"><span class="id" title="var">P</span></span> is true.  Yes, you can <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> it in a proof, 
+   but not in a calculation.  
+
+<div class="paragraph"> </div>
+
+   For most purposes its unnecessary to add the axiom <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">∨</span> <span class="inlinecode">¬<span class="id" title="var">P</span></span> to Coq,
+   because for specific predicates there's a specific way to prove <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">∨</span> <span class="inlinecode">¬<span class="id" title="var">P</span></span>
+   as a theorem.  For example,  less-than on natural numbers is decidable,
+   and the existence of <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span> or <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> (as a theorem, not as an axiom)
+   is a demonstration of that.
+
+<div class="paragraph"> </div>
+
+   Furthermore, in this "book" we are interested in <i>algorithms</i>.  An axiom
+   <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">∨</span> <span class="inlinecode">¬<span class="id" title="var">P</span></span> does not give us an algorithm to compute whether P is true.  As
+   you saw in the definition of <span class="inlinecode"><span class="id" title="var">insert</span></span> above, we can use <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> not only as
+   a theorem that either <span class="inlinecode">3&lt;7</span> or <span class="inlinecode">~(3&lt;7)</span>, we can use it as a function to
+   compute whether <span class="inlinecode">3&lt;7</span>.  In Coq, you can't compute with axioms!
+   Let's try it: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Axiom</span> <a id="ScratchPad2.lt_dec_axiom_1" class="idref" href="#ScratchPad2.lt_dec_axiom_1"><span class="id" title="axiom">lt_dec_axiom_1</span></a>:  <span class="id" title="keyword">∀</span> <a id="i:32" class="idref" href="#i:32"><span class="id" title="binder">i</span></a> <a id="j:33" class="idref" href="#j:33"><span class="id" title="binder">j</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="Decide.html#i:32"><span class="id" title="variable">i</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#j:33"><span class="id" title="variable">j</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#f031fe1957c4a4a8e217aa46af2b4e<sub>25</sub>"><span class="id" title="notation">∨</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">~(</span></a><a class="idref" href="Decide.html#i:32"><span class="id" title="variable">i</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#j:33"><span class="id" title="variable">j</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">)</span></a>.<br/>
+</div>
+
+<div class="doc">
+Now, can we use this axiom to compute with?  
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;Uncomment&nbsp;and&nbsp;try&nbsp;this:&nbsp;<br/>
+Definition&nbsp;max&nbsp;(i&nbsp;j:&nbsp;nat)&nbsp;:&nbsp;nat&nbsp;:=<br/>
+&nbsp;&nbsp;&nbsp;if&nbsp;lt_dec_axiom_1&nbsp;i&nbsp;j&nbsp;then&nbsp;j&nbsp;else&nbsp;i.<br/>
+*)</span><br/>
+</div>
+
+<div class="doc">
+That doesn't work, because an <span class="inlinecode"><span class="id" title="keyword">if</span></span> statement requires an <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span>
+  data type with exactly two constructors; but <span class="inlinecode"><span class="id" title="var">lt_dec_axiom_1</span></span> <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode"><span class="id" title="var">j</span></span> has
+  type <span class="inlinecode"><span class="id" title="var">i</span>&lt;<span class="id" title="var">j</span></span> <span class="inlinecode">∨</span> <span class="inlinecode">~(<span class="id" title="var">i</span>&lt;<span class="id" title="var">j</span>)</span>,  which is not Inductive.  But let's try a different axiom: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Axiom</span> <a id="ScratchPad2.lt_dec_axiom_2" class="idref" href="#ScratchPad2.lt_dec_axiom_2"><span class="id" title="axiom">lt_dec_axiom_2</span></a>:  <span class="id" title="keyword">∀</span> <a id="i:36" class="idref" href="#i:36"><span class="id" title="binder">i</span></a> <a id="j:37" class="idref" href="#j:37"><span class="id" title="binder">j</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">{</span></a><a class="idref" href="Decide.html#i:36"><span class="id" title="variable">i</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#j:37"><span class="id" title="variable">j</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">+</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">~(</span></a><a class="idref" href="Decide.html#i:36"><span class="id" title="variable">i</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Peano.html#::nat_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a><a class="idref" href="Decide.html#j:37"><span class="id" title="variable">j</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">)</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a id="ScratchPad2.max_with_axiom" class="idref" href="#ScratchPad2.max_with_axiom"><span class="id" title="definition">max_with_axiom</span></a> (<a id="i:40" class="idref" href="#i:40"><span class="id" title="binder">i</span></a> <a id="j:41" class="idref" href="#j:41"><span class="id" title="binder">j</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span> <a class="idref" href="Decide.html#ScratchPad2.lt_dec_axiom_2"><span class="id" title="axiom">lt_dec_axiom_2</span></a> <a class="idref" href="Decide.html#i:40"><span class="id" title="variable">i</span></a> <a class="idref" href="Decide.html#j:41"><span class="id" title="variable">j</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Decide.html#j:41"><span class="id" title="variable">j</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="Decide.html#i:40"><span class="id" title="variable">i</span></a>.<br/>
+</div>
+
+<div class="doc">
+This typechecks, because <span class="inlinecode"><span class="id" title="var">lt_dec_axiom_2</span></span> <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode"><span class="id" title="var">j</span></span>  belongs to type
+     <span class="inlinecode"><span class="id" title="var">sumbool</span></span> <span class="inlinecode">(<span class="id" title="var">i</span>&lt;<span class="id" title="var">j</span>)</span> <span class="inlinecode">(~(<span class="id" title="var">i</span>&lt;<span class="id" title="var">j</span>))</span>   (also written <span class="inlinecode"></span> <span class="inlinecode">{<span class="id" title="var">i</span>&lt;<span class="id" title="var">j</span>}</span> <span class="inlinecode">+</span> <span class="inlinecode">{~(<span class="id" title="var">i</span>&lt;<span class="id" title="var">j</span>)}</span> <span class="inlinecode"></span>), which does have
+     two constructors.
+
+<div class="paragraph"> </div>
+
+     Now, let's use this function: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span> <a class="idref" href="Decide.html#ScratchPad2.max_with_axiom"><span class="id" title="definition">max_with_axiom</span></a> 3 7.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;&nbsp;=&nbsp;if&nbsp;lt_dec_axiom_2&nbsp;3&nbsp;7&nbsp;then&nbsp;7&nbsp;else&nbsp;3<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;nat&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+This <span class="inlinecode"><span class="id" title="tactic">compute</span></span> didn't compute very much!  Let's try to evaluate it
+    using <span class="inlinecode"><span class="id" title="tactic">unfold</span></span>: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="ScratchPad2.prove_with_max_axiom" class="idref" href="#ScratchPad2.prove_with_max_axiom"><span class="id" title="lemma">prove_with_max_axiom</span></a>:   <a class="idref" href="Decide.html#ScratchPad2.max_with_axiom"><span class="id" title="definition">max_with_axiom</span></a> 3 7 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 7.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Decide.html#ScratchPad2.max_with_axiom"><span class="id" title="definition">max_with_axiom</span></a>.<br/>
+<span class="id" title="tactic">try</span> <span class="id" title="tactic">reflexivity</span>. <span class="comment">(*&nbsp;does&nbsp;not&nbsp;do&nbsp;anything,&nbsp;reflexivity&nbsp;fails&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;uncomment&nbsp;this&nbsp;line&nbsp;and&nbsp;try&nbsp;it:&nbsp;<br/>
+&nbsp;&nbsp;&nbsp;unfold&nbsp;lt_dec_axiom_2.<br/>
+*)</span><br/>
+<span class="id" title="tactic">destruct</span> (<a class="idref" href="Decide.html#ScratchPad2.lt_dec_axiom_2"><span class="id" title="axiom">lt_dec_axiom_2</span></a> 3 7).<br/>
+<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="var">contradiction</span> <span class="id" title="var">n</span>. <span class="id" title="var">lia</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+It is dangerous to add Axioms to Coq: if you add one that's inconsistent,
+   then it leads to the ability to prove <span class="inlinecode"><span class="id" title="var">False</span></span>.  While that's a convenient way
+   to get a lot of things proved, it's unsound; the proofs are useless.  
+
+<div class="paragraph"> </div>
+
+   The Axioms above, <span class="inlinecode"><span class="id" title="var">lt_dec_axiom_1</span></span> and <span class="inlinecode"><span class="id" title="var">lt_dec_axiom_2</span></span>, are safe enough:
+   they are consistent.  But they don't help in computation.  Axioms are not
+   useful here. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">End</span> <a class="idref" href="Decide.html#ScratchPad2"><span class="id" title="module">ScratchPad2</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a id="lab291"></a><h1 class="section">Opacity of <span class="inlinecode"><span class="id" title="keyword">Qed</span></span></h1>
+
+<div class="paragraph"> </div>
+
+ This lemma <span class="inlinecode"><span class="id" title="var">prove_with_max_axiom</span></span> turned out to be <i>provable</i>, but the proof
+    could not go by <i>computation</i>.  In contrast, let's use <span class="inlinecode"><span class="id" title="var">lt_dec</span></span>, which was built
+    without any axioms: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="compute_with_lt_dec" class="idref" href="#compute_with_lt_dec"><span class="id" title="lemma">compute_with_lt_dec</span></a>:  <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">(</span></a><span class="id" title="keyword">if</span> <a class="idref" href="Decide.html#lt_dec"><span class="id" title="definition">ScratchPad2.lt_dec</span></a> 3 7 <span class="id" title="keyword">then</span> 7 <span class="id" title="keyword">else</span> 3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 7.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">compute</span>.<br/>
+<span class="comment">(*&nbsp;uncomment&nbsp;this&nbsp;line&nbsp;and&nbsp;try&nbsp;it:<br/>
+&nbsp;&nbsp;&nbsp;unfold&nbsp;ltb_reflect.<br/>
+*)</span><br/>
+<span class="id" title="keyword">Abort</span>.<br/>
+</div>
+
+<div class="doc">
+Unfortunately, even though <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span> was proved without any axioms, it
+    is an <i>opaque theorem</i>  (proved with <span class="inlinecode"><span class="id" title="keyword">Qed</span></span> instead of with <span class="inlinecode"><span class="id" title="keyword">Defined</span></span>), and
+    one cannot compute with opaque theorems.  Not only that, but it is proved with
+    other opaque theorems such as <span class="inlinecode"><span class="id" title="var">iff_sym</span></span> and <span class="inlinecode"><span class="id" title="var">Nat.ltb_lt</span></span>.  If we want to
+    compute with an implementation of <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> built from <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span>, then
+    we will have to rebuild <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span> without using <span class="inlinecode"><span class="id" title="keyword">Qed</span></span> anywhere, only <span class="inlinecode"><span class="id" title="keyword">Defined</span></span>.
+
+<div class="paragraph"> </div>
+
+    Instead, let's use the version of <span class="inlinecode"><span class="id" title="var">lt_dec</span></span> from the Coq standard library,
+    which <i>is</i> carefully built without any opaque (<span class="inlinecode"><span class="id" title="keyword">Qed</span></span>) theorems.
+
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Lemma</span> <a id="compute_with_StdLib_lt_dec" class="idref" href="#compute_with_StdLib_lt_dec"><span class="id" title="lemma">compute_with_StdLib_lt_dec</span></a>:  <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">(</span></a><span class="id" title="keyword">if</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Arith.Compare_dec.html#lt_dec"><span class="id" title="lemma">lt_dec</span></a> 3 7 <span class="id" title="keyword">then</span> 7 <span class="id" title="keyword">else</span> 3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> 7.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">compute</span>.<br/>
+<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+The Coq standard library has many decidability theorems.  You can
+   examine them by doing the following <span class="inlinecode"><span class="id" title="keyword">Search</span></span> command. The results
+   shown here are only for the subset of the library that's currently
+   imported (by the <span class="inlinecode"><span class="id" title="keyword">Import</span></span> commands above); there's even more out there. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Search</span> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">{</span></a><span class="id" title="var">_</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}+{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">¬</span></a><span class="id" title="var">_</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}</span></a>).<br/>
+<span class="comment">(*<br/>
+reflect_dec:&nbsp;forall&nbsp;(P&nbsp;:&nbsp;Prop)&nbsp;(b&nbsp;:&nbsp;bool),&nbsp;reflect&nbsp;P&nbsp;b&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;{P}&nbsp;+&nbsp;{~&nbsp;P}<br/>
+lt_dec:&nbsp;forall&nbsp;n&nbsp;m&nbsp;:&nbsp;nat,&nbsp;{n&nbsp;&lt;&nbsp;m}&nbsp;+&nbsp;{~&nbsp;n&nbsp;&lt;&nbsp;m}<br/>
+list_eq_dec:<br/>
+&nbsp;&nbsp;forall&nbsp;A&nbsp;:&nbsp;Type,<br/>
+&nbsp;&nbsp;(forall&nbsp;x&nbsp;y&nbsp;:&nbsp;A,&nbsp;{x&nbsp;=&nbsp;y}&nbsp;+&nbsp;{x&nbsp;&lt;&gt;&nbsp;y})&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><br/>
+&nbsp;&nbsp;forall&nbsp;l&nbsp;l'&nbsp;:&nbsp;list&nbsp;A,&nbsp;{l&nbsp;=&nbsp;l'}&nbsp;+&nbsp;{l&nbsp;&lt;&gt;&nbsp;l'}<br/>
+le_dec:&nbsp;forall&nbsp;n&nbsp;m&nbsp;:&nbsp;nat,&nbsp;{n&nbsp;&lt;=&nbsp;m}&nbsp;+&nbsp;{~&nbsp;n&nbsp;&lt;=&nbsp;m}<br/>
+in_dec:<br/>
+&nbsp;&nbsp;forall&nbsp;A&nbsp;:&nbsp;Type,<br/>
+&nbsp;&nbsp;(forall&nbsp;x&nbsp;y&nbsp;:&nbsp;A,&nbsp;{x&nbsp;=&nbsp;y}&nbsp;+&nbsp;{x&nbsp;&lt;&gt;&nbsp;y})&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><br/>
+&nbsp;&nbsp;forall&nbsp;(a&nbsp;:&nbsp;A)&nbsp;(l&nbsp;:&nbsp;list&nbsp;A),&nbsp;{In&nbsp;a&nbsp;l}&nbsp;+&nbsp;{~&nbsp;In&nbsp;a&nbsp;l}<br/>
+gt_dec:&nbsp;forall&nbsp;n&nbsp;m&nbsp;:&nbsp;nat,&nbsp;{n&nbsp;&gt;&nbsp;m}&nbsp;+&nbsp;{~&nbsp;n&nbsp;&gt;&nbsp;m}<br/>
+ge_dec:&nbsp;forall&nbsp;n&nbsp;m&nbsp;:&nbsp;nat,&nbsp;{n&nbsp;&gt;=&nbsp;m}&nbsp;+&nbsp;{~&nbsp;n&nbsp;&gt;=&nbsp;m}<br/>
+eq_nat_decide:&nbsp;forall&nbsp;n&nbsp;m&nbsp;:&nbsp;nat,&nbsp;{eq_nat&nbsp;n&nbsp;m}&nbsp;+&nbsp;{~&nbsp;eq_nat&nbsp;n&nbsp;m}<br/>
+eq_nat_dec:&nbsp;forall&nbsp;n&nbsp;m&nbsp;:&nbsp;nat,&nbsp;{n&nbsp;=&nbsp;m}&nbsp;+&nbsp;{n&nbsp;&lt;&gt;&nbsp;m}<br/>
+bool_dec:&nbsp;forall&nbsp;b<sub>1</sub>&nbsp;b<sub>2</sub>&nbsp;:&nbsp;bool,&nbsp;{b<sub>1</sub>&nbsp;=&nbsp;b<sub>2</sub>}&nbsp;+&nbsp;{b<sub>1</sub>&nbsp;&lt;&gt;&nbsp;b<sub>2</sub>}<br/>
+Zodd_dec:&nbsp;forall&nbsp;n&nbsp;:&nbsp;Z,&nbsp;{Zodd&nbsp;n}&nbsp;+&nbsp;{~&nbsp;Zodd&nbsp;n}<br/>
+Zeven_dec:&nbsp;forall&nbsp;n&nbsp;:&nbsp;Z,&nbsp;{Zeven&nbsp;n}&nbsp;+&nbsp;{~&nbsp;Zeven&nbsp;n}<br/>
+Z_zerop:&nbsp;forall&nbsp;x&nbsp;:&nbsp;Z,&nbsp;{x&nbsp;=&nbsp;0Z}<br/>
+Z_lt_dec:&nbsp;forall&nbsp;x&nbsp;y&nbsp;:&nbsp;Z,&nbsp;{(x&nbsp;&lt;&nbsp;y)Z}<br/>
+Z_le_dec:&nbsp;forall&nbsp;x&nbsp;y&nbsp;:&nbsp;Z,&nbsp;{(x&nbsp;&lt;=&nbsp;y)Z}<br/>
+Z_gt_dec:&nbsp;forall&nbsp;x&nbsp;y&nbsp;:&nbsp;Z,&nbsp;{(x&nbsp;&gt;&nbsp;y)Z}<br/>
+Z_ge_dec:&nbsp;forall&nbsp;x&nbsp;y&nbsp;:&nbsp;Z,&nbsp;{(x&nbsp;&gt;=&nbsp;y)Z}<br/>
+*)</span><br/>
+</div>
+
+<div class="doc">
+The type of <span class="inlinecode"><span class="id" title="var">list_eq_dec</span></span> is worth looking at.  It says that if you
+     have  a decidable equality for an element type <span class="inlinecode"><span class="id" title="var">A</span></span>, then
+    <span class="inlinecode"><span class="id" title="var">list_eq_dec</span></span> calculates for you a decidable equality for type <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span>.
+    Try it out: 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="list_nat_eq_dec" class="idref" href="#list_nat_eq_dec"><span class="id" title="definition">list_nat_eq_dec</span></a>: <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="keyword">∀</span> <a id="al:42" class="idref" href="#al:42"><span class="id" title="binder">al</span></a> <a id="bl:43" class="idref" href="#bl:43"><span class="id" title="binder">bl</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">{</span></a><a class="idref" href="Decide.html#al:42"><span class="id" title="variable">al</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><a class="idref" href="Decide.html#bl:43"><span class="id" title="variable">bl</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}+{</span></a><a class="idref" href="Decide.html#al:42"><span class="id" title="variable">al</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'&lt;&gt;'_x"><span class="id" title="notation">≠</span></a><a class="idref" href="Decide.html#bl:43"><span class="id" title="variable">bl</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}</span></a>) :=<br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#list_eq_dec"><span class="id" title="lemma">list_eq_dec</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Arith.Peano_dec.html#eq_nat_dec"><span class="id" title="abbreviation">eq_nat_dec</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span> <span class="id" title="keyword">if</span> <a class="idref" href="Decide.html#list_nat_eq_dec"><span class="id" title="definition">list_nat_eq_dec</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>.<br/>
+&nbsp;<span class="comment">(*&nbsp;=&nbsp;false&nbsp;:&nbsp;bool&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Eval</span> <span class="id" title="tactic">compute</span> <span class="id" title="keyword">in</span> <span class="id" title="keyword">if</span> <a class="idref" href="Decide.html#list_nat_eq_dec"><span class="id" title="definition">list_nat_eq_dec</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>.<br/>
+&nbsp;<span class="comment">(*&nbsp;=&nbsp;true&nbsp;:&nbsp;bool&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+<a id="lab292"></a><h4 class="section">Exercise: 2 stars, standard (list_nat_in)</h4>
+ Use <span class="inlinecode"><span class="id" title="var">in_dec</span></span> to build this function. 
+</div>
+<div class="code">
+
+<span class="id" title="keyword">Definition</span> <a id="list_nat_in" class="idref" href="#list_nat_in"><span class="id" title="definition">list_nat_in</span></a>: <span class="id" title="keyword">∀</span> (<a id="i:44" class="idref" href="#i:44"><span class="id" title="binder">i</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="al:45" class="idref" href="#al:45"><span class="id" title="binder">al</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>), <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#In"><span class="id" title="definition">In</span></a> <a class="idref" href="Decide.html#i:44"><span class="id" title="variable">i</span></a> <a class="idref" href="Decide.html#al:45"><span class="id" title="variable">al</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}+{</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#63a68285c81db8f9bc456233bb9ed181"><span class="id" title="notation">¬</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#In"><span class="id" title="definition">In</span></a> <a class="idref" href="Decide.html#i:44"><span class="id" title="variable">i</span></a> <a class="idref" href="Decide.html#al:45"><span class="id" title="variable">al</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#87727981cdc1579fef00b9d9c1d3b9da"><span class="id" title="notation">}</span></a><br/>
+&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Example</span> <a id="in_4_pi" class="idref" href="#in_4_pi"><span class="id" title="definition">in_4_pi</span></a>:  <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">(</span></a><span class="id" title="keyword">if</span> <a class="idref" href="Decide.html#list_nat_in"><span class="id" title="axiom">list_nat_in</span></a> 4  <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>4<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>5<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>9<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>2<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a>6<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">simpl</span>.<br/>
+<span class="comment">(*&nbsp;reflexivity.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ In general, beyond <span class="inlinecode"><span class="id" title="var">list_eq_dec</span></span> and <span class="inlinecode"><span class="id" title="var">in_dec</span></span>, one can construct a
+     whole programmable calculus of decidability, using the
+     programs-as-proof  language of Coq.  But is it a good idea?  Read on! 
+<div class="paragraph"> </div>
+
+<a id="lab293"></a><h1 class="section">Advantages and Disadvantages of <span class="inlinecode"><span class="id" title="var">reflect</span></span> Versus <span class="inlinecode"><span class="id" title="var">sumbool</span></span></h1>
+
+<div class="paragraph"> </div>
+
+ I have shown two ways to program decision procedures in Coq,
+    one using <span class="inlinecode"><span class="id" title="var">reflect</span></span> and the other using <span class="inlinecode">{<span class="id" title="var">_</span>}+{~<span class="id" title="var">_</span>}</span>, i.e., <span class="inlinecode"><span class="id" title="var">sumbool</span></span>.
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> With <span class="inlinecode"><span class="id" title="var">sumbool</span></span>, you define <i>two</i> things: the operator in <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>
+      such as <span class="inlinecode"><span class="id" title="var">lt</span>:</span> <span class="inlinecode"><span class="id" title="var">nat</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">nat</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span> and the decidability "theorem"
+      in <span class="inlinecode"><span class="id" title="var">sumbool</span></span>, such as <span class="inlinecode"><span class="id" title="var">lt_dec</span>:</span> <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode"><span class="id" title="var">j</span>,</span> <span class="inlinecode">{<span class="id" title="var">lt</span></span> <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode"><span class="id" title="var">j</span>}+{~</span> <span class="inlinecode"><span class="id" title="var">lt</span></span> <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode"><span class="id" title="var">j</span>}</span>.  I say
+      "theorem" in quotes because it's not <i>just</i> a theorem, it's also
+      a (nonopaque) computable function.
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> With <span class="inlinecode"><span class="id" title="var">reflect</span></span>, you define <i>three</i> things:  the operator in <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>,
+      the operator in <span class="inlinecode"><span class="id" title="var">bool</span></span> (such as <span class="inlinecode"><span class="id" title="var">ltb</span>:</span> <span class="inlinecode"><span class="id" title="var">nat</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">nat</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span></span>, and the
+      theorem that relates them (such as <span class="inlinecode"><span class="id" title="var">ltb_reflect</span></span>).  
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+   Defining three things seems like more work than defining two.
+   But it may be easier and more efficient.  Programming in <span class="inlinecode"><span class="id" title="var">bool</span></span>,
+   you may have more control over how your functions are implemented,
+   you will have fewer difficult uses of dependent types, and you
+   will run into fewer difficulties with opaque theorems.
+
+<div class="paragraph"> </div>
+
+   However, among Coq programmers, <span class="inlinecode"><span class="id" title="var">sumbool</span></span> seems to be more
+   widely used, and it seems to have better support in the Coq standard
+   library.  So you may encounter it, and it is worth understanding what
+   it does.   Either of these two methods is a reasonable way of programming
+   with proof.  
+</div>
+<div class="code">
+
+<span class="comment">(*&nbsp;2026-06-19&nbsp;18:18&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://rocq-prover.org/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>HoareAsLogic: 证明论霍尔逻辑</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<link href="common/css/plf.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://coq-zh.github.io/SF-zh/'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 2: 编程语言基础</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+   <li class='section_name'><a href='deps.html'>路线</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">HoareAsLogic<span class="subtitle">证明论霍尔逻辑</span></h1>
+
+<div class="code">
+</div>
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+ 在<a href="Hoare.html"><span class="inlineref">Hoare</span></a>一章中所介绍的霍尔逻辑可以被认为是“模型论”的：每一个构造子
+    的证明规则以关于求值行为的<i>'定理'</i>的形式呈现，并且程序正确性（霍尔三元组的有
+    效性）的证明由在Coq里面直接组合这些定理所构造。
+
+<div class="paragraph"> </div>
+
+    另外一种介绍霍尔逻辑的方式是定义一个完全分开的证明系统——关于命令，霍尔三元组
+    等等的一系列公理和推断规则——接着说明霍尔三元组的一个证明是在<i>'那个'</i>逻辑中的一
+    个合法导出式。这可以通过给出在这个新逻辑中的<i>'合法导出式'</i>的归纳定义来实现。
+
+<div class="paragraph"> </div>
+
+    这一章是可选的。在阅读之前，你会想要阅读一下在<i>'逻辑基础'</i>（<i>'软件基础'</i>的
+    第一卷）中的 <a href="https://coq-zh.github.io/SF-zh/lf-current/ProofObjects.html"><span class="inlineref">ProofObjects</span></a> 章节。 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">PLF</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">Maps</span>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">PLF</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">Imp</span>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">PLF</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Hoare.html#"><span class="id" title="library">Hoare</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab129"></a><h1 class="section">定义</h1>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Inductive</span> <a name="hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> : <a class="idref" href="Hoare.html#Assertion"><span class="id" title="definition">Assertion</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="inductive">com</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Hoare.html#Assertion"><span class="id" title="definition">Assertion</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Type</span> :=<br/>
+&nbsp;&nbsp;| <a name="H_Skip"><span class="id" title="constructor">H_Skip</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">P</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> (<span class="id" title="notation">SKIP</span>) <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a><br/>
+&nbsp;&nbsp;| <a name="H_Asgn"><span class="id" title="constructor">H_Asgn</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">Q</span> <span class="id" title="var">V</span> <span class="id" title="var">a</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> (<a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation">[</span></a><a class="idref" href="HoareAsLogic.html#V"><span class="id" title="variable">V</span></a> <a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span></span></a> <a class="idref" href="HoareAsLogic.html#a"><span class="id" title="variable">a</span></a><a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation">]</span></a>) (<a class="idref" href="HoareAsLogic.html#V"><span class="id" title="variable">V</span></a> <span class="id" title="notation"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span></span> <a class="idref" href="HoareAsLogic.html#a"><span class="id" title="variable">a</span></a>) <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a><br/>
+&nbsp;&nbsp;| <a name="H_Seq"><span class="id" title="constructor">H_Seq</span></a>  : <span class="id" title="keyword">∀</span> <span class="id" title="var">P</span> <span class="id" title="var">c</span> <span class="id" title="var">Q</span> <span class="id" title="var">d</span> <span class="id" title="var">R</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="HoareAsLogic.html#d"><span class="id" title="variable">d</span></a> <a class="idref" href="HoareAsLogic.html#R"><span class="id" title="variable">R</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> (<a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a><span class="id" title="notation">;;</span><a class="idref" href="HoareAsLogic.html#d"><span class="id" title="variable">d</span></a>) <a class="idref" href="HoareAsLogic.html#R"><span class="id" title="variable">R</span></a><br/>
+&nbsp;&nbsp;| <a name="H_If"><span class="id" title="constructor">H_If</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">P</span> <span class="id" title="var">Q</span> <span class="id" title="var">b</span> <span class="id" title="var">c<sub>1</sub></span> <span class="id" title="var">c<sub>2</sub></span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">st</span> ⇒ <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a> <a class="idref" href="Hoare.html#bassn"><span class="id" title="definition">bassn</span></a> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a>) <a class="idref" href="HoareAsLogic.html#c<sub>1</sub>"><span class="id" title="variable">c<sub>1</sub></span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">st</span> ⇒ <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#611abc97cba304de784fa909dbdea1fa"><span class="id" title="notation">~(</span></a><a class="idref" href="Hoare.html#bassn"><span class="id" title="definition">bassn</span></a> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#611abc97cba304de784fa909dbdea1fa"><span class="id" title="notation">)</span></a>) <a class="idref" href="HoareAsLogic.html#c<sub>2</sub>"><span class="id" title="variable">c<sub>2</sub></span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> (<span class="id" title="notation">TEST</span> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <span class="id" title="notation">THEN</span> <a class="idref" href="HoareAsLogic.html#c<sub>1</sub>"><span class="id" title="variable">c<sub>1</sub></span></a> <span class="id" title="notation">ELSE</span> <a class="idref" href="HoareAsLogic.html#c<sub>2</sub>"><span class="id" title="variable">c<sub>2</sub></span></a> <span class="id" title="notation">FI</span>) <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a><br/>
+&nbsp;&nbsp;| <a name="H_While"><span class="id" title="constructor">H_While</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">P</span> <span class="id" title="var">b</span> <span class="id" title="var">c</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">st</span> ⇒ <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a> <a class="idref" href="Hoare.html#bassn"><span class="id" title="definition">bassn</span></a> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a>) <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> (<span class="id" title="notation">WHILE</span> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <span class="id" title="notation">DO</span> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <span class="id" title="notation">END</span>) (<span class="id" title="keyword">fun</span> <span class="id" title="var">st</span> ⇒ <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#611abc97cba304de784fa909dbdea1fa"><span class="id" title="notation">¬</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#611abc97cba304de784fa909dbdea1fa"><span class="id" title="notation">(</span></a><a class="idref" href="Hoare.html#bassn"><span class="id" title="definition">bassn</span></a> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#611abc97cba304de784fa909dbdea1fa"><span class="id" title="notation">)</span></a>)<br/>
+&nbsp;&nbsp;| <a name="H_Consequence"><span class="id" title="constructor">H_Consequence</span></a>  : <span class="id" title="keyword">∀</span> (<span class="id" title="var">P</span> <span class="id" title="var">Q</span> <span class="id" title="var">P'</span> <span class="id" title="var">Q'</span> : <a class="idref" href="Hoare.html#Assertion"><span class="id" title="definition">Assertion</span></a>) <span class="id" title="var">c</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P'"><span class="id" title="variable">P'</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q'"><span class="id" title="variable">Q'</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">(</span></a><span class="id" title="keyword">∀</span> <span class="id" title="var">st</span>, <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#P'"><span class="id" title="variable">P'</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">(</span></a><span class="id" title="keyword">∀</span> <span class="id" title="var">st</span>, <a class="idref" href="HoareAsLogic.html#Q'"><span class="id" title="variable">Q'</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a>.<br/>
+</div>
+
+<div class="doc">
+我们并不需要包含对应 <span class="inlinecode"><span class="id" title="var">hoare_consequence_pre</span></span> 或 <span class="inlinecode"><span class="id" title="var">hoare_consequence_post</span></span> 的公理，
+    因为它们可以简单地通过 <span class="inlinecode"><span class="id" title="var">H_Consequence</span></span> 被证明。 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="H_Consequence_pre"><span class="id" title="lemma">H_Consequence_pre</span></a> : <span class="id" title="keyword">∀</span> (<span class="id" title="var">P</span> <span class="id" title="var">Q</span> <span class="id" title="var">P'</span>: <a class="idref" href="Hoare.html#Assertion"><span class="id" title="definition">Assertion</span></a>) <span class="id" title="var">c</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P'"><span class="id" title="variable">P'</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">(</span></a><span class="id" title="keyword">∀</span> <span class="id" title="var">st</span>, <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#P'"><span class="id" title="variable">P'</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a>.<br/>
+<div class="togglescript" id="proofcontrol1" onclick="toggleDisplay('proof1');toggleDisplay('proofcontrol1')"><span class="show"></span></div>
+<div class="proofscript" id="proof1" onclick="toggleDisplay('proof1');toggleDisplay('proofcontrol1')">
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence"><span class="id" title="constructor">H_Consequence</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">X</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">intros</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="H_Consequence_post"><span class="id" title="lemma">H_Consequence_post</span></a>  : <span class="id" title="keyword">∀</span> (<span class="id" title="var">P</span> <span class="id" title="var">Q</span> <span class="id" title="var">Q'</span> : <a class="idref" href="Hoare.html#Assertion"><span class="id" title="definition">Assertion</span></a>) <span class="id" title="var">c</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q'"><span class="id" title="variable">Q'</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">(</span></a><span class="id" title="keyword">∀</span> <span class="id" title="var">st</span>, <a class="idref" href="HoareAsLogic.html#Q'"><span class="id" title="variable">Q'</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a>.<br/>
+<div class="togglescript" id="proofcontrol2" onclick="toggleDisplay('proof2');toggleDisplay('proofcontrol2')"><span class="show"></span></div>
+<div class="proofscript" id="proof2" onclick="toggleDisplay('proof2');toggleDisplay('proofcontrol2')">
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence"><span class="id" title="constructor">H_Consequence</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">X</span>. <span class="id" title="tactic">intros</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+</div>
+
+<div class="doc">
+作为一个例子，让我们构造一个证明对象，来表示这个霍尔三元组的一个导出式
+<br/>
+<span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style='letter-spacing:-.4em;'>{</span>{(<span class="id" title="var">X</span>=3) [<span class="id" title="var">X</span> <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span> <span class="id" title="var">X</span> + 2] [<span class="id" title="var">X</span> <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span> <span class="id" title="var">X</span> + 1]<span style='letter-spacing:-.4em;'>}</span>}<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span><span class="id" title="var">X</span>+1 ;; <span class="id" title="var">X</span><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span><span class="id" title="var">X</span>+2<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">X</span>=3<span style='letter-spacing:-.4em;'>}</span>}.
+<div class="paragraph"> </div>
+
+</span>    我们可以让 Coq 的策略来帮助我们构造这个证明对象。 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Example</span> <a name="sample_proof"><span class="id" title="definition">sample_proof</span></a> :<br/>
+&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation">(</span></a><span class="id" title="keyword">fun</span> <span class="id" title="var">st</span>:<span class="id" title="definition">state</span> ⇒ <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <span class="id" title="definition">X</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> 3<a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation">)</span></a> <a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation">[</span></a><span class="id" title="definition">X</span> <a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span></span></a> <span class="id" title="definition">X</span> <span class="id" title="notation">+</span> 2<a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation">]</span></a> <a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation">[</span></a><span class="id" title="definition">X</span> <a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span></span></a> <span class="id" title="definition">X</span> <span class="id" title="notation">+</span> 1<a class="idref" href="Hoare.html#a170f7798b39e506ea0b403bc6a474cf"><span class="id" title="notation">]</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="definition">X</span> <span class="id" title="notation"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span></span> <span class="id" title="definition">X</span> <span class="id" title="notation">+</span> 1<span class="id" title="notation">;;</span> <span class="id" title="definition">X</span> <span class="id" title="notation"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span></span> <span class="id" title="definition">X</span> <span class="id" title="notation">+</span> 2)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="keyword">fun</span> <span class="id" title="var">st</span>:<span class="id" title="definition">state</span> ⇒ <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <span class="id" title="definition">X</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> 3).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Seq"><span class="id" title="constructor">H_Seq</span></a>; <span class="id" title="tactic">apply</span> <a class="idref" href="HoareAsLogic.html#H_Asgn"><span class="id" title="constructor">H_Asgn</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Print</span> <a class="idref" href="HoareAsLogic.html#sample_proof"><span class="id" title="definition">sample_proof</span></a>.<br/>
+<span class="comment">(*<br/>
+====&gt;<br/>
+&nbsp;&nbsp;H_Seq<br/>
+&nbsp;&nbsp;(((fun&nbsp;st&nbsp;:&nbsp;state&nbsp;=&gt;&nbsp;st&nbsp;X&nbsp;=&nbsp;3)&nbsp;<span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">+</span> <span class="inlinecode">2</span>)&nbsp;<span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">+</span> <span class="inlinecode">1</span>)<br/>
+&nbsp;&nbsp;(X&nbsp;<span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span>&nbsp;X&nbsp;+&nbsp;1)<br/>
+&nbsp;&nbsp;((fun&nbsp;st&nbsp;:&nbsp;state&nbsp;=&gt;&nbsp;st&nbsp;X&nbsp;=&nbsp;3)&nbsp;<span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">+</span> <span class="inlinecode">2</span>)<br/>
+&nbsp;&nbsp;(X&nbsp;<span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span>&nbsp;X&nbsp;+&nbsp;2)<br/>
+&nbsp;&nbsp;(fun&nbsp;st&nbsp;:&nbsp;state&nbsp;=&gt;&nbsp;st&nbsp;X&nbsp;=&nbsp;3)<br/>
+&nbsp;&nbsp;(H_Asgn<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;((fun&nbsp;st&nbsp;:&nbsp;state&nbsp;=&gt;&nbsp;st&nbsp;X&nbsp;=&nbsp;3)&nbsp;<span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">+</span> <span class="inlinecode">2</span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X&nbsp;(X&nbsp;+&nbsp;1))<br/>
+&nbsp;&nbsp;(H_Asgn<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(fun&nbsp;st&nbsp;:&nbsp;state&nbsp;=&gt;&nbsp;st&nbsp;X&nbsp;=&nbsp;3)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X&nbsp;(X&nbsp;+&nbsp;2))<br/>
+*)</span><br/>
+</div>
+
+<div class="doc">
+<a name="lab130"></a><h1 class="section">性质</h1>
+
+<div class="paragraph"> </div>
+
+<a name="lab131"></a><h4 class="section">练习：2 星, standard (hoare_proof_sound)</h4>
+ 请证明由 <span class="inlinecode"><span class="id" title="var">hoare_proof</span></span> 构造的推导式对应于有效的霍尔三元组。换言之，就是
+    <span class="inlinecode"><span class="id" title="var">hoare_proof</span></span> 推导式是<i>'可靠'</i>的。提示：我们已经将<a href="Hoare.html"><span class="inlineref">Hoare</span></a>
+    中所有独立的证明规则证明成了定理 <span class="inlinecode"><span class="id" title="var">hoare_skip</span></span>、<span class="inlinecode"><span class="id" title="var">hoare_asgn</span></span> 等等。
+    请发挥它们的优势。 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="hoare_proof_sound"><span class="id" title="lemma">hoare_proof_sound</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">P</span> <span class="id" title="var">c</span> <span class="id" title="var">Q</span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a><a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a><a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a><a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a><a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ 我们也可以使用Coq的推理工具来证明关于霍尔逻辑的元定理。例如，下述是我们在
+    <a href="Hoare.html"><span class="inlineref">Hoare</span></a> 章节中看到的两条定理的模拟——这一次，使用霍尔逻辑导出式（可证明
+    性），而不是直接使用霍尔三元组的语义，来表达这些定理。
+
+<div class="paragraph"> </div>
+
+    第一条定理表达，对于所有的 <span class="inlinecode"><span class="id" title="var">P</span></span> 和 <span class="inlinecode"><span class="id" title="var">c</span></span>，断言 <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">P</span><span style='letter-spacing:-.4em;'>}</span>}</span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">True</span><span style='letter-spacing:-.4em;'>}</span>}</span> 在霍尔逻辑中是
+    <i>'可证明的'</i>。注意到这个证明比在<span class="inlinecode"><span class="id" title="var">Hoare</span></span>中的语义证明更加复杂：实际上我们需要在命令
+    <span class="inlinecode"><span class="id" title="var">c</span></span> 的结构上应用归纳法 。 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="H_Post_True_deriv"><span class="id" title="lemma">H_Post_True_deriv</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">c</span> <span class="id" title="var">P</span>, <a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#True"><span class="id" title="inductive">True</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intro</span> <span class="id" title="var">c</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">c</span>; <span class="id" title="tactic">intro</span> <span class="id" title="var">P</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;SKIP&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence"><span class="id" title="constructor">H_Consequence</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="HoareAsLogic.html#H_Skip"><span class="id" title="constructor">H_Skip</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;Proof&nbsp;of&nbsp;True&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#I"><span class="id" title="constructor">I</span></a>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;<span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence_pre"><span class="id" title="lemma">H_Consequence_pre</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="HoareAsLogic.html#H_Asgn"><span class="id" title="constructor">H_Asgn</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#I"><span class="id" title="constructor">I</span></a>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;;;&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence_pre"><span class="id" title="lemma">H_Consequence_pre</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Seq"><span class="id" title="constructor">H_Seq</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> (<span class="id" title="var">IHc1</span> (<span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#True"><span class="id" title="inductive">True</span></a>)).<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHc2</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#I"><span class="id" title="constructor">I</span></a>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;TEST&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence_pre"><span class="id" title="lemma">H_Consequence_pre</span></a> <span class="id" title="keyword">with</span> (<span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#True"><span class="id" title="inductive">True</span></a>).<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="HoareAsLogic.html#H_If"><span class="id" title="constructor">H_If</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHc1</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHc2</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#I"><span class="id" title="constructor">I</span></a>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;WHILE&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence"><span class="id" title="constructor">H_Consequence</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_While"><span class="id" title="constructor">H_While</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <span class="id" title="var">IHc</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>; <span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#I"><span class="id" title="constructor">I</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>; <span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#I"><span class="id" title="constructor">I</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+类似地，我们可以说明对于任意的 <span class="inlinecode"><span class="id" title="var">c</span></span> 和 <span class="inlinecode"><span class="id" title="var">Q</span></span>，<span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">False</span><span style='letter-spacing:-.4em;'>}</span>}</span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">Q</span><span style='letter-spacing:-.4em;'>}</span>}</span> 是可证明的。 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="False_and_P_imp"><span class="id" title="lemma">False_and_P_imp</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">P</span> <span class="id" title="var">Q</span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#False"><span class="id" title="inductive">False</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">P</span> <span class="id" title="var">Q</span> [<span class="id" title="var">CONTRA</span> <span class="id" title="var">HP</span>].<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">CONTRA</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Tactic Notation</span> "pre_false_helper" <span class="id" title="keyword">constr</span>(<span class="id" title="var">CONSTR</span>) :=<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence_pre"><span class="id" title="lemma">H_Consequence_pre</span></a>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;[<span class="id" title="tactic">eapply</span> <span class="id" title="var">CONSTR</span> | <span class="id" title="tactic">intros</span> ? <span class="id" title="var">CONTRA</span>; <span class="id" title="tactic">destruct</span> <span class="id" title="var">CONTRA</span>].<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="H_Pre_False_deriv"><span class="id" title="lemma">H_Pre_False_deriv</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">c</span> <span class="id" title="var">Q</span>, <a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#False"><span class="id" title="inductive">False</span></a>) <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">c</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">c</span>; <span class="id" title="tactic">intro</span> <span class="id" title="var">Q</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;SKIP&nbsp;*)</span> <span class="id" title="var">pre_false_helper</span> <a class="idref" href="HoareAsLogic.html#H_Skip"><span class="id" title="constructor">H_Skip</span></a>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;<span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span>&nbsp;*)</span> <span class="id" title="var">pre_false_helper</span> <a class="idref" href="HoareAsLogic.html#H_Asgn"><span class="id" title="constructor">H_Asgn</span></a>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;;;&nbsp;*)</span> <span class="id" title="var">pre_false_helper</span> <a class="idref" href="HoareAsLogic.html#H_Seq"><span class="id" title="constructor">H_Seq</span></a>. <span class="id" title="tactic">apply</span> <span class="id" title="var">IHc1</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">IHc2</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;TEST&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="HoareAsLogic.html#H_If"><span class="id" title="constructor">H_If</span></a>; <span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence_pre"><span class="id" title="lemma">H_Consequence_pre</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHc1</span>. <span class="id" title="tactic">intro</span>. <span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#False_and_P_imp"><span class="id" title="lemma">False_and_P_imp</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHc2</span>. <span class="id" title="tactic">intro</span>. <span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#False_and_P_imp"><span class="id" title="lemma">False_and_P_imp</span></a>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;WHILE&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence_post"><span class="id" title="lemma">H_Consequence_post</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_While"><span class="id" title="constructor">H_While</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence_pre"><span class="id" title="lemma">H_Consequence_pre</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHc</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intro</span>. <span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#False_and_P_imp"><span class="id" title="lemma">False_and_P_imp</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intro</span>. <span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#False_and_P_imp"><span class="id" title="lemma">False_and_P_imp</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+最后，我们可以说明 <span class="inlinecode"><span class="id" title="var">hoare_proof</span></span> 公理集合足够用来证明关于任何（部分）正确性的
+    事实。更准确地说，任何我们能够证明的语义霍尔三元组，都能够通过这些公理证明。
+    这样的公理集合被称为<i>'相对完备的（relatively complete）'</i>。也就是说，这些公理
+    <i>'相对于'</i>我们可以用底层的断言语言证明的事实来说是完备的。
+    如果该语言的证明中有所跳跃（gap），那么我们应该责怪它而非霍尔逻辑公理。
+
+<div class="paragraph"> </div>
+
+    我们的证明的灵感来自于：
+
+<div class="paragraph"> </div>
+
+      <a href="https://www.ps.uni-saarland.de/courses/sem-ws<sub>11</sub>/script/Hoare.html"><span class="inlineref">https://www.ps.uni-saarland.de/courses/sem-ws<sub>11</sub>/script/Hoare.html</span></a>
+
+<div class="paragraph"> </div>
+
+    为了完成这个证明，我们需要使用一种被称为<i>'最弱前置条件（Weakest Precondition）'</i>
+    的技术装置来创造一些中间的断言（它也在 <a href="Hoare2.html"><span class="inlineref">Hoare2</span></a> 有所讨论）。
+
+<div class="paragraph"> </div>
+
+    给定一个命令<span class="inlinecode"><span class="id" title="var">c</span></span>和一个想要的后置条件断言 <span class="inlinecode"><span class="id" title="var">Q</span></span> ，最弱前置条件 <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span> 是一个断言
+    <span class="inlinecode"><span class="id" title="var">P</span></span>，使得 <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">P</span><span style='letter-spacing:-.4em;'>}</span>}</span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">Q</span><span style='letter-spacing:-.4em;'>}</span>}</span> 成立，并且对于任意其他断言 <span class="inlinecode"><span class="id" title="var">P'</span></span>，如果 <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">P</span><span style='letter-spacing:-.4em;'>}</span>}</span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">Q</span><span style='letter-spacing:-.4em;'>}</span>}</span> 成立，那么
+    <span class="inlinecode"><span class="id" title="var">P'</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span>。我们可以更加直接地将其定义为： 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="wp"><span class="id" title="definition">wp</span></a> (<span class="id" title="var">c</span>:<span class="id" title="inductive">com</span>) (<span class="id" title="var">Q</span>:<a class="idref" href="Hoare.html#Assertion"><span class="id" title="definition">Assertion</span></a>) : <a class="idref" href="Hoare.html#Assertion"><span class="id" title="definition">Assertion</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">fun</span> <span class="id" title="var">s</span> ⇒ <span class="id" title="keyword">∀</span> <span class="id" title="var">s'</span>, <a class="idref" href="HoareAsLogic.html#s"><span class="id" title="variable">s</span></a> <span class="id" title="notation">=[</span> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <span class="id" title="notation">]=&gt;</span> <a class="idref" href="HoareAsLogic.html#s'"><span class="id" title="variable">s'</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="HoareAsLogic.html#s'"><span class="id" title="variable">s'</span></a>.<br/>
+</div>
+
+<div class="doc">
+为了习惯这个 <span class="inlinecode"><span class="id" title="var">wp</span></span> 的定义，请证明以下两个简单的定理。 
+<div class="paragraph"> </div>
+
+<a name="lab132"></a><h4 class="section">练习：1 星, standard (wp_is_precondition)</h4>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="wp_is_precondition"><span class="id" title="lemma">wp_is_precondition</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">c</span> <span class="id" title="var">Q</span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a><a class="idref" href="HoareAsLogic.html#wp"><span class="id" title="definition">wp</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a><a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a><a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a><a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab133"></a><h4 class="section">练习：1 星, standard (wp_is_weakest)</h4>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="wp_is_weakest"><span class="id" title="lemma">wp_is_weakest</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">c</span> <span class="id" title="var">Q</span> <span class="id" title="var">P'</span>,<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a><a class="idref" href="HoareAsLogic.html#P'"><span class="id" title="variable">P'</span></a><a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a><a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a><a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">∀</span> <span class="id" title="var">st</span>, <a class="idref" href="HoareAsLogic.html#P'"><span class="id" title="variable">P'</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#wp"><span class="id" title="definition">wp</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab134"></a><h4 class="section">练习：2 星, standard (wp_invariant)</h4>
+
+<div class="paragraph"> </div>
+
+ Prove that for any <span class="inlinecode"><span class="id" title="var">Q</span></span>, assertion <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode">(<span class="id" title="var">WHILE</span></span> <span class="inlinecode"><span class="id" title="var">b</span></span> <span class="inlinecode"><span class="id" title="var">DO</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span class="id" title="var">END</span>)</span> <span class="inlinecode"><span class="id" title="var">Q</span></span> is an
+    invariant of <span class="inlinecode"><span class="id" title="var">WHILE</span></span> <span class="inlinecode"><span class="id" title="var">b</span></span> <span class="inlinecode"><span class="id" title="var">DO</span></span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span class="id" title="var">END</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="wp_invariant"><span class="id" title="lemma">wp_invariant</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">b</span> <span class="id" title="var">c</span> <span class="id" title="var">Inv</span> <span class="id" title="var">Q</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="HoareAsLogic.html#Inv"><span class="id" title="variable">Inv</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="HoareAsLogic.html#wp"><span class="id" title="definition">wp</span></a> (<span class="id" title="notation">WHILE</span> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <span class="id" title="notation">DO</span> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <span class="id" title="notation">END</span>) <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a> <span class="id" title="keyword">fun</span> <span class="id" title="var">st</span> ⇒ <a class="idref" href="HoareAsLogic.html#Inv"><span class="id" title="variable">Inv</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a> <a class="idref" href="Hoare.html#bassn"><span class="id" title="definition">bassn</span></a> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a> <a class="idref" href="HoareAsLogic.html#Inv"><span class="id" title="variable">Inv</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ 以下辅助引理在接下来的练习中会很有用。 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="bassn_eval_false"><span class="id" title="lemma">bassn_eval_false</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">b</span> <span class="id" title="var">st</span>, <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#611abc97cba304de784fa909dbdea1fa"><span class="id" title="notation">¬</span></a> <a class="idref" href="Hoare.html#bassn"><span class="id" title="definition">bassn</span></a> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="definition">beval</span> <a class="idref" href="HoareAsLogic.html#st"><span class="id" title="variable">st</span></a> <a class="idref" href="HoareAsLogic.html#b"><span class="id" title="variable">b</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">b</span> <span class="id" title="var">st</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Hoare.html#bassn"><span class="id" title="definition">bassn</span></a> <span class="id" title="tactic">in</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">destruct</span> (<span class="id" title="definition">beval</span> <span class="id" title="var">st</span> <span class="id" title="var">b</span>).<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">exfalso</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab135"></a><h4 class="section">练习：4 星, standard (hoare_proof_complete)</h4>
+ 完成如下定理的证明。对 <span class="inlinecode"><span class="id" title="var">WHILE</span></span> 分支的提示：你需要创建一个循环不变量。 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="hoare_proof_complete"><span class="id" title="lemma">hoare_proof_complete</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">P</span> <span class="id" title="var">c</span> <span class="id" title="var">Q</span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a><a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a><a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>{</span>{</span></a><a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a><a class="idref" href="Hoare.html#47a538aa0f71279ef07667c02ffb368f"><span class="id" title="notation"><span style='letter-spacing:-.4em;'>}</span>}</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="HoareAsLogic.html#hoare_proof"><span class="id" title="inductive">hoare_proof</span></a> <a class="idref" href="HoareAsLogic.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="HoareAsLogic.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="HoareAsLogic.html#Q"><span class="id" title="variable">Q</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">P</span> <span class="id" title="var">c</span>. <span class="id" title="tactic">generalize</span> <span class="id" title="tactic">dependent</span> <span class="id" title="var">P</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">c</span>; <span class="id" title="tactic">intros</span> <span class="id" title="var">P</span> <span class="id" title="var">Q</span> <span class="id" title="var">HT</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;SKIP&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence"><span class="id" title="constructor">H_Consequence</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Skip"><span class="id" title="constructor">H_Skip</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="var">eassumption</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intro</span> <span class="id" title="var">st</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">HT</span>. <span class="id" title="tactic">apply</span> <span class="id" title="constructor">E_Skip</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;<span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Consequence"><span class="id" title="constructor">H_Consequence</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="HoareAsLogic.html#H_Asgn"><span class="id" title="constructor">H_Asgn</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intro</span> <span class="id" title="var">st</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">HT</span>. <span class="id" title="tactic">constructor</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>; <span class="id" title="tactic">assumption</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;;;&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="HoareAsLogic.html#H_Seq"><span class="id" title="constructor">H_Seq</span></a> <span class="id" title="keyword">with</span> (<a class="idref" href="HoareAsLogic.html#wp"><span class="id" title="definition">wp</span></a> <span class="id" title="var">c<sub>2</sub></span> <span class="id" title="var">Q</span>).<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <span class="id" title="var">IHc1</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">st</span> <span class="id" title="var">st'</span> <span class="id" title="var">E<sub>1</sub></span> <span class="id" title="var">H</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="HoareAsLogic.html#wp"><span class="id" title="definition">wp</span></a>. <span class="id" title="tactic">intros</span> <span class="id" title="var">st''</span> <span class="id" title="var">E<sub>2</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <span class="id" title="var">HT</span>. <span class="id" title="tactic">econstructor</span>; <span class="id" title="var">eassumption</span>. <span class="id" title="tactic">assumption</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <span class="id" title="var">IHc2</span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">st</span> <span class="id" title="var">st'</span> <span class="id" title="var">E<sub>1</sub></span> <span class="id" title="var">H</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H</span>; <span class="id" title="tactic">assumption</span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ 最后，我们可能希望我们的公理霍尔逻辑是<i>'可决定的（decidable）'</i>；也就是说，这里
+    有一个（会终止的）算法（一个<i>'决定性过程（decision procedure）'</i>）来决定一个给
+    定的霍尔三元组是否是合法的（可导出的）。但是这样的一个决定性过程并不存在！
+
+<div class="paragraph"> </div>
+
+    考虑三元组 <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">True</span><span style='letter-spacing:-.4em;'>}</span>}</span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">False</span><span style='letter-spacing:-.4em;'>}</span>}</span>。这个三元组是有效的当且仅当 <span class="inlinecode"><span class="id" title="var">c</span></span> 不终止。这意味着，
+    任何一个能够决定任意三元组的合法性的算法能够解决停机问题（Halting Problem）。
+
+<div class="paragraph"> </div>
+
+    类似地，三元组 <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">True</span><span style='letter-spacing:-.4em;'>}</span>}</span> <span class="inlinecode"><span class="id" title="var">SKIP</span></span> <span class="inlinecode"><span style='letter-spacing:-.4em;'>{</span>{<span class="id" title="var">P</span><span style='letter-spacing:-.4em;'>}</span>}</span> 是合法的当且仅当 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">s</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> 是合法的，其中 <span class="inlinecode"><span class="id" title="var">P</span></span>
+    是Coq逻辑的任意一个断言。但是我们已知对于这个逻辑并没有任何的决定性过程。
+
+<div class="paragraph"> </div>
+
+    总而言之，此公理化表述更清晰地诠释如何“出具霍尔逻辑下的证明”。
+    但是，从实际上我们需要写出这些证明的角度来看，这并不让人完全
+    满意：这太冗长了。在 <a href="Hoare2.html"><span class="inlineref">Hoare2</span></a> 一章中的关于形式化修饰程序的章节会向我们展
+    示如何做的更好。 
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;2022-03-14&nbsp;05:28:22&nbsp;(UTC+00)&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://coq.inria.fr/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

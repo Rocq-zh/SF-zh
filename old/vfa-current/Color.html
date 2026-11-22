@@ -1,0 +1,897 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>Color: Graph Coloring</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<link href="common/css/vfa.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://coq-zh.github.io/SF-zh/'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 3: 函数式算法验证</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+   <li class='section_name'><a href='deps.html'>路线</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">Color<span class="subtitle">Graph Coloring</span></h1>
+
+<div class="code">
+</div>
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+ Required reading: 
+  <a class=citation href=  https://www.cs.princeton.edu/~appel/Color.pdf >
+  Kempe's graph-coloring algorithm </a>, by Andrew W. Appel, 2016.
+
+<div class="paragraph"> </div>
+
+  Suggested reading:
+  <a class=citation href=  https://www.cs.princeton.edu/~appel/papers/regalloc.pdf >
+  Formal Verification of Coalescing Graph-Coloring Register Allocation  </a>,
+  by Sandrine Blazy, Benoit Robillard, and Andrew W. Appel. 
+  ESOP 2010: 19th European Symposium on Programming, pp. 145-164, March 2010. 
+
+<div class="paragraph"> </div>
+
+   <i>Coloring</i> an undirected graph means, assigning a color to each node,
+  so that any two nodes directly connected by an edge have different colors.
+  The <i>chromatic number</i> of a graph is the minimum number of colors
+  needed to color the graph.  Graph coloring is NP-complete, so there is no
+  polynomial-time algorithm; but we need to do it anyway, for applications
+  such as register allocation in compilers.  So therefore we often use 
+  incomplete algorithms:  ones that work only on certain classes of graphs,
+  or ones that color <i>most</i> but not all of the nodes.  Those algorithms are
+  often good enough for important applications.
+
+<div class="paragraph"> </div>
+
+  In this chapter we will study Kempe's algorithm for K-coloring a graph.
+  It was invented by Alfred Kempe in 1879, for use in his attempt to prove
+  the four-color theorem (that every planar graph is 4-colorable).  His 4-color
+  proof had a bug; but his algorithm continues to be useful:  a (major) variation of
+  it was used in the successful 1976 proof of the 4-color theorem, and in 1979 
+  Kempe's algorithm was adapted by Gregory Chaitin for application to register 
+  allocation. It is the Kempe-Chaitin algorithm that we'll prove here.
+
+<div class="paragraph"> </div>
+
+  We implement a program to K-color an undirected graph, perhaps leaving
+  some nodes uncolored.  In a register-allocation problem, the graph nodes
+  correspond to variables in a program, the colors correspond to registers,
+  and the graph edges are interference constraints:  two nodes connected
+  by an edge cannot be assigned the same color.  Nodes left uncolored are
+  "spilled," that is, a register allocator would implement such nodes in 
+  memory locations instead of in registers.  We desire to have as few
+  uncolored nodes as possible, but this desire is not formally specified.
+
+<div class="paragraph"> </div>
+
+  In this exercise we show a simple and unsophisticated algorithm; the program
+  described by Blazy et al. (cited above) is more sophisticated in several ways,
+  such as the use of "register coalescing" to get better results and the use of 
+  worklists to make it run faster.  
+
+<div class="paragraph"> </div>
+
+  Our algorithm does, at least, make use of efficient data structures for
+  representing undirected graphs, adjacency sets, and so on. 
+<div class="paragraph"> </div>
+
+<a name="lab194"></a><h1 class="section">Preliminaries: Representing Graphs</h1>
+
+<div class="paragraph"> </div>
+
+ In the <a href="Trie.html"><span class="inlineref">Trie</span></a> chapter we saw how to represent efficient maps (lookup tables)
+    where the keys are <span class="inlinecode"><span class="id" title="var">positive</span></span> numbers in Coq.  Those tries are implemented
+    in the Coq standard library as <span class="inlinecode"><span class="id" title="var">FMaps</span></span>, functional maps, and we will use them
+   directly from the standard library.   <span class="inlinecode"><span class="id" title="var">FMaps</span></span> represent <i>partial functions</i>, that is,
+   mapping keys to <span class="inlinecode"><span class="id" title="var">option</span>(<span class="id" title="var">t</span>)</span> for whatever <span class="inlinecode"><span class="id" title="var">t</span></span>.
+
+<div class="paragraph"> </div>
+
+   We will also use <span class="inlinecode"><span class="id" title="var">FSets</span></span>, efficient sets of keys; you can <i>think</i> of those as FMaps from 
+   keys to <span class="inlinecode"><span class="id" title="var">unit</span></span>, where <span class="inlinecode"><span class="id" title="var">None</span></span> means absent and <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">tt</span></span> means present; but their
+   implementation is a bit more efficient. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#"><span class="id" title="library">List</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.FSets.FSets.html#"><span class="id" title="library">FSets</span></a>. <span class="comment">(*&nbsp;Efficient&nbsp;functional&nbsp;sets&nbsp;*)</span><br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.FSets.FMaps.html#"><span class="id" title="library">FMaps</span></a>. <span class="comment">(*&nbsp;Efficient&nbsp;functional&nbsp;maps&nbsp;*)</span><br/>
+<span class="id" title="var">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>. <span class="comment">(*&nbsp;to&nbsp;use&nbsp;&lt;?&nbsp;notation&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">bdestruct</span></span>&nbsp;tactic&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+The nodes in our graph will be named by positive numbers.
+  <span class="inlinecode"><span class="id" title="var">FSets</span></span> and <span class="inlinecode"><span class="id" title="var">FMaps</span></span> are interfaces for sets and maps over an element type.
+  One instance is when the element type is <span class="inlinecode"><span class="id" title="var">positive</span></span>, with a particular
+  comparison operator corresponding to easy lookup in tries.  The 
+  Coq module for this element type (with its total order) is <span class="inlinecode"><span class="id" title="var">PositiveOrderedTypeBits</span></span>.
+  We'll use <span class="inlinecode"><span class="id" title="var">E</span></span> as an abbreviation for this module name.  
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="E"><span class="id" title="module">E</span></a> := <a class="idref" href="http://coq.inria.fr/library//Coq.Structures.OrderedTypeEx.html#PositiveOrderedTypeBits"><span class="id" title="module">PositiveOrderedTypeBits</span></a>.<br/>
+<span class="id" title="keyword">Print</span> <span class="id" title="keyword">Module</span> <span class="id" title="var">E</span>.<br/>
+<span class="id" title="keyword">Print</span> <a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a>.<br/>
+</div>
+
+<div class="doc">
+The <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="keyword">Type</span></span> <span class="inlinecode"><span class="id" title="var">FSetInterface.S</span></span> gives the API of "functional sets."
+   One instance of this, <span class="inlinecode"><span class="id" title="var">PositiveSet</span></span>, has keys = positive numbers.  We
+   abbreviate this as <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="S"><span class="id" title="module">S</span></a> &lt;: <a class="idref" href="http://coq.inria.fr/library//Coq.FSets.FSetInterface.html#S"><span class="id" title="module">FSetInterface.S</span></a> := <a class="idref" href="http://coq.inria.fr/library//Coq.FSets.FSetPositive.html#PositiveSet"><span class="id" title="module">PositiveSet</span></a>.<br/>
+<span class="id" title="keyword">Print</span> <span class="id" title="keyword">Module</span> <span class="id" title="var">S</span>.<br/>
+<span class="id" title="keyword">Print</span> <a class="idref" href="Color.html#elt"><span class="id" title="definition">S.elt</span></a>.<br/>
+</div>
+
+<div class="doc">
+And similarly for functional maps over positives 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="M"><span class="id" title="module">M</span></a> &lt;: <a class="idref" href="http://coq.inria.fr/library//Coq.FSets.FMapInterface.html#S"><span class="id" title="module">FMapInterface.S</span></a> := <a class="idref" href="http://coq.inria.fr/library//Coq.FSets.FMapPositive.html#PositiveMap"><span class="id" title="module">PositiveMap</span></a>.<br/>
+<span class="id" title="keyword">Print</span> <span class="id" title="keyword">Module</span> <span class="id" title="var">M</span>.<br/>
+<span class="id" title="keyword">Print</span> <span class="id" title="var">M.E</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab195"></a><h1 class="section">Lemmas About Sets and Maps</h1>
+
+<div class="paragraph"> </div>
+
+ In order to reason about a graph coloring algorithm, we need to 
+   prove lemmas such as, "if you remove an element (one domain<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>range binding)
+   from a finite map, then the result is a new finite map whose domain
+   has fewer elements."  (Duh!)  But to prove this, we need to build up
+   some definitions and lemmas.  We start by importing some modules
+   that have some already-proved properties of FMaps. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="WF"><span class="id" title="module">WF</span></a> := <a class="idref" href="http://coq.inria.fr/library//Coq.FSets.FMapFacts.html#WFacts_fun"><span class="id" title="module">WFacts_fun</span></a> <a class="idref" href="Color.html#E"><span class="id" title="module">E</span></a> <a class="idref" href="Color.html#M"><span class="id" title="module">M</span></a>. <span class="comment">(*&nbsp;Library&nbsp;of&nbsp;useful&nbsp;lemmas&nbsp;about&nbsp;maps&nbsp;*)</span><br/>
+<span class="id" title="keyword">Module</span> <a name="WP"><span class="id" title="module">WP</span></a> := <a class="idref" href="http://coq.inria.fr/library//Coq.FSets.FMapFacts.html#WProperties_fun"><span class="id" title="module">WProperties_fun</span></a> <a class="idref" href="Color.html#E"><span class="id" title="module">E</span></a> <a class="idref" href="Color.html#M"><span class="id" title="module">M</span></a>. <span class="comment">(*&nbsp;More&nbsp;useful&nbsp;stuff&nbsp;about&nbsp;maps&nbsp;*)</span><br/>
+<span class="id" title="keyword">Print</span> <span class="id" title="keyword">Module</span> <span class="id" title="var">WF</span>.<br/>
+<span class="id" title="keyword">Print</span> <span class="id" title="keyword">Module</span> <span class="id" title="var">WP</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a>. <span class="comment">(*&nbsp;&nbsp;&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Prop&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+<span class="inlinecode"><span class="id" title="var">E.lt</span></span> is a comparison predicate on <span class="inlinecode"><span class="id" title="var">positive</span></span> numbers.  It 
+   is <i>not</i> the usual less-than operator; it is a different ordering
+   that is more compatible with the order that a Positive Trie arranges
+   its keys.  In the application of certain lemmas about maps and sets,
+   we will need the facts that <span class="inlinecode"><span class="id" title="var">E.lt</span></span> is a <span class="inlinecode"><span class="id" title="var">StrictOrder</span></span> (irreflexive and
+   transitive) and respects a congruence over equality (is <span class="inlinecode"><span class="id" title="var">Proper</span></span>
+   for <span class="inlinecode"><span class="id" title="var">eq</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">eq</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">iff</span></span>).   As shown here, we just have to dig up
+   these facts from a submodule of a submodule of a submodule of <span class="inlinecode"><span class="id" title="var">M</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="lt_strict"><span class="id" title="lemma">lt_strict</span></a>: <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.RelationClasses.html#StrictOrder"><span class="id" title="class">StrictOrder</span></a> <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">exact</span> <a class="idref" href="Color.html#lt_strorder"><span class="id" title="definition">M.ME.MO.IsTO.lt_strorder</span></a>. <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="lt_proper"><span class="id" title="lemma">lt_proper</span></a>: <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#Proper"><span class="id" title="class">Proper</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#eq"><span class="id" title="inductive">eq</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#5bcff5fca4c3a87e683dd8ca07bab63f"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#eq"><span class="id" title="inductive">eq</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#5bcff5fca4c3a87e683dd8ca07bab63f"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#iff"><span class="id" title="definition">iff</span></a>) <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">exact</span> <a class="idref" href="Color.html#lt_compat"><span class="id" title="definition">M.ME.MO.IsTO.lt_compat</span></a>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+The domain of a map is the set of elements that map to Some(_).  To calculate
+   the domain, we can use <span class="inlinecode"><span class="id" title="var">M.fold</span></span>, an operation that comes with the <span class="inlinecode"><span class="id" title="var">FMaps</span></span> 
+   abstract data type.  It takes a map <span class="inlinecode"><span class="id" title="var">m</span></span>, function <span class="inlinecode"><span class="id" title="var">f</span></span> and base value <span class="inlinecode"><span class="id" title="var">b</span></span>, and calculates 
+   <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>3</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>3</sub></span></span> <span class="inlinecode">(...</span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">xn</span></span> <span class="inlinecode"><span class="id" title="var">yn</span></span> <span class="inlinecode"><span class="id" title="var">b</span>)...)))</span>, where <span class="inlinecode">(<span class="id" title="var">xi</span>,<span class="id" title="var">yi</span>)</span> are the individual elements
+   of <span class="inlinecode"><span class="id" title="var">m</span></span>.  That is, <span class="inlinecode"><span class="id" title="var">M.find</span></span> <span class="inlinecode"><span class="id" title="var">xi</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">yi</span></span>, for each <span class="inlinecode"><span class="id" title="var">i</span></span>.
+
+<div class="paragraph"> </div>
+
+   So, to compute the domain, we just use an <span class="inlinecode"><span class="id" title="var">f</span></span> function that adds <span class="inlinecode"><span class="id" title="var">xi</span></span> to a set;
+   mapping this over all the nodes will add all the keys in <span class="inlinecode"><span class="id" title="var">m</span></span> to the set <span class="inlinecode"><span class="id" title="var">S.empty</span></span>.  
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="Mdomain"><span class="id" title="definition">Mdomain</span></a> {<span class="id" title="var">A</span>} (<span class="id" title="var">m</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">M.t</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) : <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a> := <br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#fold"><span class="id" title="definition">M.fold</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">n</span> <span class="id" title="var">_</span> <span class="id" title="var">s</span> ⇒ <a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="Color.html#m"><span class="id" title="variable">m</span></a> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a>.<br/>
+</div>
+
+<div class="doc">
+Example:  Make a map from <i>node</i> (represented as <span class="inlinecode"><span class="id" title="var">positive</span></span>) to 
+      <i>set of node</i> (represented as <span class="inlinecode"><span class="id" title="var">S.t</span></span>), in which nodes <span class="inlinecode">3,9,2</span> each map 
+      to the empty set, and no other nodes map to anything. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="example_map"><span class="id" title="definition">example_map</span></a> : <a class="idref" href="Color.html#t"><span class="id" title="definition">M.t</span></a> <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a> :=<br/>
+(<a class="idref" href="Color.html#add"><span class="id" title="definition">M.add</span></a> 3%<span class="id" title="var">positive</span> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a> <br/>
+&nbsp;&nbsp;(<a class="idref" href="Color.html#add"><span class="id" title="definition">M.add</span></a> 9%<span class="id" title="var">positive</span> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a> <br/>
+&nbsp;&nbsp;&nbsp;(<a class="idref" href="Color.html#add"><span class="id" title="definition">M.add</span></a> 2%<span class="id" title="var">positive</span> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a> (<a class="idref" href="Color.html#empty"><span class="id" title="definition">M.empty</span></a> <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>   )))).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Example</span> <a name="domain_example_map"><span class="id" title="definition">domain_example_map</span></a>: <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a> (<a class="idref" href="Color.html#Mdomain"><span class="id" title="definition">Mdomain</span></a> <a class="idref" href="Color.html#example_map"><span class="id" title="definition">example_map</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>9<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>%<span class="id" title="var">positive</span>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">compute</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab196"></a><h2 class="section">equivlistA</h2>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Print</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#equivlistA"><span class="id" title="definition">equivlistA</span></a>. <span class="comment">(*&nbsp;<br/>
+&nbsp;&nbsp;&nbsp;fun&nbsp;{A&nbsp;:&nbsp;Type}&nbsp;(eqA&nbsp;:&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Prop)&nbsp;(l&nbsp;l'&nbsp;:&nbsp;list&nbsp;A)&nbsp;=&gt;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;forall&nbsp;x&nbsp;:&nbsp;A,&nbsp;InA&nbsp;eqA&nbsp;x&nbsp;l&nbsp;&lt;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;InA&nbsp;eqA&nbsp;x&nbsp;l'<br/>
+&nbsp;&nbsp;&nbsp;:&nbsp;forall&nbsp;{A:Type},&nbsp;(A<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>A<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>Prop)&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;list&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;list&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Prop&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Suppose two lists <span class="inlinecode"><span class="id" title="var">al</span>,<span class="id" title="var">bl</span></span> both contain the same elements, not necessarily in the same
+     order.  That is, <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>:<span class="id" title="var">A</span>,</span> <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode">↔</span> <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span>.  In fact from this definition you can
+     see that <span class="inlinecode"><span class="id" title="var">al</span></span> or <span class="inlinecode"><span class="id" title="var">bl</span></span> might even have different numbers of repetitions of certain
+     elements.  Then we say the lists are "equivalent."
+
+<div class="paragraph"> </div>
+
+     We can generalize this.  Suppose instead of <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span>, which says that the value <span class="inlinecode"><span class="id" title="var">x</span></span>
+     is in the list <span class="inlinecode"><span class="id" title="var">al</span></span>, we use a different equivalence relation on that <span class="inlinecode"><span class="id" title="var">A</span></span>.  That is,
+     <span class="inlinecode"><span class="id" title="var">InA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> says that some element of <span class="inlinecode"><span class="id" title="var">al</span></span> is <i>equivalent</i> to <span class="inlinecode"><span class="id" title="var">x</span></span>, using the
+     equivalence relation <span class="inlinecode"><span class="id" title="var">eqA</span></span>.  For example: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="same_mod_10"><span class="id" title="definition">same_mod_10</span></a> (<span class="id" title="var">i</span> <span class="id" title="var">j</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) := <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Arith.PeanoNat.html#0984ed888197c75c46fdcd2f323d822d"><span class="id" title="notation">mod</span></a> 10 <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Arith.PeanoNat.html#0984ed888197c75c46fdcd2f323d822d"><span class="id" title="notation">mod</span></a> 10.<br/>
+<span class="id" title="keyword">Example</span> <a name="InA_example"><span class="id" title="definition">InA_example</span></a>:  <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#InA"><span class="id" title="inductive">InA</span></a> <a class="idref" href="Color.html#same_mod_10"><span class="id" title="definition">same_mod_10</span></a> 27 <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>17<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">right</span>. <span class="id" title="tactic">left</span>. <span class="id" title="tactic">compute</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+The predicate <span class="inlinecode"><span class="id" title="var">equivlistA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span> says that lists <span class="inlinecode"><span class="id" title="var">al</span></span> and <span class="inlinecode"><span class="id" title="var">bl</span></span> have equivalent
+    sets of elements, using the equivalence relation <span class="inlinecode"><span class="id" title="var">eqA</span></span>.  For example: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Example</span> <a name="equivlistA_example"><span class="id" title="definition">equivlistA_example</span></a>: <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#equivlistA"><span class="id" title="definition">equivlistA</span></a> <a class="idref" href="Color.html#same_mod_10"><span class="id" title="definition">same_mod_10</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 17<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>7<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 27<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">split</span>; <span class="id" title="tactic">intro</span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">right</span>; <span class="id" title="tactic">left</span>. <span class="id" title="tactic">auto</span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H<sub>1</sub></span>. <span class="id" title="tactic">left</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H<sub>0</sub></span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H<sub>0</sub></span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">right</span>; <span class="id" title="tactic">left</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H<sub>1</sub></span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H<sub>1</sub></span>. <span class="id" title="tactic">left</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H<sub>0</sub></span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">right</span>. <span class="id" title="tactic">left</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">H<sub>1</sub></span>.<br/>
+<span class="id" title="var">inv</span> <span class="id" title="var">H<sub>1</sub></span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab197"></a><h2 class="section">SortA_equivlistA_eqlistA</h2>
+ Suppose two lists <span class="inlinecode"><span class="id" title="var">al</span>,<span class="id" title="var">bl</span></span> are "equivalent:" they contain the same set of elements
+    (modulo an equivalence relation <span class="inlinecode"><span class="id" title="var">eqA</span></span> on elements, perhaps in different orders, 
+    and perhaps with different numbers of repetitions).  That is, suppose
+    <span class="inlinecode"><span class="id" title="var">equivlistA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span>.
+
+<div class="paragraph"> </div>
+
+    And suppose list <span class="inlinecode"><span class="id" title="var">al</span></span> is sorted, in some strict total order (respecting the same equivalence
+    relation <span class="inlinecode"><span class="id" title="var">eqA</span></span>).  And suppose list <span class="inlinecode"><span class="id" title="var">bl</span></span> is sorted.  Then the lists must be <i>equal</i>
+    (modulo <span class="inlinecode"><span class="id" title="var">eqA</span></span>).   
+
+<div class="paragraph"> </div>
+
+    Just to make this easier to think about, suppose <span class="inlinecode"><span class="id" title="var">eqA</span></span> is just ordinary equality.
+    Then if <span class="inlinecode"><span class="id" title="var">al</span></span> and <span class="inlinecode"><span class="id" title="var">bl</span></span> contain the same set of elements (perhaps reordered),
+    and each list is sorted (by <i>less-than</i>, not by <i>less-or-equal</i>), then they must be equal.  Obviously.
+
+<div class="paragraph"> </div>
+
+    That's what the theorem <span class="inlinecode"><span class="id" title="var">SortA_equivlistA_eqlistA</span></span> says, in the Coq library: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#SortA_equivlistA_eqlistA"><span class="id" title="lemma">SortA_equivlistA_eqlistA</span></a>. <span class="comment">(*<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;forall&nbsp;(A&nbsp;:&nbsp;Type)&nbsp;(eqA&nbsp;:&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Prop),<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Equivalence&nbsp;eqA&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;forall&nbsp;ltA&nbsp;:&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Prop,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;StrictOrder&nbsp;ltA&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Proper&nbsp;(eqA&nbsp;==&gt;&nbsp;eqA&nbsp;==&gt;&nbsp;iff)&nbsp;ltA&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;forall&nbsp;l&nbsp;l'&nbsp;:&nbsp;list&nbsp;A,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sorted&nbsp;ltA&nbsp;l&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sorted&nbsp;ltA&nbsp;l'&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;equivlistA&nbsp;eqA&nbsp;l&nbsp;l'&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;eqlistA&nbsp;eqA&nbsp;l&nbsp;l'&nbsp;&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+That is, suppose <span class="inlinecode"><span class="id" title="var">eqA</span></span> is an equivalence relation on type <span class="inlinecode"><span class="id" title="var">A</span></span>, that is,
+     <span class="inlinecode"><span class="id" title="var">eqA</span></span> is reflexive, symmetric, and transitive.  And suppose <span class="inlinecode"><span class="id" title="var">ltA</span></span> is a strict order,
+     that is, irreflexive and transitive.   And suppose <span class="inlinecode"><span class="id" title="var">ltA</span></span> respects the equivalence
+     relation, that is, if <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">x'</span></span> and <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode"><span class="id" title="var">y'</span></span>, then <span class="inlinecode"><span class="id" title="var">ltA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode">↔</span> <span class="inlinecode"><span class="id" title="var">ltA</span></span> <span class="inlinecode"><span class="id" title="var">x'</span></span> <span class="inlinecode"><span class="id" title="var">y'</span></span>.
+     THEN, if <span class="inlinecode"><span class="id" title="var">l</span></span> is sorted (using the comparison <span class="inlinecode"><span class="id" title="var">ltA</span></span>), and l' is sorted,
+     and <span class="inlinecode"><span class="id" title="var">l</span>,<span class="id" title="var">l'</span></span> contain equivalent sets of elements, then <span class="inlinecode"><span class="id" title="var">l</span>,<span class="id" title="var">l'</span></span> must be equal lists,
+     modulo the equivalence relation.
+
+<div class="paragraph"> </div>
+
+    To make this easier to think about, let's use ordinary equality for eqA. 
+    We will be making sets and maps over the "node" type, <span class="inlinecode"><span class="id" title="var">E.t</span></span>, but that's just
+    type <span class="inlinecode"><span class="id" title="var">positive</span></span>.  Therefore, the equivalence <span class="inlinecode"><span class="id" title="var">E.eq</span>:</span> <span class="inlinecode"><span class="id" title="var">E.t</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">E.t</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span> is just
+    the same as <span class="inlinecode"><span class="id" title="var">eq</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Goal</span> <a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>. <span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+<span class="id" title="keyword">Goal</span> <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> @<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#eq"><span class="id" title="inductive">eq</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a>. <span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+And therefore, <span class="inlinecode"><span class="id" title="var">eqlistA</span></span> <span class="inlinecode"><span class="id" title="var">E.eq</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span> means the same as <span class="inlinecode"><span class="id" title="var">al</span>=<span class="id" title="var">bl</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="eqlistA_Eeq_eq"><span class="id" title="lemma">eqlistA_Eeq_eq</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">al</span> <span class="id" title="var">bl</span>, <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#eqlistA"><span class="id" title="inductive">eqlistA</span></a> <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a> <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a> <a class="idref" href="Color.html#bl"><span class="id" title="variable">bl</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#df1ced36fc33ce188051218bca314374"><span class="id" title="notation">↔</span></a> <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a><a class="idref" href="Color.html#bl"><span class="id" title="variable">bl</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">split</span>; <span class="id" title="tactic">intro</span>.<br/>
+× <span class="id" title="tactic">induction</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a> <span class="id" title="tactic">in</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">subst</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
+× <span class="id" title="tactic">subst</span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">bl</span>. <span class="id" title="tactic">constructor</span>. <span class="id" title="tactic">constructor</span>.<br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">unfold</span> <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="tactic">assumption</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+So now, the theorem:  if <span class="inlinecode"><span class="id" title="var">al</span></span> and <span class="inlinecode"><span class="id" title="var">bl</span></span> are sorted, and contain "the same" elements,
+   then they are equal: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="SortE_equivlistE_eqlistE"><span class="id" title="lemma">SortE_equivlistE_eqlistE</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">al</span> <span class="id" title="var">bl</span>, <a class="idref" href="http://coq.inria.fr/library//Coq.Sorting.Sorted.html#Sorted"><span class="id" title="inductive">Sorted</span></a> <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a> <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Sorting.Sorted.html#Sorted"><span class="id" title="inductive">Sorted</span></a> <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a> <a class="idref" href="Color.html#bl"><span class="id" title="variable">bl</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#equivlistA"><span class="id" title="definition">equivlistA</span></a> <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a> <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a> <a class="idref" href="Color.html#bl"><span class="id" title="variable">bl</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#eqlistA"><span class="id" title="inductive">eqlistA</span></a> <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a> <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a> <a class="idref" href="Color.html#bl"><span class="id" title="variable">bl</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#SortA_equivlistA_eqlistA"><span class="id" title="lemma">SortA_equivlistA_eqlistA</span></a>; <span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#lt_strict"><span class="id" title="lemma">lt_strict</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#lt_proper"><span class="id" title="lemma">lt_proper</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+If list <span class="inlinecode"><span class="id" title="var">l</span></span> is sorted, and you apply <span class="inlinecode"><span class="id" title="var">List.filter</span></span> to remove the elements on which
+     <span class="inlinecode"><span class="id" title="var">f</span></span> is <span class="inlinecode"><span class="id" title="var">false</span></span>, then the result is still sorted.  Obviously.  
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="filter_sortE"><span class="id" title="lemma">filter_sortE</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">f</span> <span class="id" title="var">l</span>, <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Sorting.Sorted.html#Sorted"><span class="id" title="inductive">Sorted</span></a> <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a> <a class="idref" href="Color.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Sorting.Sorted.html#Sorted"><span class="id" title="inductive">Sorted</span></a> <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#filter"><span class="id" title="definition">List.filter</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="Color.html#l"><span class="id" title="variable">l</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#filter_sort"><span class="id" title="lemma">filter_sort</span></a> <span class="id" title="keyword">with</span> <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a>; <span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#lt_strict"><span class="id" title="lemma">lt_strict</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#lt_proper"><span class="id" title="lemma">lt_proper</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab198"></a><h2 class="section">S.remove and S.elements</h2>
+ The <span class="inlinecode"><span class="id" title="var">FSets</span></span> interface (and therefore our <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span>) provides these two functions: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#remove"><span class="id" title="definition">S.remove</span></a>. <span class="comment">(*&nbsp;:&nbsp;S.elt&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;S.t&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;S.t&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a>. <span class="comment">(*&nbsp;:&nbsp;S.t&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;list&nbsp;S.elt&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+In module <span class="inlinecode"><span class="id" title="var">S</span></span>, of course, <span class="inlinecode"><span class="id" title="var">S.elt</span>=<span class="id" title="var">positive</span></span>, as these are sets of positive numbers.
+
+<div class="paragraph"> </div>
+
+    Now, this relationship between <span class="inlinecode"><span class="id" title="var">S.remove</span></span> and <span class="inlinecode"><span class="id" title="var">S.elements</span></span> will soon be useful: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="Sremove_elements"><span class="id" title="lemma">Sremove_elements</span></a>:  <span class="id" title="keyword">∀</span> (<span class="id" title="var">i</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a>) (<span class="id" title="var">s</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>), <br/>
+&nbsp;&nbsp;<a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a> (<a class="idref" href="Color.html#remove"><span class="id" title="definition">S.remove</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#filter"><span class="id" title="definition">List.filter</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">x</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Color.html#eq_dec"><span class="id" title="lemma">E.eq_dec</span></a> <a class="idref" href="Color.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>) (<a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>).<br/>
+<span class="id" title="keyword">Abort</span>. <span class="comment">(*&nbsp;Before&nbsp;we&nbsp;prove&nbsp;that,&nbsp;there&nbsp;is&nbsp;some&nbsp;preliminary&nbsp;work&nbsp;to&nbsp;do.&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+That is, if <span class="inlinecode"><span class="id" title="var">i</span></span> is in the set <span class="inlinecode"><span class="id" title="var">s</span></span>, then the elements of <span class="inlinecode"><span class="id" title="var">S.remove</span></span> <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> is the
+    list that you get by filtering <span class="inlinecode"><span class="id" title="var">i</span></span> out of <span class="inlinecode"><span class="id" title="var">S.elements</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span>.  Go ahead and prove it! 
+<div class="paragraph"> </div>
+
+<a name="lab199"></a><h4 class="section">练习：3 星, standard (Sremove_elements)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="Proper_eq_eq"><span class="id" title="lemma">Proper_eq_eq</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">f</span>, <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#Proper"><span class="id" title="class">Proper</span></a> (<a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#5bcff5fca4c3a87e683dd8ca07bab63f"><span class="id" title="notation">==&gt;</span></a> @<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#eq"><span class="id" title="inductive">eq</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>) <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#Proper"><span class="id" title="class">Proper</span></a>. <span class="id" title="tactic">unfold</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#respectful"><span class="id" title="definition">respectful</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="Sremove_elements"><span class="id" title="lemma">Sremove_elements</span></a>:  <span class="id" title="keyword">∀</span> (<span class="id" title="var">i</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a>) (<span class="id" title="var">s</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>), <br/>
+&nbsp;&nbsp;<a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a> (<a class="idref" href="Color.html#remove"><span class="id" title="definition">S.remove</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#filter"><span class="id" title="definition">List.filter</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">x</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Color.html#eq_dec"><span class="id" title="lemma">E.eq_dec</span></a> <a class="idref" href="Color.html#x"><span class="id" title="variable">x</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>) (<a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#eqlistA_Eeq_eq"><span class="id" title="lemma">eqlistA_Eeq_eq</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#SortE_equivlistE_eqlistE"><span class="id" title="lemma">SortE_equivlistE_eqlistE</span></a>.<br/>
+× <span class="comment">(*&nbsp;To&nbsp;prove&nbsp;this&nbsp;one,&nbsp;<span class="inlinecode"><span class="id" title="keyword">SearchAbout</span></span> <span class="inlinecode"><span class="id" title="var">S.elements</span></span>&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
+× <span class="comment">(*&nbsp;Use&nbsp;<span class="inlinecode"><span class="id" title="var">filter_sortE</span></span>&nbsp;to&nbsp;prove&nbsp;this&nbsp;one&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
+×<br/>
+<span class="id" title="tactic">intro</span> <span class="id" title="var">j</span>.<br/>
+<span class="id" title="tactic">rewrite</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#filter_InA"><span class="id" title="lemma">filter_InA</span></a>; [ | <span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#Proper_eq_eq"><span class="id" title="axiom">Proper_eq_eq</span></a>].<br/>
+<span class="id" title="tactic">destruct</span> (<a class="idref" href="Color.html#eq_dec"><span class="id" title="lemma">E.eq_dec</span></a> <span class="id" title="var">j</span> <span class="id" title="var">i</span>).<br/>
+<span class="comment">(*&nbsp;To&nbsp;prove&nbsp;this&nbsp;one,&nbsp;you'll&nbsp;need&nbsp;&nbsp;S.remove_1,&nbsp;S.remove_2,&nbsp;S.remove_3,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;S.elements_1,&nbsp;S.elements_2.&nbsp;*)</span><br/>
+&nbsp;+ <span class="comment">(*&nbsp;j=i&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
+&nbsp;+ <span class="comment">(*&nbsp;j&nbsp;&lt;&gt;&nbsp;i&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab200"></a><h2 class="section">Lists of (key,value) Pairs</h2>
+
+<div class="paragraph"> </div>
+
+ The elements of a finite map from positives to type A 
+     (that is, the <span class="inlinecode"><span class="id" title="var">M.elements</span></span> of a <span class="inlinecode"><span class="id" title="var">M.t</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span>) is a list of pairs <span class="inlinecode">(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements"><span class="id" title="definition">M.elements</span></a>. <span class="comment">(*&nbsp;&nbsp;:&nbsp;forall&nbsp;A&nbsp;:&nbsp;Type,&nbsp;M.t&nbsp;A&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;list&nbsp;(positive&nbsp;*&nbsp;A)&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+Let's start with a little lemma about lists of pairs:  Suppose <span class="inlinecode"><span class="id" title="var">l</span>:</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode">(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span>.  
+     Then <span class="inlinecode"><span class="id" title="var">j</span></span> is in <span class="inlinecode"><span class="id" title="var">map</span></span> <span class="inlinecode"><span class="id" title="var">fst</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>   iff   there is some e such that (j,e) is in l. 
+<div class="paragraph"> </div>
+
+<a name="lab201"></a><h4 class="section">练习：2 星, standard (InA_map_fst_key)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="InA_map_fst_key"><span class="id" title="lemma">InA_map_fst_key</span></a>:<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> <span class="id" title="var">j</span> <span class="id" title="var">l</span>, <br/>
+&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#InA"><span class="id" title="inductive">InA</span></a> <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a> <a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#map"><span class="id" title="definition">map</span></a> (@<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#t"><span class="id" title="definition">M.E.t</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) <a class="idref" href="Color.html#l"><span class="id" title="variable">l</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#df1ced36fc33ce188051218bca314374"><span class="id" title="notation">↔</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#84eb6d2849dbf3581b1c0c05add5f2d<sub>8</sub>"><span class="id" title="notation">∃</span></a> <span class="id" title="var">e</span><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#84eb6d2849dbf3581b1c0c05add5f2d<sub>8</sub>"><span class="id" title="notation">,</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#InA"><span class="id" title="inductive">InA</span></a> (@<a class="idref" href="Color.html#eq_key_elt"><span class="id" title="definition">M.eq_key_elt</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a><a class="idref" href="Color.html#e"><span class="id" title="variable">e</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a> <a class="idref" href="Color.html#l"><span class="id" title="variable">l</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab202"></a><h4 class="section">练习：3 星, standard (Sorted_lt_key)</h4>
+ The function <span class="inlinecode"><span class="id" title="var">M.lt_key</span></span> compares two elements of an <span class="inlinecode"><span class="id" title="var">M.elements</span></span> list,
+    that is, two pairs of type <span class="inlinecode"><span class="id" title="var">positive</span>×<span class="id" title="var">A</span></span>, by just comparing their first elements
+    using <span class="inlinecode"><span class="id" title="var">E.lt</span></span>.  Therefore, an elements list (of type <span class="inlinecode"><span class="id" title="var">list</span>(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span> is <span class="inlinecode"><span class="id" title="var">Sorted</span></span>
+    by <span class="inlinecode"><span class="id" title="var">M.lt_key</span></span> iff its list-of-first-elements is <span class="inlinecode"><span class="id" title="var">Sorted</span></span> by <span class="inlinecode"><span class="id" title="var">E.lt</span></span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="Sorted_lt_key"><span class="id" title="lemma">Sorted_lt_key</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> (<span class="id" title="var">al</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>)), <br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Sorting.Sorted.html#Sorted"><span class="id" title="inductive">Sorted</span></a> (@<a class="idref" href="Color.html#lt_key"><span class="id" title="definition">M.lt_key</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#df1ced36fc33ce188051218bca314374"><span class="id" title="notation">↔</span></a>  <a class="idref" href="http://coq.inria.fr/library//Coq.Sorting.Sorted.html#Sorted"><span class="id" title="inductive">Sorted</span></a> <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#map"><span class="id" title="definition">map</span></a> (@<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Numbers.BinNums.html#positive"><span class="id" title="inductive">positive</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a>).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab203"></a><h2 class="section">Cardinality</h2>
+
+<div class="paragraph"> </div>
+
+ The <i>cardinality</i> of a set is the number of distinct elements.
+  The cardinality of a finite map is, essentially, the cardinality of 
+   its domain set. 
+<div class="paragraph"> </div>
+
+<a name="lab204"></a><h4 class="section">练习：4 星, standard (cardinal_map)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="cardinal_map"><span class="id" title="lemma">cardinal_map</span></a>:  <span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> <span class="id" title="var">B</span> (<span class="id" title="var">f</span>: <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#B"><span class="id" title="variable">B</span></a>) <span class="id" title="var">g</span>, <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#cardinal"><span class="id" title="definition">M.cardinal</span></a> (<a class="idref" href="Color.html#map"><span class="id" title="definition">M.map</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Color.html#cardinal"><span class="id" title="definition">M.cardinal</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>.<br/>
+</div>
+
+<div class="doc">
+Hint:  To prove this theorem, I used these lemmas.  
+     You might find a different way. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#cardinal_1"><span class="id" title="lemma">M.cardinal_1</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements_1"><span class="id" title="lemma">M.elements_1</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements_2"><span class="id" title="lemma">M.elements_2</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements_3"><span class="id" title="lemma">M.elements_3</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#map_length"><span class="id" title="lemma">map_length</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#eqlistA_length"><span class="id" title="lemma">eqlistA_length</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#SortE_equivlistE_eqlistE"><span class="id" title="lemma">SortE_equivlistE_eqlistE</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#InA_map_fst_key"><span class="id" title="axiom">InA_map_fst_key</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#map_mapsto_iff"><span class="id" title="lemma">WF.map_mapsto_iff</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#Sorted_lt_key"><span class="id" title="axiom">Sorted_lt_key</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab205"></a><h4 class="section">练习：4 星, standard (Sremove_cardinal_less)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="Sremove_cardinal_less"><span class="id" title="lemma">Sremove_cardinal_less</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">i</span> <span class="id" title="var">s</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a>    <a class="idref" href="Color.html#cardinal"><span class="id" title="definition">S.cardinal</span></a> (<a class="idref" href="Color.html#remove"><span class="id" title="definition">S.remove</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#989c98e7ddd65d5bf37c334ff2076de<sub>8</sub>"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Color.html#cardinal"><span class="id" title="definition">S.cardinal</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">repeat</span> <span class="id" title="tactic">rewrite</span> <a class="idref" href="Color.html#cardinal_1"><span class="id" title="lemma">S.cardinal_1</span></a>.<br/>
+<span class="id" title="tactic">generalize</span> (<a class="idref" href="Color.html#Sremove_elements"><span class="id" title="axiom">Sremove_elements</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">H</span>); <span class="id" title="tactic">intro</span>.<br/>
+<span class="id" title="tactic">rewrite</span> <span class="id" title="var">H<sub>0</sub></span>; <span class="id" title="tactic">clear</span> <span class="id" title="var">H<sub>0</sub></span>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ We have a lemma <span class="inlinecode"><span class="id" title="var">SortA_equivlistA_eqlistA</span></span> that talks about
+    arbitrary equivalence relations and arbitrary total-order relations
+    (as long as they are compatible.  Here is a specialization to
+    a particular equivalence (<span class="inlinecode"><span class="id" title="var">M.eq_key_elt</span></span>) and order (<span class="inlinecode"><span class="id" title="var">M.lt_key</span></span>). 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="specialize_SortA_equivlistA_eqlistA"><span class="id" title="lemma">specialize_SortA_equivlistA_eqlistA</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> <span class="id" title="var">al</span> <span class="id" title="var">bl</span>, <br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Sorting.Sorted.html#Sorted"><span class="id" title="inductive">Sorted</span></a> (@<a class="idref" href="Color.html#lt_key"><span class="id" title="definition">M.lt_key</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Sorting.Sorted.html#Sorted"><span class="id" title="inductive">Sorted</span></a> (@<a class="idref" href="Color.html#lt_key"><span class="id" title="definition">M.lt_key</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) <a class="idref" href="Color.html#bl"><span class="id" title="variable">bl</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#equivlistA"><span class="id" title="definition">equivlistA</span></a> (@<a class="idref" href="Color.html#eq_key_elt"><span class="id" title="definition">M.eq_key_elt</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a> <a class="idref" href="Color.html#bl"><span class="id" title="variable">bl</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#eqlistA"><span class="id" title="inductive">eqlistA</span></a> (@<a class="idref" href="Color.html#eq_key_elt"><span class="id" title="definition">M.eq_key_elt</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) <a class="idref" href="Color.html#al"><span class="id" title="variable">al</span></a> <a class="idref" href="Color.html#bl"><span class="id" title="variable">bl</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+<span class="id" title="tactic">intros</span>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#SortA_equivlistA_eqlistA"><span class="id" title="lemma">SortA_equivlistA_eqlistA</span></a> <span class="id" title="keyword">with</span> (@<a class="idref" href="Color.html#lt_key"><span class="id" title="definition">M.lt_key</span></a> <span class="id" title="var">A</span>); <span class="id" title="tactic">auto</span>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#eqke_equiv"><span class="id" title="instance">M.eqke_equiv</span></a>.<br/>
+<span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#ltk_strorder"><span class="id" title="instance">M.ltk_strorder</span></a>.<br/>
+<span class="id" title="tactic">clear</span>.<br/>
+<span class="id" title="tactic">repeat</span> <span class="id" title="tactic">intro</span>.<br/>
+<span class="id" title="tactic">unfold</span> <a class="idref" href="Color.html#lt_key"><span class="id" title="definition">M.lt_key</span></a>, <a class="idref" href="Color.html#eq_key_elt"><span class="id" title="definition">M.eq_key_elt</span></a> <span class="id" title="tactic">in</span> ×.<br/>
+<span class="id" title="tactic">destruct</span> <span class="id" title="var">H</span>, <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">H</span>,<span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">split</span>; <span class="id" title="tactic">auto</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="Proper_eq_key_elt"><span class="id" title="lemma">Proper_eq_key_elt</span></a>: <br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">A</span>, <br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#Proper"><span class="id" title="class">Proper</span></a> (@<a class="idref" href="Color.html#eq_key_elt"><span class="id" title="definition">M.eq_key_elt</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#5bcff5fca4c3a87e683dd8ca07bab63f"><span class="id" title="notation">==&gt;</span></a> @<a class="idref" href="Color.html#eq_key_elt"><span class="id" title="definition">M.eq_key_elt</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Classes.Morphisms.html#5bcff5fca4c3a87e683dd8ca07bab63f"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#iff"><span class="id" title="definition">iff</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="keyword">fun</span> <span class="id" title="var">x</span> <span class="id" title="var">y</span> : <a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a> ⇒ <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#x"><span class="id" title="variable">x</span></a>) (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#y"><span class="id" title="variable">y</span></a>)).<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;<span class="id" title="tactic">repeat</span> <span class="id" title="tactic">intro</span>. <span class="id" title="tactic">destruct</span> <span class="id" title="var">H</span>,<span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">H</span>,<span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">split</span>; <span class="id" title="tactic">auto</span>.<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab206"></a><h4 class="section">练习：4 星, standard (Mremove_elements)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="Mremove_elements"><span class="id" title="lemma">Mremove_elements</span></a>:  <span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> <span class="id" title="var">i</span> <span class="id" title="var">s</span>, <br/>
+&nbsp;&nbsp;<a class="idref" href="Color.html#In"><span class="id" title="definition">M.In</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#eqlistA"><span class="id" title="inductive">eqlistA</span></a> (@<a class="idref" href="Color.html#eq_key_elt"><span class="id" title="definition">M.eq_key_elt</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) (<a class="idref" href="Color.html#elements"><span class="id" title="definition">M.elements</span></a> (<a class="idref" href="Color.html#remove"><span class="id" title="definition">M.remove</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>)) <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#filter"><span class="id" title="definition">List.filter</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">x</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Color.html#eq_dec"><span class="id" title="lemma">E.eq_dec</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#x"><span class="id" title="variable">x</span></a>) <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>) (<a class="idref" href="Color.html#elements"><span class="id" title="definition">M.elements</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>)).<br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;Hints:&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#specialize_SortA_equivlistA_eqlistA"><span class="id" title="lemma">specialize_SortA_equivlistA_eqlistA</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements_1"><span class="id" title="lemma">M.elements_1</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements_2"><span class="id" title="lemma">M.elements_2</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements_3"><span class="id" title="lemma">M.elements_3</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#remove_1"><span class="id" title="lemma">M.remove_1</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#eqke_equiv"><span class="id" title="instance">M.eqke_equiv</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#ltk_strorder"><span class="id" title="instance">M.ltk_strorder</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#Proper_eq_key_elt"><span class="id" title="lemma">Proper_eq_key_elt</span></a>.<br/>
+<span class="id" title="keyword">Check</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.SetoidList.html#filter_InA"><span class="id" title="lemma">filter_InA</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab207"></a><h4 class="section">练习：3 星, standard (Mremove_cardinal_less)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="Mremove_cardinal_less"><span class="id" title="lemma">Mremove_cardinal_less</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> <span class="id" title="var">i</span> (<span class="id" title="var">s</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">M.t</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>), <a class="idref" href="Color.html#In"><span class="id" title="definition">M.In</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#cardinal"><span class="id" title="definition">M.cardinal</span></a> (<a class="idref" href="Color.html#remove"><span class="id" title="definition">M.remove</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#989c98e7ddd65d5bf37c334ff2076de<sub>8</sub>"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Color.html#cardinal"><span class="id" title="definition">M.cardinal</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>.<br/>
+</div>
+
+<div class="doc">
+Look at the proof of <span class="inlinecode"><span class="id" title="var">Sremove_cardinal_less</span></span>, if you succeeded
+   in that, for an idea of how to do this one.   
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab208"></a><h4 class="section">练习：2 星, standard (two_little_lemmas)</h4>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="fold_right_rev_left"><span class="id" title="lemma">fold_right_rev_left</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> (<span class="id" title="var">A</span> <span class="id" title="var">B</span>: <span class="id" title="keyword">Type</span>) (<span class="id" title="var">f</span>: <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#B"><span class="id" title="variable">B</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>) (<span class="id" title="var">l</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="Color.html#B"><span class="id" title="variable">B</span></a>) (<span class="id" title="var">i</span>: <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>),<br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#fold_left"><span class="id" title="definition">fold_left</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="Color.html#l"><span class="id" title="variable">l</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#fold_right"><span class="id" title="definition">fold_right</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">x</span> <span class="id" title="var">y</span> ⇒ <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="Color.html#y"><span class="id" title="variable">y</span></a> <a class="idref" href="Color.html#x"><span class="id" title="variable">x</span></a>) <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#rev"><span class="id" title="definition">rev</span></a> <a class="idref" href="Color.html#l"><span class="id" title="variable">l</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="Snot_in_empty"><span class="id" title="lemma">Snot_in_empty</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">n</span>, <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#611abc97cba304de784fa909dbdea1fa"><span class="id" title="notation">¬</span></a> <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab209"></a><h4 class="section">练习：3 星, standard (Sin_domain)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="Sin_domain"><span class="id" title="lemma">Sin_domain</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> <span class="id" title="var">n</span> (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">M.t</span></a> <a class="idref" href="Color.html#A"><span class="id" title="variable">A</span></a>), <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> (<a class="idref" href="Color.html#Mdomain"><span class="id" title="definition">Mdomain</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#df1ced36fc33ce188051218bca314374"><span class="id" title="notation">↔</span></a> <a class="idref" href="Color.html#In"><span class="id" title="definition">M.In</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>.<br/>
+</div>
+
+<div class="doc">
+This seems so obvious!  But I didn't find a really simple proof of it. 
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab210"></a><h1 class="section">Now Begins the Graph Coloring Program</h1>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="node"><span class="id" title="definition">node</span></a> := <a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a name="nodeset"><span class="id" title="definition">nodeset</span></a> := <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a name="nodemap"><span class="id" title="definition">nodemap</span></a>: <span class="id" title="keyword">Type</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Type</span> := <a class="idref" href="Color.html#t"><span class="id" title="definition">M.t</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a name="graph"><span class="id" title="definition">graph</span></a> := <a class="idref" href="Color.html#nodemap"><span class="id" title="definition">nodemap</span></a> <a class="idref" href="Color.html#nodeset"><span class="id" title="definition">nodeset</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="adj"><span class="id" title="definition">adj</span></a> (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) (<span class="id" title="var">i</span>: <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a>) : <a class="idref" href="Color.html#nodeset"><span class="id" title="definition">nodeset</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Color.html#find"><span class="id" title="definition">M.find</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <span class="id" title="keyword">with</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">a</span> ⇒ <span class="id" title="var">a</span> | <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a> ⇒ <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a> <span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="undirected"><span class="id" title="definition">undirected</span></a> (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) := <br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">i</span> <span class="id" title="var">j</span>, <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a> (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="no_selfloop"><span class="id" title="definition">no_selfloop</span></a> (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) := <span class="id" title="keyword">∀</span> <span class="id" title="var">i</span>, <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#611abc97cba304de784fa909dbdea1fa"><span class="id" title="notation">¬</span></a> <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="nodes"><span class="id" title="definition">nodes</span></a> (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) := <a class="idref" href="Color.html#Mdomain"><span class="id" title="definition">Mdomain</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="subset_nodes"><span class="id" title="definition">subset_nodes</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="var">P</span>: <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#nodeset"><span class="id" title="definition">nodeset</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) :=<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#fold"><span class="id" title="definition">M.fold</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">n</span> <span class="id" title="var">adj</span> <span class="id" title="var">s</span> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Color.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#adj"><span class="id" title="variable">adj</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>) <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a>.<br/>
+</div>
+
+<div class="doc">
+A node has "low degree" if the cardinality of its adjacency set is less than <span class="inlinecode"><span class="id" title="var">K</span></span> 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="low_deg"><span class="id" title="definition">low_deg</span></a> (<span class="id" title="var">K</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<span class="id" title="var">n</span>: <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a>) (<span class="id" title="var">adj</span>: <a class="idref" href="Color.html#nodeset"><span class="id" title="definition">nodeset</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> := <a class="idref" href="Color.html#cardinal"><span class="id" title="definition">S.cardinal</span></a> <a class="idref" href="Color.html#adj"><span class="id" title="variable">adj</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Arith.PeanoNat.html#558f8b76d149cdb311ec341fe9014aa<sub>8</sub>"><span class="id" title="notation">&lt;?</span></a> <a class="idref" href="Color.html#K"><span class="id" title="variable">K</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="remove_node"><span class="id" title="definition">remove_node</span></a> (<span class="id" title="var">n</span>: <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a>) (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) : <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a> :=<br/>
+&nbsp;&nbsp;<a class="idref" href="Color.html#map"><span class="id" title="definition">M.map</span></a> (<a class="idref" href="Color.html#remove"><span class="id" title="definition">S.remove</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a>) (<a class="idref" href="Color.html#remove"><span class="id" title="definition">M.remove</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>).<br/>
+</div>
+
+<div class="doc">
+<a name="lab211"></a><h2 class="section">Some Proofs in Support of Termination</h2>
+ We need to prove some lemmas related to the termination of the algorithm
+  before we can actually define the <span class="inlinecode"><span class="id" title="keyword">Function</span></span>. 
+<div class="paragraph"> </div>
+
+<a name="lab212"></a><h4 class="section">练习：3 星, standard (subset_nodes_sub)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="subset_nodes_sub"><span class="id" title="lemma">subset_nodes_sub</span></a>:  <span class="id" title="keyword">∀</span> <span class="id" title="var">P</span> <span class="id" title="var">g</span>, <a class="idref" href="Color.html#Subset"><span class="id" title="definition">S.Subset</span></a> (<a class="idref" href="Color.html#subset_nodes"><span class="id" title="definition">subset_nodes</span></a> <a class="idref" href="Color.html#P"><span class="id" title="variable">P</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>) (<a class="idref" href="Color.html#nodes"><span class="id" title="definition">nodes</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab213"></a><h4 class="section">练习：3 星, standard (select_terminates)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="select_terminates"><span class="id" title="lemma">select_terminates</span></a>: <br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> (<span class="id" title="var">K</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<span class="id" title="var">g</span> : <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) (<span class="id" title="var">n</span> : <a class="idref" href="Color.html#elt"><span class="id" title="definition">S.elt</span></a>),<br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#choose"><span class="id" title="definition">S.choose</span></a> (<a class="idref" href="Color.html#subset_nodes"><span class="id" title="definition">subset_nodes</span></a> (<a class="idref" href="Color.html#low_deg"><span class="id" title="definition">low_deg</span></a> <a class="idref" href="Color.html#K"><span class="id" title="variable">K</span></a>) <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#cardinal"><span class="id" title="definition">M.cardinal</span></a> (<a class="idref" href="Color.html#remove_node"><span class="id" title="definition">remove_node</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Peano.html#989c98e7ddd65d5bf37c334ff2076de<sub>8</sub>"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="Color.html#cardinal"><span class="id" title="definition">M.cardinal</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>.<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab214"></a><h2 class="section">The Rest of the Algorithm</h2>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.funind.Recdef.html#"><span class="id" title="library">Recdef</span></a>. <span class="comment">(*&nbsp;Must&nbsp;import&nbsp;this&nbsp;to&nbsp;use&nbsp;the&nbsp;<span class="inlinecode"><span class="id" title="keyword">Function</span></span>&nbsp;feature&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Function</span> <span class="id" title="var">select</span> (<span class="id" title="var">K</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) {<span class="id" title="keyword">measure</span> <a class="idref" href="Color.html#cardinal"><span class="id" title="definition">M.cardinal</span></a> <span class="id" title="var">g</span>}: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Color.html#choose"><span class="id" title="definition">S.choose</span></a> (<a class="idref" href="Color.html#subset_nodes"><span class="id" title="definition">subset_nodes</span></a> (<a class="idref" href="Color.html#low_deg"><span class="id" title="definition">low_deg</span></a> <a class="idref" href="Color.html#K"><span class="id" title="variable">K</span></a>) <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>) <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">n</span> ⇒ <span class="id" title="var">n</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#0a8150c3c4df34d205c5ed9a427e2ed<sub>5</sub>"><span class="id" title="notation">::</span></a> <a class="idref" href="Color.html#select"><span class="id" title="definition">select</span></a> <a class="idref" href="Color.html#K"><span class="id" title="variable">K</span></a> (<a class="idref" href="Color.html#remove_node"><span class="id" title="definition">remove_node</span></a> <span class="id" title="var">n</span> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>)<br/>
+&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#select_terminates"><span class="id" title="axiom">select_terminates</span></a>.<br/>
+<span class="id" title="keyword">Defined</span>. <span class="comment">(*&nbsp;Do&nbsp;not&nbsp;use&nbsp;Qed&nbsp;on&nbsp;a&nbsp;Function,&nbsp;otherwise&nbsp;it&nbsp;won't&nbsp;Compute!&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="coloring"><span class="id" title="definition">coloring</span></a> := <a class="idref" href="Color.html#t"><span class="id" title="definition">M.t</span></a> <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="colors_of"><span class="id" title="definition">colors_of</span></a> (<span class="id" title="var">f</span>: <a class="idref" href="Color.html#coloring"><span class="id" title="definition">coloring</span></a>) (<span class="id" title="var">s</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>) : <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a> := <br/>
+&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#fold"><span class="id" title="definition">S.fold</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">n</span> <span class="id" title="var">s</span> ⇒ <span class="id" title="keyword">match</span> <a class="idref" href="Color.html#find"><span class="id" title="definition">M.find</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <span class="id" title="keyword">with</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">c</span> ⇒ <a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> <span class="id" title="var">c</span> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> | <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a> ⇒ <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <span class="id" title="keyword">end</span>) <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="color1"><span class="id" title="definition">color1</span></a> (<span class="id" title="var">palette</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>) (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) (<span class="id" title="var">n</span>: <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a>) (<span class="id" title="var">f</span>: <a class="idref" href="Color.html#coloring"><span class="id" title="definition">coloring</span></a>) : <a class="idref" href="Color.html#coloring"><span class="id" title="definition">coloring</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Color.html#choose"><span class="id" title="definition">S.choose</span></a> (<a class="idref" href="Color.html#diff"><span class="id" title="definition">S.diff</span></a> <a class="idref" href="Color.html#palette"><span class="id" title="variable">palette</span></a> (<a class="idref" href="Color.html#colors_of"><span class="id" title="definition">colors_of</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a>))) <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">c</span> ⇒ <a class="idref" href="Color.html#add"><span class="id" title="definition">M.add</span></a> <a class="idref" href="Color.html#n"><span class="id" title="variable">n</span></a> <span class="id" title="var">c</span> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a><br/>
+&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a> ⇒ <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a><br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="color"><span class="id" title="definition">color</span></a> (<span class="id" title="var">palette</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>) (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) : <a class="idref" href="Color.html#coloring"><span class="id" title="definition">coloring</span></a> :=<br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#fold_right"><span class="id" title="definition">fold_right</span></a> (<a class="idref" href="Color.html#color1"><span class="id" title="definition">color1</span></a> <a class="idref" href="Color.html#palette"><span class="id" title="variable">palette</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>)  (<a class="idref" href="Color.html#empty"><span class="id" title="definition">M.empty</span></a> <span class="id" title="var">_</span>) (<a class="idref" href="Color.html#select"><span class="id" title="lemma">select</span></a> (<a class="idref" href="Color.html#cardinal"><span class="id" title="definition">S.cardinal</span></a> <a class="idref" href="Color.html#palette"><span class="id" title="variable">palette</span></a>) <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>).<br/>
+</div>
+
+<div class="doc">
+<a name="lab215"></a><h1 class="section">Proof of Correctness of the Algorithm.</h1>
+
+<div class="paragraph"> </div>
+
+ We want to show that any coloring produced by the <span class="inlinecode"><span class="id" title="var">color</span></span> function actually
+  respects the interference constraints.  This property is called <span class="inlinecode"><span class="id" title="var">coloring_ok</span></span>.  
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a name="coloring_ok"><span class="id" title="definition">coloring_ok</span></a> (<span class="id" title="var">palette</span>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>) (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) (<span class="id" title="var">f</span>: <a class="idref" href="Color.html#coloring"><span class="id" title="definition">coloring</span></a>) :=<br/>
+&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">i</span> <span class="id" title="var">j</span>, <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a> (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a>) <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">(</span></a><span class="id" title="keyword">∀</span> <span class="id" title="var">ci</span>, <a class="idref" href="Color.html#find"><span class="id" title="definition">M.find</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Color.html#ci"><span class="id" title="variable">ci</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#ci"><span class="id" title="variable">ci</span></a> <a class="idref" href="Color.html#palette"><span class="id" title="variable">palette</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">)</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">∧</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">(</span></a><span class="id" title="keyword">∀</span> <span class="id" title="var">ci</span> <span class="id" title="var">cj</span>, <a class="idref" href="Color.html#find"><span class="id" title="definition">M.find</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Color.html#ci"><span class="id" title="variable">ci</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#find"><span class="id" title="definition">M.find</span></a> <a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Color.html#cj"><span class="id" title="variable">cj</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#ci"><span class="id" title="variable">ci</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#32263a1c8b01baecdff9deb038955bc<sub>9</sub>"><span class="id" title="notation">≠</span></a><a class="idref" href="Color.html#cj"><span class="id" title="variable">cj</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d82a7d96d3659d805ffe732283716822"><span class="id" title="notation">)</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab216"></a><h4 class="section">练习：2 星, standard (adj_ext)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="adj_ext"><span class="id" title="lemma">adj_ext</span></a>: <span class="id" title="keyword">∀</span> <span class="id" title="var">g</span> <span class="id" title="var">i</span> <span class="id" title="var">j</span>, <a class="idref" href="Color.html#eq"><span class="id" title="definition">E.eq</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#eq"><span class="id" title="definition">S.eq</span></a> (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a>) (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="Color.html#j"><span class="id" title="variable">j</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab217"></a><h4 class="section">练习：3 星, standard (in_colors_of_1)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a name="in_colors_of_1"><span class="id" title="lemma">in_colors_of_1</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">i</span> <span class="id" title="var">s</span> <span class="id" title="var">f</span> <span class="id" title="var">c</span>, <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#find"><span class="id" title="definition">M.find</span></a> <a class="idref" href="Color.html#i"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Color.html#c"><span class="id" title="variable">c</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#c"><span class="id" title="variable">c</span></a> (<a class="idref" href="Color.html#colors_of"><span class="id" title="definition">colors_of</span></a> <a class="idref" href="Color.html#f"><span class="id" title="variable">f</span></a> <a class="idref" href="Color.html#s"><span class="id" title="variable">s</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab218"></a><h4 class="section">练习：4 星, standard (color_correct)</h4>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Theorem</span> <a name="color_correct"><span class="id" title="lemma">color_correct</span></a>:<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">palette</span> <span class="id" title="var">g</span>, <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#no_selfloop"><span class="id" title="definition">no_selfloop</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#undirected"><span class="id" title="definition">undirected</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#coloring_ok"><span class="id" title="definition">coloring_ok</span></a> <a class="idref" href="Color.html#palette"><span class="id" title="variable">palette</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> (<a class="idref" href="Color.html#color"><span class="id" title="definition">color</span></a> <a class="idref" href="Color.html#palette"><span class="id" title="variable">palette</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>).<br/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+ That concludes the proof that the algorithm is correct. 
+<div class="paragraph"> </div>
+
+<a name="lab219"></a><h1 class="section">Trying Out the Algorithm on an Actual Test Case</h1>
+
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Local Open</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">positive</span>.<br/>
+<span class="comment">(*&nbsp;now&nbsp;1,2,3,&nbsp;etc.&nbsp;are&nbsp;notation&nbsp;for&nbsp;<span class="inlinecode"><span class="id" title="var">positive</span></span>&nbsp;numbers.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;Let's&nbsp;use&nbsp;only&nbsp;three&nbsp;colors&nbsp;*)</span><br/>
+<span class="id" title="keyword">Definition</span> <a name="palette"><span class="id" title="definition">palette</span></a>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a> := <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#fold_right"><span class="id" title="definition">fold_right</span></a> <a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 2<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> 3<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="add_edge"><span class="id" title="definition">add_edge</span></a> (<span class="id" title="var">e</span>: (<a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a>)) (<span class="id" title="var">g</span>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) : <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a> :=<br/>
+&nbsp;<a class="idref" href="Color.html#add"><span class="id" title="definition">M.add</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#e"><span class="id" title="variable">e</span></a>) (<a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> <a class="idref" href="Color.html#e"><span class="id" title="variable">e</span></a>) (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#e"><span class="id" title="variable">e</span></a>))) <br/>
+&nbsp;&nbsp;(<a class="idref" href="Color.html#add"><span class="id" title="definition">M.add</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> <a class="idref" href="Color.html#e"><span class="id" title="variable">e</span></a>) (<a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#e"><span class="id" title="variable">e</span></a>) (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> <a class="idref" href="Color.html#e"><span class="id" title="variable">e</span></a>))) <a class="idref" href="Color.html#g"><span class="id" title="variable">g</span></a>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="mk_graph"><span class="id" title="definition">mk_graph</span></a> (<span class="id" title="var">el</span>: <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> (<a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a>)) :=<br/>
+&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#fold_right"><span class="id" title="definition">fold_right</span></a> <a class="idref" href="Color.html#add_edge"><span class="id" title="definition">add_edge</span></a> (<a class="idref" href="Color.html#empty"><span class="id" title="definition">M.empty</span></a> <span class="id" title="var">_</span>) <a class="idref" href="Color.html#el"><span class="id" title="variable">el</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Definition</span> <a name="G"><span class="id" title="definition">G</span></a> := <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#mk_graph"><span class="id" title="definition">mk_graph</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">[</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a>5<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>6<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a>6<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a>5<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>5<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a>2<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>4<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">;</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">(</span></a>1<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">,</span></a>4<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#44400027531d4bc3f586a1997dc874c<sub>0</sub>"><span class="id" title="notation">)</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Lists.List.html#f83abbde7679bdbfec6afddd39d41e<sub>15</sub>"><span class="id" title="notation">]</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Compute</span> (<a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a> (<a class="idref" href="Color.html#Mdomain"><span class="id" title="definition">Mdomain</span></a> <a class="idref" href="Color.html#G"><span class="id" title="definition">G</span></a>)). <span class="comment">(*&nbsp;=&nbsp;<span class="inlinecode">4;</span> <span class="inlinecode">2;</span> <span class="inlinecode">6;</span> <span class="inlinecode">1;</span> <span class="inlinecode">5</span>&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Compute</span> (<a class="idref" href="Color.html#elements"><span class="id" title="definition">M.elements</span></a> (<a class="idref" href="Color.html#color"><span class="id" title="definition">color</span></a> <a class="idref" href="Color.html#palette"><span class="id" title="definition">palette</span></a> <a class="idref" href="Color.html#G"><span class="id" title="definition">G</span></a>)). <span class="comment">(*&nbsp;=&nbsp;<span class="inlinecode">(4,</span> <span class="inlinecode">1);</span> <span class="inlinecode">(2,</span> <span class="inlinecode">3);</span> <span class="inlinecode">(6,</span> <span class="inlinecode">2);</span> <span class="inlinecode">(1,</span> <span class="inlinecode">2);</span> <span class="inlinecode">(5,</span> <span class="inlinecode">1)</span>&nbsp;*)</span><br/>
+</div>
+
+<div class="doc">
+That is our graph coloring:  Node <span class="inlinecode">4</span> is colored with color <span class="inlinecode">1</span>, node <span class="inlinecode">2</span> with color <span class="inlinecode">3</span>,
+  nodes <span class="inlinecode">6</span> and <span class="inlinecode">1</span> with <span class="inlinecode">2</span>, and node <span class="inlinecode">5</span> with color <span class="inlinecode">1</span>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;2022-03-14&nbsp;05:31:24&nbsp;(UTC+00)&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://coq.inria.fr/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>

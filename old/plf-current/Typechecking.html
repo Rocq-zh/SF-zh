@@ -1,0 +1,621 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link href="common/css/sf.css" rel="stylesheet" type="text/css" />
+<title>Typechecking: A Typechecker for STLC</title>
+<link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
+<script src="common/jquery-ui/external/jquery/jquery.js"></script>
+<script src="common/jquery-ui/jquery-ui.js"></script>
+<script src="common/toggleproofs.js"></script>
+<link href="common/css/plf.css" rel="stylesheet" type="text/css"/>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<div id='logoinheader'><a href='https://coq-zh.github.io/SF-zh/'>
+<img src='common/media/image/sf_logo_sm.png' alt='Software Foundations Logo'></a></div>
+<div class='booktitleinheader'><a href='index.html'>Volume 2: 编程语言基础</a></div>
+<ul id='menu'>
+   <li class='section_name'><a href='toc.html'>目录</a></li>
+   <li class='section_name'><a href='coqindex.html'>索引</a></li>
+   <li class='section_name'><a href='deps.html'>路线</a></li>
+</ul>
+</div>
+
+<div id="main">
+
+<h1 class="libtitle">Typechecking<span class="subtitle">A Typechecker for STLC</span></h1>
+
+<div class="code">
+</div>
+
+<div class="doc">
+
+<div class="paragraph"> </div>
+
+ The <span class="inlinecode"><span class="id" title="var">has_type</span></span> relation of the STLC defines what it means for a
+    term to belong to a type (in some context).  But it doesn't, by
+    itself, give us an algorithm for <i>checking</i> whether or not a term
+    is well typed.
+
+<div class="paragraph"> </div>
+
+    Fortunately, the rules defining <span class="inlinecode"><span class="id" title="var">has_type</span></span> are <i>syntax directed</i>
+    -- that is, for every syntactic form of the language, there is
+    just one rule that can be used to give a type to terms of that
+    form.  This makes it straightforward to translate the typing rules
+    into clauses of a typechecking <i>function</i> that takes a term and a
+    context and either returns the term's type or else signals that
+    the term is not typable.  
+<div class="paragraph"> </div>
+
+ This short chapter constructs such a function and proves it
+    correct. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Set</span> <span class="id" title="var">Warnings</span> "-notation-overridden,-parsing".<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">Coq</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Bool.Bool.html#"><span class="id" title="library">Bool.Bool</span></a>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">PLF</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">Maps</span>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">PLF</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Smallstep.html#"><span class="id" title="library">Smallstep</span></a>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">PLF</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Stlc.html#"><span class="id" title="library">Stlc</span></a>.<br/>
+<span class="id" title="var">From</span> <span class="id" title="var">PLF</span> <span class="id" title="keyword">Require</span> <a class="idref" href="MoreStlc.html#"><span class="id" title="library">MoreStlc</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Module</span> <a name="STLCTypes"><span class="id" title="module">STLCTypes</span></a>.<br/>
+<span class="id" title="keyword">Export</span> <span class="id" title="var">STLC</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab340"></a><h1 class="section">Comparing Types</h1>
+
+<div class="paragraph"> </div>
+
+ First, we need a function to compare two types for equality... 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> (<span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>:<a class="idref" href="Stlc.html#STLC.ty"><span class="id" title="inductive">ty</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a>,<a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.Bool"><span class="id" title="constructor">Bool</span></a>, <a class="idref" href="Stlc.html#STLC.Bool"><span class="id" title="constructor">Bool</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>, <a class="idref" href="Stlc.html#STLC.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>21</sub></span> <span class="id" title="var">T<sub>22</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#andb"><span class="id" title="definition">andb</span></a> (<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>21</sub></span>) (<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>12</sub></span> <span class="id" title="var">T<sub>22</sub></span>)<br/>
+&nbsp;&nbsp;| <span class="id" title="var">_</span>,<span class="id" title="var">_</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+... and we need to establish the usual two-way connection between
+    the boolean result returned by <span class="inlinecode"><span class="id" title="var">eqb_ty</span></span> and the logical
+    proposition that its inputs are equal. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="STLCTypes.eqb_ty_refl"><span class="id" title="lemma">eqb_ty_refl</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">T<sub>1</sub></span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Typechecking.html#STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>.<br/>
+<div class="togglescript" id="proofcontrol1" onclick="toggleDisplay('proof1');toggleDisplay('proofcontrol1')"><span class="show"></span></div>
+<div class="proofscript" id="proof1" onclick="toggleDisplay('proof1');toggleDisplay('proofcontrol1')">
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">T<sub>1</sub></span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">T<sub>1</sub></span>; <span class="id" title="tactic">simpl</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHT1_1</span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHT1_2</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a name="STLCTypes.eqb_ty__eq"><span class="id" title="lemma">eqb_ty__eq</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Typechecking.html#STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a>.<br/>
+<div class="togglescript" id="proofcontrol2" onclick="toggleDisplay('proof2');toggleDisplay('proofcontrol2')"><span class="show"></span></div>
+<div class="proofscript" id="proof2" onclick="toggleDisplay('proof2');toggleDisplay('proofcontrol2')">
+<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">with</span> <span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">T<sub>1</sub></span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">T<sub>1</sub></span>; <span class="id" title="tactic">intros</span> <span class="id" title="var">T<sub>2</sub></span> <span class="id" title="var">Hbeq</span>; <span class="id" title="tactic">destruct</span> <span class="id" title="var">T<sub>2</sub></span>; <span class="id" title="tactic">inversion</span> <span class="id" title="var">Hbeq</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;T<sub>1</sub>=Bool&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">reflexivity</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;T<sub>1</sub>=Arrow&nbsp;T1_1&nbsp;T1_2&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Bool.Bool.html#andb_true_iff"><span class="id" title="lemma">andb_true_iff</span></a> <span class="id" title="tactic">in</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span> <span class="id" title="keyword">as</span> [<span class="id" title="var">Hbeq1</span> <span class="id" title="var">Hbeq2</span>].<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHT1_1</span> <span class="id" title="tactic">in</span> <span class="id" title="var">Hbeq1</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">IHT1_2</span> <span class="id" title="tactic">in</span> <span class="id" title="var">Hbeq2</span>. <span class="id" title="tactic">subst</span>... <span class="id" title="keyword">Qed</span>.<br/>
+</div>
+<span class="id" title="keyword">End</span> <a class="idref" href="Typechecking.html#STLCTypes"><span class="id" title="module">STLCTypes</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab341"></a><h1 class="section">The Typechecker</h1>
+
+<div class="paragraph"> </div>
+
+ The typechecker works by walking over the structure of the given
+    term, returning either <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> or <span class="inlinecode"><span class="id" title="var">None</span></span>.  Each time we make a
+    recursive call to find out the types of the subterms, we need to
+    pattern-match on the results to make sure that they are not
+    <span class="inlinecode"><span class="id" title="var">None</span></span>.  Also, in the <span class="inlinecode"><span class="id" title="var">app</span></span> case, we use pattern matching to
+    extract the left- and right-hand sides of the function's arrow
+    type (and fail if the type of the function is not <span class="inlinecode"><span class="id" title="var">Arrow</span></span> <span class="inlinecode"><span class="id" title="var">T<sub>11</sub></span></span> <span class="inlinecode"><span class="id" title="var">T<sub>12</sub></span></span>
+    for some <span class="inlinecode"><span class="id" title="var">T<sub>11</sub></span></span> and <span class="inlinecode"><span class="id" title="var">T<sub>12</sub></span></span>). 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="FirstTry"><span class="id" title="module">FirstTry</span></a>.<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">STLCTypes</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="FirstTry.type_check"><span class="id" title="definition">type_check</span></a> (<span class="id" title="var">Gamma</span> : <a class="idref" href="Stlc.html#STLC.context"><span class="id" title="definition">context</span></a>) (<span class="id" title="var">t</span> : <a class="idref" href="Stlc.html#STLC.tm"><span class="id" title="inductive">tm</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> <a class="idref" href="Stlc.html#STLC.ty"><span class="id" title="inductive">ty</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.var"><span class="id" title="constructor">var</span></a> <span class="id" title="var">x</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">x</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.abs"><span class="id" title="constructor">abs</span></a> <span class="id" title="var">x</span> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">t<sub>12</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> (<span class="id" title="definition">update</span> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">x</span> <span class="id" title="var">T<sub>11</sub></span>) <span class="id" title="var">t<sub>12</sub></span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>12</sub></span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> (<a class="idref" href="Stlc.html#STLC.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.app"><span class="id" title="constructor">app</span></a> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">t<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>1</sub></span>, <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>2</sub></span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> (<a class="idref" href="Stlc.html#STLC.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>),<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span> <a class="idref" href="Typechecking.html#STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>2</sub></span> <span class="id" title="keyword">then</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>12</sub></span> <span class="id" title="keyword">else</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span>,<span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.tru"><span class="id" title="constructor">tru</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Stlc.html#STLC.Bool"><span class="id" title="constructor">Bool</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.fls"><span class="id" title="constructor">fls</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Stlc.html#STLC.Bool"><span class="id" title="constructor">Bool</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.test"><span class="id" title="constructor">test</span></a> <span class="id" title="var">guard</span> <span class="id" title="var">t</span> <span class="id" title="var">f</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">guard</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Stlc.html#STLC.Bool"><span class="id" title="constructor">Bool</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a>, <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">f</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>1</sub></span>, <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span> <a class="idref" href="Typechecking.html#STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span> <span class="id" title="keyword">then</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="keyword">else</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span>,<span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Typechecking.html#FirstTry"><span class="id" title="module">FirstTry</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab342"></a><h1 class="section">Digression: Improving the Notation</h1>
+
+<div class="paragraph"> </div>
+
+ Before we consider the properties of this algorithm, let's write
+    it out again in a cleaner way, using "monadic" notations in the
+    style of Haskell to streamline the plumbing of options.  First, we
+    define a notation for composing two potentially failing (i.e.,
+    option-returning) computations: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a name="67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&quot;</span></a> x &lt;- e<sub>1</sub> ;; e<sub>2</sub>" := (<span class="id" title="keyword">match</span> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">x</span> ⇒ <span class="id" title="var">e<sub>2</sub></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>, <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 60).<br/>
+</div>
+
+<div class="doc">
+Second, we define <span class="inlinecode"><span class="id" title="keyword">return</span></span> and <span class="inlinecode"><span class="id" title="tactic">fail</span></span> as synonyms for <span class="inlinecode"><span class="id" title="var">Some</span></span> and
+    <span class="inlinecode"><span class="id" title="var">None</span></span>: 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a name="97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">&quot;</span></a> 'return' e "<br/>
+&nbsp;&nbsp;:= (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">e</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 60).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Notation</span> <a name="ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">&quot;</span></a> 'fail' "<br/>
+&nbsp;&nbsp;:= <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Module</span> <a name="STLCChecker"><span class="id" title="module">STLCChecker</span></a>.<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">STLCTypes</span>.<br/>
+</div>
+
+<div class="doc">
+Now we can write the same type-checking function in a more
+    imperative-looking style using these notations. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> (<span class="id" title="var">Gamma</span> : <a class="idref" href="Stlc.html#STLC.context"><span class="id" title="definition">context</span></a>) (<span class="id" title="var">t</span> : <a class="idref" href="Stlc.html#STLC.tm"><span class="id" title="inductive">tm</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> <a class="idref" href="Stlc.html#STLC.ty"><span class="id" title="inductive">ty</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.var"><span class="id" title="constructor">var</span></a> <span class="id" title="var">x</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">x</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T</span> ⇒ <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <span class="id" title="var">T</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>   ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.abs"><span class="id" title="constructor">abs</span></a> <span class="id" title="var">x</span> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">t<sub>12</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>12</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> (<span class="id" title="definition">update</span> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">x</span> <span class="id" title="var">T<sub>11</sub></span>) <span class="id" title="var">t<sub>12</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Stlc.html#STLC.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>11</sub></span> <a class="idref" href="Typechecking.html#T<sub>12</sub>"><span class="id" title="variable">T<sub>12</sub></span></a><a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">)</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.app"><span class="id" title="constructor">app</span></a> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">t<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span> <a class="idref" href="Typechecking.html#STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <span class="id" title="var">T<sub>12</sub></span> <span class="id" title="keyword">else</span> <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.tru"><span class="id" title="constructor">tru</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="Stlc.html#STLC.Bool"><span class="id" title="constructor">Bool</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.fls"><span class="id" title="constructor">fls</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="Stlc.html#STLC.Bool"><span class="id" title="constructor">Bool</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.test"><span class="id" title="constructor">test</span></a> <span class="id" title="var">guard</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">t<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Tguard</span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">guard</span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#Tguard"><span class="id" title="variable">Tguard</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="Stlc.html#STLC.Bool"><span class="id" title="constructor">Bool</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span> <a class="idref" href="Typechecking.html#STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <span class="id" title="keyword">else</span> <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab343"></a><h1 class="section">Properties</h1>
+
+<div class="paragraph"> </div>
+
+ To verify that the typechecking algorithm is correct, we show that
+    it is <i>sound</i> and <i>complete</i> for the original <span class="inlinecode"><span class="id" title="var">has_type</span></span>
+    relation -- that is, <span class="inlinecode"><span class="id" title="var">type_check</span></span> and <span class="inlinecode"><span class="id" title="var">has_type</span></span> define the same
+    partial function. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="STLCChecker.type_checking_sound"><span class="id" title="lemma">type_checking_sound</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span> <span class="id" title="var">T</span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Typechecking.html#STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Typechecking.html#T"><span class="id" title="variable">T</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Stlc.html#STLC.has_type"><span class="id" title="inductive">has_type</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Typechecking.html#T"><span class="id" title="variable">T</span></a>.<br/>
+<div class="togglescript" id="proofcontrol3" onclick="toggleDisplay('proof3');toggleDisplay('proofcontrol3')"><span class="show"></span></div>
+<div class="proofscript" id="proof3" onclick="toggleDisplay('proof3');toggleDisplay('proofcontrol3')">
+<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">with</span> <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span>. <span class="id" title="tactic">generalize</span> <span class="id" title="tactic">dependent</span> <span class="id" title="var">Gamma</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">t</span>; <span class="id" title="tactic">intros</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">T</span> <span class="id" title="var">Htc</span>; <span class="id" title="tactic">inversion</span> <span class="id" title="var">Htc</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;var&nbsp;*)</span> <span class="id" title="tactic">rename</span> <span class="id" title="var">s</span> <span class="id" title="var">into</span> <span class="id" title="var">x</span>. <span class="id" title="tactic">destruct</span> (<span class="id" title="var">Gamma</span> <span class="id" title="var">x</span>) <span class="id" title="var">eqn</span>:<span class="id" title="var">H</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rename</span> <span class="id" title="var">t</span> <span class="id" title="var">into</span> <span class="id" title="var">T'</span>. <span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">subst</span>. <span class="id" title="tactic">eauto</span>. <span class="id" title="var">solve_by_invert</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;app&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<a class="idref" href="Typechecking.html#STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>1</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">TO<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TO<sub>1</sub></span> <span class="id" title="keyword">as</span> [<span class="id" title="var">T<sub>1</sub></span>|]; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="keyword">as</span> [|<span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>]; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>; <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<a class="idref" href="Typechecking.html#STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>2</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">TO<sub>2</sub></span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TO<sub>2</sub></span> <span class="id" title="keyword">as</span> [<span class="id" title="var">T<sub>2</sub></span>|]; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="Typechecking.html#STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>2</sub></span>) <span class="id" title="var">eqn</span>: <span class="id" title="var">Heqb</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Typechecking.html#STLCTypes.eqb_ty__eq"><span class="id" title="lemma">eqb_ty__eq</span></a> <span class="id" title="tactic">in</span> <span class="id" title="var">Heqb</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>; <span class="id" title="tactic">subst</span>...<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;abs&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rename</span> <span class="id" title="var">s</span> <span class="id" title="var">into</span> <span class="id" title="var">x</span>. <span class="id" title="tactic">rename</span> <span class="id" title="var">t</span> <span class="id" title="var">into</span> <span class="id" title="var">T<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<span class="id" title="definition">update</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">x</span> <span class="id" title="var">T<sub>1</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">G'</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<a class="idref" href="Typechecking.html#STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> <span class="id" title="var">G'</span> <span class="id" title="var">t<sub>0</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">TO<sub>2</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TO<sub>2</sub></span>; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>; <span class="id" title="tactic">subst</span>...<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;tru&nbsp;*)</span> <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;fls&nbsp;*)</span> <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;test&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<a class="idref" href="Typechecking.html#STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>1</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">TOc</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<a class="idref" href="Typechecking.html#STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>2</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">TO<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<a class="idref" href="Typechecking.html#STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>3</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">TO<sub>2</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TOc</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">Tc</span>|]; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">Tc</span>; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TO<sub>1</sub></span> <span class="id" title="keyword">as</span> [<span class="id" title="var">T<sub>1</sub></span>|]; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TO<sub>2</sub></span> <span class="id" title="keyword">as</span> [<span class="id" title="var">T<sub>2</sub></span>|]; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="Typechecking.html#STLCTypes.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>) <span class="id" title="var">eqn</span>:<span class="id" title="var">Heqb</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Typechecking.html#STLCTypes.eqb_ty__eq"><span class="id" title="lemma">eqb_ty__eq</span></a> <span class="id" title="tactic">in</span> <span class="id" title="var">Heqb</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">subst</span>. <span class="id" title="tactic">subst</span>...<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a name="STLCChecker.type_checking_complete"><span class="id" title="lemma">type_checking_complete</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span> <span class="id" title="var">T</span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Stlc.html#STLC.has_type"><span class="id" title="inductive">has_type</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Typechecking.html#T"><span class="id" title="variable">T</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Typechecking.html#STLCChecker.type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Typechecking.html#T"><span class="id" title="variable">T</span></a>.<br/>
+<div class="togglescript" id="proofcontrol4" onclick="toggleDisplay('proof4');toggleDisplay('proofcontrol4')"><span class="show"></span></div>
+<div class="proofscript" id="proof4" onclick="toggleDisplay('proof4');toggleDisplay('proofcontrol4')">
+<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">with</span> <span class="id" title="tactic">auto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span> <span class="id" title="var">T</span> <span class="id" title="var">Hty</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">Hty</span>; <span class="id" title="tactic">simpl</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;T_Var&nbsp;*)</span> <span class="id" title="tactic">destruct</span> (<span class="id" title="var">Gamma</span> <span class="id" title="var">x<sub>0</sub></span>) <span class="id" title="var">eqn</span>:<span class="id" title="var">H<sub>0</sub></span>; <span class="id" title="tactic">assumption</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;T_Abs&nbsp;*)</span> <span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty</span>...<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;T_App&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty1</span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty2</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> (<a class="idref" href="Typechecking.html#STLCTypes.eqb_ty_refl"><span class="id" title="lemma">eqb_ty_refl</span></a> <span class="id" title="var">T<sub>11</sub></span>)...<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;T_True&nbsp;*)</span> <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;T_False&nbsp;*)</span> <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;T_If&nbsp;*)</span> <span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty1</span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty2</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty3</span>. <span class="id" title="tactic">rewrite</span> (<a class="idref" href="Typechecking.html#STLCTypes.eqb_ty_refl"><span class="id" title="lemma">eqb_ty_refl</span></a> <span class="id" title="var">T</span>)...<br/>
+<span class="id" title="keyword">Qed</span>.<br/>
+</div>
+
+<br/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Typechecking.html#STLCChecker"><span class="id" title="module">STLCChecker</span></a>.<br/>
+</div>
+
+<div class="doc">
+<a name="lab344"></a><h1 class="section">Exercises</h1>
+
+<div class="paragraph"> </div>
+
+<a name="lab345"></a><h4 class="section">练习：5 星, standard (typechecker_extensions)</h4>
+ In this exercise we'll extend the typechecker to deal with the
+    extended features discussed in chapter <a href="MoreStlc.html"><span class="inlineref">MoreStlc</span></a>.  Your job
+    is to fill in the omitted cases in the following. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="TypecheckerExtensions"><span class="id" title="module">TypecheckerExtensions</span></a>.<br/>
+<span class="comment">(*&nbsp;请勿修改下面这一行：&nbsp;*)</span><br/>
+<span class="id" title="keyword">Definition</span> <a name="TypecheckerExtensions.manual_grade_for_type_checking_sound"><span class="id" title="definition">manual_grade_for_type_checking_sound</span></a> : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Strings.String.html#string"><span class="id" title="inductive">string</span></a>) := <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>.<br/>
+<span class="comment">(*&nbsp;请勿修改下面这一行：&nbsp;*)</span><br/>
+<span class="id" title="keyword">Definition</span> <a name="TypecheckerExtensions.manual_grade_for_type_checking_complete"><span class="id" title="definition">manual_grade_for_type_checking_complete</span></a> : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> (<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#d19c7eafd0e2d195d10df94b392087b<sub>5</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="http://coq.inria.fr/library//Coq.Strings.String.html#string"><span class="id" title="inductive">string</span></a>) := <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>.<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">MoreStlc</span>.<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">STLCExtended</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="TypecheckerExtensions.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> (<span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span> : <a class="idref" href="MoreStlc.html#STLCExtended.ty"><span class="id" title="inductive">ty</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a>,<a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a>, <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Unit"><span class="id" title="constructor">Unit</span></a>, <a class="idref" href="MoreStlc.html#STLCExtended.Unit"><span class="id" title="constructor">Unit</span></a> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>, <a class="idref" href="MoreStlc.html#STLCExtended.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>21</sub></span> <span class="id" title="var">T<sub>22</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#andb"><span class="id" title="definition">andb</span></a> (<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>21</sub></span>) (<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>12</sub></span> <span class="id" title="var">T<sub>22</sub></span>)<br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Prod"><span class="id" title="constructor">Prod</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>, <a class="idref" href="MoreStlc.html#STLCExtended.Prod"><span class="id" title="constructor">Prod</span></a> <span class="id" title="var">T<sub>21</sub></span> <span class="id" title="var">T<sub>22</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#andb"><span class="id" title="definition">andb</span></a> (<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>21</sub></span>) (<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>12</sub></span> <span class="id" title="var">T<sub>22</sub></span>)<br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Sum"><span class="id" title="constructor">Sum</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>, <a class="idref" href="MoreStlc.html#STLCExtended.Sum"><span class="id" title="constructor">Sum</span></a> <span class="id" title="var">T<sub>21</sub></span> <span class="id" title="var">T<sub>22</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#andb"><span class="id" title="definition">andb</span></a> (<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>21</sub></span>) (<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>12</sub></span> <span class="id" title="var">T<sub>22</sub></span>)<br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.List"><span class="id" title="constructor">List</span></a> <span class="id" title="var">T<sub>11</sub></span>, <a class="idref" href="MoreStlc.html#STLCExtended.List"><span class="id" title="constructor">List</span></a> <span class="id" title="var">T<sub>21</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>21</sub></span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">_</span>,<span class="id" title="var">_</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="TypecheckerExtensions.eqb_ty_refl"><span class="id" title="lemma">eqb_ty_refl</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">T<sub>1</sub></span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">T<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">T<sub>1</sub></span>; <span class="id" title="tactic">simpl</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> <span class="id" title="tactic">reflexivity</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHT1_1</span>; <span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHT1_2</span>; <span class="id" title="tactic">reflexivity</span>);<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHT1</span>; <span class="id" title="tactic">reflexivity</span>). <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Lemma</span> <a name="TypecheckerExtensions.eqb_ty__eq"><span class="id" title="lemma">eqb_ty__eq</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">T<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">T<sub>1</sub></span>; <span class="id" title="tactic">intros</span> <span class="id" title="var">T<sub>2</sub></span> <span class="id" title="var">Hbeq</span>; <span class="id" title="tactic">destruct</span> <span class="id" title="var">T<sub>2</sub></span>; <span class="id" title="tactic">inversion</span> <span class="id" title="var">Hbeq</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> <span class="id" title="tactic">reflexivity</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Bool.Bool.html#andb_true_iff"><span class="id" title="lemma">andb_true_iff</span></a> <span class="id" title="tactic">in</span> <span class="id" title="var">H<sub>0</sub></span>; <span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span> <span class="id" title="keyword">as</span> [<span class="id" title="var">Hbeq1</span> <span class="id" title="var">Hbeq2</span>];<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHT1_1</span> <span class="id" title="tactic">in</span> <span class="id" title="var">Hbeq1</span>; <span class="id" title="tactic">apply</span> <span class="id" title="var">IHT1_2</span> <span class="id" title="tactic">in</span> <span class="id" title="var">Hbeq2</span>; <span class="id" title="tactic">subst</span>; <span class="id" title="tactic">auto</span>);<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">apply</span> <span class="id" title="var">IHT1</span> <span class="id" title="tactic">in</span> <span class="id" title="var">Hbeq</span>; <span class="id" title="tactic">subst</span>; <span class="id" title="tactic">auto</span>).<br/>
+&nbsp;<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Fixpoint</span> <a name="TypecheckerExtensions.type_check"><span class="id" title="definition">type_check</span></a> (<span class="id" title="var">Gamma</span> : <a class="idref" href="MoreStlc.html#STLCExtended.context"><span class="id" title="definition">context</span></a>) (<span class="id" title="var">t</span> : <a class="idref" href="MoreStlc.html#STLCExtended.tm"><span class="id" title="inductive">tm</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> <a class="idref" href="MoreStlc.html#STLCExtended.ty"><span class="id" title="inductive">ty</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.var"><span class="id" title="constructor">var</span></a> <span class="id" title="var">x</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">x</span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T</span> ⇒ <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <span class="id" title="var">T</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>   ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.abs"><span class="id" title="constructor">abs</span></a> <span class="id" title="var">x<sub>1</sub></span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">t<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> (<span class="id" title="definition">update</span> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">x<sub>1</sub></span> <span class="id" title="var">T<sub>1</sub></span>) <span class="id" title="var">t<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="MoreStlc.html#STLCExtended.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>1</sub></span> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a><a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">)</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.app"><span class="id" title="constructor">app</span></a> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">t<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Arrow"><span class="id" title="constructor">Arrow</span></a> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span> <a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>11</sub></span> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <span class="id" title="var">T<sub>12</sub></span> <span class="id" title="keyword">else</span> <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.const"><span class="id" title="constructor">const</span></a> <span class="id" title="var">_</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.scc"><span class="id" title="constructor">scc</span></a> <span class="id" title="var">t<sub>1</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a> ⇒ <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.prd"><span class="id" title="constructor">prd</span></a> <span class="id" title="var">t<sub>1</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <span class="id" title="keyword">with</span> <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a> ⇒ <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.mlt"><span class="id" title="constructor">mlt</span></a> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">t<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a>, <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a>, <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a> ⇒ <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span>,<span class="id" title="var">_</span>        ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.test0"><span class="id" title="constructor">test0</span></a> <span class="id" title="var">guard</span> <span class="id" title="var">t</span> <span class="id" title="var">f</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Tguard</span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">guard</span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>1</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">T<sub>2</sub></span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">&lt;-</span></a> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">f</span> <a class="idref" href="Typechecking.html#67bbb2e01cc1fc328bfa935589d0c9e<sub>4</sub>"><span class="id" title="notation">;;</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#Tguard"><span class="id" title="variable">Tguard</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.Nat"><span class="id" title="constructor">Nat</span></a> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <a class="idref" href="Typechecking.html#T<sub>2</sub>"><span class="id" title="variable">T<sub>2</sub></span></a> <span class="id" title="keyword">then</span> <a class="idref" href="Typechecking.html#97038bb746201999bb5004b75df494c<sub>5</sub>"><span class="id" title="notation">return</span></a> <a class="idref" href="Typechecking.html#T<sub>1</sub>"><span class="id" title="variable">T<sub>1</sub></span></a> <span class="id" title="keyword">else</span> <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="Typechecking.html#ff29a2292c774399f03ab1a5d3cf1ece"><span class="id" title="notation">fail</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;Complete&nbsp;the&nbsp;following&nbsp;cases.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;sums&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;lists&nbsp;(the&nbsp;<span class="inlinecode"><span class="id" title="var">tlcase</span></span>&nbsp;is&nbsp;given&nbsp;for&nbsp;free)&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="MoreStlc.html#STLCExtended.tlcase"><span class="id" title="constructor">tlcase</span></a> <span class="id" title="var">t<sub>0</sub></span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">x<sub>21</sub></span> <span class="id" title="var">x<sub>22</sub></span> <span class="id" title="var">t<sub>2</sub></span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>0</sub></span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> (<a class="idref" href="MoreStlc.html#STLCExtended.List"><span class="id" title="constructor">List</span></a> <span class="id" title="var">T</span>) ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">t<sub>1</sub></span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#type_check"><span class="id" title="definition">type_check</span></a> (<span class="id" title="definition">update</span> (<span class="id" title="definition">update</span> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <span class="id" title="var">x<sub>22</sub></span> (<a class="idref" href="MoreStlc.html#STLCExtended.List"><span class="id" title="constructor">List</span></a> <span class="id" title="var">T</span>)) <span class="id" title="var">x<sub>21</sub></span> <span class="id" title="var">T</span>) <span class="id" title="var">t<sub>2</sub></span> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>1</sub>'</span>, <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>2</sub>'</span> ⇒<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span> <a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">T<sub>1</sub>'</span> <span class="id" title="var">T<sub>2</sub>'</span> <span class="id" title="keyword">then</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">T<sub>1</sub>'</span> <span class="id" title="keyword">else</span> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span>,<span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;unit&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;pairs&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;let&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;fix&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>  <span class="comment">(*&nbsp;...&nbsp;and&nbsp;delete&nbsp;this&nbsp;line&nbsp;when&nbsp;you&nbsp;complete&nbsp;the&nbsp;exercise.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+</div>
+
+<div class="doc">
+Just for fun, we'll do the soundness proof with just a bit more
+    automation than above, using these "mega-tactics": 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Ltac</span> <span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span> <span class="id" title="var">T</span> :=<br/>
+&nbsp;&nbsp;<span class="id" title="var">remember</span> (<a class="idref" href="Typechecking.html#TypecheckerExtensions.type_check"><span class="id" title="definition">type_check</span></a> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span>) <span class="id" title="keyword">as</span> <span class="id" title="var">TO</span>;<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TO</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">T</span>|]; <br/>
+&nbsp;&nbsp;<span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>; <span class="id" title="tactic">try</span> (<span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>; <span class="id" title="tactic">eauto</span>); <span class="id" title="tactic">try</span> (<span class="id" title="tactic">subst</span>; <span class="id" title="tactic">eauto</span>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Ltac</span> <span class="id" title="var">analyze</span> <span class="id" title="var">T</span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span> :=<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">T</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>| |<span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>|<span class="id" title="var">T<sub>1</sub></span>| |<span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>]; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Ltac</span> <span class="id" title="var">fully_invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span> <span class="id" title="var">T</span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">let</span> <span class="id" title="var">TX</span> := <span class="id" title="tactic">fresh</span> <span class="id" title="var">T</span> <span class="id" title="tactic">in</span><br/>
+&nbsp;&nbsp;<span class="id" title="var">remember</span> (<a class="idref" href="Typechecking.html#TypecheckerExtensions.type_check"><span class="id" title="definition">type_check</span></a> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span>) <span class="id" title="keyword">as</span> <span class="id" title="var">TO</span>;<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TO</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">TX</span>|]; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>;<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">TX</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>| |<span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>|<span class="id" title="var">T<sub>1</sub></span>| |<span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>2</sub></span>];<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>; <span class="id" title="tactic">try</span> (<span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>; <span class="id" title="tactic">eauto</span>); <span class="id" title="tactic">try</span> (<span class="id" title="tactic">subst</span>; <span class="id" title="tactic">eauto</span>).<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Ltac</span> <span class="id" title="var">case_equality</span> <span class="id" title="var">S</span> <span class="id" title="var">T</span> :=<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty"><span class="id" title="definition">eqb_ty</span></a> <span class="id" title="var">S</span> <span class="id" title="var">T</span>) <span class="id" title="var">eqn</span>: <span class="id" title="var">Heqb</span>;<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>; <span class="id" title="tactic">apply</span> <a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty__eq"><span class="id" title="lemma">eqb_ty__eq</span></a> <span class="id" title="tactic">in</span> <span class="id" title="var">Heqb</span>; <span class="id" title="tactic">subst</span>; <span class="id" title="tactic">subst</span>; <span class="id" title="tactic">eauto</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="TypecheckerExtensions.type_checking_sound"><span class="id" title="lemma">type_checking_sound</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span> <span class="id" title="var">T</span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="Typechecking.html#TypecheckerExtensions.type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Typechecking.html#T"><span class="id" title="variable">T</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="MoreStlc.html#STLCExtended.has_type"><span class="id" title="inductive">has_type</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Typechecking.html#T"><span class="id" title="variable">T</span></a>.<br/>
+<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">with</span> <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span>. <span class="id" title="tactic">generalize</span> <span class="id" title="tactic">dependent</span> <span class="id" title="var">Gamma</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">t</span>; <span class="id" title="tactic">intros</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">T</span> <span class="id" title="var">Htc</span>; <span class="id" title="tactic">inversion</span> <span class="id" title="var">Htc</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;var&nbsp;*)</span> <span class="id" title="tactic">rename</span> <span class="id" title="var">s</span> <span class="id" title="var">into</span> <span class="id" title="var">x</span>. <span class="id" title="tactic">destruct</span> (<span class="id" title="var">Gamma</span> <span class="id" title="var">x</span>) <span class="id" title="var">eqn</span>:<span class="id" title="var">H</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rename</span> <span class="id" title="var">t</span> <span class="id" title="var">into</span> <span class="id" title="var">T'</span>. <span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">subst</span>. <span class="id" title="tactic">eauto</span>. <span class="id" title="var">solve_by_invert</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;app&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">T<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>2</sub></span> <span class="id" title="var">T<sub>2</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">analyze</span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">case_equality</span> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>2</sub></span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;abs&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rename</span> <span class="id" title="var">s</span> <span class="id" title="var">into</span> <span class="id" title="var">x</span>. <span class="id" title="tactic">rename</span> <span class="id" title="var">t</span> <span class="id" title="var">into</span> <span class="id" title="var">T<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<span class="id" title="definition">update</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">x</span> <span class="id" title="var">T<sub>1</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">Gamma'</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma'</span> <span class="id" title="var">t<sub>0</sub></span> <span class="id" title="var">T<sub>0</sub></span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;const&nbsp;*)</span> <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;scc&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rename</span> <span class="id" title="var">t</span> <span class="id" title="var">into</span> <span class="id" title="var">t<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">fully_invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;prd&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rename</span> <span class="id" title="var">t</span> <span class="id" title="var">into</span> <span class="id" title="var">t<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">fully_invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;mlt&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">T<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>2</sub></span> <span class="id" title="var">T<sub>2</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">analyze</span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>; <span class="id" title="var">analyze</span> <span class="id" title="var">T<sub>2</sub></span> <span class="id" title="var">T<sub>21</sub></span> <span class="id" title="var">T<sub>22</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">inversion</span> <span class="id" title="var">H<sub>0</sub></span>. <span class="id" title="tactic">subst</span>. <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;test0&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">T<sub>1</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>2</sub></span> <span class="id" title="var">T<sub>2</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>3</sub></span> <span class="id" title="var">T<sub>3</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">T<sub>1</sub></span>; <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">case_equality</span> <span class="id" title="var">T<sub>2</sub></span> <span class="id" title="var">T<sub>3</sub></span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;tlcase&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rename</span> <span class="id" title="var">s</span> <span class="id" title="var">into</span> <span class="id" title="var">x<sub>31</sub></span>. <span class="id" title="tactic">rename</span> <span class="id" title="var">s<sub>0</sub></span> <span class="id" title="var">into</span> <span class="id" title="var">x<sub>32</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">fully_invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">T<sub>1</sub></span> <span class="id" title="var">T<sub>11</sub></span> <span class="id" title="var">T<sub>12</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t<sub>2</sub></span> <span class="id" title="var">T<sub>2</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">remember</span> (<span class="id" title="definition">update</span> (<span class="id" title="definition">update</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">x<sub>32</sub></span> (<a class="idref" href="MoreStlc.html#STLCExtended.List"><span class="id" title="constructor">List</span></a> <span class="id" title="var">T<sub>11</sub></span>)) <span class="id" title="var">x<sub>31</sub></span> <span class="id" title="var">T<sub>11</sub></span>) <span class="id" title="keyword">as</span> <span class="id" title="var">Gamma'2</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">invert_typecheck</span> <span class="id" title="var">Gamma'2</span> <span class="id" title="var">t<sub>3</sub></span> <span class="id" title="var">T<sub>3</sub></span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">case_equality</span> <span class="id" title="var">T<sub>2</sub></span> <span class="id" title="var">T<sub>3</sub></span>.<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Theorem</span> <a name="TypecheckerExtensions.type_checking_complete"><span class="id" title="lemma">type_checking_complete</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span> <span class="id" title="var">T</span>,<br/>
+&nbsp;&nbsp;<a class="idref" href="MoreStlc.html#STLCExtended.has_type"><span class="id" title="inductive">has_type</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="Typechecking.html#T"><span class="id" title="variable">T</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a> <a class="idref" href="Typechecking.html#TypecheckerExtensions.type_check"><span class="id" title="definition">type_check</span></a> <a class="idref" href="Typechecking.html#Gamma"><span class="id" title="variable">Gamma</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Typechecking.html#T"><span class="id" title="variable">T</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">t</span> <span class="id" title="var">T</span> <span class="id" title="var">Hty</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">Hty</span>; <span class="id" title="tactic">simpl</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty</span>);<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty1</span>);<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty2</span>);<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> <span class="id" title="var">IHHty3</span>);<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> (<a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty_refl"><span class="id" title="lemma">eqb_ty_refl</span></a> <span class="id" title="var">T</span>)); <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> (<a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty_refl"><span class="id" title="lemma">eqb_ty_refl</span></a> <span class="id" title="var">T<sub>1</sub></span>)); <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> (<span class="id" title="tactic">rewrite</span> (<a class="idref" href="Typechecking.html#TypecheckerExtensions.eqb_ty_refl"><span class="id" title="lemma">eqb_ty_refl</span></a> <span class="id" title="var">T<sub>2</sub></span>)); <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">destruct</span> (<span class="id" title="var">Gamma</span> <span class="id" title="var">x</span>); <span class="id" title="tactic">try</span> <span class="id" title="var">solve_by_invert</span>. <span class="id" title="tactic">eauto</span>.<br/>
+&nbsp;&nbsp;<span class="id" title="var">Admitted</span>. <span class="comment">(*&nbsp;...&nbsp;and&nbsp;delete&nbsp;this&nbsp;line&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;<br/>
+Qed.&nbsp;<span class="comment">(*&nbsp;...&nbsp;and&nbsp;uncomment&nbsp;this&nbsp;one&nbsp;*)</span><br/>
+*)</span><br/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Typechecking.html#TypecheckerExtensions"><span class="id" title="module">TypecheckerExtensions</span></a>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab346"></a><h4 class="section">练习：5 星, standard, optional (stlc_step_function)</h4>
+ Above, we showed how to write a typechecking function and prove it
+    sound and complete for the typing relation.  Do the same for the
+    operational semantics -- i.e., write a function <span class="inlinecode"><span class="id" title="var">stepf</span></span> of type
+    <span class="inlinecode"><span class="id" title="var">tm</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">option</span></span> <span class="inlinecode"><span class="id" title="var">tm</span></span> and prove that it is sound and complete with
+    respect to <span class="inlinecode"><span class="id" title="var">step</span></span> from chapter <a href="MoreStlc.html"><span class="inlineref">MoreStlc</span></a>. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="StepFunction"><span class="id" title="module">StepFunction</span></a>.<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">MoreStlc</span>.<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">STLCExtended</span>.<br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;Operational&nbsp;semantics&nbsp;as&nbsp;a&nbsp;Coq&nbsp;function.&nbsp;*)</span><br/>
+<span class="id" title="keyword">Fixpoint</span> <a name="StepFunction.stepf"><span class="id" title="definition">stepf</span></a> (<span class="id" title="var">t</span> : <a class="idref" href="MoreStlc.html#STLCExtended.tm"><span class="id" title="inductive">tm</span></a>) : <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> <a class="idref" href="MoreStlc.html#STLCExtended.tm"><span class="id" title="inductive">tm</span></a><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;将本行替换成&nbsp;":=&nbsp;_你的_定义_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;Soundness&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">stepf</span></span>.&nbsp;*)</span><br/>
+<span class="id" title="keyword">Theorem</span> <a name="StepFunction.sound_stepf"><span class="id" title="lemma">sound_stepf</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">t</span> <span class="id" title="var">t'</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#StepFunction.stepf"><span class="id" title="axiom">stepf</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Typechecking.html#t'"><span class="id" title="variable">t'</span></a>  <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a>  <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="MoreStlc.html#5f0e28a46fa2c84e760691676b631c<sub>09</sub>"><span class="id" title="notation"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span></a> <a class="idref" href="Typechecking.html#t'"><span class="id" title="variable">t'</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;Completeness&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">stepf</span></span>.&nbsp;*)</span><br/>
+<span class="id" title="keyword">Theorem</span> <a name="StepFunction.complete_stepf"><span class="id" title="lemma">complete_stepf</span></a> : <span class="id" title="keyword">∀</span> <span class="id" title="var">t</span> <span class="id" title="var">t'</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="MoreStlc.html#5f0e28a46fa2c84e760691676b631c<sub>09</sub>"><span class="id" title="notation"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span></a> <a class="idref" href="Typechecking.html#t'"><span class="id" title="variable">t'</span></a>  <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#d43e996736952df71ebeeae74d10a287"><span class="id" title="notation">→</span></a>  <a class="idref" href="Typechecking.html#StepFunction.stepf"><span class="id" title="axiom">stepf</span></a> <a class="idref" href="Typechecking.html#t"><span class="id" title="variable">t</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Logic.html#1c39bf18749e5cc609e83c0a0ba5a372"><span class="id" title="notation">=</span></a> <a class="idref" href="http://coq.inria.fr/library//Coq.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <a class="idref" href="Typechecking.html#t'"><span class="id" title="variable">t'</span></a>.<br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Typechecking.html#StepFunction"><span class="id" title="module">StepFunction</span></a>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="doc"> 
+<div class="paragraph"> </div>
+
+<a name="lab347"></a><h4 class="section">练习：5 星, standard, optional (stlc_impl)</h4>
+ Using the Imp parser described in the <a href="https://coq-zh.github.io/SF-zh/lf-current/ImpParser.html"><span class="inlineref">ImpParser</span></a> chapter
+    of <i>Logical Foundations</i> as a guide, build a parser for extended
+    STLC programs.  Combine it with the typechecking and stepping
+    functions from the above exercises to yield a complete typechecker
+    and interpreter for this language. 
+</div>
+<div class="code">
+
+<br/>
+<span class="id" title="keyword">Module</span> <a name="StlcImpl"><span class="id" title="module">StlcImpl</span></a>.<br/>
+<span class="id" title="keyword">Import</span> <span class="id" title="var">StepFunction</span>.<br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;请在此处解答&nbsp;*)</span><br/>
+<span class="id" title="keyword">End</span> <a class="idref" href="Typechecking.html#StlcImpl"><span class="id" title="module">StlcImpl</span></a>.<br/>
+<font size=-2>&#9744;</font>
+</div>
+
+<div class="code">
+
+<br/>
+<span class="comment">(*&nbsp;2022-03-14&nbsp;05:28:23&nbsp;(UTC+00)&nbsp;*)</span><br/>
+</div>
+</div>
+
+<div id="footer">
+<hr/><a href="coqindex.html">Index</a><hr/>This page has been generated by <a href="http://coq.inria.fr/">coqdoc</a>
+</div>
+
+</div>
+
+</body>
+</html>
