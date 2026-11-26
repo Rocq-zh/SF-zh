@@ -42,14 +42,14 @@ Hint Constructors multi : core.
     即便是基本演算，规范化也不易证明。
     项的每次归约都可能在子项中复制可归约式。 *)
 
-(** **** Exercise: 2 stars, standard (norm_fail)
+(** **** 练习： 2 stars，标准 (norm_fail)
 
     若试图对良型项的大小做直截了当的归纳来证明规范化，
     我们会在哪里失败？ *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_norm_fail : option (nat*string) := None.
 (** [] *)
 
@@ -465,16 +465,16 @@ Qed.
 
 Definition halts  (t:tm) : Prop :=  exists t', t -->* t' /\  value t'.
 
-(** **** Exercise: 2 stars, standard (value_halts)
+(** **** 练习： 2 stars，标准 (value_halts)
 
     补全这个简单却有用的事实的证明： *)
 
 Lemma value_halts : forall {v}, value v -> halts v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (step_preserves_halting)
+(** **** 练习： 3 stars，标准 (step_preserves_halting)
 
     另一个有用且有启发性的事实：停机性质在走一步归约【或】
     「撤销」一步归约下保持。补全本引理的证明。
@@ -488,7 +488,7 @@ Lemma step_preserves_halting :
 Proof.
  intros t t' ST.  unfold halts.
  split.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -627,7 +627,7 @@ Abort.
     幸运的是，事实表明我们【可以】用 [Fixpoint] 来定义 [N]，
     如下所示。 *)
 
-(** **** Exercise: 3 stars, standard, especially useful (N_products)
+(** **** 练习： 3 stars，高级，特别有用 (N_products)
 
     修正本定义的积情形。
 
@@ -645,7 +645,7 @@ Fixpoint N (T:ty) (t:tm) : Prop :=
    (* ... 处理积时编辑下一行 *)
    | <{ T1 * T2 }> => False    (* FILL IN HERE *)
    end).
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_N_products : option (nat*string) := None.
 (** [] *)
 
@@ -682,7 +682,7 @@ Qed.
    留在 [N_T] 中的一项要求是留在类型 [T] 中。向前的方向由普通
    保型性得到。积情形留作你的练习。 *)
 
-(** **** Exercise: 3 stars, standard (step_preserves_N) *)
+(** **** 练习： 3 stars，标准 (step_preserves_N) *)
 
 Lemma step_preserves_N: forall {T t t'}, (t --> t') -> N T t -> N T t'.
 Proof.
@@ -701,7 +701,7 @@ Proof.
       eapply IHT2.
       * apply ST_App1. apply E.
       * apply NN; auto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 把多步归约推广到多步是平凡的： *)
@@ -720,12 +720,12 @@ Qed.
    事实作为附加假设。这是因为【主体扩张】对该语言不成立
    （见 [StlcProp]）。 *)
 
-(** **** Exercise: 4 stars, standard, especially useful (step_preserves_N') *)
+(** **** 练习： 4 stars，标准，特别有用 (step_preserves_N') *)
 
 Lemma step_preserves_N' : forall {T t t'},
   empty |-- t \in T -> (t --> t') -> N T t' -> N T t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Lemma multistep_preserves_N' : forall {T t} t',
@@ -905,7 +905,7 @@ Hint Constructors instantiation: core.
 (** 首先我们需要关于（普通）替换的一些额外引理。它们最终将支撑
     关于单重替换与多重替换如何交换的引理。 *)
 
-(** **** Exercise: 3 stars, standard, optional (vacuous_substitution) *)
+(** **** 练习： 3 stars，标准，可选 (vacuous_substitution) *)
 
 (** 表明对不（自由）出现的变量做替换没有效果。 *)
 
@@ -914,7 +914,7 @@ Lemma vacuous_substitution : forall {t x},
      forall t', <{ [x:=t']t }> = t.
 Proof with eauto.
   induction t; intros; simpl...
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 对闭项做替换没有效果。 *)
@@ -926,7 +926,7 @@ Proof.
   intros. apply vacuous_substitution; auto.
 Qed.
 
-(** **** Exercise: 3 stars, standard, optional (subst_not_afi) *)
+(** **** 练习： 3 stars，标准，可选 (subst_not_afi) *)
 
 (** 表明用（闭项）对变量替换之后，该变量不再自由出现。
     证明对 [t] 做归纳。 *)
@@ -934,7 +934,7 @@ Qed.
 Lemma subst_not_afi : forall {t x v},
     closed v ->  ~ appears_free_in x <{ [x:=v]t }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 对同一变量替换两次没有效果。 *)
@@ -947,7 +947,7 @@ Proof.
   apply subst_not_afi; auto.
 Qed.
 
-(** **** Exercise: 3 stars, standard (swap_subst) *)
+(** **** 练习： 3 stars，标准 (swap_subst) *)
 
 (** 改变对不同变量的两次（闭）替换的顺序没有效果。补全下列证明。 *)
 
@@ -964,7 +964,7 @@ Proof with eauto.
    + subst. simpl. rewrite eqb_refl. symmetry. apply subst_closed...
    + simpl. rewrite <- eqb_neq in n; rewrite n.
      rewrite <- eqb_neq in n0; rewrite n0...
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
@@ -988,7 +988,7 @@ Fixpoint remove (n:string) (e: env) : env :=
         else (n',x)::(remove n nxs')
   end.
 
-(** **** Exercise: 3 stars, standard, especially useful (msubst_subst)
+(** **** 练习： 3 stars，标准，特别有用 (msubst_subst)
 
     对 [e] 做归纳补全下列证明。提示：使用上面证明的替换引理！ *)
 
@@ -997,7 +997,7 @@ Lemma msubst_subst: forall {e x v t},
     closed_env e ->
     msubst e <{ [x:=v]t }> = <{ [x:=v]  { msubst (remove x e) t }  }> .
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 对闭项做多重替换没有效果。 *)
@@ -1020,12 +1020,12 @@ Proof.
   - destruct a. simpl. destruct (s =? x); simpl; auto.
 Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (msubst_app) *)
+(** **** 练习： 2 stars，标准，特别有用 (msubst_app) *)
 
 Lemma msubst_app : forall {ss t1 t2},
     msubst ss <{ t1 t2 }> = <{ {msubst ss t1} ({msubst ss t2}) }>.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 为完成下面主引理的积情形，你会需要关于所有其他项构造子的
@@ -1037,7 +1037,7 @@ Proof.
 
 (** 这些不依赖底层谓词 R，且证明直截了当。 *)
 
-(** **** Exercise: 3 stars, standard, especially useful (instantiation_msubst)
+(** **** 练习： 3 stars，标准，特别有用 (instantiation_msubst)
 
     把 R 的一次实例化中的多重替换应用于类型 [T] 的变量，
     得到满足 R T t 的项 [t]。 *)
@@ -1050,10 +1050,10 @@ Lemma instantiation_msubst : forall {R RC c e},
 Proof.
   intros R RC c e V.
   induction V; intros x' T' G.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (instantiation_env_closed)
+(** **** 练习： 2 stars，标准 (instantiation_env_closed)
 
     实例化的环境总是闭的。 *)
 
@@ -1061,7 +1061,7 @@ Lemma instantiation_env_closed : forall {R RC c e},
     instantiation R RC c e ->
     closed_env e.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1076,27 +1076,27 @@ Proof.
   eapply N_typable_empty; eauto.
 Qed.
 
-(** **** Exercise: 3 stars, standard (N_instantiation_preserves_typing) *)
+(** **** 练习： 3 stars，标准 (N_instantiation_preserves_typing) *)
 
 Lemma N_instantiation_preserves_typing : forall {c e},
      instantiation N N_closed c e ->
      forall Gamma t S, (mupdate Gamma c) |-- t \in S ->
      Gamma |-- { (msubst e t) } \in S.
 Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
 (** ** 多步归约上的合同引理 *)
 
-(** **** Exercise: 2 stars, standard, especially useful (multistep_App2) *)
+(** **** 练习： 2 stars，标准，特别有用 (multistep_App2) *)
 
 (** 若我们能归约应用的右边，就能归约整个应用。 *)
 
 Lemma multistep_App2 : forall {v t t'},
   value v -> (t -->* t') -> <{ v t }> -->* <{ v t' }>.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 为完成下面主引理的条件与积情形，你会需要类似引理；按需添加
@@ -1106,7 +1106,7 @@ Proof.
 (* ================================================================= *)
 (** ** 用 N 完成证明 *)
 
-(** **** Exercise: 5 stars, standard, especially useful (typable_N) *)
+(** **** 练习： 5 stars，标准，特别有用 (typable_N) *)
 
 (** 终于到了主引理！条件与积情形留给你。 *)
 
@@ -1154,7 +1154,7 @@ Proof.
     edestruct IHHT1 as [_ [_ P1]]; eauto.  fold N in P1.
     apply P1. eapply IHHT2; auto.
 
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 最终定理： *)
@@ -1293,7 +1293,7 @@ Abort.
     是（在 [T] 上的）结构递归。为绕过该问题，我们用一个标准技巧：
     把 [St] 的定义内联进 [Sv]，得到下面的定义。 *)
 
-(** **** Exercise: 3 stars, standard, especially useful (Sv_products)
+(** **** 练习： 3 stars，高级，特别有用 (Sv_products)
 
     修正本定义的积情形。注：在你准备开始扩展后面的证明之前，
     可以先跳过本练习。
@@ -1313,7 +1313,7 @@ Fixpoint Sv (T:ty) (t:tm) {struct T}  : Prop :=
    (* ... 处理积时编辑下一行 *)
    | <{ T1 * T2 }> => False    (* FILL IN HERE *)
      end).
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_Sv_products : option (nat*string) := None.
 (** [] *)
 
@@ -1335,7 +1335,7 @@ Definition St (T:ty) (t: tm) : Prop :=
 
     我们先从这些定义的几条简单推论开始： *)
 
-(** **** Exercise: 2 stars, standard (Sv_val)
+(** **** 练习： 2 stars，标准 (Sv_val)
 
     一旦你定义了 [Sv] 的积情形，补全 [Sv] 中项是值这一证明。 *)
 
@@ -1344,7 +1344,7 @@ Proof.
   induction T; intros.
   - inv H. destruct H1; subst; auto.
   - inv H. destruct H1  as [x [t2 [E _]]]; subst; auto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** [Sv] 中的项也在 [St] 中。 *)
@@ -1480,7 +1480,7 @@ End Examples.
     给定关联语境 [Gamma] 与环境 [e] 的一次实例化，若 [t] 在
     [Gamma] 下良型，把 [msubst e] 应用于 [t] 得到闭项。 *)
 
-(** **** Exercise: 4 stars, standard (instantiation_closes) *)
+(** **** 练习： 4 stars，标准 (instantiation_closes) *)
 
 Lemma instantiation_closes: forall R RC c e,
     instantiation R RC c e ->
@@ -1488,7 +1488,7 @@ Lemma instantiation_closes: forall R RC c e,
     closed (msubst e t).
 Proof.
   (* 提示：一旦找到归纳假设的合适泛化，该证明就相当直截了当。 *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1511,11 +1511,11 @@ Proof.
     try (left; auto; fail).
 Qed.
 
-(** **** Exercise: 3 stars, standard, especially useful (nf_dec) *)
+(** **** 练习： 3 stars，标准，特别有用 (nf_dec) *)
 
 Lemma nf_dec : forall t, step_normal_form t \/ exists t', t --> t'.
 Proof with eauto.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 现在可以进行反演引理本身了。所有证明都极为相似。 *)
@@ -1538,7 +1538,7 @@ Proof.
     eapply step_deterministic; eauto.
 Qed.
 
-(** **** Exercise: 2 stars, standard (norm_App2) *)
+(** **** 练习： 2 stars，标准 (norm_App2) *)
 
 Lemma norm_App2 : forall {v1 t2 t'},
     <{ v1 t2 }> -->* t' -> value v1 ->
@@ -1547,7 +1547,7 @@ Lemma norm_App2 : forall {v1 t2 t'},
                 /\ step_normal_form t2'
                 /\ <{ v1 t2' }> -->* t'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 按需为下面主证明中的其他项形式添加类似引理。 *)
@@ -1555,7 +1555,7 @@ Proof.
 (* ================================================================= *)
 (** ** 语法定型蕴含语义定型 *)
 
-(** **** Exercise: 5 stars, standard, especially useful (syntactic_type_semantic)
+(** **** 练习： 5 stars，标准，特别有用 (syntactic_type_semantic)
 
     最后我们到达主引理。同样，条件与积情形留给你。 *)
 
@@ -1611,7 +1611,7 @@ Proof.
     + erewrite (step_deterministic _ _ _ H9 H8) in H10.
       eauto.
 
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1629,4 +1629,4 @@ Proof.
   eapply (H nil H0 nil). eauto.
 Qed.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

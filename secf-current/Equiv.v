@@ -147,7 +147,7 @@ Theorem skip_left : forall c,
     <{ skip; c }>
     c.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros c st st'.
   split; intros H.
   - (* -> *)
@@ -160,7 +160,7 @@ Proof.
     + assumption.
 Qed.
 
-(** **** Exercise: 2 stars, standard (skip_right)
+(** **** 练习： 2 stars，标准 (skip_right)
 
     证明在一条命令【之后】添加 [skip] 得到的程序同样等价 *)
 
@@ -169,7 +169,7 @@ Theorem skip_right : forall c,
     <{ c; skip }>
     c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 类似地，下面是一条优化 [if] 命令的简单等价： *)
@@ -248,17 +248,17 @@ Proof.
     unfold bequiv in Hb. simpl in Hb.
     apply Hb. Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (if_false) *)
+(** **** 练习： 2 stars，标准，特别有用 (if_false) *)
 Theorem if_false : forall b c1 c2,
   bequiv b <{false}> ->
   cequiv
     <{ if b then c1 else c2 end }>
     c2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (swap_if_branches)
+(** **** 练习： 3 stars，标准 (swap_if_branches)
 
     表明如果我们同时对条件取反，就可以交换 [if] 的两个分支。 *)
 
@@ -267,7 +267,7 @@ Theorem swap_if_branches : forall b c1 c2,
     <{ if b   then c1 else c2 end }>
     <{ if ~ b then c2 else c1 end }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 对 [while] 循环，可以给出一对类似的定理。
@@ -295,11 +295,11 @@ Proof.
     apply E_WhileFalse.
     apply Hb.  Qed.
 
-(** **** Exercise: 2 stars, advanced, optional (while_false_informal)
+(** **** 练习： 2 stars，高级，可选 (while_false_informal)
 
     写出 [while_false] 的非形式化证明。
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
@@ -333,7 +333,7 @@ Lemma while_true_nonterm : forall b c st st',
   bequiv b <{true}> ->
   ~( st =[ while b do c end ]=> st' ).
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros b c st st' Hb.
   intros H.
   remember <{ while b do c end }> as cw eqn:Heqcw.
@@ -348,15 +348,15 @@ Proof.
   - (* E_WhileTrue *) (* 由归纳假设立得 *)
     apply IHceval2. reflexivity.  Qed.
 
-(** **** Exercise: 2 stars, standard, optional (while_true_nonterm_informal)
+(** **** 练习： 2 stars，标准，可选 (while_true_nonterm_informal)
 
     解释引理 [while_true_nonterm] 的含义。
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (while_true)
+(** **** 练习： 2 stars，标准，特别有用 (while_true)
 
     证明以下定理。【提示】：这里你会想用 [while_true_nonterm]。 *)
 
@@ -366,7 +366,7 @@ Theorem while_true : forall b c,
     <{ while b do c end }>
     <{ while true do skip end }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 关于 [while] 命令，一个更有趣的事实是：循环体的任意多份副本
@@ -380,7 +380,7 @@ Theorem loop_unrolling : forall b c,
     <{ while b do c end }>
     <{ if b then c ; while b do c end else skip end }>.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros b c st st'.
   split; intros Hce.
   - (* -> *)
@@ -406,11 +406,11 @@ Proof.
     + (* 循环不执行 *)
       inversion H5; subst. apply E_WhileFalse. assumption.  Qed.
 
-(** **** Exercise: 2 stars, standard, optional (seq_assoc) *)
+(** **** 练习： 2 stars，标准，可选 (seq_assoc) *)
 Theorem seq_assoc : forall c1 c2 c3,
   cequiv <{(c1;c2);c3}> <{c1;(c2;c3)}>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 证明涉及赋值的程序性质时，
@@ -435,15 +435,15 @@ Proof.
     apply Hx.
 Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (assign_aequiv) *)
+(** **** 练习： 2 stars，标准，特别有用 (assign_aequiv) *)
 Theorem assign_aequiv : forall (X : string) (a : aexp),
   aequiv <{ X }> a ->
   cequiv <{ skip }> <{ X := a }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (equiv_classes) *)
+(** **** 练习： 2 stars，标准，可选 (equiv_classes) *)
 
 (** 给定下列程序，把在 Imp 中等价的程序归为一组。
     你的答案应给出为一个列表的列表，其中每个子列表表示一组
@@ -503,9 +503,9 @@ Definition prog_i : com :=
      end }>.
 
 Definition equiv_classes : list (list com)
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_equiv_classes : option (nat*string) := None.
 (** [] *)
 
@@ -652,7 +652,7 @@ Theorem CWhile_congruence : forall b b' c c',
   bequiv b b' -> cequiv c c' ->
   cequiv <{ while b do c end }> <{ while b' do c' end }>.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
 
   (* 我们把一个方向放进 "assert" 中证明，
      以便在证明逆方向时复用。 *)
@@ -682,21 +682,21 @@ Proof.
     + apply sym_cequiv. assumption.
 Qed.
 
-(** **** Exercise: 3 stars, standard, optional (CSeq_congruence) *)
+(** **** 练习： 3 stars，标准，可选 (CSeq_congruence) *)
 Theorem CSeq_congruence : forall c1 c1' c2 c2',
   cequiv c1 c1' -> cequiv c2 c2' ->
   cequiv <{ c1;c2 }> <{ c1';c2' }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (CIf_congruence) *)
+(** **** 练习： 3 stars，标准 (CIf_congruence) *)
 Theorem CIf_congruence : forall b b' c1 c1' c2 c2',
   bequiv b b' -> cequiv c1 c1' -> cequiv c2 c2' ->
   cequiv <{ if b then c1 else c2 end }>
          <{ if b' then c1' else c2' end }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 例如，下面有两个程序，以及用这些合同定理证明它们等价的
@@ -722,7 +722,7 @@ Proof.
     + apply refl_cequiv.
 Qed.
 
-(** **** Exercise: 3 stars, advanced (not_congr)
+(** **** 练习： 3 stars，高级 (not_congr)
 
     我们已经证明 [cequiv] 关系在命令上
     既是等价关系，也是合同关系。
@@ -732,8 +732,8 @@ Qed.
     并附上它为等价关系的非形式化证明概要，
     以及说明它不是合同关系的反例。 *)
 
-(* FILL IN HERE *)
-(* Do not modify the following line: *)
+(* 在这里填写 *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_not_congr : option (nat*string) := None.
 (** [] *)
 
@@ -948,7 +948,7 @@ Proof.
          destruct (fold_constants_aexp a2);
          rewrite IHa1; rewrite IHa2; reflexivity). Qed.
 
-(** **** Exercise: 3 stars, standard, optional (fold_bexp_Eq_informal)
+(** **** 练习： 3 stars，标准，可选 (fold_bexp_Eq_informal)
 
     下面是布尔表达式常量折叠可靠性论证中 [BEq] 情形的非形式化证明。
     请仔细阅读，并与随后的形式化证明作比较。然后补全形式化证明中的
@@ -1066,9 +1066,9 @@ Proof.
     (* 唯一有趣的情形是 a1 与 a2 折叠后都变为常量 *)
       simpl. destruct (n =? n0); reflexivity.
   - (* BLe *)
-    (* FILL IN HERE *) admit.
+    (* 在这里填写 *) admit.
   - (* BGt *)
-    (* FILL IN HERE *) admit.
+    (* 在这里填写 *) admit.
   - (* BNot *)
     simpl. remember (fold_constants_bexp b) as b' eqn:Heqb'.
     rewrite IHb.
@@ -1079,10 +1079,10 @@ Proof.
     remember (fold_constants_bexp b2) as b2' eqn:Heqb2'.
     rewrite IHb1. rewrite IHb2.
     destruct b1'; destruct b2'; reflexivity.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (fold_constants_com_sound)
+(** **** 练习： 3 stars，标准 (fold_constants_com_sound)
 
     补全下列证明的 [while] 情形。 *)
 
@@ -1109,13 +1109,13 @@ Proof.
       apply trans_cequiv with c2; try assumption.
       apply if_false; assumption.
   - (* while *)
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
 (** ** 再论 (0 + n) 消除的可靠性 *)
 
-(** **** Exercise: 4 stars, standard, optional (optimize_0plus_var)
+(** **** 练习： 4 stars，标准，可选 (optimize_0plus_var)
 
     回顾【《逻辑基础》】[Imp] 一章中 [optimize_0plus]
     的定义：
@@ -1145,20 +1145,20 @@ Proof.
 *)
 
 Fixpoint optimize_0plus_aexp (a : aexp) : aexp
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Fixpoint optimize_0plus_bexp (b : bexp) : bexp
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Fixpoint optimize_0plus_com (c : com) : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_optimize_0plus:
     optimize_0plus_com
        <{ while X <> 0 do X := 0 + X - 1 end }>
   =    <{ while X <> 0 do X := X - 1 end }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 证明这三个函数是可靠的，正如我们对 [fold_constants_*] 做过的
     那样。在 [optimize_0plus_com] 的证明中请务必使用合同引理，
@@ -1167,17 +1167,17 @@ Proof.
 Theorem optimize_0plus_aexp_sound:
   atrans_sound optimize_0plus_aexp.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem optimize_0plus_bexp_sound :
   btrans_sound optimize_0plus_bexp.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem optimize_0plus_com_sound :
   ctrans_sound optimize_0plus_com.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 最后，我们来定义一个命令上的复合优化器：它先折叠常量
     （用 [fold_constants_com]），再消去 [0 + n] 项
@@ -1190,7 +1190,7 @@ Definition optimizer (c : com) := optimize_0plus_com (fold_constants_com c).
 Theorem optimizer_sound :
   ctrans_sound optimizer.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1302,7 +1302,7 @@ Proof.
     by (rewrite Hcontra; reflexivity).
   subst. discriminate. Qed.
 
-(** **** Exercise: 4 stars, standard, optional (better_subst_equiv)
+(** **** 练习： 4 stars，标准，可选 (better_subst_equiv)
 
     我们上面想到的等价并非完全是无稽之谈，事实上它几乎是对的。
     要使它正确，我们只需排除变量 [X] 出现在第一条赋值语句
@@ -1328,23 +1328,23 @@ Lemma aeval_weakening : forall x st a ni,
   var_not_used_in_aexp x a ->
   aeval (x !-> ni ; st) a = aeval st a.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 用 [var_not_used_in_aexp] 形式化并证明 [subst_equiv_property]
     的正确版本。 *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 3 stars, standard (inequiv_exercise)
+(** **** 练习： 3 stars，标准 (inequiv_exercise)
 
     证明无限循环不等价于 [skip] *)
 
 Theorem inequiv_exercise:
   ~ cequiv <{ while true do skip end }> <{ skip }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1412,7 +1412,7 @@ Notation "'while' x 'do' y 'end'" := (CWhile x y)
   (in custom com at level 89, x at level 99, y at level 99,
     format "'[v' 'while'  x  'do' '/  ' y '/' 'end' ']'") : com_scope.
 
-(** **** Exercise: 2 stars, standard (himp_ceval)
+(** **** 练习： 2 stars，标准 (himp_ceval)
 
     现在，我们必须扩展操作语义。下面给出了 [ceval] 关系的模板，
    指定了大步语义。为了形式化 [HAVOC] 命令的行为，需要在 [ceval]
@@ -1450,7 +1450,7 @@ Inductive ceval : com -> state -> state -> Prop :=
       st  =[ c ]=> st' ->
       st' =[ while b do c end ]=> st'' ->
       st  =[ while b do c end ]=> st''
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
   where "st =[ c ]=> st'" := (ceval c st st').
 
@@ -1458,14 +1458,14 @@ Inductive ceval : com -> state -> state -> Prop :=
 
 Example havoc_example1 : empty_st =[ havoc X ]=> (X !-> 0).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example havoc_example2 :
   empty_st =[ skip; havoc Z ]=> (Z !-> 42).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_Check_rule_for_HAVOC : option (nat*string) := None.
 (** [] *)
 
@@ -1476,7 +1476,7 @@ Definition cequiv (c1 c2 : com) : Prop := forall st st' : state,
 
 (** 让我们应用这个定义来证明一些非确定性程序等价或不等价。 *)
 
-(** **** Exercise: 3 stars, standard (havoc_swap)
+(** **** 练习： 3 stars，标准 (havoc_swap)
 
     下列两个程序等价吗？ *)
 
@@ -1493,10 +1493,10 @@ Theorem pXY_cequiv_pYX :
 Proof.
   (* 提示：你可能在某处想用 [t_update_permute]，那样多半会剩下
      [X <> Y] 作为假设。你可以用 [discriminate] 消除它。 *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, optional (havoc_copy)
+(** **** 练习： 4 stars，标准，可选 (havoc_copy)
 
     下列两个程序等价吗？ *)
 
@@ -1511,7 +1511,7 @@ Definition pcopy :=
 
 Theorem ptwice_cequiv_pcopy :
   cequiv ptwice pcopy \/ ~cequiv ptwice pcopy.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 这里使用的程序等价定义，
@@ -1524,7 +1524,7 @@ Proof. (* FILL IN HERE *) Admitted.
     在另一些运行中发散。
     下面练习的最后一部分说明了这一现象。 *)
 
-(** **** Exercise: 4 stars, advanced (p1_p2_term)
+(** **** 练习： 4 stars，高级 (p1_p2_term)
 
     考虑下列命令： *)
 
@@ -1545,23 +1545,23 @@ Definition p2 : com :=
 
 Lemma p1_may_diverge : forall st st', st X <> 0 ->
   ~ st =[ p1 ]=> st'.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Lemma p2_may_diverge : forall st st', st X <> 0 ->
   ~ st =[ p2 ]=> st'.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (p1_p2_equiv)
+(** **** 练习： 4 stars，高级 (p1_p2_equiv)
 
     用这两条引理证明 [p1] 与 [p2] 实际上等价。 *)
 
 Theorem p1_p2_equiv : cequiv p1 p2.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (p3_p4_inequiv)
+(** **** 练习： 4 stars，高级 (p3_p4_inequiv)
 
     证明下列程序【不】等价。（提示：[p3] 终止时 [Z] 的值应是什么？
     [p4] 呢？） *)
@@ -1578,10 +1578,10 @@ Definition p4 : com :=
      Z := 1 }>.
 
 Theorem p3_p4_inequiv : ~ cequiv p3 p4.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 5 stars, advanced, optional (p5_p6_equiv)
+(** **** 练习： 5 stars，高级，可选 (p5_p6_equiv)
 
     证明下列命令等价。
     （提示：如上所述，我们为 Himp 定义的 [cequiv]
@@ -1600,7 +1600,7 @@ Definition p6 : com :=
   <{ X := 1 }>.
 
 Theorem p5_p6_equiv : cequiv p5 p6.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 End Himp.
@@ -1608,7 +1608,7 @@ End Himp.
 (* ################################################################# *)
 (** * 附加练习 *)
 
-(** **** Exercise: 3 stars, standard, optional (swap_noninterfering_assignments)
+(** **** 练习： 3 stars，标准，可选 (swap_noninterfering_assignments)
 
     （提示：这道题可能需要、也可能不需要显式使用
     [functional_extensionality]，取决于你如何入手。） *)
@@ -1621,10 +1621,10 @@ Theorem swap_noninterfering_assignments: forall l1 l2 a1 a2,
     <{ l1 := a1; l2 := a2 }>
     <{ l2 := a2; l1 := a1 }>.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, optional (for_while_equiv)
+(** **** 练习： 4 stars，标准，可选 (for_while_equiv)
 
     本练习扩展了 [Imp] 一章中可选的 [add_for_loop]
     练习，在那里你被要求用 C 风格的 [for] 循环扩展命令语言。
@@ -1642,11 +1642,11 @@ Proof.
          c2
        end
 *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 4 stars, advanced, optional (capprox)
+(** **** 练习： 4 stars，高级，可选 (capprox)
 
     在本练习中，我们定义程序等价的一个非对称变体，
     称为【程序近似|Program Approximation】。我们说程序 [c1]
@@ -1670,29 +1670,29 @@ Definition capprox (c1 c2 : com) : Prop := forall (st st' : state),
 (** 找出两个程序 [c3] 和 [c4]，使得它们互不近似。 *)
 
 Definition c3 : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 Definition c4 : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem c3_c4_different : ~ capprox c3 c4 /\ ~ capprox c4 c3.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** 找出一个近似于所有其它程序的程序 [cmin]。 *)
 
 Definition cmin : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem cmin_minimal : forall c, capprox cmin c.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** 最后，找出一个被程序近似保持（从左到右时）的非平凡性质。 *)
 
 Definition zprop (c : com) : Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem zprop_preserving : forall c c',
   zprop c -> capprox c c' -> zprop c'.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:13 *)
+(* 2026-11-26 16:00 *)

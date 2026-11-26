@@ -172,4 +172,4 @@ idtac "---------- mergesort_perm ---------".
 Print Assumptions mergesort_perm.
 Abort.
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

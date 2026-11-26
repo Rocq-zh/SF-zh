@@ -145,16 +145,16 @@ Print ev_4''.
 Print ev_4'''.
 (* ===> ev_4''' =   ev_SS 2 (ev_SS 0 ev_0) : ev 4 *)
 
-(** **** Exercise: 2 stars, standard (eight_is_even)
+(** **** 练习： 2 stars，标准 (eight_is_even)
 
     给出一个策略证明和一个证明对象，表明 [ev 8]。 *)
 
 Theorem ev_8 : ev 8.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Definition ev_8' : ev 8
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -346,12 +346,12 @@ Definition and_comm'_aux P Q (H : P /\ Q) : Q /\ P :=
 Definition and_comm' P Q : P /\ Q <-> Q /\ P :=
   conj (and_comm'_aux P Q) (and_comm'_aux Q P).
 
-(** **** Exercise: 2 stars, standard (conj_fact)
+(** **** 练习： 2 stars，标准 (conj_fact)
 
     为下列命题构造一个证明对象。 *)
 
 Definition conj_fact : forall P Q R, P /\ Q -> Q /\ R -> P /\ R
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -402,12 +402,12 @@ Qed.
 
 End Or.
 
-(** **** Exercise: 2 stars, standard (or_commut')
+(** **** 练习： 2 stars，标准 (or_commut')
 
     为下列命题构造一个证明对象。 *)
 
 Definition or_commut' : forall P Q, P \/ Q -> Q \/ P
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -445,12 +445,12 @@ Check ex (fun n => ev n) : Prop.
 Definition some_nat_is_even : exists n, ev n :=
   ex_intro ev 4 (ev_SS 2 (ev_SS 0 ev_0)).
 
-(** **** Exercise: 2 stars, standard (ex_ev_Sn)
+(** **** 练习： 2 stars，标准 (ex_ev_Sn)
 
     为下列命题构造一个证明对象。 *)
 
 Definition ex_ev_Sn : ex (fun n => ev (S n))
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 (** 要在证明项中解构存在量词，我们只需使用 match： *)
@@ -464,13 +464,13 @@ Definition dist_exists_or_term (X:Type) (P Q : X -> Prop) :
                end
            end.
 
-(** **** Exercise: 2 stars, standard (ex_match)
+(** **** 练习： 2 stars，标准 (ex_match)
 
     为下列命题构造一个证明对象： *)
 Definition ex_match : forall (A : Type) (P Q : A -> Prop),
   (forall x, P x -> Q x) ->
   (exists x, P x) -> (exists x, Q x)
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -484,12 +484,12 @@ Inductive True : Prop :=
 (** 它有一个构造子（因此 [True] 的每个证明都相同，
     所以给出一个 [True] 的证明并不提供信息。） *)
 
-(** **** Exercise: 1 star, standard (p_implies_true)
+(** **** 练习： 1 star，标准 (p_implies_true)
 
     为下列命题构造一个证明对象。 *)
 
 Definition p_implies_true : forall P, P -> True
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 (** [False] 同样简单，简单到第一眼看上去可能像语法错误！ *)
@@ -515,12 +515,12 @@ Definition false_implies_zero_eq_one : False -> 0 = 1 :=
     幸运的是，永远不可能导致该 [match] 被求值：
     我们永远无法构造类型为 [False] 的值传给该函数。 *)
 
-(** **** Exercise: 1 star, standard (ex_falso_quodlibet')
+(** **** 练习： 1 star，标准 (ex_falso_quodlibet')
 
     为下列命题构造一个证明对象。 *)
 
 Definition ex_falso_quodlibet' : forall P, False -> P
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 End Props.
@@ -604,16 +604,16 @@ Proof.
   apply eq_refl.
 Qed.
 
-(** **** Exercise: 2 stars, standard (eq_cons)
+(** **** 练习： 2 stars，标准 (eq_cons)
 
     为下列定理构造证明对象。对相等假设使用模式匹配。 *)
 
 Definition eq_cons : forall (X : Type) (h1 h2 : X) (t1 t2 : list X),
     h1 == h2 -> t1 == t2 -> h1 :: t1 == h2 :: t2
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (equality__leibniz_equality)
+(** **** 练习： 2 stars，标准 (equality__leibniz_equality)
 
     相等的归纳定义蕴含【莱布尼茨相等|Leibniz Equality】：
     当我们说「[x] 与 [y] 相等」时，
@@ -622,19 +622,19 @@ Definition eq_cons : forall (X : Type) (h1 h2 : X) (t1 t2 : list X),
 Lemma equality__leibniz_equality : forall (X : Type) (x y: X),
   x == y -> forall (P : X -> Prop), P x -> P y.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (equality__leibniz_equality_term)
+(** **** 练习： 2 stars，标准 (equality__leibniz_equality_term)
 
     为上一练习构造证明对象。它只需要匿名函数和模式匹配；上一练习
     中由策略构造的大型证明项不必要地复杂。提示：尽快做模式匹配。 *)
 Definition equality__leibniz_equality_term : forall (X : Type) (x y: X),
     x == y -> forall P : (X -> Prop), P x -> P y
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (leibniz_equality__equality)
+(** **** 练习： 3 stars，标准，可选 (leibniz_equality__equality)
 
     表明事实上相等的归纳定义与莱布尼茨相等【等价】。提示：证明相当
     短；你大约只需发明一个巧妙的性质 [P] 来实例化前件。*)
@@ -642,7 +642,7 @@ Definition equality__leibniz_equality_term : forall (X : Type) (x y: X),
 Lemma leibniz_equality__equality : forall (X : Type) (x y: X),
   (forall P:X->Prop, P x -> P y) -> x == y.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 End EqualityPlayground.
@@ -751,40 +751,40 @@ Fail Definition falso : False := infinite_loop 0.
 (** 下列大多数定理已在 [Logic] 中用策略证明过。现在直接为它们
     构造证明对象。 *)
 
-(** **** Exercise: 2 stars, standard (and_assoc) *)
+(** **** 练习： 2 stars，标准 (and_assoc) *)
 Definition and_assoc : forall P Q R : Prop,
     P /\ (Q /\ R) -> (P /\ Q) /\ R
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (or_distributes_over_and) *)
+(** **** 练习： 3 stars，标准 (or_distributes_over_and) *)
 Definition or_distributes_over_and : forall P Q R : Prop,
     P \/ (Q /\ R) <-> (P \/ Q) /\ (P \/ R)
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (negations) *)
+(** **** 练习： 3 stars，标准 (negations) *)
 Definition double_neg : forall P : Prop,
     P -> ~~P
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Definition contradiction_implies_anything : forall P Q : Prop,
     (P /\ ~P) -> Q
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Definition de_morgan_not_or : forall P Q : Prop,
     ~ (P \/ Q) -> ~P /\ ~Q
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (currying) *)
+(** **** 练习： 2 stars，标准 (currying) *)
 Definition curry : forall P Q R : Prop,
     ((P /\ Q) -> R) -> (P -> (Q -> R))
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Definition uncurry : forall P Q R : Prop,
     (P -> (Q -> R)) -> ((P /\ Q) -> R)
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -801,7 +801,7 @@ Definition propositional_extensionality : Prop :=
     可能是语法上不同的项，但命题外延性忽视这一点，正如函数外延性
     忽视函数之间的语法差异。 *)
 
-(** **** Exercise: 1 star, advanced (pe_implies_or_eq)
+(** **** 练习： 1 star，高级 (pe_implies_or_eq)
 
     证明命题外延性的如下推论。 *)
 
@@ -809,10 +809,10 @@ Theorem pe_implies_or_eq :
   propositional_extensionality ->
   forall (P Q : Prop), (P \/ Q) = (Q \/ P).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, advanced (pe_implies_true_eq)
+(** **** 练习： 1 star，高级 (pe_implies_true_eq)
 
     证明：若命题 [P] 可证，则它等于 [True]，作为命题外延性的
     推论。 *)
@@ -820,10 +820,10 @@ Proof.
 Lemma pe_implies_true_eq :
   propositional_extensionality ->
   forall (P : Prop), P -> True = P.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (pe_implies_pi)
+(** **** 练习： 3 stars，高级 (pe_implies_pi)
 
     （致谢：该定理及其证明技术受 Gert Smolka 手稿 Modeling and
     Proving in Computational Type Theory Using the Coq Proof
@@ -841,7 +841,7 @@ Definition proof_irrelevance : Prop :=
 
 Theorem pe_implies_pi :
   propositional_extensionality -> proof_irrelevance.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

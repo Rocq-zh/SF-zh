@@ -325,7 +325,7 @@ Module Exercises.
 
 Import IndProp. Import Pumping.
 
-(** **** Exercise: 1 star, standard (pumping_constant_ge_1_redux)
+(** **** 练习： 1 star，标准 (pumping_constant_ge_1_redux)
 
     用 [auto]、[lia] 和 [;] 把这个引理重新证明在「一行」里。
     [IndProp] 中的「官方」证明大约要花十几行。 *)
@@ -333,15 +333,15 @@ Import IndProp. Import Pumping.
 Lemma pumping_constant_ge_1 :
   forall T (re : reg_exp T),
     pumping_constant re >= 1.
-(* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+(* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_pumping_constant_ge_1_redux : option (nat*string) := None.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
 (** *** 正则表达式优化练习 *)
 
-(** **** Exercise: 3 stars, standard (re_opt_match_auto) *)
+(** **** 练习： 3 stars，标准 (re_opt_match_auto) *)
 
 (** 作为自动化好处的一个简单示例，考虑[IndProp]中
     形式化的正则表达式上的另一个问题。同一个字符串集合可由
@@ -573,15 +573,15 @@ Qed.
 Lemma re_opt_match'' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
 Proof.
-(* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+(* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_re_opt_match'' : option (nat*string) := None.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
 (** *** 抽泵练习（可选） *)
 
-(** **** Exercise: 3 stars, advanced, optional (pumping_redux_strong)
+(** **** 练习： 3 stars，高级，可选 (pumping_redux_strong)
 
     用 [auto]、[lia]、[repeat]、[;]、[try] 等缩短 [IndProp] 中
     更强抽泵引理可选练习的「官方」证明。 *)
@@ -595,8 +595,8 @@ Lemma pumping : forall T (re : reg_exp T) s,
         length s1 + length s2 <= pumping_constant re /\
         forall m, s1 ++ napp m s2 ++ s3 =~ re.
 Proof.
-  (* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+  (* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_pumping_redux_strong : option (nat*string) := None.
 (** [] *)
 
@@ -1137,7 +1137,7 @@ Proof.
     auto.
 Qed.
 
-(** **** Exercise: 2 stars, standard (automatic_solvers)
+(** **** 练习： 2 stars，标准 (automatic_solvers)
 
     下列练习可用（相对）长的手工证明脚本证明，
     但每个都只需调用一次我们学过的自动求解器
@@ -1145,22 +1145,22 @@ Qed.
 
 Theorem cons_equal : forall {X} (n m: X) (l: list X),
     n = m -> n :: l = m :: l.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem plus_le_cancel_r : forall n m p : nat,
     n + p <= m + p -> n <= m.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem no_half : forall n,
     2 * n <> 1.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem pair_equal : forall {X} (a b c d: X) (e: X * X),
     (a, (b, c)) = (d, e) ->
     e = (d, c) ->
     b = d.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

@@ -281,12 +281,12 @@ Abort.  (* Before we prove that, there is some preliminary work to do. *)
 (** That is, if [i] is in the set [s], then the elements of [S.remove i s] is the
     list that you get by filtering [i] out of [S.elements s].  Go ahead and prove it! *)
 
-(** **** Exercise: 3 stars, standard (Sremove_elements) *)
+(** **** 练习： 3 stars，标准 (Sremove_elements) *)
 Lemma Proper_eq_eq:
   forall f, Proper (E.eq ==> @eq bool) f.
 Proof.
 unfold Proper. unfold respectful.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma Sremove_elements:  forall (i: E.t) (s: S.t),
   S.In i s ->
@@ -297,9 +297,9 @@ intros.
 apply eqlistA_Eeq_eq.
 apply SortE_equivlistE_eqlistE.
 * (* To prove this one, [Search S.elements] *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 * (* Use [filter_sortE] to prove this one *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 *
 intro j.
 rewrite filter_InA; [ | apply Proper_eq_eq].
@@ -307,10 +307,10 @@ destruct (E.eq_dec j i).
 (* To prove this one, you'll need  S.remove_1, S.remove_2, S.remove_3,
     S.elements_1, S.elements_2. *)
  + (* j=i *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
  + (* j <> i *)
-(* FILL IN HERE *) admit.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) admit.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -324,14 +324,14 @@ Check M.elements. (*  : forall A : Type, M.t A -> list (positive * A) *)
 (** Let's start with a little lemma about lists of pairs:  Suppose [l: list (positive*A)].
      Then [j] is in [map fst l]   iff   there is some e such that (j,e) is in l. *)
 
-(** **** Exercise: 2 stars, standard (InA_map_fst_key) *)
+(** **** 练习： 2 stars，标准 (InA_map_fst_key) *)
 Lemma InA_map_fst_key:
  forall A j l,
  InA E.eq j (map (@fst M.E.t A) l) <-> exists e, InA (@M.eq_key_elt A) (j,e) l.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (Sorted_lt_key)
+(** **** 练习： 3 stars，标准 (Sorted_lt_key)
 
     The function [M.lt_key] compares two elements of an [M.elements] list,
     that is, two pairs of type [positive*A], by just comparing their first elements
@@ -342,7 +342,7 @@ Lemma Sorted_lt_key:
   forall A (al: list (positive*A)),
    Sorted (@M.lt_key A) al <->  Sorted E.lt (map (@fst positive A) al).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -352,7 +352,7 @@ Proof.
   The cardinality of a finite map is, essentially, the cardinality of
    its domain set. *)
 
-(** **** Exercise: 4 stars, standard (cardinal_map) *)
+(** **** 练习： 4 stars，标准 (cardinal_map) *)
 Lemma cardinal_map:  forall A B (f: A -> B) g,
      M.cardinal (M.map f g) = M.cardinal g.
 
@@ -370,10 +370,10 @@ Check InA_map_fst_key.
 Check WF.map_mapsto_iff.
 Check Sorted_lt_key.
 
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard (Sremove_cardinal_less) *)
+(** **** 练习： 4 stars，标准 (Sremove_cardinal_less) *)
 Lemma Sremove_cardinal_less: forall i s,
         S.In i s ->    S.cardinal (S.remove i s) < S.cardinal s.
 Proof.
@@ -381,7 +381,7 @@ intros.
 repeat rewrite S.cardinal_1.
 generalize (Sremove_elements _ _ H); intro.
 rewrite H0; clear H0.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** We have a lemma [SortA_equivlistA_eqlistA] that talks about
@@ -414,7 +414,7 @@ Proof.
  repeat intro. destruct H,H0. rewrite H,H0. split; auto.
 Qed.
 
-(** **** Exercise: 4 stars, standard (Mremove_elements) *)
+(** **** 练习： 4 stars，标准 (Mremove_elements) *)
 Lemma Mremove_elements:  forall A i s,
   M.In i s ->
      eqlistA (@M.eq_key_elt A) (M.elements (M.remove i s))
@@ -431,37 +431,37 @@ Check M.ltk_strorder.
 Check Proper_eq_key_elt.
 Check filter_InA.
 
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (Mremove_cardinal_less) *)
+(** **** 练习： 3 stars，标准 (Mremove_cardinal_less) *)
 Lemma Mremove_cardinal_less: forall A i (s: M.t A), M.In i s ->
         M.cardinal (M.remove i s) < M.cardinal s.
 
 (** Look at the proof of [Sremove_cardinal_less], if you succeeded
    in that, for an idea of how to do this one.   *)
 
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (two_little_lemmas) *)
+(** **** 练习： 2 stars，标准 (two_little_lemmas) *)
 
 Lemma fold_right_rev_left:
   forall (A B: Type) (f: A -> B -> A) (l: list B) (i: A),
   fold_left f l i = fold_right (fun x y => f y x) i (rev l).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma Snot_in_empty: forall n, ~ S.In n S.empty.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (Sin_domain) *)
+(** **** 练习： 3 stars，标准 (Sin_domain) *)
 Lemma Sin_domain: forall A n (g: M.t A), S.In n (Mdomain g) <-> M.In n g.
 
 (** To reason about [M.fold], used in the definition of [Mdomain],
     a useful theorem is [WP.fold_rec_bis]. *)
 
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -500,17 +500,17 @@ Definition remove_node (n: node) (g: graph) : graph :=
     We need to prove some lemmas related to the termination of the algorithm
   before we can actually define the [Function]. *)
 
-(** **** Exercise: 3 stars, standard (subset_nodes_sub) *)
+(** **** 练习： 3 stars，标准 (subset_nodes_sub) *)
 Lemma subset_nodes_sub:  forall P g, S.Subset (subset_nodes P g) (nodes g).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (select_terminates) *)
+(** **** 练习： 3 stars，标准 (select_terminates) *)
 Lemma select_terminates:
   forall (K: nat) (g : graph) (n : S.elt),
    S.choose (subset_nodes (low_deg K) g) = Some n ->
    M.cardinal (remove_node n g) < M.cardinal g.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -551,24 +551,24 @@ Definition coloring_ok (palette: S.t) (g: graph) (f: coloring) :=
      (forall ci, M.find i f = Some ci -> S.In ci palette) /\
      (forall ci cj, M.find i f = Some ci -> M.find j f = Some cj -> ci<>cj).
 
-(** **** Exercise: 2 stars, standard (adj_ext) *)
+(** **** 练习： 2 stars，标准 (adj_ext) *)
 Lemma adj_ext: forall g i j, E.eq i j -> S.eq (adj g i) (adj g j).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (in_colors_of_1) *)
+(** **** 练习： 3 stars，标准 (in_colors_of_1) *)
 Lemma in_colors_of_1:
   forall i s f c, S.In i s -> M.find i f = Some c -> S.In c (colors_of f s).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard (color_correct) *)
+(** **** 练习： 4 stars，标准 (color_correct) *)
 Theorem color_correct:
   forall palette g,
        no_selfloop g ->
        undirected g ->
        coloring_ok palette g (color palette g).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** That concludes the proof that the algorithm is correct. *)
@@ -599,4 +599,4 @@ Compute (M.elements (color palette G)). (* = [(4, 1); (2, 3); (6, 2); (1, 2); (5
   nodes [6] and [1] with [2], and node [5] with color [1]. *)
 
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

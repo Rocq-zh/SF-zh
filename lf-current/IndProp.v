@@ -327,12 +327,12 @@ cms 16 8           cms 8 4           cms 4 2           cms 2 1
                            cms 16 1
 *)
 
-(** **** Exercise: 1 star, standard, optional (clos_refl_trans_sym)
+(** **** 练习： 1 star，标准，可选 (clos_refl_trans_sym)
 
     你会如何修改上面的 [clos_refl_trans] 定义，
     以便定义自反、对称与传递闭包？ *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -383,11 +383,11 @@ Inductive Perm3 {X : Type} : list X -> list X -> Prop :=
   | perm3_trans (l1 l2 l3 : list X) :
       Perm3 l1 l2 -> Perm3 l2 l3 -> Perm3 l1 l3.
 
-(** **** Exercise: 1 star, standard, optional (perm)
+(** **** 练习： 1 star，标准，可选 (perm)
 
     根据这个定义，[[1;2;3]] 是它自身的一个排列吗？ *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -516,11 +516,11 @@ Proof.
   intros n. simpl. intros Hn.  apply ev_SS. apply ev_SS. apply Hn.
 Qed.
 
-(** **** Exercise: 1 star, standard (ev_double) *)
+(** **** 练习： 1 star，标准 (ev_double) *)
 Theorem ev_double : forall n,
   ev (double n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -556,15 +556,15 @@ Qed.
     【证据树|Evidence Trees】，这与我们使用 nat、list、二叉树等
     数据类型的构造子构造的有限树类似。 *)
 
-(** **** Exercise: 1 star, standard (Perm3) *)
+(** **** 练习： 1 star，标准 (Perm3) *)
 Lemma Perm3_ex1 : Perm3 [1;2;3] [2;3;1].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Lemma Perm3_refl : forall (X : Type) (a b c : X),
   Perm3 [a;b;c] [a;b;c].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -617,14 +617,14 @@ Qed.
 
     这里证明 [ev n] 有两种方式，反演引理把这一点说得很明确。 *)
 
-(** **** Exercise: 1 star, standard (le_inversion)
+(** **** 练习： 1 star，标准 (le_inversion)
 
     让我们为 [le] 证明一个类似的反演引理。 *)
 Lemma le_inversion : forall (n m : nat),
   le n m ->
   (n = m) \/ (exists m', m = S m' /\ le n m').
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们可以利用上面证明的反演引理来帮助组织证明： *)
@@ -670,7 +670,7 @@ Qed.
 Theorem one_not_even' : ~ ev 1.
 Proof. intros H. inversion H. Qed.
 
-(** **** Exercise: 1 star, standard (inversion_practice)
+(** **** 练习： 1 star，标准 (inversion_practice)
 
     用 [inversion] 证明以下结果。（作为额外练习，你也可以用反演
     引理来证明它。） *)
@@ -678,17 +678,17 @@ Proof. intros H. inversion H. Qed.
 Theorem SSSSev__even : forall n,
   ev (S (S (S (S n)))) -> ev n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (ev5_nonsense)
+(** **** 练习： 1 star，标准 (ev5_nonsense)
 
     用 [inversion] 证明以下结果。 *)
 
 Theorem ev5_nonsense :
   ev 5 -> 2 + 2 = 9.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** [inversion] 策略做了相当多的工作。例如，当应用于等式假设时，
@@ -726,7 +726,7 @@ Proof.
 Lemma ev_Even_firsttry : forall n,
   ev n -> Even n.
 Proof.
-  (* WORKED IN CLASS *) unfold Even. intros n E.
+  (* 已在课上完成 *) unfold Even. intros n E.
 
 (** We start by instantiating the existential with [div2 n]: *)
 
@@ -799,22 +799,22 @@ Qed.
 
 (** 下面的练习提供了这一技术的更简单示例，帮助你熟悉它。 *)
 
-(** **** Exercise: 2 stars, standard (ev_sum) *)
+(** **** 练习： 2 stars，标准 (ev_sum) *)
 Theorem ev_sum : forall n m, ev n -> ev m -> ev (n + m).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, especially useful (ev_ev__ev) *)
+(** **** 练习： 3 stars，高级，特别有用 (ev_ev__ev) *)
 Theorem ev_ev__ev : forall n m,
   ev (n+m) -> ev n -> ev m.
   (* 提示：这里你可以尝试对两份证据之一进行归纳。
       若其中一个不行，就试另一个。 *)
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (ev_plus_plus)
+(** **** 练习： 3 stars，标准，可选 (ev_plus_plus)
 
     本练习无需归纳或分类讨论即可完成。
     不过，你需要一个巧妙的断言和一些繁琐的重写。
@@ -823,7 +823,7 @@ Proof.
 Theorem ev_plus_plus : forall n m p,
   ev (n+m) -> ev (n+p) -> ev (m+p).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -870,7 +870,7 @@ Proof.
    rewrite -> IH, <- IH'. reflexivity.
 Qed.
 
-(** **** Exercise: 4 stars, advanced, optional (ev'_ev)
+(** **** 练习： 4 stars，高级，可选 (ev'_ev)
 
     一般而言，归纳地定义一个性质可能有多种方式。例如，下面是 [ev]
     的一个（略显刻意的）替代定义： *)
@@ -886,7 +886,7 @@ Inductive ev' : nat -> Prop :=
 
 Theorem ev'_ev : forall n, ev' n <-> ev n.
 Proof.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们可以对 [Perm3] 关系做类似的归纳证明，我们之前如下定义了它： *)
@@ -915,27 +915,27 @@ Proof.
     * apply IH12.
 Qed.
 
-(** **** Exercise: 2 stars, standard (Perm3_In) *)
+(** **** 练习： 2 stars，标准 (Perm3_In) *)
 Lemma Perm3_In : forall (X : Type) (x : X) (l1 l2 : list X),
     Perm3 l1 l2 -> In x l1 -> In x l2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (Perm3_NotIn) *)
+(** **** 练习： 1 star，标准，可选 (Perm3_NotIn) *)
 Lemma Perm3_NotIn : forall (X : Type) (x : X) (l1 l2 : list X),
     Perm3 l1 l2 -> ~In x l1 -> ~In x l2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (NotPerm3)
+(** **** 练习： 2 stars，标准，可选 (NotPerm3)
 
     要证明某物并非排列是相当棘手的。上面的一些引理，如
     [Perm3_In]，对此可能有用。 *)
 Example Perm3_example2 : ~ Perm3 [1;2;3] [1;2;4].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -973,19 +973,19 @@ Notation "n <= m" := (le n m).
 Theorem test_le1 :
   3 <= 3.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   apply le_n.  Qed.
 
 Theorem test_le2 :
   3 <= 6.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   apply le_S. apply le_S. apply le_S. apply le_n.  Qed.
 
 Theorem test_le3 :
   (2 <= 1) -> 2 + 2 = 5.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros H. inversion H. inversion H2.  Qed.
 
 (** 「严格小于」关系 [n < m] 现在可以用 [le] 来定义。 *)
@@ -1013,115 +1013,115 @@ End Playground.
 (** 下面是若干关于 [<=] 和 [<] 关系的事实，课程后面会用到。
     这些证明是很好的练习。 *)
 
-(** **** Exercise: 3 stars, standard, especially useful (le_facts) *)
+(** **** 练习： 3 stars，标准，特别有用 (le_facts) *)
 Lemma le_trans : forall m n o, m <= n -> n <= o -> m <= o.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem O_le_n : forall n,
   0 <= n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem n_le_m__Sn_le_Sm : forall n m,
   n <= m -> S n <= S m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem Sn_le_Sm__n_le_m : forall n m,
   S n <= S m -> n <= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem le_plus_l : forall a b,
   a <= a + b.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (plus_le_facts1) *)
+(** **** 练习： 2 stars，标准，特别有用 (plus_le_facts1) *)
 
 Theorem plus_le : forall n1 n2 m,
   n1 + n2 <= m ->
   n1 <= m /\ n2 <= m.
 Proof.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Theorem plus_le_cases : forall n m p q,
   n + m <= p + q -> n <= p \/ m <= q.
   (** 提示：对 [n] 归纳可能最容易证明。 *)
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (plus_le_facts2) *)
+(** **** 练习： 2 stars，标准，特别有用 (plus_le_facts2) *)
 
 Theorem plus_le_compat_l : forall n m p,
   n <= m ->
   p + n <= p + m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem plus_le_compat_r : forall n m p,
   n <= m ->
   n + p <= m + p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem le_plus_trans : forall n m p,
   n <= m ->
   n <= m + p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (lt_facts) *)
+(** **** 练习： 3 stars，标准，可选 (lt_facts) *)
 Theorem lt_ge_cases : forall n m,
   n < m \/ n >= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem n_lt_m__n_le_m : forall n m,
   n < m ->
   n <= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem plus_lt : forall n1 n2 m,
   n1 + n2 < m ->
   n1 < m /\ n2 < m.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, optional (leb_le) *)
+(** **** 练习： 4 stars，标准，可选 (leb_le) *)
 Theorem leb_sound : forall n m,
   n <=? m = true -> n <= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem leb_complete : forall n m,
   n <= m ->
   n <=? m = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 提示：下面两个无需使用 [induction] 即可轻易证明。 *)
 
 Theorem leb_iff : forall n m,
   n <=? m = true <-> n <= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem leb_true_trans : forall n m o,
   n <=? m = true -> m <=? o = true -> n <=? o = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Module R.
 
-(** **** Exercise: 3 stars, standard, especially useful (R_provability)
+(** **** 练习： 3 stars，高级，特别有用 (R_provability)
 
     我们可以与二元关系完全相同的方式定义三元关系、四元关系等。
     例如，考虑数上的如下三元关系： *)
@@ -1143,28 +1143,28 @@ Inductive R : nat -> nat -> nat -> Prop :=
     - 若从 [R] 的定义中去掉构造子 [c4]，可证命题的集合会改变吗？
       简要（一句话）解释你的答案。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_R_provability : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (R_fact)
+(** **** 练习： 3 stars，标准，可选 (R_fact)
 
     上面的关系 [R] 实际上编码了一个熟悉的函数。
     弄清是哪个函数；然后在 Rocq 中陈述并证明这个等价性。 *)
 
 Definition fR : nat -> nat -> nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem R_equiv_fR : forall m n o, R m n o <-> fR m n = o.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 End R.
 
-(** **** Exercise: 4 stars, advanced (subsequence)
+(** **** 练习： 4 stars，高级 (subsequence)
 
     若第一个列表的所有元素都以相同顺序出现在第二个列表中（其间
     可能夹有额外元素），则称一个列表是另一个列表的【子序列|Subsequence】。
@@ -1200,18 +1200,18 @@ End R.
       子序列。 *)
 
 Inductive subseq : list nat -> list nat -> Prop :=
-(* FILL IN HERE *)
+(* 在这里填写 *)
 .
 
 Theorem subseq_refl : forall (l : list nat), subseq l l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem subseq_app : forall (l1 l2 l3 : list nat),
   subseq l1 l2 ->
   subseq l1 (l2 ++ l3).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem subseq_trans : forall (l1 l2 l3 : list nat),
   subseq l1 l2 ->
@@ -1219,10 +1219,10 @@ Theorem subseq_trans : forall (l1 l2 l3 : list nat),
   subseq l1 l3.
 Proof.
   (* 提示：注意你在对什么做归纳，以及还有哪些东西需要泛化…… *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (R_provability2)
+(** **** 练习： 2 stars，标准，可选 (R_provability2)
 
     假设我们给 Rocq 如下定义：
 
@@ -1237,36 +1237,36 @@ Proof.
     - [R 1 [1;2;1;0]]
     - [R 6 [3;2;1;0]]  *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 2 stars, standard, optional (total_relation)
+(** **** 练习： 2 stars，标准，可选 (total_relation)
 
     定义一个归纳的二元关系 [total_relation]，它在每一对自然数
     之间都成立。 *)
 
 Inductive total_relation : nat -> nat -> Prop :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 .
 
 Theorem total_relation_is_total : forall n m, total_relation n m.
   Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (empty_relation)
+(** **** 练习： 2 stars，标准，可选 (empty_relation)
 
     定义一个归纳的二元关系 [empty_relation]（定义在数上），它
     永不成立。 *)
 
 Inductive empty_relation : nat -> nat -> Prop :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 .
 
 Theorem empty_relation_is_empty : forall n m, ~ empty_relation n m.
   Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1467,7 +1467,7 @@ Qed.
 (** （注意使用 [app_nil_r] 把定理目标改成恰好 [MStarApp]
     所期望的形状。） *)
 
-(** **** Exercise: 3 stars, standard (exp_match_ex1)
+(** **** 练习： 3 stars，标准 (exp_match_ex1)
 
     下面的引理表明，本章开头给出的关于匹配的直觉可以从形式化的
     归纳定义得到。 *)
@@ -1475,13 +1475,13 @@ Qed.
 Lemma EmptySet_is_empty : forall T (s : list T),
   ~ (s =~ EmptySet).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Lemma MUnion' : forall T (s : list T) (re1 re2 : reg_exp T),
   s =~ re1 \/ s =~ re2 ->
   s =~ Union re1 re2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 下一个引理用 [Poly] 章的 [fold] 函数来陈述：若
     [ss : list (list T)] 表示一串字符串 [s1, ..., sn]，则
@@ -1491,10 +1491,10 @@ Lemma MStar' : forall T (ss : list (list T)) (re : reg_exp T),
   (forall s, In s ss -> s =~ re) ->
   fold app ss [] =~ Star re.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (EmptyStr_not_needed)
+(** **** 练习： 2 stars，标准，可选 (EmptyStr_not_needed)
 
     事实上 [EmptyStr] 构造子并非必需，因为匹配空字符串的正则
    表达式也可以从 [Star] 和 [EmptySet] 定义： *)
@@ -1503,7 +1503,7 @@ Definition EmptyStr' {T:Type} := @Star T (EmptySet).
 (** 陈述并证明这个 [EmptyStr'] 定义恰好匹配与 [EmptyStr] 构造子
    相同的字符串。 *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1540,7 +1540,7 @@ Proof.
         | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2
         | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH
         | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2].
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   - (* MEmpty *)
     simpl in Hin. destruct Hin.
   - (* MChar *)
@@ -1583,18 +1583,18 @@ Proof.
       apply (IH2 Hin).
 Qed.
 
-(** **** Exercise: 4 stars, standard (re_not_empty)
+(** **** 练习： 4 stars，标准 (re_not_empty)
 
     写一个递归函数 [re_not_empty]，测试正则表达式是否匹配某个
     字符串。证明你的函数是正确的。 *)
 
 Fixpoint re_not_empty {T : Type} (re : reg_exp T) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Lemma re_not_empty_correct : forall T (re : reg_exp T),
   (exists s, s =~ re) <-> re_not_empty re = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1707,7 +1707,7 @@ Proof.
     [Star re'' = Star re]，它来自 [remember] 生成的等式。 *)
 Qed.
 
-(** **** Exercise: 4 stars, standard, optional (exp_match_ex2) *)
+(** **** 练习： 4 stars，标准，可选 (exp_match_ex2) *)
 
 (** 下面的 [MStar''] 引理（与其逆命题，即上面的 [MStar'] 练习
     结合）表明，我们为 [Star] 给出的 [exp_match] 定义等价于
@@ -1719,7 +1719,7 @@ Lemma MStar'' : forall T (s : list T) (re : reg_exp T),
     s = fold app ss []
     /\ forall s', In s' ss -> s' =~ re.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1833,7 +1833,7 @@ Qed.
     练习中的一些关于 [le] 的引理在这里可能有用，特别是
     [lt_ge_cases] 和 [plus_le]。 *)
 
-(** **** Exercise: 2 stars, standard (weak_pumping_char) *)
+(** **** 练习： 2 stars，标准 (weak_pumping_char) *)
 Lemma weak_pumping_char : forall (T : Type) (x : T),
   pumping_constant (Char x) <= length [x] ->
   exists s1 s2 s3 : list T,
@@ -1841,10 +1841,10 @@ Lemma weak_pumping_char : forall (T : Type) (x : T),
     s2 <> [ ] /\
     (forall m : nat, s1 ++ napp m s2 ++ s3 =~ Char x).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (weak_pumping_app) *)
+(** **** 练习： 3 stars，标准 (weak_pumping_app) *)
 Lemma weak_pumping_app : forall (T : Type)
                          (s1 s2 : list T) (re1 re2 : reg_exp T),
   s1 =~ re1 ->
@@ -1869,12 +1869,12 @@ Proof.
   assert (H : pumping_constant re1 <= length s1 \/
               pumping_constant re2 <= length s2).
   {
-    (* FILL IN HERE *) admit.
+    (* 在这里填写 *) admit.
   }
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (weak_pumping_union_l) *)
+(** **** 练习： 3 stars，标准 (weak_pumping_union_l) *)
 Lemma weak_pumping_union_l : forall T (s1 : list T) (re1 re2 : reg_exp T),
   s1 =~ re1 ->
   (pumping_constant re1 <= length s1 ->
@@ -1891,9 +1891,9 @@ Proof.
   simpl. intros T s1 re1 re2 Hmatch IH Hlen.
   assert (H : pumping_constant re1 <= length s1).
   {
-    (* FILL IN HERE *) admit.
+    (* 在这里填写 *) admit.
   }
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Lemma weak_pumping_union_r : forall T (s2 : list T) (re1 re2 : reg_exp T),
@@ -1910,9 +1910,9 @@ Lemma weak_pumping_union_r : forall T (s2 : list T) (re1 re2 : reg_exp T),
     (forall m : nat, s1 ++ napp m s0 ++ s3 =~ Union re1 re2).
 Proof.
   (* 与前一个对称…… *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
-(** **** Exercise: 2 stars, standard, optional (weak_pumping_star_zero) *)
+(** **** 练习： 2 stars，标准，可选 (weak_pumping_star_zero) *)
 Lemma weak_pumping_star_zero : forall T (re : reg_exp T),
   pumping_constant (Star re) <= @length T [] ->
   exists s1 s2 s3 : list T,
@@ -1920,10 +1920,10 @@ Lemma weak_pumping_star_zero : forall T (re : reg_exp T),
     s2 <> [ ] /\
     (forall m : nat, s1 ++ napp m s2 ++ s3 =~ Star re).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, optional (weak_pumping_star_app)
+(** **** 练习： 4 stars，标准，可选 (weak_pumping_star_app)
 
     （这里你可能也需要 [plus_le_cases] 引理。） *)
 
@@ -1953,10 +1953,10 @@ Proof.
                 \/ pumping_constant re <= length s1).
   {
     destruct s1 as [| h s1'].
-    - (* FILL IN HERE *) admit.
-    - (* FILL IN HERE *) admit.
+    - (* 在这里填写 *) admit.
+    - (* 在这里填写 *) admit.
   }
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Lemma weak_pumping : forall T (re : reg_exp T) s,
@@ -1985,7 +1985,7 @@ Qed.
 (* ================================================================= *)
 (** ** （强）抽泵引理 *)
 
-(** **** Exercise: 5 stars, advanced, optional (pumping)
+(** **** 练习： 5 stars，高级，可选 (pumping)
 
     下面是通常版本的抽泵引理。除要求 [s2 <> []] 外，它还把结果
     加强为包含 [length s1 + length s2 <= pumping_constant
@@ -2009,7 +2009,7 @@ Proof.
        | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2 ].
   - (* MEmpty *)
     simpl. intros contra. inversion contra.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 End Pumping.
 (** [] *)
@@ -2071,7 +2071,7 @@ Inductive reflect (P : Prop) : bool -> Prop :=
 
 Theorem iff_reflect : forall P b, (P <-> b = true) -> reflect P b.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros P b H. destruct b eqn:Eb.
   - apply ReflectT. rewrite H. reflexivity.
   - apply ReflectF. rewrite H. intros H'. discriminate.
@@ -2079,10 +2079,10 @@ Qed.
 
 (** 现在你来证明从右到左的蕴含： *)
 
-(** **** Exercise: 2 stars, standard, especially useful (reflect_iff) *)
+(** **** 练习： 2 stars，标准，特别有用 (reflect_iff) *)
 Theorem reflect_iff : forall P b, reflect P b -> (P <-> b = true).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们可以把 [reflect] 看作通常「当且仅当」联结词的一个变体。
@@ -2122,7 +2122,7 @@ Proof.
       intros H'. right. apply IHl'. apply H'.
 Qed.
 
-(** **** Exercise: 3 stars, standard, especially useful (eqb_spec_practice)
+(** **** 练习： 3 stars，标准，特别有用 (eqb_spec_practice)
 
     如上使用 [eqb_spec] 来证明以下内容： *)
 
@@ -2136,7 +2136,7 @@ Theorem eqb_spec_practice : forall n l,
   count n l = 0 -> ~(In n l).
 Proof.
   intros n l Hcount. induction l as [| m l' IHl'].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 这个小示例表明反射给我们带来了便利上的一点收益；在更大的
@@ -2153,7 +2153,7 @@ Proof.
 (* ################################################################# *)
 (** * 附加练习 *)
 
-(** **** Exercise: 3 stars, standard, especially useful (nostutter_defn)
+(** **** 练习： 3 stars，标准，特别有用 (nostutter_defn)
 
     形式化性质的归纳定义是你在本课程中需要的重要技能。试着在
     没有任何帮助的情况下解决这个练习。
@@ -2164,7 +2164,7 @@ Proof.
     为 [nostutter] 形式化一个归纳定义。 *)
 
 Inductive nostutter {X:Type} : list X -> Prop :=
- (* FILL IN HERE *)
+ (* 在这里填写 *)
 .
 (** 确保这些测试都成功，但若给出的证明对你不适用，可以随意修改
     （注释中的）建议证明。你的定义可能与我们的不同却仍然正确，
@@ -2174,27 +2174,27 @@ Inductive nostutter {X:Type} : list X -> Prop :=
     基本的策略证明每个示例。） *)
 
 Example test_nostutter_1: nostutter [3;1;4;1;5;6].
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (*
   Proof. repeat constructor; apply eqb_neq; auto.
   Qed.
 *)
 
 Example test_nostutter_2:  nostutter (@nil nat).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (*
   Proof. repeat constructor; apply eqb_neq; auto.
   Qed.
 *)
 
 Example test_nostutter_3:  nostutter [5].
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (*
   Proof. repeat constructor; auto. Qed.
 *)
 
 Example test_nostutter_4:      not (nostutter [3;1;1;4]).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (*
   Proof. intro.
   repeat match goal with
@@ -2203,11 +2203,11 @@ Example test_nostutter_4:      not (nostutter [3;1;1;4]).
   contradiction; auto. Qed.
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_nostutter : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (filter_challenge)
+(** **** 练习： 4 stars，高级 (filter_challenge)
 
     让我们证明 [Poly] 章中我们对 [filter] 的定义符合一个抽象
     规约。下面是用英语非形式化写出的规约：
@@ -2235,7 +2235,7 @@ Definition manual_grade_for_nostutter : option (nat*string) := None.
     不要用 [Fixpoint]。 *)
 
 Inductive merge {X:Type} : list X -> list X -> list X -> Prop :=
-(* FILL IN HERE *)
+(* 在这里填写 *)
 .
 
 Theorem merge_filter : forall (X : Set) (test: X->bool) (l l1 l2 : list X),
@@ -2244,23 +2244,23 @@ Theorem merge_filter : forall (X : Set) (test: X->bool) (l l1 l2 : list X),
   All (fun n => test n = false) l2 ->
   filter test l = l1.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
-(** **** Exercise: 5 stars, advanced, optional (filter_challenge_2)
+(** **** 练习： 5 stars，高级，可选 (filter_challenge_2)
 
     刻画 [filter] 行为的另一种方式是这样的：在 [l] 的所有满足
     [test] 对其所有成员求值为 [true] 的子序列中，[filter test l]
     是最长的。形式化这一断言并证明它。 *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 4 stars, standard, optional (palindromes)
+(** **** 练习： 4 stars，标准，可选 (palindromes)
 
     【回文|Palindrome】是正读反读都相同的序列。
 
@@ -2282,20 +2282,20 @@ Proof.
 *)
 
 Inductive pal {X:Type} : list X -> Prop :=
-(* FILL IN HERE *)
+(* 在这里填写 *)
 .
 
 Theorem pal_app_rev : forall (X:Type) (l : list X),
   pal (l ++ (rev l)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem pal_rev : forall (X:Type) (l: list X) , pal l -> l = rev l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 5 stars, standard, optional (palindrome_converse)
+(** **** 练习： 5 stars，标准，可选 (palindrome_converse)
 
     再次地，逆方向因缺乏证据而显著更难。用你在上一练习中对
     [pal] 的定义，证明
@@ -2306,10 +2306,10 @@ Proof.
 Theorem palindrome_converse: forall {X: Type} (l: list X),
     l = rev l -> pal l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced, optional (NoDup)
+(** **** 练习： 4 stars，高级，可选 (NoDup)
 
     回顾 [Logic] 章中 [In] 性质的定义，它断言值 [x] 至少
     在列表 [l] 中出现一次： *)
@@ -2326,25 +2326,25 @@ End RecallIn.
     恰好在 [l1] 和 [l2] 是没有公共元素的列表（元素类型为 X）
     时可证。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** 接着，用 [In] 定义归纳命题 [NoDup X l]，它应恰好在 [l] 是
     每个成员都互不相同的列表（元素类型为 [X]）时可证。例如，
     [NoDup nat [1;2;3;4]] 和 [NoDup bool []] 应可证，而
     [NoDup nat [1;2;1]] 和 [NoDup bool [true;true]] 不应可证。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** 最后，陈述并证明一个或多个联系 [disjoint]、[NoDup] 和
     [++]（列表追加）的有趣定理。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_NoDup_disjoint_etc : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 5 stars, advanced, optional (pigeonhole_principle)
+(** **** 练习： 5 stars，高级，可选 (pigeonhole_principle)
 
     【鸽巢原理|Pigeonhole Principle】陈述了关于计数的一个基本事实：
     若把超过 [n] 个物品分配进 [n] 个鸽巢，则某个鸽巢必定至少
@@ -2357,16 +2357,16 @@ Lemma in_split : forall (X:Type) (x:X) (l:list X),
   In x l ->
   exists l1 l2, l = l1 ++ x :: l2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 现在定义性质 [repeats]，使得 [repeats X l] 断言 [l] 至少
     包含一个重复元素（类型为 [X]）。 *)
 
 Inductive repeats {X:Type} : list X -> Prop :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 .
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_check_repeats : option (nat*string) := None.
 
 (** 现在，下面是形式化鸽巢原理的一种方式。假设列表 [l2] 表示
@@ -2385,7 +2385,7 @@ Theorem pigeonhole_principle: excluded_middle ->
   repeats l1.
 Proof.
   intros EM X l1. induction l1 as [|x l1' IHl1'].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -2504,7 +2504,7 @@ Proof.
     rewrite Happ. apply (MApp s0 _ s1 _ Hmat0 Hmat1).
 Qed.
 
-(** **** Exercise: 3 stars, standard, optional (app_ne)
+(** **** 练习： 3 stars，标准，可选 (app_ne)
 
     [App re0 re1] 匹配 [a::s] 当且仅当 [re0] 匹配空字符串且
     [a::s] 匹配 [re1]，或 [s=s0++s1]，其中 [a::s0] 匹配 [re0]
@@ -2518,7 +2518,7 @@ Lemma app_ne : forall (a : ascii) s re0 re1,
   ([ ] =~ re0 /\ a :: s =~ re1) \/
   exists s0 s1, s = s0 ++ s1 /\ a :: s0 =~ re0 /\ s1 =~ re1.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** [s] 被 [Union re0 re1] 匹配当且仅当 [s] 被 [re0] 匹配或
@@ -2535,7 +2535,7 @@ Proof.
     + apply MUnionR. apply H.
 Qed.
 
-(** **** Exercise: 3 stars, standard, optional (star_ne)
+(** **** 练习： 3 stars，标准，可选 (star_ne)
 
     [a::s] 被 [Star re] 匹配当且仅当 [s = s0 ++ s1]，其中
     [a::s0] 被 [re] 匹配且 [s1] 被 [Star re] 匹配。与 [app_ne]
@@ -2553,7 +2553,7 @@ Lemma star_ne : forall (a : ascii) s re,
   a :: s =~ Star re <->
   exists s0 s1, s = s0 ++ s1 /\ a :: s0 =~ re /\ s1 =~ Star re.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们的正则匹配器定义将包含两个 fixpoint 函数。第一个函数，
@@ -2562,21 +2562,21 @@ Proof.
 Definition refl_matches_eps m :=
   forall re : reg_exp ascii, reflect ([ ] =~ re) (m re).
 
-(** **** Exercise: 2 stars, standard, optional (match_eps)
+(** **** 练习： 2 stars，标准，可选 (match_eps)
 
     补全 [match_eps] 的定义，使其测试给定正则表达式是否匹配
     空字符串： *)
 Fixpoint match_eps (re: reg_exp ascii) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (match_eps_refl)
+(** **** 练习： 3 stars，标准，可选 (match_eps_refl)
 
     现在，证明 [match_eps] 确实测试给定正则表达式是否匹配空
     字符串。（提示：你会想用反射引理 [ReflectT] 和 [ReflectF]。） *)
 Lemma match_eps_refl : refl_matches_eps match_eps.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们将定义其他使用 [match_eps] 的函数。然而，在所有关于这些
@@ -2597,12 +2597,12 @@ Definition is_der re (a : ascii) re' :=
     如下性质： *)
 Definition derives d := forall a re, is_der re a (d a re).
 
-(** **** Exercise: 3 stars, standard, optional (derive)
+(** **** 练习： 3 stars，标准，可选 (derive)
 
     定义 [derive] 使其导出字符串。一种自然的实现在某些情况下
     使用 [match_eps] 来判定关键正则表达式是否匹配空字符串。 *)
 Fixpoint derive (a : ascii) (re : reg_exp ascii) : reg_exp ascii
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
 (** [derive] 函数应通过下列测试。每个测试在将由我们的正则匹配器
@@ -2614,46 +2614,46 @@ Example d := ascii_of_nat 100.
 (** "c" =~ EmptySet: *)
 Example test_der0 : match_eps (derive c (EmptySet)) = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** "c" =~ Char c: *)
 Example test_der1 : match_eps (derive c (Char c)) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** "c" =~ Char d: *)
 Example test_der2 : match_eps (derive c (Char d)) = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** "c" =~ App (Char c) EmptyStr: *)
 Example test_der3 : match_eps (derive c (App (Char c) EmptyStr)) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** "c" =~ App EmptyStr (Char c): *)
 Example test_der4 : match_eps (derive c (App EmptyStr (Char c))) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** "c" =~ Star c: *)
 Example test_der5 : match_eps (derive c (Star (Char c))) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** "cd" =~ App (Char c) (Char d): *)
 Example test_der6 :
   match_eps (derive d (derive c (App (Char c) (Char d)))) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** "cd" =~ App (Char d) (Char c): *)
 Example test_der7 :
   match_eps (derive d (derive c (App (Char d) (Char c)))) = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
-(** **** Exercise: 4 stars, standard, optional (derive_corr)
+(** **** 练习： 4 stars，标准，可选 (derive_corr)
 
     证明 [derive] 事实上总是导出字符串。
 
@@ -2672,7 +2672,7 @@ Proof.
     然后可用 [intro] 和 [destruct] 自然地论证这些 [Prop]。 *)
 Lemma derive_corr : derives derive.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们将用 [derive] 定义正则匹配器。然而，在所有关于匹配器
@@ -2685,14 +2685,14 @@ Proof.
 Definition matches_regex m : Prop :=
   forall (s : string) re, reflect (s =~ re) (m s re).
 
-(** **** Exercise: 2 stars, standard, optional (regex_match)
+(** **** 练习： 2 stars，标准，可选 (regex_match)
 
     补全 [regex_match] 的定义，使其匹配正则表达式。 *)
 Fixpoint regex_match (s : string) (re : reg_exp ascii) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (regex_match_correct)
+(** **** 练习： 3 stars，标准，可选 (regex_match_correct)
 
     最后，证明 [regex_match] 事实上匹配正则表达式。
 
@@ -2707,7 +2707,7 @@ Fixpoint regex_match (s : string) (re : reg_exp ascii) : bool
     [x :: s =~ re]，反之亦然。 *)
 Theorem regex_match_correct : matches_regex regex_match.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

@@ -83,7 +83,7 @@ Proof.
     - apply le_S. apply le_n. }
   discriminate Nonsense.   Qed.
 
-(** **** Exercise: 2 stars, standard, optional (total_relation_not_partial_function)
+(** **** 练习： 2 stars，标准，可选 (total_relation_not_partial_function)
 
     请表明 [IndProp]（的练习）中定义的 [total_relation]
     不是偏函数。 *)
@@ -91,16 +91,16 @@ Proof.
 (** 请把 [total_relation] 的定义从你的 [IndProp] 复制到这里，
     以便本文件可以单独评分。  *)
 Inductive total_relation : nat -> nat -> Prop :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 .
 
 Theorem total_relation_not_partial_function :
   ~ (partial_function total_relation).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (empty_relation_partial_function)
+(** **** 练习： 2 stars，标准，可选 (empty_relation_partial_function)
 
     请表明 [IndProp]（的练习）中定义的 [empty_relation]
     是偏函数。 *)
@@ -108,13 +108,13 @@ Proof.
 (** 请把 [empty_relation] 的定义从你的 [IndProp] 复制到这里，
     以便本文件可以单独评分。  *)
 Inductive empty_relation : nat -> nat -> Prop :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 .
 
 Theorem empty_relation_partial_function :
   partial_function empty_relation.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
@@ -158,7 +158,7 @@ Proof.
   apply Hnm.
   apply Hmo. Qed.
 
-(** **** Exercise: 2 stars, standard, optional (le_trans_hard_way)
+(** **** 练习： 2 stars，标准，可选 (le_trans_hard_way)
 
     我们也可以不用 [le_trans]，通过归纳更费力地证明 [lt_trans]。
     请这样做。 *)
@@ -170,10 +170,10 @@ Proof.
   unfold lt. unfold transitive.
   intros n m o Hnm Hmo.
   induction Hmo as [| m' Hm'o].
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (lt_trans'')
+(** **** 练习： 2 stars，标准，可选 (lt_trans'')
 
     再对 [o] 做归纳来证明同一件事。 *)
 
@@ -183,7 +183,7 @@ Proof.
   unfold lt. unfold transitive.
   intros n m o Hnm Hmo.
   induction o as [| o'].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 反过来，[le] 的传递性也可用于证明一些以后会有用的事实
@@ -196,14 +196,14 @@ Proof.
   - apply H.
 Qed.
 
-(** **** Exercise: 1 star, standard, optional (le_S_n) *)
+(** **** 练习： 1 star，标准，可选 (le_S_n) *)
 Theorem le_S_n : forall n m,
   (S n <= S m) -> (n <= m).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (le_Sn_n_inf)
+(** **** 练习： 2 stars，标准，可选 (le_Sn_n_inf)
 
     请给出下列定理的非形式化证明：
 
@@ -213,15 +213,15 @@ Proof.
     尝试写出非形式化证明。
 
     证明： *)
-    (* FILL IN HERE
+    (* 在这里填写
 
     [] *)
 
-(** **** Exercise: 1 star, standard, optional (le_Sn_n) *)
+(** **** 练习： 1 star，标准，可选 (le_Sn_n) *)
 Theorem le_Sn_n : forall n,
   ~ (S n <= n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 自反性与传递性是后面章节的主要概念。不过，为了再练练在 Rocq
@@ -235,11 +235,11 @@ Proof.
 Definition symmetric {X: Type} (R: relation X) :=
   forall a b : X, (R a b) -> (R b a).
 
-(** **** Exercise: 2 stars, standard, optional (le_not_symmetric) *)
+(** **** 练习： 2 stars，标准，可选 (le_not_symmetric) *)
 Theorem le_not_symmetric :
   ~ (symmetric le).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 若 [R a b] 与 [R b a] 一起蕴含 [a = b]，则关系 [R] 是
@@ -249,20 +249,20 @@ Proof.
 Definition antisymmetric {X: Type} (R: relation X) :=
   forall a b : X, (R a b) -> (R b a) -> a = b.
 
-(** **** Exercise: 2 stars, standard, optional (le_antisymmetric) *)
+(** **** 练习： 2 stars，标准，可选 (le_antisymmetric) *)
 Theorem le_antisymmetric :
   antisymmetric le.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (le_step) *)
+(** **** 练习： 2 stars，标准，可选 (le_step) *)
 Theorem le_step : forall n m p,
   n < m ->
   m <= S p ->
   n <= p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
@@ -360,25 +360,25 @@ Proof.
   intros X R x y H.
   apply rt1n_trans with y. apply H. apply rt1n_refl.   Qed.
 
-(** **** Exercise: 2 stars, standard, optional (rsc_trans) *)
+(** **** 练习： 2 stars，标准，可选 (rsc_trans) *)
 Lemma rsc_trans :
   forall (X:Type) (R: relation X) (x y z : X),
       clos_refl_trans_1n R x y  ->
       clos_refl_trans_1n R y z ->
       clos_refl_trans_1n R x z.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 然后我们用这些事实来证明：自反传递闭包的两个定义确实
     定义了同一个关系。 *)
 
-(** **** Exercise: 3 stars, standard, optional (rtc_rsc_coincide) *)
+(** **** 练习： 3 stars，标准，可选 (rtc_rsc_coincide) *)
 Theorem rtc_rsc_coincide :
   forall (X:Type) (R: relation X) (x y : X),
     clos_refl_trans R x y <-> clos_refl_trans_1n R x y.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

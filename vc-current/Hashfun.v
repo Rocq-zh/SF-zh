@@ -167,39 +167,39 @@ Definition hashtable_incr (s: list byte) (contents: hashtable_contents)
   in let al := Znth h contents
   in upd_Znth h contents (list_incr s al).
 
-(** **** Exercise: 2 stars, standard (hashfun_inrange) *)
+(** **** 练习： 2 stars，标准 (hashfun_inrange) *)
 Lemma hashfun_inrange: forall s, 0 <= hashfun s <= Int.max_unsigned.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (hashfun_get_unfold) *)
+(** **** 练习： 1 star，标准 (hashfun_get_unfold) *)
 Lemma hashtable_get_unfold:
  forall sigma (cts: list (list (list byte * Z) * val)),
  hashtable_get sigma (map fst cts) =
   list_get sigma (Znth (hashfun sigma mod (Zlength cts)) (map fst cts)).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (Zlength_hashtable_incr) *)
+(** **** 练习： 2 stars，标准 (Zlength_hashtable_incr) *)
 Lemma Zlength_hashtable_incr:
  forall sigma cts,
       0 < Zlength cts ->
       Zlength (hashtable_incr sigma cts) = Zlength cts.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Rewrite Zlength_hashtable_incr using list_solve : sublist.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (hashfun_snoc) *)
+(** **** 练习： 3 stars，标准 (hashfun_snoc) *)
 
 Lemma Int_repr_eq_mod:
    forall a,  Int.repr (a mod Int.modulus) = Int.repr a.
 Proof.
 Print Int.eqm.  (* 这是关于如何证明该引理的提示 *)
 Search Int.eqm. (* 这是关于如何证明该引理的提示 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** 在 [hashfun_aux_snoc] 的证明中使用 [Int_repr_eq_mod]。 *)
 
@@ -211,7 +211,7 @@ Lemma hashfun_aux_snoc:
   Int.repr (hashfun_aux h (sublist lo i sigma) * 65599
                                   + Byte.signed (Znth i sigma)).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma hashfun_snoc:
   forall sigma i,
@@ -219,7 +219,7 @@ Lemma hashfun_snoc:
   Int.repr (hashfun (sublist 0 (i + 1) sigma)) =
   Int.repr (hashfun (sublist 0 i sigma) * 65599 + Byte.signed (Znth i sigma)).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -256,7 +256,7 @@ End COUNT_TABLE.
 (* ----------------------------------------------------------------- *)
 (** *** COUNT_TABLE 的一个「参考」实现 *)
 
-(** **** Exercise: 2 stars, standard (FunTable)
+(** **** 练习： 2 stars，标准 (FunTable)
 
     用函数实现一个慢速版 [COUNT_TABLE] 很容易。 *)
 
@@ -268,18 +268,18 @@ Module FunTable <: COUNT_TABLE.
  Definition incr (k: key) (t: table) : table :=
     fun k' => if Nat.eqb k' k then 1 + t k' else t k'.
  Lemma gempty: forall k,  get k empty = 0.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
  Lemma gss: forall k t,  get k (incr k t) = 1+(get k t).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
  Lemma gso: forall j k t,  j <> k -> get j (incr k t) = get j t.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 End FunTable.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
 (** *** 演示哈希表实现 COUNT_TABLE *)
 
-(** **** Exercise: 3 stars, standard (IntHashTable)
+(** **** 练习： 3 stars，标准 (IntHashTable)
 
      现在用哈希表做一个「快速」实现。
   「快速」要打引号：与指令式实现不同，
@@ -300,12 +300,12 @@ Module IntHashTable <: COUNT_TABLE.
 
  Lemma empty_invariant: hashtable_invariant empty_table.
  Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma incr_invariant: forall k cts,
       hashtable_invariant cts -> hashtable_invariant (hashtable_incr k cts).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
  Definition empty : table := exist _ _ empty_invariant.
  Definition get : key -> table -> Z :=
@@ -315,18 +315,18 @@ Proof.
 
  Theorem gempty: forall k, get k empty = 0.
  Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
  Theorem gss: forall k t,  get k (incr k t) =  1 + (get k t).
  Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
  Theorem gso: forall j k t,    (* get-set-other *)
       j <> k -> get j (incr k t) = get j t.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 End IntHashTable.
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

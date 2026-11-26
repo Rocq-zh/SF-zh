@@ -109,11 +109,11 @@ Arguments lseg contents x z : simpl never.
 
 (** 现在我们可以证明关于 [lseg] 的一些有用性质。 *)
 
-(** **** Exercise: 1 star, standard (singleton_lseg) *)
+(** **** 练习： 1 star，标准 (singleton_lseg) *)
 Lemma singleton_lseg: forall (a: val) (x y: val),
   data_at Tsh t_list (a, y) x |-- lseg [a] x y.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 必须注意，[lseg s x y] 定义的部分链表
@@ -169,18 +169,18 @@ Qed.
 (** 现在我们可以证明关于部分链表与完整链表的
   下列定理。 *)
 
-(** **** Exercise: 1 star, standard (lseg_lseg) *)
+(** **** 练习： 1 star，标准 (lseg_lseg) *)
 Lemma lseg_lseg: forall (s1 s2: list val) (x y z: val),
   lseg s1 x y * lseg s2 y z |-- lseg (s1 ++ s2) x z.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (lseg_list) *)
+(** **** 练习： 1 star，标准 (lseg_list) *)
 Lemma lseg_list: forall (s1 s2: list val) (x y: val),
   lseg s1 x y * listrep s2 y |-- listrep (s1 ++ s2) x.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 能否换一种方式定义 [lseg]，从而禁止有环的情形？
@@ -199,14 +199,14 @@ Lemma listrep_local_facts:
    listrep sigma p |--
    !! (is_pointer_or_null p /\ (p=nullval <-> sigma=nil)).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_local_facts : saturate_local.
 
 Lemma listrep_valid_pointer:
   forall sigma p,
    listrep sigma p |-- valid_pointer p.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_valid_pointer : valid_pointer.
 
 (** （Verif_reverse.v 中重复内容到此结束） *)
@@ -219,17 +219,17 @@ Proof.
  下面两条引理陈述了这种关联。它们将在 C 函数 [append]
  的正确性证明中多次用到。 *)
 
-(** **** Exercise: 1 star, standard (listrep_null) *)
+(** **** 练习： 1 star，标准 (listrep_null) *)
 Lemma listrep_null: forall contents x,
   x = nullval ->
   listrep contents x = !! (contents=nil) && emp.
 Proof.
 (** 提示：证明 [P=Q]（其中 P 与 Q 是 [mpred]）的一种方式
   是应用 [pred_ext]，然后证明 [P|--Q] 与 [Q|--P]。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (listrep_nonnull) *)
+(** **** 练习： 1 star，标准 (listrep_nonnull) *)
 Lemma listrep_nonnull: forall contents x,
   x <> nullval ->
   listrep contents x =
@@ -237,12 +237,12 @@ Lemma listrep_nonnull: forall contents x,
       !! (contents = h :: hs) && data_at Tsh t_list (h, y) x * listrep hs y.
 Proof.
 (** 这里 [pred_ext] 又会派上用场。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 现在，让我们证明这个 [append] 函数是正确的。 *)
 
-(** **** Exercise: 3 stars, standard (body_append) *)
+(** **** 练习： 3 stars，标准 (body_append) *)
 Lemma body_append: semax_body Vprog Gprog f_append append_spec.
 Proof.
 start_function.
@@ -253,7 +253,7 @@ forward_if. (* if (x == NULL) *)
    我们可以用 [listrep_null] 轻易推出这一点。
    该分支中其余的证明留作练习。 *)
   rewrite (listrep_null _ x) by auto.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 - (* else 分支 *)
   (** 这一次，我们知道 [x] 不为空；
      因此 [s1] 应当是非空的。 *)
@@ -317,8 +317,8 @@ forward_if. (* if (x == NULL) *)
  而是留下两个化简后的证明目标。它们的证明留给读者，
  使用 [app_assoc]、[singleton_lseg] 与 [lseg_lseg]。 *)
     entailer!.
-    * (* FILL IN HERE *) admit.
-    * (* FILL IN HERE *) admit.
+    * (* 在这里填写 *) admit.
+    * (* 在这里填写 *) admit.
  + (* 循环之后 *)
    (** 退出循环后，循环条件必为假。
     此时 [u] 是空指针。于是 [s1c = nil] 且 [s1 = s1a ++ [b]]。 *)
@@ -329,8 +329,8 @@ forward_if. (* if (x == NULL) *)
 
   (** 其余的证明是标准的。提示：[singleton_lseg]、
     [lseg_lseg] 和/或 [lseg_list] 可能有用。 *)
-  (* FILL IN HERE *) admit.
-(* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) admit.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -340,18 +340,18 @@ forward_if. (* if (x == NULL) *)
  分离逻辑证明规则就够了：[singleton_lseg]、[lseg_lseg]
  与 [lseg_list]。下列练习是 [lseg] 的其他重要性质。 *)
 
-(** **** Exercise: 1 star, standard: (lseg2listrep) *)
+(** **** 练习： 1 star，标准: (lseg2listrep) *)
 Lemma lseg2listrep: forall s x,
   lseg s x nullval |-- listrep s x.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard: (listrep2lseg) *)
+(** **** 练习： 1 star，标准: (listrep2lseg) *)
 Lemma listrep2lseg: forall s x,
   listrep s x |-- lseg s x nullval.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 Corollary lseg_listrep_equiv: forall s x,
@@ -363,21 +363,21 @@ Proof.
   + apply listrep2lseg.
 Qed.
 
-(** **** Exercise: 2 stars, standard: (lseg_lseg_inv) *)
+(** **** 练习： 2 stars，标准: (lseg_lseg_inv) *)
 Lemma lseg_lseg_inv: forall s1 s2 x z,
   lseg (s1 ++ s2) x z |-- EX y: val, lseg s1 x y * lseg s2 y z.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard: (loopy_lseg_no_connection) *)
+(** **** 练习： 2 stars，标准: (loopy_lseg_no_connection) *)
 Lemma loopy_lseg_no_connection: forall s1 s2 x y z,
   s1 <> nil ->
   s2 <> nil ->
   x = y ->
   lseg s1 x y * lseg s2 y z |-- FF.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -429,23 +429,23 @@ Arguments nt_lseg contents x z : simpl never.
 
 (** 对于 [nt_lseg]，下列证明规则有用。 *)
 
-(** **** Exercise: 2 stars, standard, optional (nt_lseg) *)
+(** **** 练习： 2 stars，标准，可选 (nt_lseg) *)
 Lemma singleton_nt_lseg: forall (contents: list val) (a x y: val),
   data_at Tsh t_list (a, y) x * listrep contents y |--
   nt_lseg [a] x y * listrep contents y.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (singleton_nt_lseg') *)
+(** **** 练习： 2 stars，标准，可选 (singleton_nt_lseg') *)
 Lemma singleton_nt_lseg': forall (a b x y z: val),
   data_at Tsh t_list (a, y) x * data_at Tsh t_list (b, z) y |--
   nt_lseg [a] x y * data_at Tsh t_list (b, z) y.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (nt_lseg_nt_lseg) *)
+(** **** 练习： 2 stars，标准，可选 (nt_lseg_nt_lseg) *)
 Lemma nt_lseg_nt_lseg: forall (s1 s2: list val) (a x y z u: val),
   nt_lseg s1 x y * nt_lseg s2 y z * data_at Tsh t_list (a, u) z |--
   nt_lseg (s1 ++ s2) x z * data_at Tsh t_list (a, u) z.
@@ -453,27 +453,27 @@ Proof.
 (** 提示：本引理展示了最经典的例子，其中激进的 [cancel]
   可能把可证的目标变成不可证的目标。因此，
   你可能需要在某处使用 [entailer] 而非 [entailer!]。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (nt_lseg_list) *)
+(** **** 练习： 2 stars，标准，可选 (nt_lseg_list) *)
 Lemma nt_lseg_list: forall (s1 s2: list val) (x y: val),
   nt_lseg s1 x y * listrep s2 y |-- listrep (s1 ++ s2) x.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 现在，我们将在循环不变式中用 [nt_lseg] 而非 [lseg]
 来证明 [body_append]。 *)
 
-(** **** Exercise: 3 stars, standard, optional (body_append_alter1) *)
+(** **** 练习： 3 stars，标准，可选 (body_append_alter1) *)
 Lemma body_append_alter1: semax_body Vprog Gprog f_append append_spec.
 Proof.
 start_function.
 forward_if. (* if (x == NULL) *)
 - (* then 分支 *)
  rewrite (listrep_null _ x) by auto.
- (* FILL IN HERE *) admit.
+ (* 在这里填写 *) admit.
 - (* else 分支 *)
  rewrite (listrep_nonnull _ x) by auto.
  Intros h r u.
@@ -483,7 +483,7 @@ forward_if. (* if (x == NULL) *)
   [forward_while] 会生成四个证明目标：
   当前前置条件蕴含循环不变式；循环测试可安全执行；
   循环体保持不变式；以及循环之后命令的正确性。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

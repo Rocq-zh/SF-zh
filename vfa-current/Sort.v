@@ -166,7 +166,7 @@ Definition is_a_sorting_algorithm (f: list nat -> list nat) := forall al,
 (** In the following exercises, you will prove the correctness of
     insertion sort. *)
 
-(** **** Exercise: 3 stars, standard (insert_sorted) *)
+(** **** 练习： 3 stars，标准 (insert_sorted) *)
 
 (* Prove that insertion maintains sortedness. Make use of tactic
    [bdestruct], defined in [Perm]. *)
@@ -175,22 +175,22 @@ Lemma insert_sorted:
   forall a l, sorted l -> sorted (insert a l).
 Proof.
   intros a l S. induction S; simpl.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (sort_sorted) *)
+(** **** 练习： 2 stars，标准 (sort_sorted) *)
 
 (** Using [insert_sorted], prove that insertion sort makes a list
     sorted. *)
 
 Theorem sort_sorted: forall l, sorted (sort l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (insert_perm) *)
+(** **** 练习： 3 stars，标准 (insert_perm) *)
 
 (** The following lemma will be useful soon as a helper. Take
     advantage of helpful theorems from the [Permutation] library. *)
@@ -198,28 +198,28 @@ Proof.
 Lemma insert_perm: forall x l,
     Permutation (x :: l) (insert x l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (sort_perm) *)
+(** **** 练习： 3 stars，标准 (sort_perm) *)
 
 (** Prove that [sort] is a permutation, using [insert_perm]. *)
 
 Theorem sort_perm: forall l, Permutation l (sort l).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (insertion_sort_correct) *)
+(** **** 练习： 1 star，标准 (insertion_sort_correct) *)
 
 (** Finish the proof of correctness! *)
 
 Theorem insertion_sort_correct:
     is_a_sorting_algorithm sort.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -235,7 +235,7 @@ Proof.
     But one way to build confidence in a specification is to state it
     in two different ways, then prove they are equivalent. *)
 
-(** **** Exercise: 4 stars, advanced (sorted_sorted') *)
+(** **** 练习： 4 stars，高级 (sorted_sorted') *)
 Lemma sorted_sorted': forall al, sorted al -> sorted' al.
 
 (** Hint: Instead of doing induction on the list [al], do induction on
@@ -243,16 +243,16 @@ Lemma sorted_sorted': forall al, sorted al -> sorted' al.
     have to think about how to approach it, and try out one or two
     different ideas.*)
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (sorted'_sorted) *)
+(** **** 练习： 3 stars，高级 (sorted'_sorted) *)
 Lemma sorted'_sorted : forall al, sorted' al -> sorted al.
 Proof.
 (** Here, you can't do induction on the sortedness of the list,
     because [sorted'] is not an inductive predicate. But the proof
     is less tricky than the previous. *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -272,18 +272,18 @@ Proof.
     DO NOT USE [sorted_sorted'], [sorted'_sorted], [insert_sorted], or
     [sort_sorted] in these proofs.  That would defeat the purpose! *)
 
-(** **** Exercise: 5 stars, standard, optional (insert_sorted') *)
+(** **** 练习： 5 stars，标准，可选 (insert_sorted') *)
 
 Lemma nth_error_insert : forall l a i iv,
     nth_error (insert a l) i = Some iv ->
     a = iv \/ exists i', nth_error l i' = Some iv.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma insert_sorted':
   forall a l, sorted' l -> sorted' (insert a l).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 Theorem sort_sorted': forall l, sorted' (sort l).
@@ -305,4 +305,4 @@ Qed.
     difficulty of the correctness proofs_. *)
 
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

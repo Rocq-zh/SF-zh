@@ -385,7 +385,7 @@ Qed.
 (* ----------------------------------------------------------------- *)
 (** *** Neutral of Separating Conjunction *)
 
-(** **** Exercise: 3 stars, standard, especially useful (hstar_hempty_l)
+(** **** 练习： 3 stars，标准，特别有用 (hstar_hempty_l)
 
     Prove that the empty heap predicate is a neutral element for the star. You
     will need to exploit the fact that the union with an empty map is the
@@ -397,7 +397,7 @@ Qed.
 
 Lemma hstar_hempty_l : forall H,
   \[] \* H = H.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -456,7 +456,7 @@ Qed.
    = (Fmap.disjoint h1 h2 /\ Fmap.disjoint h1 h3).
 *)
 
-(** **** Exercise: 1 star, standard, optional (hstar_assoc)
+(** **** 练习： 1 star，标准，可选 (hstar_assoc)
 
     Complete the right-to-left part of the proof of associativity of the star
     operator. *)
@@ -472,7 +472,7 @@ Proof using.
     { exists* h2 h3. }
     { rewrite* @Fmap.disjoint_union_eq_r. }
     { rewrite* @Fmap.union_assoc in U. } }
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -485,14 +485,14 @@ Proof using.
   intros. rewrite hstar_comm. rewrite hstar_hempty_l. auto.
 Qed.
 
-(** **** Exercise: 1 star, standard, especially useful (hstar_comm_assoc)
+(** **** 练习： 1 star，标准，特别有用 (hstar_comm_assoc)
 
     The commutativity and associativity results combine into one result that is
     sometimes convenient to exploit in proofs. *)
 
 Lemma hstar_comm_assoc : forall H1 H2 H3,
   H1 \* H2 \* H3 = H2 \* H1 \* H3.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -504,7 +504,7 @@ Proof using. (* FILL IN HERE *) Admitted.
     equivalent to [P /\ H h]. This lemma will also be used pervasively in proofs
     in subsequent chapters. *)
 
-(** **** Exercise: 4 stars, standard, especially useful (hstar_hpure_l) *)
+(** **** 练习： 4 stars，标准，特别有用 (hstar_hpure_l) *)
 
 (** Prove that a heap [h] satisfies [\[P] \* H] if and only if [P] is true and
     [h] satisfies [H]. The proof requires two lemmas on finite maps from
@@ -521,7 +521,7 @@ Proof using. (* FILL IN HERE *) Admitted.
 
 Lemma hstar_hpure_l : forall P H h,
   (\[P] \* H) h = (P /\ H h).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -653,7 +653,7 @@ Axiom functional_extensionality : forall A B (f g:A->B),
   (forall x, f x = g x) ->
   f = g.
 
-(** **** Exercise: 1 star, standard, especially useful (predicate_extensionality_derived)
+(** **** 练习： 1 star，标准，特别有用 (predicate_extensionality_derived)
 
     Use [propositional_extensionality] and [functional_extensionality] to derive
     [predicate_extensionality]. *)
@@ -661,7 +661,7 @@ Axiom functional_extensionality : forall A B (f g:A->B),
 Lemma predicate_extensionality_derived : forall A (P Q:A->Prop),
   (forall x, P x <-> Q x) ->
   P = Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -680,4 +680,4 @@ End Extensionality.
     had spotted the potential benefit of working with the separating
     conjunction. *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

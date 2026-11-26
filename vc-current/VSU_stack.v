@@ -110,7 +110,7 @@ Variable M: MallocFreeAPD.
   在本练习中，你将粘贴自己在 [Verif_stack]
   中相应练习的解答，最终得到 StackAPD 的定义。 *)
 
-(** **** Exercise: 2 stars, standard (STACK) *)
+(** **** 练习： 2 stars，标准 (STACK) *)
 
 Fixpoint listrep (il: list Z) (p: val) : mpred :=
  match il with
@@ -123,13 +123,13 @@ Fixpoint listrep (il: list Z) (p: val) : mpred :=
 
 Lemma listrep_local_prop: forall il p, listrep il p |--
         !! (is_pointer_or_null p  /\ (p=nullval <-> il=nil)).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Local Hint Resolve listrep_local_prop : saturate_local.
 
 Lemma listrep_valid_pointer:
   forall il p,
    listrep il p |-- valid_pointer p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Local Hint Resolve listrep_valid_pointer : valid_pointer.
 
 Definition stack (il: list Z) (p: val) :=
@@ -141,13 +141,13 @@ Definition stack (il: list Z) (p: val) :=
 Arguments stack il p : simpl never.
 
 Lemma stack_local_prop: forall il p, stack il p |--  !! (isptr p).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Local Hint Resolve stack_local_prop : saturate_local.
 
 Lemma stack_valid_pointer:
   forall il p,
    stack il p |-- valid_pointer p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Local Hint Resolve stack_valid_pointer : valid_pointer.
 (** [] *)
 
@@ -204,7 +204,7 @@ Definition Stack_Vprog : varspecs.  mk_varspecs prog. Defined.
 
 (* ================================================================= *)
 (** ** 函数体的证明 *)
-(** **** Exercise: 2 stars, standard (stack_bodies)
+(** **** 练习： 2 stars，标准 (stack_bodies)
 
     从 [Verif_stack] 复制并改编这些证明。 *)
 
@@ -212,25 +212,25 @@ Lemma body_pop: semax_body Stack_Vprog Stack_Gprog f_pop (pop_spec M STACK).
 Proof.
 start_function.
 simpl stackrep.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma body_push: semax_body Stack_Vprog Stack_Gprog f_push (push_spec M STACK).
 Proof.
 start_function.
 simpl stackrep.
 forward_call (Tstruct _cons noattr, gv).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma body_newstack: semax_body Stack_Vprog Stack_Gprog f_newstack (newstack_spec M STACK).
 Proof.
 start_function.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma body_surely_malloc: semax_body Stack_Vprog Stack_Gprog f_surely_malloc surely_malloc_spec.
 Proof.
 start_function.
 forward_call (malloc_spec_sub M t) gv.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -286,4 +286,4 @@ End Stack_VSU.
 (* ================================================================= *)
 (** ** 下一章：[VSU_triang] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

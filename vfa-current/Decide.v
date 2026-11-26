@@ -264,7 +264,7 @@ Inductive sorted: list nat -> Prop :=
 | sorted_cons: forall x y l,
    x <= y -> sorted (y::l) -> sorted (x::y::l).
 
-(** **** Exercise: 2 stars, standard (insert_sorted_le_dec) *)
+(** **** 练习： 2 stars，标准 (insert_sorted_le_dec) *)
 Lemma insert_sorted:
   forall a l, sorted l -> sorted (insert a l).
 Proof.
@@ -281,7 +281,7 @@ Proof.
       as it did in [Sort.v], but using [destruct (le_dec _ _)] instead of
       [bdestruct (_ <=? _)]. *)
 
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -457,18 +457,18 @@ Eval compute in if list_nat_eq_dec [1;3;4] [1;4;3] then true else false.
 Eval compute in if list_nat_eq_dec [1;3;4] [1;3;4] then true else false.
  (* = true : bool *)
 
-(** **** Exercise: 2 stars, standard (list_nat_in)
+(** **** 练习： 2 stars，标准 (list_nat_in)
 
     Use [in_dec] to build this function. *)
 
 Definition list_nat_in: forall (i: nat) (al: list nat), {In i al}+{~ In i al}
- (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+ (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example in_4_pi:  (if list_nat_in 4  [3;1;4;1;5;9;2;6] then true else false) = true.
 Proof.
 simpl.
 (* reflexivity. *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** In general, beyond [list_eq_dec] and [in_dec], one can construct a
@@ -503,4 +503,4 @@ simpl.
    it does.   Either of these two methods is a reasonable way of programming
    with proof.  *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

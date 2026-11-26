@@ -180,7 +180,7 @@ Proof.
 Theorem minus_n_n : forall n,
   minus n n = 0.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros n. induction n as [| n' IHn'].
   - (* n = 0 *)
     simpl. reflexivity.
@@ -190,32 +190,32 @@ Proof.
 (** （其实在这些证明中 [intros] 并非必需：对含量化变量的目标用 [induction]
     时，Rocq 会自动把所需变量移入语境。） *)
 
-(** **** Exercise: 2 stars, standard, especially useful (basic_induction)
+(** **** 练习： 2 stars，标准，特别有用 (basic_induction)
 
     用归纳法证明以下命题。你可能需要之前的证明结果。 *)
 
 Theorem mul_0_r : forall n:nat,
   n * 0 = 0.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem plus_n_Sm : forall n m : nat,
   S (n + m) = n + (S m).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem add_comm : forall n m : nat,
   n + m = m + n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem add_assoc : forall n m p : nat,
   n + (m + p) = (n + m) + p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (double_plus)
+(** **** 练习： 2 stars，标准 (double_plus)
 
     考虑以下函数，它将参数乘以二： *)
 
@@ -229,10 +229,10 @@ Fixpoint double (n:nat) :=
 
 Lemma double_plus : forall n, double n = n + n .
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (eqb_refl)
+(** **** 练习： 2 stars，标准 (eqb_refl)
 
     以下定理将 [nat] 上的「【计算等价|Computational Equality】」[=?]
     与 [bool] 上的「【定义等价|Definitional Equality】」[=] 联系起来。 *)
@@ -240,10 +240,10 @@ Proof.
 Theorem eqb_refl : forall n : nat,
   (n =? n) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (even_S)
+(** **** 练习： 2 stars，标准，可选 (even_S)
 
     我们的 [even n] 定义对 [n - 2] 做递归调用，这有些不便。
     于是对 [n] 归纳来证 [even n] 的性质会更棘手：
@@ -253,7 +253,7 @@ Proof.
 Theorem even_S : forall n : nat,
   even (S n) = negb (even n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -393,44 +393,44 @@ Proof.
     特别是，Rocq 证明各处的「证明状态」都完全隐含；
     而非形式化证明常反复提醒读者：证明进行到哪了。 *)
 
-(** **** Exercise: 2 stars, advanced, optional (add_comm_informal)
+(** **** 练习： 2 stars，高级，可选 (add_comm_informal)
 
     将你对 [add_comm] 的解答翻译成非形式化证明：
 
     定理：加法满足交换律。
 
-    证明：(* FILL IN HERE *)
+    证明：(* 在这里填写 *)
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_add_comm_informal : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (eqb_refl_informal)
+(** **** 练习： 2 stars，标准，可选 (eqb_refl_informal)
 
     以 [add_assoc] 的非形式化证明为范本，写出以下定理的非形式化证明。
     不要只是用中文来解释 Rocq 策略！
 
     定理：对于任何 [n]，均有 [(n =? n) = true]。
 
-    证明： (* FILL IN HERE *)
+    证明： (* 在这里填写 *)
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_eqb_refl_informal : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
 (** * 更多练习 *)
 
-(** **** Exercise: 3 stars, standard, especially useful (mul_comm)
+(** **** 练习： 3 stars，标准，特别有用 (mul_comm)
 
     用 [replace] 来帮助证明  [add_shuffle3]。你应该不需要使用归纳法。 *)
 
 Theorem add_shuffle3 : forall n m p : nat,
   n + (m + p) = m + (n + p).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 现在证明乘法交换律。（你在证明过程中可能想要定义并证明一个辅助定理。
     提示：[n * (1 + k)] 是什么？） *)
@@ -438,10 +438,10 @@ Proof.
 Theorem mul_comm : forall m n : nat,
   m * n = n * m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (more_exercises)
+(** **** 练习： 3 stars，标准，可选 (more_exercises)
 
     找一张纸。对于以下定理，首先请 【思考】 (a) 它能否能只用化简和改写来证明，
     (b) 它还需要分类讨论（[destruct]），以及 (c) 它还需要归纳证明。先写下你的
@@ -450,26 +450,26 @@ Proof.
 Theorem leb_refl : forall n:nat,
   (n <=? n) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem zero_neqb_S : forall n:nat,
   0 =? (S n) = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem andb_false_r : forall b : bool,
   andb b false = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem S_neqb_0 : forall n:nat,
   (S n) =? 0 = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem mult_1_l : forall n:nat, 1 * n = n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem all3_spec : forall b c : bool,
   orb
@@ -478,17 +478,17 @@ Theorem all3_spec : forall b c : bool,
          (negb c))
   = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem mult_plus_distr_r : forall n m p : nat,
   (n + m) * p = (n * p) + (m * p).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem mult_assoc : forall n m p : nat,
   n * (m * p) = (n * m) * p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -506,15 +506,15 @@ Inductive bin : Type :=
     这样本文件就能独立评分。 *)
 
 Fixpoint incr (m:bin) : bin
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Fixpoint bin_to_nat (m:bin) : nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 在 [Basics] 中，我们对 [bin_to_nat] 做过一些单元测试，
     但没有证明其正确性。现在来证。 *)
 
-(** **** Exercise: 3 stars, standard, especially useful (binary_commute)
+(** **** 练习： 3 stars，标准，特别有用 (binary_commute)
 
     证明下图可交换：
 
@@ -536,16 +536,16 @@ Fixpoint bin_to_nat (m:bin) : nat
 Theorem bin_to_nat_pres_incr : forall b : bin,
   bin_to_nat (incr b) = 1 + bin_to_nat b.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (nat_bin_nat) *)
+(** **** 练习： 3 stars，标准 (nat_bin_nat) *)
 
 (** 编写一个函数，将自然数转换为二进制数。 *)
 
 Fixpoint nat_to_bin (n:nat) : bin
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 证明：从任意 [nat] 出发，转成 [bin] 再转回来，会得到同一个 [nat]。
 
@@ -556,7 +556,7 @@ Fixpoint nat_to_bin (n:nat) : bin
 
 Theorem nat_bin_nat : forall n, bin_to_nat (nat_to_bin n) = n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -572,30 +572,30 @@ Abort.
 (** 我们来探究该定理为何失败，以及如何证明它的一个修改版。
     先从一些看似无关、但最终会用到的引理开始。 *)
 
-(** **** Exercise: 2 stars, advanced (double_bin) *)
+(** **** 练习： 2 stars，高级 (double_bin) *)
 
 (** 证明这个关于 [double] 的引理，它是我们在本章前面定义的。 *)
 
 Lemma double_incr : forall n : nat, double (S n) = S (S (double n)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 现在为 [bin] 定义一个类似的倍增函数。 *)
 
 Definition double_bin (b:bin) : bin
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 检查你的函数是否正确地将零倍增。 *)
 
 Example double_bin_zero : double_bin Z = Z.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** 证明这个与 [double_incr] 对应的引理。 *)
 
 Lemma double_incr_bin : forall b,
     double_bin (incr b) = incr (incr (double_bin b)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -613,13 +613,13 @@ Abort.
     想想 [double_bin] 的其它实现：它们可能不满足 [double_bin_zero]，
     但其它方面看起来是对的。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** 为了解决这个问题，可以引入一个【规范化】函数，
     从所有等价的 [bin] 中选出最简单的那个。然后证明：从 [bin] 转到 [nat]
     再转回来，会得到那个经过规范化的、最简单的 [bin]。 *)
 
-(** **** Exercise: 4 stars, advanced (bin_nat_bin) *)
+(** **** 练习： 4 stars，高级 (bin_nat_bin) *)
 
 (** 定义 [normalize]。定义要尽量简单，以便后面的证明顺利。
     不要用 [bin_to_nat] 或 [nat_to_bin]，但要用 [double_bin]。
@@ -628,12 +628,12 @@ Abort.
     不要试图「向后查看」未来的位。 *)
 
 Fixpoint normalize (b:bin) : bin
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 继续之前，最好做几个 [Example] 证明，检查 [normalize] 的定义是否符合预期。
     它们不会被评分，但请在下面填上。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** 最后，证明主定理。归纳情况可能有点棘手。
 
@@ -644,8 +644,8 @@ Fixpoint normalize (b:bin) : bin
 
 Theorem bin_nat_bin : forall b, nat_to_bin (bin_to_nat b) = normalize b.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

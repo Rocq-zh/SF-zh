@@ -57,14 +57,14 @@ Proof.
     之类的归纳法则更方便。但抛开这些簿记工作，我们真正
     在做的就是应用 [nat_ind]。 *)
 
-(** **** Exercise: 2 stars, standard (plus_one_r')
+(** **** 练习： 2 stars，标准 (plus_one_r')
 
     请不要使用 [induction] 策略来完成这个证明。 *)
 
 Theorem plus_one_r' : forall n:nat,
   n + 1 = S n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Rocq 为每个用 [Inductive] 定义的数据类型生成归纳法则，
@@ -96,7 +96,7 @@ Check time_ind :
     P night ->
     forall t : time, P t.
 
-(** **** Exercise: 1 star, standard, optional (rgb)
+(** **** 练习： 1 star，标准，可选 (rgb)
 
     请写出 Rocq 将为下列数据类型生成的归纳法则。
     先在纸上或注释里写下答案，然后与 Rocq 打印的结果比较。 *)
@@ -152,7 +152,7 @@ Check natlist'_ind :
     (forall l : natlist', P l -> forall n : nat, P (nsnoc l n)) ->
     forall n : natlist', P n.
 
-(** **** Exercise: 2 stars, standard (booltree_ind)
+(** **** 练习： 2 stars，标准 (booltree_ind)
 
     下面是一种二叉树的类型，每个叶子和分支都带有一个布尔值。 *)
 
@@ -169,13 +169,13 @@ Inductive booltree : Type :=
 Definition booltree_property_type : Type := booltree -> Prop.
 
 Definition base_case (P : booltree_property_type) : Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Definition leaf_case (P : booltree_property_type) : Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Definition branch_case (P : booltree_property_type) : Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Definition booltree_ind_type :=
   forall (P : booltree_property_type),
@@ -190,11 +190,11 @@ Definition booltree_ind_type :=
     与你刚刚定义的类型相同。 *)
 
 Theorem booltree_ind_type_correct : booltree_ind_type.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (toy_ind)
+(** **** 练习： 2 stars，标准 (toy_ind)
 
     下面是一个玩具类型的归纳法则：
 
@@ -207,7 +207,7 @@ Proof. (* FILL IN HERE *) Admitted.
     正是上面给出的那个： *)
 
 Inductive Toy : Type :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 .
 
 (** 通过证明下面的定理，表明你的定义是正确的。
@@ -221,7 +221,7 @@ Theorem Toy_correct : exists f g,
     (forall b : bool, P (f b)) ->
     (forall (n : nat) (t : Toy), P t -> P (g n t)) ->
     forall t : Toy, P t.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -254,7 +254,7 @@ Proof. (* FILL IN HERE *) Admitted.
     [list_ind] 可以看作一个多态函数：应用于类型 [X] 时，
     它返回特化到类型 [list X] 的归纳法则。 *)
 
-(** **** Exercise: 1 star, standard, optional (tree)
+(** **** 练习： 1 star，标准，可选 (tree)
 
     请写出 Rocq 将为下列数据类型生成的归纳法则。
     并将你的答案与 Rocq 打印的结果比较。 *)
@@ -265,7 +265,7 @@ Inductive tree (X:Type) : Type :=
 Check tree_ind.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (mytype)
+(** **** 练习： 1 star，标准，可选 (mytype)
 
     请找出能导出下列归纳法则的归纳定义：
 
@@ -279,7 +279,7 @@ Check tree_ind.
 *)
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (foo)
+(** **** 练习： 1 star，标准，可选 (foo)
 
     请找出能导出下列归纳法则的归纳定义：
 
@@ -293,7 +293,7 @@ Check tree_ind.
 *)
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (foo')
+(** **** 练习： 1 star，标准，可选 (foo')
 
     请考虑下列归纳定义： *)
 
@@ -428,14 +428,14 @@ Proof.
   - (* m = S m' *) simpl. rewrite <- IHm'.
     rewrite <- plus_n_Sm. reflexivity.  Qed.
 
-(** **** Exercise: 1 star, standard, optional (plus_explicit_prop)
+(** **** 练习： 1 star，标准，可选 (plus_explicit_prop)
 
     请以与上面 [mul_0_r''] 相同的风格重写 [add_assoc'] 和
     [add_comm'] 及其证明。对每个定理，为归纳所证的命题给出
     一个显式的 [Definition]，再用这个已定义的命题陈述定理
     并写出证明。 *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -826,7 +826,7 @@ Qed.
 
 
 
-(** **** Exercise: 4 stars, standard (t_tree)
+(** **** 练习： 4 stars，标准 (t_tree)
 
     若我们想按如下方式定义二叉树，用一个把节点的子树和值
     打包成元组的构造子，会怎样？ *)
@@ -868,13 +868,13 @@ Proof.
     请注意，[match] 可以用作定义的一部分。 *)
 
 Definition better_t_tree_ind_type : Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 其次，通过给出该类型的一个项来定义归纳法则。
     以上面关于 [nat] 的示例为范本。 *)
 
 Definition better_t_tree_ind : better_t_tree_ind_type
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 最后证明该定理。若 [induction...using] 报出
     「Cannot recognize an induction scheme」错误，不必担心。
@@ -883,8 +883,8 @@ Definition better_t_tree_ind : better_t_tree_ind_type
 
 Theorem reflect_involution : forall (X : Type) (t : t_tree X),
     reflect (reflect t) = t.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

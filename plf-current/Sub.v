@@ -307,7 +307,7 @@ Set Default Goal Selector "!".
       结果类型（即没有深度子类型化，或没有箭头子类型化，
       取决于你怎么看）。 *)
 
-(** **** Exercise: 2 stars, standard, especially useful (arrow_sub_wrong)
+(** **** 练习： 2 stars，高级，特别有用 (arrow_sub_wrong)
 
     假设我们错误地把子类型化定义为在箭头类型左右两侧都是
     协变的：
@@ -326,7 +326,7 @@ Set Default Goal Selector "!".
 
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_arrow_sub_wrong : option (nat*string) := None.
 (** [] *)
 
@@ -397,7 +397,7 @@ Definition manual_grade_for_arrow_sub_wrong : option (nat*string) := None.
 
 (** 下列「思考题」稍后会作为形式化习题再次出现。 *)
 
-(** **** Exercise: 1 star, standard, optional (subtype_instances_tf_1)
+(** **** 练习： 1 star，标准，可选 (subtype_instances_tf_1)
 
     假设我们有类型 [S]、[T]、[U] 和 [V]，满足 [S <: T] 和
     [U <: V]。下列子类型断言哪些为真？在每条后面写 _true_ 或
@@ -420,7 +420,7 @@ Definition manual_grade_for_arrow_sub_wrong : option (nat*string) := None.
 
     [] *)
 
-(** **** Exercise: 2 stars, standard (subtype_order)
+(** **** 练习： 2 stars，标准 (subtype_order)
 
     下列类型关于子类型化恰好构成一个线性序：
     - [Top]
@@ -436,11 +436,11 @@ Definition manual_grade_for_arrow_sub_wrong : option (nat*string) := None.
 它可能与其中一些无关。
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_subtype_order : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (subtype_instances_tf_2)
+(** **** 练习： 1 star，标准 (subtype_instances_tf_2)
 
     下列语句哪些为真？在每条后面写 _true_ 或 _false_。
 
@@ -470,11 +470,11 @@ Definition manual_grade_for_subtype_order : option (nat*string) := None.
               S = S1*S2  /\  S1 <: T1  /\  S2 <: T2
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_subtype_instances_tf_2 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (subtype_concepts_tf)
+(** **** 练习： 1 star，标准 (subtype_concepts_tf)
 
     下列语句哪些为真，哪些为假？
     - 存在一个类型，它是其它每个类型的超类型。
@@ -499,11 +499,11 @@ Definition manual_grade_for_subtype_instances_tf_2 : option (nat*string) := None
 
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_subtype_concepts_tf : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (proper_subtypes)
+(** **** 练习： 2 stars，标准 (proper_subtypes)
 
     下列语句是真的还是假的？简要解释你的答案。（这里 [Base n]
     代表一个基类型，其中 [n] 是代表基类型名称的字符串。参见
@@ -515,11 +515,11 @@ Definition manual_grade_for_subtype_concepts_tf : option (nat*string) := None.
             S <: T  /\  S <> T
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_proper_subtypes : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (small_large_1)
+(** **** 练习： 2 stars，标准 (small_large_1)
    - 使下列断言为真的【最小】类型 [T]（「最小」指关于子类型
      关系）是什么？（假设基类型中有 [Unit]，并有作为该类型
      常量的 [unit]。）
@@ -530,11 +530,11 @@ Definition manual_grade_for_proper_subtypes : option (nat*string) := None.
 
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_small_large_1 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (small_large_2)
+(** **** 练习： 2 stars，标准 (small_large_2)
    - 使下列断言为真的【最小】类型 [T] 是什么？
 
        empty |-- (\p:(A->A * B->B), p) ((\z:A,z), (\z:B,z)) \in T
@@ -543,11 +543,11 @@ Definition manual_grade_for_small_large_1 : option (nat*string) := None.
 
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_small_large_2 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (small_large_3)
+(** **** 练习： 2 stars，标准，可选 (small_large_3)
    - 使下列断言为真的【最小】类型 [T] 是什么？
 
        a:A |-- (\p:(A*T), (p.snd) (p.fst)) (a, \z:A,z) \in A
@@ -558,7 +558,7 @@ Definition manual_grade_for_small_large_2 : option (nat*string) := None.
 
 
 
-(** **** Exercise: 2 stars, standard (small_large_4)
+(** **** 练习： 2 stars，标准 (small_large_4)
    - 使下列断言为真的【最小】类型 [T]（如果存在）是什么？
 
        exists S,
@@ -568,11 +568,11 @@ Definition manual_grade_for_small_large_2 : option (nat*string) := None.
 
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_small_large_4 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (smallest_1)
+(** **** 练习： 2 stars，标准 (smallest_1)
 
     使下列断言为真的【最小】类型 [T]（如果存在）是什么？
 
@@ -580,22 +580,22 @@ Definition manual_grade_for_small_large_4 : option (nat*string) := None.
         empty |-- (\x:T, x x) t \in S
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_smallest_1 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (smallest_2)
+(** **** 练习： 2 stars，标准 (smallest_2)
 
     使下列断言为真的【最小】类型 [T] 是什么？
 
       empty |-- (\x:Top, x) ((\z:A,z) , (\z:B,z)) \in T
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_smallest_2 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (count_supertypes)
+(** **** 练习： 3 stars，标准，可选 (count_supertypes)
 
     记录类型 [{x:A, y:C->C}] 有多少个超类型？
     也就是满足 [{x:A, y:C->C} <: T] 的不同类型 [T] 有多少个？
@@ -604,7 +604,7 @@ Definition manual_grade_for_smallest_2 : option (nat*string) := None.
 
     [] *)
 
-(** **** Exercise: 2 stars, standard (pair_permutation)
+(** **** 练习： 2 stars，标准 (pair_permutation)
 
     积类型的子类型规则
 
@@ -622,7 +622,7 @@ Definition manual_grade_for_smallest_2 : option (nat*string) := None.
 
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_pair_permutation : option (nat*string) := None.
 (** [] *)
 
@@ -859,7 +859,7 @@ Example subtyping_example_0 :
   <{{ C->Bool }}> <: <{{ C->Top }}>.
 Proof. auto. Qed.
 
-(** **** Exercise: 2 stars, standard, optional (subtyping_judgements)
+(** **** 练习： 2 stars，标准，可选 (subtyping_judgements)
 
     （在你完成给语言添加积类型之前，把本习题留作 [Admitted]
     。参见习题 [products]，至少到文件的这个位置为止。）
@@ -873,40 +873,40 @@ Proof. auto. Qed.
     Employee := { name : String ; ssn : Integer }
 *)
 Definition Person : ty
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 Definition Student : ty
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 Definition Employee : ty
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 现在使用子类型关系的定义证明下列事实： *)
 
 Example sub_student_person :
   Student <: Person.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example sub_employee_person :
   Employee <: Person.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 下列事实在 Rocq 中大多容易证明。为了从习题中充分获益，
     请确保你也理解如何在纸上证明它们！ *)
 
-(** **** Exercise: 1 star, standard, optional (subtyping_example_1) *)
+(** **** 练习： 1 star，标准，可选 (subtyping_example_1) *)
 Example subtyping_example_1 :
   <{{ Top->Student }}> <:  <{{ (C->C)->Person }}>.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (subtyping_example_2) *)
+(** **** 练习： 1 star，标准，可选 (subtyping_example_2) *)
 Example subtyping_example_2 :
   <{{ Top->Person }}> <: <{{ Person->Top }}>.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End Examples.
@@ -968,24 +968,24 @@ Import Examples.
 (** 在给语言添加积类型之后做下列习题。对每个非形式化的定型
     判断，把它写成 Rocq 中的形式语句并证明它。 *)
 
-(** **** Exercise: 1 star, standard, optional (typing_example_0) *)
+(** **** 练习： 1 star，标准，可选 (typing_example_0) *)
 (* empty |-- ((\z:A,z), (\z:B,z)) \in (A->A * B->B) *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 2 stars, standard, optional (typing_example_1) *)
+(** **** 练习： 2 stars，标准，可选 (typing_example_1) *)
 (* empty |-- (\x:(Top * B->B), x.snd) ((\z:A,z), (\z:B,z))
          \in B->B *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 2 stars, standard, optional (typing_example_2) *)
+(** **** 练习： 2 stars，标准，可选 (typing_example_2) *)
 (* empty |-- (\z:(C->C)->(Top * B->B), (z (\x:C,x)).snd)
               (\z:C->C, ((\z:A,z), (\z:B,z)))
          \in B->B *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1015,17 +1015,17 @@ End Examples2.
     由此我们可以知道更多关于 [S] 和 [T] 的形状，
     以及它们的分量之间是否存在子类型关系。 *)
 
-(** **** Exercise: 2 stars, standard, optional (sub_inversion_Bool) *)
+(** **** 练习： 2 stars，标准，可选 (sub_inversion_Bool) *)
 Lemma sub_inversion_Bool : forall U,
      U <: <{{ Bool }}> ->
      U = <{{ Bool }}>.
 Proof with auto.
   intros U Hs.
   remember <{{ Bool }}> as V.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (sub_inversion_arrow) *)
+(** **** 练习： 3 stars，标准 (sub_inversion_arrow) *)
 Lemma sub_inversion_arrow : forall U V1 V2,
      U <: <{{ V1->V2 }}> ->
      exists U1 U2,
@@ -1034,7 +1034,7 @@ Proof with eauto.
   intros U V1 V2 Hs.
   remember <{{ V1->V2 }}> as V.
   generalize dependent V2. generalize dependent V1.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 对其它类型还有额外的【反演引理】：
@@ -1042,34 +1042,34 @@ Proof with eauto.
        - [Base n] 是 [Base n] 的唯一子类型，且
        - [Top] 是 [Top] 的唯一超类型。 *)
 
-(** **** Exercise: 2 stars, standard, optional (sub_inversion_Unit) *)
+(** **** 练习： 2 stars，标准，可选 (sub_inversion_Unit) *)
 Lemma sub_inversion_Unit : forall U,
      U <: <{{ Unit }}> ->
      U = <{{ Unit }}>.
 Proof with auto.
   intros U Hs.
   remember <{{ Unit }}> as V.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (sub_inversion_Base) *)
+(** **** 练习： 2 stars，标准，可选 (sub_inversion_Base) *)
 Lemma sub_inversion_Base : forall U s,
      U <: <{{ Base s }}> ->
      U = <{{ Base s }}>.
 Proof with auto.
   intros U s Hs.
   remember <{{ Base s }}> as V.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (sub_inversion_Top) *)
+(** **** 练习： 2 stars，标准，可选 (sub_inversion_Top) *)
 Lemma sub_inversion_Top : forall U,
      <{{ Top }}> <: U ->
      U = <{{ Top }}>.
 Proof with auto.
   intros U Hs.
   remember <{{ Top }}> as V.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1095,14 +1095,14 @@ Proof with auto.
     这段推理被封装在下列引理中。
     它告诉我们函数类型可能的【典范形式|Canonical Forms】（即值）。 *)
 
-(** **** Exercise: 3 stars, standard, optional (canonical_forms_of_arrow_types) *)
+(** **** 练习： 3 stars，标准，可选 (canonical_forms_of_arrow_types) *)
 Lemma canonical_forms_of_arrow_types : forall Gamma s T1 T2,
   <{ Gamma |-- s \in T1->T2 }> ->
   value s ->
   exists x S1 s2,
      s = <{\x:S1,s2}>.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 类似地，类型 [Bool] 的典范形式是常量 [tm_true] 和
@@ -1264,23 +1264,23 @@ Proof with eauto.
     destruct IHhas_type as [S2 [Hsub Hty]]...
   Qed.
 
-(** **** Exercise: 3 stars, standard, optional (typing_inversion_var) *)
+(** **** 练习： 3 stars，标准，可选 (typing_inversion_var) *)
 Lemma typing_inversion_var : forall Gamma (x:string) T,
   <{ Gamma |-- x \in T }> ->
   exists S,
     Gamma x = Some S /\ S <: T.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (typing_inversion_app) *)
+(** **** 练习： 3 stars，标准，可选 (typing_inversion_app) *)
 Lemma typing_inversion_app : forall Gamma t1 t2 T2,
   <{ Gamma |-- t1 t2 \in T2 }> ->
   exists T1,
     <{ Gamma |-- t1 \in T1->T2 }> /\
     <{ Gamma |-- t2 \in T1 }>.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Lemma typing_inversion_unit : forall Gamma T,
@@ -1348,7 +1348,7 @@ Proof.
   remember (x |-> U; Gamma) as Gamma'.
   generalize dependent Gamma.
   induction Ht; intros Gamma' G; simpl; eauto.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 (* ================================================================= *)
 (** ** 保持 *)
@@ -1450,7 +1450,7 @@ Qed.
 (* ================================================================= *)
 (** ** 习题 *)
 
-(** **** Exercise: 2 stars, standard (variations)
+(** **** 练习： 2 stars，标准 (variations)
 
     本题每一部分提出一种不同的方式来改变带 Unit 和子类型化的
     STLC 的定义。（这些改变不是累积的：每部分都从原始语言出发。）
@@ -1500,14 +1500,14 @@ Qed.
 
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_variations : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
 (** * 习题：添加积 *)
 
-(** **** Exercise: 5 stars, standard (products)
+(** **** 练习： 5 stars，标准 (products)
 
     给我们已定义的系统添加序对、投影和积类型是相对直接的事。
     通过修改上面的定义和证明来完成这一扩展：
@@ -1530,15 +1530,15 @@ Definition manual_grade_for_variations : option (nat*string) := None.
     - 扩展进展、保持及所有辅助引理的证明以处理新构造。
       （你还需要添加几个全新的引理。） *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_products_value_step : option (nat*string) := None.
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_products_subtype_has_type : option (nat*string) := None.
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_products_progress : option (nat*string) := None.
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_products_preservation : option (nat*string) := None.
 (** [] *)
 
@@ -1554,82 +1554,82 @@ Notation a := "a".
 
 Definition TF P := P \/ ~P.
 
-(** **** Exercise: 1 star, standard, optional (formal_subtype_instances_tf_1a) *)
+(** **** 练习： 1 star，标准，可选 (formal_subtype_instances_tf_1a) *)
 Theorem formal_subtype_instances_tf_1a:
   TF (forall S T U V, S <: T -> U <: V ->
          <{{ T->S }}> <: <{{ T->S }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (formal_subtype_instances_tf_1b) *)
+(** **** 练习： 1 star，标准，可选 (formal_subtype_instances_tf_1b) *)
 Theorem formal_subtype_instances_tf_1b:
   TF (forall S T U V, S <: T -> U <: V ->
          <{{ Top->U }}> <: <{{ S->Top }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (formal_subtype_instances_tf_1c) *)
+(** **** 练习： 1 star，标准，可选 (formal_subtype_instances_tf_1c) *)
 Theorem formal_subtype_instances_tf_1c:
   TF (forall S T U V, S <: T -> U <: V ->
          <{{ (C->C)->(A*B) }}> <: <{{ (C->C)->(Top*B) }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (formal_subtype_instances_tf_1d) *)
+(** **** 练习： 1 star，标准，可选 (formal_subtype_instances_tf_1d) *)
 Theorem formal_subtype_instances_tf_1d:
   TF (forall S T U V, S <: T -> U <: V ->
          <{{ T->(T->U) }}> <: <{{ S->(S->V) }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (formal_subtype_instances_tf_1e) *)
+(** **** 练习： 1 star，标准，可选 (formal_subtype_instances_tf_1e) *)
 Theorem formal_subtype_instances_tf_1e:
   TF (forall S T U V, S <: T -> U <: V ->
          <{{ (T->T)->U }}> <: <{{ (S->S)->V }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (formal_subtype_instances_tf_1f) *)
+(** **** 练习： 1 star，标准，可选 (formal_subtype_instances_tf_1f) *)
 Theorem formal_subtype_instances_tf_1f:
   TF (forall S T U V, S <: T -> U <: V ->
          <{{ ((T->S)->T)->U }}> <: <{{ ((S->T)->S)->V }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (formal_subtype_instances_tf_1g) *)
+(** **** 练习： 1 star，标准，可选 (formal_subtype_instances_tf_1g) *)
 Theorem formal_subtype_instances_tf_1g:
   TF (forall S T U V, S <: T -> U <: V ->
          <{{ S*V }}> <: <{{ T*U }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_instances_tf_2a) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_instances_tf_2a) *)
 Theorem formal_subtype_instances_tf_2a:
   TF (forall S T,
          S <: T ->
          <{{ S->S }}> <: <{{ T->T }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_instances_tf_2b) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_instances_tf_2b) *)
 Theorem formal_subtype_instances_tf_2b:
   TF (forall S,
          S <: <{{ A->A }}> ->
          exists T,
            S = <{{ T->T }}> /\ T <: A).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_instances_tf_2d)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_instances_tf_2d)
 
     提示：断言待证语句的一个泛化，并对类型做归纳（而非对子类型
     导出式做归纳）。 *)
@@ -1637,86 +1637,86 @@ Theorem formal_subtype_instances_tf_2d:
   TF (exists S,
          S <: <{{ S->S }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_instances_tf_2e) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_instances_tf_2e) *)
 Theorem formal_subtype_instances_tf_2e:
   TF (exists S,
          <{{ S->S }}> <: S).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_concepts_tfa) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_concepts_tfa) *)
 Theorem formal_subtype_concepts_tfa:
   TF (exists T, forall S, S <: T).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_concepts_tfb) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_concepts_tfb) *)
 Theorem formal_subtype_concepts_tfb:
   TF (exists T, forall S, T <: S).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_concepts_tfc) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_concepts_tfc) *)
 Theorem formal_subtype_concepts_tfc:
   TF (exists T1 T2, forall S1 S2, <{{ S1*S2 }}> <: <{{ T1*T2 }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_concepts_tfd) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_concepts_tfd) *)
 Theorem formal_subtype_concepts_tfd:
   TF (exists T1 T2, forall S1 S2, <{{ T1*T2 }}> <: <{{ S1*S2 }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_concepts_tfe) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_concepts_tfe) *)
 Theorem formal_subtype_concepts_tfe:
   TF (exists T1 T2, forall S1 S2, <{{ S1->S2 }}> <: <{{ T1->T2 }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_concepts_tff) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_concepts_tff) *)
 Theorem formal_subtype_concepts_tff:
   TF (exists T1 T2, forall S1 S2, <{{ T1->T2 }}> <: <{{ S1->S2 }}>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_concepts_tfg) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_concepts_tfg) *)
 
 Theorem formal_subtype_concepts_tfg:
   TF (exists f : nat -> ty,
          (forall i j, i <> j -> f i <> f j) /\
          (forall i, f (S i) <: f i)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (formal_subtype_concepts_tfh) *)
+(** **** 练习： 2 stars，标准，可选 (formal_subtype_concepts_tfh) *)
 Theorem formal_subtype_concepts_tfh:
   TF (exists f : nat -> ty,
          (forall i j, i <> j -> f i <> f j) /\
          (forall i, f i <: f (S i))).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (formal_proper_subtypes) *)
+(** **** 练习： 3 stars，标准，可选 (formal_proper_subtypes) *)
 Theorem formal_proper_subtypes:
   TF (forall T,
          ~(T = <{{ Bool }}> \/ (exists n, T = <{{ Base n }}>) \/ T = <{{ Unit }}>) ->
          exists S,
            S <: T /\ S <> T).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 
@@ -1724,4 +1724,4 @@ End FormalThoughtExercises.
 
 End STLCSub.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

@@ -277,37 +277,37 @@ Qed.
 (** 以下事实在 Rocq 中大多容易证明。要获得完整收益，请确保你也
     理解如何在纸上证明它们！ *)
 
-(** **** Exercise: 2 stars, standard (subtyping_example_1) *)
+(** **** 练习： 2 stars，标准 (subtyping_example_1) *)
 Example subtyping_example_1 :
   TRcd_kj <: TRcd_j.
 (* {k:A->A,j:B->B} <: {j:B->B} *)
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (subtyping_example_2) *)
+(** **** 练习： 1 star，标准 (subtyping_example_2) *)
 Example subtyping_example_2 :
   <{{ Top -> TRcd_kj }}> <:
           <{{ (C -> C) -> TRcd_j }}>.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (subtyping_example_3) *)
+(** **** 练习： 1 star，标准 (subtyping_example_3) *)
 Example subtyping_example_3 :
   <{{ nil -> (j : A :: nil) }}> <:
           <{{ (k : B :: nil) -> nil }}>.
 (* {}->{j:A} <: {k:B}->{} *)
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (subtyping_example_4) *)
+(** **** 练习： 2 stars，标准 (subtyping_example_4) *)
 Example subtyping_example_4 :
   <{{ x : A :: y : B :: z : C :: nil }}> <:
   <{{ z : C :: y : B :: x : A :: nil }}>.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End Examples.
@@ -383,20 +383,20 @@ Proof with (eauto using wf_rcd_lookup).
     + (* 子类型 *)
       inversion H. subst. inversion H5. subst...  Qed.
 
-(** **** Exercise: 3 stars, standard (rcd_types_match_informal)
+(** **** 练习： 3 stars，标准 (rcd_types_match_informal)
 
     写出 [rcd_types_match] 引理的一个仔细的非形式化证明。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_rcd_types_match_informal : option (nat*string) := None.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
 (** *** 反演引理 *)
 
-(** **** Exercise: 3 stars, standard, optional (sub_inversion_arrow) *)
+(** **** 练习： 3 stars，标准，可选 (sub_inversion_arrow) *)
 Lemma sub_inversion_arrow : forall U V1 V2,
      U <: <{{ V1 -> V2 }}> ->
      exists U1 U2,
@@ -405,7 +405,7 @@ Proof with eauto.
   intros U V1 V2 Hs.
   remember <{{ V1 -> V2 }}> as V.
   generalize dependent V2. generalize dependent V1.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -458,7 +458,7 @@ Hint Constructors has_type : core.
 Module Examples2.
 Import Examples.
 
-(** **** Exercise: 1 star, standard (typing_example_0) *)
+(** **** 练习： 1 star，标准 (typing_example_0) *)
 Definition trcd_kj :=
   <{ k := (\z : A, z) :: j := (\z : B, z) :: nil }>.
 
@@ -466,20 +466,20 @@ Example typing_example_0 :
   empty |-- trcd_kj \in TRcd_kj.
 (* empty |-- {k=(\z:A.z), j=(\z:B.z)} : {k:A->A,j:B->B} *)
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (typing_example_1) *)
+(** **** 练习： 2 stars，标准 (typing_example_1) *)
 Example typing_example_1 :
   empty |-- (\x : TRcd_j, x --> j) trcd_kj \in (B -> B).
 (* empty |-- (\x:{k:A->A,j:B->B}, x.j)
               {k=(\z:A,z), j=(\z:B,z)}
          : B->B *)
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (typing_example_2) *)
+(** **** 练习： 2 stars，标准，可选 (typing_example_2) *)
 Example typing_example_2 :
   empty |-- (\ z : (C -> C) -> TRcd_j, (z (\ x : C, x) ) --> j )
             ( \z : (C -> C), trcd_kj ) \in (B -> B).
@@ -487,7 +487,7 @@ Example typing_example_2 :
               (\z:C->C, {k=(\z:A,z), j=(\z:B,z)})
            : B->B *)
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End Examples2.
@@ -550,14 +550,14 @@ Proof with eauto.
 (* ----------------------------------------------------------------- *)
 (** *** 可进性 *)
 
-(** **** Exercise: 3 stars, standard (canonical_forms_of_arrow_types) *)
+(** **** 练习： 3 stars，标准 (canonical_forms_of_arrow_types) *)
 Lemma canonical_forms_of_arrow_types : forall Gamma s T1 T2,
      Gamma |-- s \in (T1 -> T2) ->
      value s ->
      exists x S1 s2,
         s = <{ \ x  : S1, s2 }>.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Theorem progress : forall t T,
@@ -835,4 +835,4 @@ Proof with eauto.
 
 End RecordSub.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

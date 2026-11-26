@@ -743,7 +743,7 @@ Theorem ceval_deterministic': forall c st st1 st2,
   st =[ c ]=> st2 ->
   st1 = st2.
 Proof.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 Admitted.
 
 (** 事实上，使用自动化不只是
@@ -883,7 +883,7 @@ Theorem preservation' : forall t t' T,
   t --> t'  ->
   <{ empty |-- t' \in T }>.
 Proof.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 Admitted.
 
 (* ================================================================= *)
@@ -936,7 +936,7 @@ Theorem progress' : forall t T,
   <{ empty |-- t \in T }> ->
   value t \/ exists t', t --> t'.
 Proof.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 Admitted.
 
 End PreservationProgressStlc.
@@ -978,7 +978,7 @@ Qed.
 Theorem multistep_eval_ind : forall t v,
   t -->* v -> forall n, C n = v -> t ==> n.
 Proof.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 Admitted.
 
 (** 习题：用上面的引理简化结果 [multistep__eval] 的证明。
@@ -988,7 +988,7 @@ Admitted.
 Theorem multistep__eval' : forall t v,
   normal_form_of step t v -> exists n, v = C n /\ t ==> n.
 Proof.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 Admitted.
 
 (** 若我们试图把两个证明合成一个，很可能会失败，
@@ -1008,7 +1008,7 @@ Admitted.
 Theorem multistep__eval'' : forall t v,
   normal_form_of step t v -> exists n, v = C n /\ t ==> n.
 Proof.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 Admitted.
 
 End Semantics.
@@ -1312,7 +1312,7 @@ Lemma abs_arrow' : forall x S1 s2 T1 T2,
      T1 <: S1
   /\ <{ x |-> S1 |-- s2 \in T2 }>.
 Proof.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 Admitted.
 
 End SubtypingInversion.
@@ -1938,4 +1938,4 @@ Proof. congruence. Qed.
     掌握自动化这门黑色艺术无疑需要一些投入，
     但这笔投入会很快得到回报。 *)
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

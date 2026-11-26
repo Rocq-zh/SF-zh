@@ -149,13 +149,13 @@ Definition hor' (H1 H2 : hprop) : hprop :=
 Definition hor (H1 H2 : hprop) : hprop :=
   \exists (b:bool), if b then H1 else H2.
 
-(** **** Exercise: 3 stars, standard, optional (hor_eq_hor')
+(** **** 练习： 3 stars，标准，可选 (hor_eq_hor')
 
     Prove the equivalence of the definitions [hor] and [hor']. *)
 
 Lemma hor_eq_hor' :
   hor = hor'.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -205,14 +205,14 @@ Lemma if_neg : forall (b:bool) A (X Y:A),
   (if b then X else Y) = (if neg b then Y else X).
 Proof using. intros. case_if*. Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (hor_comm)
+(** **** 练习： 2 stars，标准，特别有用 (hor_comm)
 
     Prove that [hor] is a symmetric operator. Hint: exploit [hprop_op_comm] and
     [if_neg] (from chapter [Himpl]). *)
 
 Lemma hor_comm : forall H1 H2,
   hor H1 H2 = hor H2 H1.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -220,7 +220,7 @@ Module HorExample.
 Import Repr.
 Implicit Types q : loc.
 
-(** **** Exercise: 4 stars, standard, especially useful (hor_comm)
+(** **** 练习： 4 stars，标准，特别有用 (hor_comm)
 
     Prove that the representation predicate [MList] introduced in chapter
     [Repr] can be equivalently characterized using the predicate [hor], as
@@ -235,7 +235,7 @@ Lemma MList_using_hor : forall L p,
          (\exists x q L', \[L = x::L']
                        \* (p ~~~>`{ head := x; tail := q})
                        \* (MList L' q)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -264,14 +264,14 @@ Definition hand' (H1 H2 : hprop) : hprop :=
 Definition hand (H1 H2 : hprop) : hprop :=
   \forall (b:bool), if b then H1 else H2.
 
-(** **** Exercise: 2 stars, standard, especially useful (hand_eq_hand')
+(** **** 练习： 2 stars，标准，特别有用 (hand_eq_hand')
 
     Prove the equivalence of the definitions [hand] and [hand']. Use functional
     extensionality to get started. *)
 
 Lemma hand_eq_hand' :
   hand = hand'.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -298,7 +298,7 @@ Lemma himpl_hand_r : forall H1 H2 H3,
   H3 ==> hand H1 H2.
 Proof using. introv M1 M2 Hh. intros b. case_if*. Qed.
 
-(** **** Exercise: 1 star, standard, especially useful (hand_comm)
+(** **** 练习： 1 star，标准，特别有用 (hand_comm)
 
     Prove that [hand] is symmetric. Hint: use [hprop_op_comm] and
     [rewrite if_neg], or a case analysis on the boolean value coming from
@@ -306,7 +306,7 @@ Proof using. introv M1 M2 Hh. intros b. case_if*. Qed.
 
 Lemma hand_comm : forall H1 H2,
   hand H1 H2 = hand H2 H1.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -478,12 +478,12 @@ Qed.
     More generally, a pure predicate [\[P]] can be removed from the LHS of a
     magic wand as long as [P] is true. Formally: *)
 
-(** **** Exercise: 2 stars, standard, especially useful (hwand_hpure_l) *)
+(** **** 练习： 2 stars，标准，特别有用 (hwand_hpure_l) *)
 
 Lemma hwand_hpure_l : forall P H,
   P ->
   (\[P] \-* H) = H.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -496,14 +496,14 @@ Lemma himpl_hwand_hpure_r : forall H1 H2 P,
   H1 ==> (\[P] \-* H2).
 Proof using. introv M. applys himpl_hwand_r. xsimpl. applys M. Qed.
 
-(** **** Exercise: 2 stars, standard, optional (himpl_hwand_hpure_lr)
+(** **** 练习： 2 stars，标准，可选 (himpl_hwand_hpure_lr)
 
     Prove that [\[P1 -> P2]] entails [\[P1] \-* \[P2]]. Hint: use [xpull], then
     use [xsimpl] by providing an explicit argument to indicate how the [\exists]
     on the right-hand side of the entailment should be instantiated. *)
 Lemma himpl_hwand_hpure_lr : forall (P1 P2:Prop),
   \[P1 -> P2] ==> (\[P1] \-* \[P2]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -552,38 +552,38 @@ Qed.
     restriction on the heap. But, to establish [(\[False] \-* H2) \* H3], we
     would need to exhibit a piece of heap satisfiying [H3]. *)
 
-(** **** Exercise: 1 star, standard, especially useful (himpl_hwand_hstar_same_r)
+(** **** 练习： 1 star，标准，特别有用 (himpl_hwand_hstar_same_r)
 
     Prove that [H1] entails [H2 \-* (H2 \* H1)]. *)
 
 Lemma himpl_hwand_hstar_same_r : forall H1 H2,
   H1 ==> (H2 \-* (H2 \* H1)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (hwand_cancel_part)
+(** **** 练习： 2 stars，标准，特别有用 (hwand_cancel_part)
 
     Prove that [H1 \* ((H1 \* H2) \-* H3)] simplifies to [H2 \-* H3]. *)
 
 Lemma hwand_cancel_part : forall H1 H2 H3,
   H1 \* ((H1 \* H2) \-* H3) ==> (H2 \-* H3).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (hwand_frame)
+(** **** 练习： 3 stars，标准，可选 (hwand_frame)
 
     Prove that [H1 \-* H2] entails to [(H1 \* H3) \-* (H2 \* H3)]. Hint: use
     [xsimpl]. *)
 
 Lemma hwand_frame : forall H1 H2 H3,
   H1 \-* H2 ==> (H1 \* H3) \-* (H2 \* H3).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (hwand_inv)
+(** **** 练习： 3 stars，标准，可选 (hwand_inv)
 
     Prove the following inversion lemma for [hwand]. This lemma essentially
     captures the fact that [hwand] entails the alternative definition named
@@ -594,7 +594,7 @@ Lemma hwand_inv : forall h1 h2 H1 H2,
   H1 h1 ->
   Fmap.disjoint h1 h2 ->
   H2 (h1 \u h2).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -683,24 +683,24 @@ Proof using.
   intros. rewrite qwand_equiv. xchange (@qwand_cancel Q1).
 Qed.
 
-(** **** Exercise: 1 star, standard, especially useful (himpl_qwand_hstar_same_r)
+(** **** 练习： 1 star，标准，特别有用 (himpl_qwand_hstar_same_r)
 
     Prove that [H] entails [Q \--* (Q \*+ H)]. *)
 
 Lemma himpl_qwand_hstar_same_r : forall H Q,
   H ==> Q \--* (Q \*+ H).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (qwand_cancel_part)
+(** **** 练习： 2 stars，标准，可选 (qwand_cancel_part)
 
     Prove that [H \* ((Q1 \*+ H) \--* Q2)] simplifies to [Q1 \--* Q2]. Hint: use
     [xchange]. *)
 
 Lemma qwand_cancel_part : forall H Q1 Q2,
   H \* ((Q1 \*+ H) \--* Q2) ==> (Q1 \--* Q2).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1273,4 +1273,4 @@ End QwandEquiv.
     [Hobor and Villard 2013] (in Bib.v). The rule has later been popularized by the
     Iris framework, in particular. *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

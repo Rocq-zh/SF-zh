@@ -59,7 +59,7 @@ Conjecture removeP : forall x l,  ~ (In x (remove x l)).
     input and 12 "shrinks" to reduce it to a minimal
     counterexample. *)
 
-(** **** Exercise: 1 star, standard (insertP)
+(** **** 练习： 1 star，标准 (insertP)
 
     Here is a somewhat mangled definition of a function for inserting a
     new element into a sorted list of numbers: *)
@@ -74,11 +74,11 @@ Fixpoint insert x l :=
     always yields a list containing [x]."  Make sure QuickChick finds
     a counterexample. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 2 stars, standard (insertP2)
+(** **** 练习： 2 stars，标准 (insertP2)
 
     Translate the following claim into a [Conjecture] (using [In] for
     list membership): "For all numbers [x] and [y] and lists [l], if
@@ -86,7 +86,7 @@ Fixpoint insert x l :=
     inserting [x] into [l]" (i.e., [insert] preserves all the elements
     already in [l]). Make sure QuickChick finds a counterexample. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -124,4 +124,4 @@ Fixpoint insert x l :=
     Finally, the [Postscript] chapter gives some suggestions for
     further reading. *)
 
-(* 2026-11-26 15:17 *)
+(* 2026-11-26 16:03 *)

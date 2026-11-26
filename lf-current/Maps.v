@@ -155,17 +155,17 @@ Proof. reflexivity. Qed.
 (** （其中一些证明需要函数外延性公理，我们在 [Logic]
     章讨论过它。） *)
 
-(** **** Exercise: 1 star, standard, optional (t_apply_empty)
+(** **** 练习： 1 star，标准，可选 (t_apply_empty)
 
     首先，空映射对所有键都返回其默认元素： *)
 
 Lemma t_apply_empty : forall (A : Type) (x : string) (v : A),
   (__ !-> v) x = v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (t_update_eq)
+(** **** 练习： 2 stars，标准，可选 (t_update_eq)
 
     接着，若我们在键 [x] 处用新值 [v] 更新映射 [m]，再在所得
     映射中查找 [x]，就会得到 [v]： *)
@@ -173,10 +173,10 @@ Proof.
 Lemma t_update_eq : forall (A : Type) (m : total_map A) x v,
   (x !-> v ; m) x = v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (t_update_neq)
+(** **** 练习： 2 stars，标准，可选 (t_update_neq)
 
     另一方面，若我们在键 [x1] 处更新映射 [m]，再查找【另一个】
     键 [x2]，结果与直接在 [m] 中查找 [x2] 相同： *)
@@ -185,10 +185,10 @@ Theorem t_update_neq : forall (A : Type) (m : total_map A) x1 x2 v,
   x1 <> x2 ->
   (x1 !-> v ; m) x2 = m x2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (t_update_shadow)
+(** **** 练习： 2 stars，标准，可选 (t_update_shadow)
 
     若我们在键 [x] 处用 [v1] 更新映射 [m]，接着又用同一键和另一
     个值 [v2] 再更新一次。所得映射与只做第二次 [update] 的映射
@@ -197,10 +197,10 @@ Proof.
 Lemma t_update_shadow : forall (A : Type) (m : total_map A) x v1 v2,
   (x !-> v2 ; x !-> v1 ; m) = (x !-> v2 ; m).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (t_update_same)
+(** **** 练习： 2 stars，标准 (t_update_same)
 
     给定 [string] 类型的 [x1] 和 [x2]，我们可以用策略
     [destruct (eqb_spec x1 x2)]，同时对 [String.eqb x1 x2] 的
@@ -212,10 +212,10 @@ Proof.
 Theorem t_update_same : forall (A : Type) (m : total_map A) x,
   (x !-> m x ; m) = m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (t_update_permute)
+(** **** 练习： 3 stars，标准，特别有用 (t_update_permute)
 
     类似地，用 [String.eqb_spec] 证明 [update] 函数的最后一条性质：
     若我们在两个不同的键处更新映射，更新的顺序无关紧要。 *)
@@ -227,7 +227,7 @@ Theorem t_update_permute : forall (A : Type) (m : total_map A)
   =
   (x2 !-> v2 ; x1 !-> v1 ; m).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -339,4 +339,4 @@ Qed.
     中的简单类型 lambda 演算：那里用映射跟踪给定作用域中
     定义了哪些程序变量。 *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

@@ -77,15 +77,15 @@ Proof. reflexivity. Qed.
     [functional_extensionality] axiom, which is discussed in the
     [Logic] chapter.)  *)
 
-(** **** Exercise: 1 star, standard (t_apply_empty)
+(** **** 练习： 1 star，标准 (t_apply_empty)
 
     The empty map returns its default element for all keys: *)
 Lemma t_apply_empty:  forall A x v, @t_empty A v x = v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (t_update_eq)
+(** **** 练习： 1 star，标准 (t_update_eq)
 
     If we update a map [m] at a key [x] with a new value [v] and then
     look up [x] in the map resulting from the [update], we get back
@@ -94,11 +94,11 @@ Proof.
 Lemma t_update_eq : forall A (m: total_map A) x v,
   (t_update m x v) x = v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (t_update_neq)
+(** **** 练习： 1 star，标准 (t_update_neq)
 
     If we update a map [m] at a key [x1] and then look up a
     _different_ key [x2] in the resulting map, we get the same result
@@ -109,10 +109,10 @@ Theorem t_update_neq : forall (X:Type) v x1 x2
   x1 <> x2 ->
   (t_update m x1 v) x2 = m x2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (t_update_shadow)
+(** **** 练习： 1 star，标准 (t_update_shadow)
 
     If we update a map [m] at a key [x] with a value [v1] and then
     update again with the same key [x] and another value [v2], the
@@ -124,10 +124,10 @@ Lemma t_update_shadow : forall A (m: total_map A) v1 v2 x,
     t_update (t_update m x v1) x v2
   = t_update m x v2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (t_update_same)
+(** **** 练习： 1 star，标准 (t_update_same)
 
     If we update a map to assign key [x] the same value as it already
     has in [m], then the result is equal to [m]: *)
@@ -135,10 +135,10 @@ Proof.
 Theorem t_update_same : forall X x (m : total_map X),
   t_update m x (m x) = m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (t_update_permute)
+(** **** 练习： 1 star，标准 (t_update_permute)
 
     If we update a map [m] at two distinct keys, it doesn't matter in
     which order we do the updates. *)
@@ -149,7 +149,7 @@ Theorem t_update_permute : forall (X:Type) v1 v2 x1 x2
     (t_update (t_update m x2 v2) x1 v1)
   = (t_update (t_update m x1 v1) x2 v2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -217,4 +217,4 @@ Proof.
   apply t_update_permute.
 Qed.
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

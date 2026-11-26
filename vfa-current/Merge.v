@@ -153,7 +153,7 @@ Proof.
  apply (@split_len' list_ind2).
 Qed.
 
-(** **** Exercise: 3 stars, standard (split_perm) *)
+(** **** 练习： 3 stars，标准 (split_perm) *)
 
 (** Here's another fact about [split] that we will find useful later on.
 *)
@@ -162,7 +162,7 @@ Lemma split_perm : forall {X:Type} (l l1 l2: list X),
     split l = (l1,l2) -> Permutation l (l1 ++ l2).
 Proof.
   induction l as [| x | x1 x2 l1' IHl'] using list_ind2; intros.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -457,16 +457,16 @@ Check mergesort_ind.
     It is perhaps easiest to break out a sub-lemma first:
 *)
 
-(** **** Exercise: 2 stars, standard (sorted_merge1) *)
+(** **** 练习： 2 stars，标准 (sorted_merge1) *)
 Lemma sorted_merge1 : forall x x1 l1 x2 l2,
     x <= x1 -> x <= x2 ->
     sorted (merge (x1::l1) (x2::l2)) ->
     sorted (x :: merge (x1::l1) (x2::l2)).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard (sorted_merge) *)
+(** **** 练习： 4 stars，标准 (sorted_merge) *)
 Lemma sorted_merge : forall l1, sorted l1 ->
                      forall l2, sorted l2 ->
                      sorted (merge l1 l2).
@@ -474,14 +474,14 @@ Proof.
   (* Hint: This is one unusual case where it is _much_ easier to do induction on
      [l1] rather than on [sorted l1]. You will also need to do
      nested inductions on [l2]. *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (mergesort_sorts) *)
+(** **** 练习： 2 stars，标准 (mergesort_sorts) *)
 Lemma mergesort_sorts: forall l, sorted (mergesort l).
 Proof.
   apply mergesort_ind; intros. (* Note that we use the special induction principle. *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -497,18 +497,18 @@ Proof.
     (I'm not sure!)
 *)
 
-(** **** Exercise: 3 stars, advanced (merge_perm) *)
+(** **** 练习： 3 stars，高级 (merge_perm) *)
 Lemma merge_perm: forall (l1 l2: list nat),
     Permutation (l1 ++ l2) (merge l1 l2).
 Proof.
   (* Hint: A nested induction on [l2] is required. *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (mergesort_perm) *)
+(** **** 练习： 3 stars，高级 (mergesort_perm) *)
 Lemma mergesort_perm: forall l, Permutation l (mergesort l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Putting it all together: *)
@@ -523,4 +523,4 @@ Qed.
 
 (** $Date$ *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

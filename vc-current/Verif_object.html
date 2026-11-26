@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Verif_object: How to verify an object-oriented program</title>
+<title>Verif_object: 如何验证面向对象程序</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -30,93 +30,89 @@
 
 <div id="main">
 
-<h1 class="libtitle">Verif_object<span class="subtitle">How to verify an object-oriented program</span></h1>
+<h1 class="libtitle">Verif_object<span class="subtitle">如何验证面向对象程序</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- Object-oriented programs allow several different implementations to satisfy the
-  same interface.  Depending on the programming language, these interfaces may be 
-  called "classes" and the implementations may be "instances" or "subclasses".
-  The "objects" have "method pointers" that lead to the implementations of individual API
-   elements; when calling a method, fetching these pointers is called "dynamic method lookup".
-  Each "object" has local data, called "instance variables";  the type of this data may
-   differ between different instances of the same class, and the method implementations
-  (pointed to by the method-pointers) know how to interpret instance-specific representation.
+ 【面向对象|Object-Oriented】的程序允许多个不同的实现满足同一个接口。取决于编程语言，这些接口可能
+  被称为【类|Class】，而这些实现可能是【实例|Instance】或【子类|Subclass】。
+  【对象|Object】拥有【方法指针|Method Pointer】，指向各个 API 元素的实现；调用某个方法时，
+   取得这些指针的过程称为【动态方法查找|Dynamic Method Lookup】。
+  每个「对象」都有局部数据，称为【实例变量|Instance Variable】；这些数据的类型
+  在同一个类的不同实例之间可能不同，而方法实现(由方法指针指向)
+  知道如何解释特定于实例的表示。
 
 <div class="paragraph"> </div>
 
-  Typical class-based languages group the method-pointers into a "method table",
-  but this is just an optimization and is not fundamentally necessary.
-  There are also higher-order functional programming languages, such as 
-  Scheme, OCaml, and Standard ML, that have <i>function closures</i>; a closure
-  has a "code pointer" (that is, one single method-pointer) and an "environment"
-  (that is, the instance variables).  That is, function-closures are a kind of object.
+  典型的基于类的语言把方法指针归入一张【方法表|Method Table】，
+  但这只是一种优化，并非根本上必需。
+  还有一些高阶函数式编程语言，例如
+  Scheme、OCaml 和 Standard ML，它们具有【函数闭包|Function Closure】；闭包
+  有一个「代码指针」(即单个方法指针)和一个「环境」
+  (即实例变量)。也就是说，函数闭包是一类对象。
 
 <div class="paragraph"> </div>
 
-  In a typical object-oriented language, these mechanisms are baked into the language.
-  The C programming language has no baked-in object system; instead, you can
-   "roll your own" object system using structures and function pointers.
+  在典型的面向对象语言中，这些机制是内建于语言之中的。
+  C 编程语言没有内建的对象系统；相反，你可以
+   用结构体和函数指针「自造」自己的对象系统。
 
 <div class="paragraph"> </div>
 
-   This chapter demonstrate how to reason in VST about classes, instances, method-pointers,
-   and client programs in a very simple roll-your-own object system in C.  The same
-   techniques generalize to more sophisticated object systems, including those with
-   method tables and inheritance. 
+   本章演示如何在 VST 中针对一个非常简单的、在 C 中自造的对象系统里的类、实例、方法指针
+   以及客户端程序进行推理。同样的技术可以推广到更复杂的对象系统，
+   包括带方法表和继承的那些系统。 
 <div class="paragraph"> </div>
 
-<a id="lab156"></a><h4 class="section">Standard preamble.</h4>
-
+  标准前导部分。 
 </div>
 <div class="code">
-<span class="id" title="keyword">Require</span> <a class="idref" href="Preface.html#"><span class="id" title="library">VC.Preface</span></a>. <span class="comment">(*&nbsp;Check&nbsp;for&nbsp;the&nbsp;right&nbsp;version&nbsp;of&nbsp;VST&nbsp;*)</span><br/>
+<span class="id" title="keyword">Require</span> <a class="idref" href="Preface.html#"><span class="id" title="library">VC.Preface</span></a>. <span class="comment">(*&nbsp;检查&nbsp;VST&nbsp;的正确版本&nbsp;*)</span><br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VST.floyd.proofauto</span>.<br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VST.floyd.library</span>.<br/>
-<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.nonexpansive</span>. <span class="comment">(*&nbsp;Won't&nbsp;need&nbsp;to&nbsp;import&nbsp;this&nbsp;after&nbsp;VST&nbsp;2.17&nbsp;*)</span><br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.nonexpansive</span>. <span class="comment">(*&nbsp;VST&nbsp;2.17&nbsp;之后无需导入此项&nbsp;*)</span><br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.object</span>.<br/>
 #[<span class="id" title="var">export</span>] <span class="id" title="keyword">Instance</span> <a id="CompSpecs" class="idref" href="#CompSpecs"><span class="id" title="instance">CompSpecs</span></a> : <span class="id" title="class">compspecs</span>. <span class="id" title="var">make_compspecs</span> <span class="id" title="definition">prog</span>. <span class="id" title="keyword">Defined</span>.<br/>
 <span class="id" title="keyword">Definition</span> <a id="Vprog" class="idref" href="#Vprog"><span class="id" title="definition">Vprog</span></a> : <span class="id" title="definition">varspecs</span>. <span class="id" title="var">mk_varspecs</span> <span class="id" title="definition">prog</span>. <span class="id" title="keyword">Defined</span>.<br/>
 </div>
 
 <div class="doc">
-<a id="lab157"></a><h2 class="section">An object-oriented C program</h2>
-
+ 一个面向对象的 C 程序 
 <div class="paragraph"> </div>
 
- Here is a very simple object-oriented programming pattern in C.  The C program
-  <span class="inlinecode"><span class="id" title="var">object.c</span></span> implements the class "set of small integers", along with two instances of the 
-  class (one instance based on linked lists, one based on arrays) and a client program.
-  In this demonstration we put all these components in the same .c file;
-   a more realistic example would use the VSU system (in addition to the object-orientation 
-   techniques shown here) to verify an implementation divided into separate files
-  (a file/module for each item in this bullet list):
+ 这是 C 中一个非常简单的【面向对象|Object-Oriented】编程模式。C 【程序|Program】
+  <span class="inlinecode"><span class="id" title="var">object.c</span></span> 实现了【类|Class】「小整数集合」，以及该类的两个【实例|Instance】
+  (一个基于链表的实例，一个基于数组的实例)和一个客户程序。
+  在此演示中，我们将所有这些组件放在同一个 .c 文件中；
+   更真实的例子会使用 VSU 系统(除了此处展示的面向对象技术之外)
+   来验证一个被分成多个文件的实现
+  (本列表中的每一项对应一个文件/模块)：
 <ul class="doclist">
-<li> Class interface: class structure and abstract representation type along with 
-       convenience functions to call the methods <span class="inlinecode"><span class="id" title="var">set_insert</span></span>, <span class="inlinecode"><span class="id" title="var">set_lookup</span></span>.
+<li> 类接口：类结构和抽象表示【类型|Type】，
+       以及调用方法 <span class="inlinecode"><span class="id" title="var">set_insert</span></span>、<span class="inlinecode"><span class="id" title="var">set_lookup</span></span> 的便捷【函数|Function】。
 
 </li>
-<li> Client function <span class="inlinecode"><span class="id" title="var">set_client</span></span> parametrized by a point to any object in the class
+<li> 客户函数 <span class="inlinecode"><span class="id" title="var">set_client</span></span>，以指向该类中任意对象的指针为参数
 
 </li>
-<li> Instance <span class="inlinecode"><span class="id" title="var">list</span></span> of the class, implementing the O-O interface using linked lists
+<li> 类的实例 <span class="inlinecode"><span class="id" title="var">list</span></span>，使用链表实现面向对象接口
 
 </li>
-<li> Instance <span class="inlinecode"><span class="id" title="var">array</span></span> of the class, implementing the O-O interface using arrays 
+<li> 类的实例 <span class="inlinecode"><span class="id" title="var">array</span></span>，使用数组实现面向对象接口
 
 </li>
-<li> Main function, that creates two instances (one of each kind) and calls the client function on each.
+<li> 主函数，创建两个实例(每种一个)，并对每个实例调用客户函数。
 
 </li>
 </ul>
-
+ 
 <div class="paragraph"> </div>
 
- Class interface: class structure <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="tactic">set</span></span>, abstract representation type <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">setrep</span></span>,
-   and convenience functions that clients can use to do dynamic method lookup + call. 
+ 【类|Class】接口：类结构 <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="tactic">set</span></span>、抽象表示【类型|Type】<span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">setrep</span></span>，
+以及客户端可用于进行动态方法查找与调用的便利【函数|Function】。
 
 <div class="paragraph"> </div>
 
@@ -148,9 +144,9 @@ int set_lookup(struct set *p, int i) {
 
 <div class="paragraph"> </div>
 
-  Example of a client function.  Given an already created instance <span class="inlinecode"><span class="id" title="var">p</span></span>,
-  insert the elements 3, then 5, then 3 again (idempotently),
-  then lookup 1 (returning 0) and 3 (returning 1); then return their sum (0+1=1).
+  客户端【函数|Function】示例。给定一个已创建的【实例|Instance】<span class="inlinecode"><span class="id" title="var">p</span></span>，
+  依次插入元素 3、然后 5、再插入 3(幂等地)，
+  接着查找 1(返回 0)和 3(返回 1)；然后返回它们的和(0+1=1)。
 <pre>
 /* Example client function */
 int set_client(struct set *p) {
@@ -163,7 +159,7 @@ int set_client(struct set *p) {
 
 <div class="paragraph"> </div>
 
-  An instance of the class using a linked list to represent a set.
+  一个使用链表来表示集合的类实例。
 <pre>
 struct setrep_list {int key; struct setrep_list *next;};
 
@@ -195,7 +191,7 @@ struct set *set_create_list(void) {
 
 <div class="paragraph"> </div>
 
- An instance of the class using an array to represent a set.
+ 一个使用数组来表示集合的类实例。
 <pre>
 #define N 100
 struct setrep_array {
@@ -226,8 +222,7 @@ struct set *set_create_array(void) {
 
 <div class="paragraph"> </div>
 
-The main function: create two instances, run the client on each one,
-   and (since the clients should agree on the answer) return 0.
+主函数：创建两个实例，在每个实例上运行客户端，并(因为客户端应给出相同答案)返回 0。
 <pre>
 /* main function */
 int main(void) {
@@ -238,14 +233,13 @@ int main(void) {
   return n<sub>1</sub>-n<sub>2</sub>;
 }
 </pre>
-
+ 
 <div class="paragraph"> </div>
 
-<a id="lab158"></a><h2 class="section">Supporting definitions</h2>
-
+  辅助定义 
 <div class="paragraph"> </div>
 
- The funspec for malloc is a simplified version of the one described in the <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a> chapter 
+ malloc 的函数规约是 <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a> 章节中所述规约的简化版本 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="simple_malloc_spec" class="idref" href="#simple_malloc_spec"><span class="id" title="definition">simple_malloc_spec</span></a>  :=<br/>
@@ -264,7 +258,7 @@ int main(void) {
 </div>
 
 <div class="doc">
-We start with some convenience definitions: 
+我们从一些便捷的定义开始： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="set_t" class="idref" href="#set_t"><span class="id" title="definition">set_t</span></a> := <span class="id" title="constructor">Tstruct</span> <span class="id" title="definition">_set</span> <span class="id" title="definition">noattr</span>.<br/>
@@ -286,14 +280,13 @@ We start with some convenience definitions:
 </div>
 
 <div class="doc">
-<a id="lab159"></a><h2 class="section">The specification</h2>
-
+ 规约 
 <div class="paragraph"> </div>
 
-<a id="lab160"></a><h3 class="section">An opaque constant</h3>
- This program manages sets of small integers, that is, <span class="inlinecode">0</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode">100</span>.
-     We define N=100 as an "opaque constant"; see the Opaque Constants chapter of the 
-    reference manual VC.pdf <a href="Bib.html#Appel-2015a"><span class="inlineref">[Appel 2015a]</span></a> or see the <a href="Hashfun.html"><span class="inlineref">Hashfun</span></a> chapter. 
+<a id="lab156"></a><h1 class="section">不透明常量</h1>
+ 本程序管理小整数的集合，即 <span class="inlinecode">0</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode">100</span>。
+     我们将 N=100 定义为「不透明常量」；参见参考手册 VC.pdf <a href="Bib.html#Appel-2015a"><span class="inlineref">[Appel 2015a]</span></a> 的
+    不透明常量章节，或参见 <a href="Hashfun.html"><span class="inlineref">Hashfun</span></a> 章节。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="N" class="idref" href="#N"><span class="id" title="definition">N</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#proj1_sig"><span class="id" title="definition">proj1_sig</span></a> (<span class="id" title="lemma">opaque_constant</span> 100).<br/>
@@ -302,26 +295,26 @@ We start with some convenience definitions:
 </div>
 
 <div class="doc">
-Why not just say,  <span class="inlinecode"><span class="id" title="keyword">Definition</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> <span class="inlinecode">:=</span> <span class="inlinecode">100.</span>  ?  
-   Because our verification will often use terms such as <span class="inlinecode"><span class="id" title="var">Zrepeat</span></span> <span class="inlinecode"><span class="id" title="var">Vundef</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span>,
-  and if you apply <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> to that, it will expand to a long list of <span class="inlinecode"><span class="id" title="var">Vundef</span></span>s,
-  which slows things down immensely.  So the "opaque constant" trick is just
-  to avoid undesired unfoldings, while allowing the <span class="inlinecode"><span class="id" title="var">rep_lia</span></span> tactic access to the value. 
+为什么不直接写 <span class="inlinecode"><span class="id" title="keyword">Definition</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> <span class="inlinecode">:=</span> <span class="inlinecode">100.</span> ？
+   因为我们的验证经常会用到 <span class="inlinecode"><span class="id" title="var">Zrepeat</span></span> <span class="inlinecode"><span class="id" title="var">Vundef</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> 这样的项，
+  对它施加 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 会把它展开成一长串 <span class="inlinecode"><span class="id" title="var">Vundef</span></span>，这会极大地拖慢速度。
+  所以「不透明常量」的技巧正是为了避免不想要的展开，
+  同时又允许 <span class="inlinecode"><span class="id" title="var">rep_lia</span></span> 策略访问到该值。 
 <div class="paragraph"> </div>
 
-<a id="lab161"></a><h3 class="section">Functional model of the array representation</h3>
- The C program has two instances of the "set" class, both related to the same
-  functional model, the standard set-theoretic <span class="inlinecode"><span class="id" title="var">Z</span>→<span class="id" title="var">bool</span></span>.
-
-<div class="paragraph"> </div>
-
- The "array" instance represents the set of small integers by an array of 100 bytes, where the <span class="inlinecode"><span class="id" title="var">i</span></span>th byte
-   is nonzero iff the <span class="inlinecode"><span class="id" title="var">i</span></span> is in the set.  
+<a id="lab157"></a><h1 class="section">数组表示的功能模型</h1>
+ 该 C 程序包含两个【实例|Instance】 "set" 【类|Class】，它们都关联于同一个
+  功能模型，即标准集合论的 <span class="inlinecode"><span class="id" title="var">Z</span>→<span class="id" title="var">bool</span></span>。
 
 <div class="paragraph"> </div>
 
-  Because <span class="inlinecode"><span class="id" title="var">data_at</span></span>'s standard functional model of an array is a list of vals, we define <span class="inlinecode"><span class="id" title="var">eval_array</span></span>
-   to relate <span class="inlinecode"><span class="id" title="var">Z</span>→<span class="id" title="var">bool</span></span> to <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">val</span></span>. 
+ "array" 实例用一个 100 字节的数组来表示小整数集合，其中第 <span class="inlinecode"><span class="id" title="var">i</span></span> 个字节非零
+   当且仅当 <span class="inlinecode"><span class="id" title="var">i</span></span> 属于该集合。
+
+<div class="paragraph"> </div>
+
+  由于 <span class="inlinecode"><span class="id" title="var">data_at</span></span> 的数组标准功能模型是一个 vals 的列表，我们定义 <span class="inlinecode"><span class="id" title="var">eval_array</span></span>
+   来关联 <span class="inlinecode"><span class="id" title="var">Z</span>→<span class="id" title="var">bool</span></span> 与 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">val</span></span>。 
 </div>
 <div class="code">
 
@@ -330,10 +323,10 @@ Why not just say,  <span class="inlinecode"><span class="id" title="keyword">Def
 </div>
 
 <div class="doc">
-We have some useful lemmas about <span class="inlinecode"><span class="id" title="var">eval_array</span></span>: 
+我们有关于 <span class="inlinecode"><span class="id" title="var">eval_array</span></span> 的一些有用引理。 
 <div class="paragraph"> </div>
 
-<a id="lab162"></a><h4 class="section">Exercise: 2 stars, standard (update_eval_array)</h4>
+<a id="lab158"></a><h4 class="section">练习： 2 stars，标准 (update_eval_array)</h4>
 
 </div>
 <div class="code">
@@ -344,49 +337,48 @@ We have some useful lemmas about <span class="inlinecode"><span class="id" title
 </div>
 
 <div class="doc">
-This one is straightforward though not completely trivial. 
+这个例子虽然并不完全平凡，但却是直接明了的。 
 </div>
 <div class="code">
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab163"></a><h4 class="section">Exercise: 1 star, standard (Znth_eval_array)</h4>
+<a id="lab159"></a><h4 class="section">练习： 1 star，标准 (Znth_eval_array)</h4>
 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="Znth_eval_array" class="idref" href="#Znth_eval_array"><span class="id" title="lemma">Znth_eval_array</span></a>: <span class="id" title="keyword">∀</span> <a id="n:20" class="idref" href="#n:20"><span class="id" title="binder">n</span></a> <a id="f:21" class="idref" href="#f:21"><span class="id" title="binder">f</span></a> <a id="k:22" class="idref" href="#k:22"><span class="id" title="binder">k</span></a>,<br/>
 &nbsp;&nbsp;0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#bdb3edde5f841a282ce8fc1b00e3d211"><span class="id" title="notation">≤</span></a> <a class="idref" href="Verif_object.html#k:22"><span class="id" title="variable">k</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#bdb3edde5f841a282ce8fc1b00e3d211"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#Z.of_nat"><span class="id" title="definition">Z.of_nat</span></a> <a class="idref" href="Verif_object.html#n:20"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a>  <span class="id" title="definition">Znth</span> <a class="idref" href="Verif_object.html#k:22"><span class="id" title="variable">k</span></a> (<a class="idref" href="Verif_object.html#eval_array"><span class="id" title="definition">eval_array</span></a> 0 <a class="idref" href="Verif_object.html#n:20"><span class="id" title="variable">n</span></a> <a class="idref" href="Verif_object.html#f:21"><span class="id" title="variable">f</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <span class="id" title="definition">Val.of_bool</span> (<a class="idref" href="Verif_object.html#f:21"><span class="id" title="variable">f</span></a> <a class="idref" href="Verif_object.html#k:22"><span class="id" title="variable">k</span></a>).<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab164"></a><h4 class="section">Exercise: 1 star, standard (eval_array_emptyset)</h4>
+<a id="lab160"></a><h4 class="section">练习： 1 star，标准 (eval_array_emptyset)</h4>
 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="eval_array_emptyset" class="idref" href="#eval_array_emptyset"><span class="id" title="lemma">eval_array_emptyset</span></a>: <span class="id" title="keyword">∀</span> <a id="n:23" class="idref" href="#n:23"><span class="id" title="binder">n</span></a>,<br/>
 &nbsp;0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#306329b0eca7a2b86c198702f594ad8e"><span class="id" title="notation">≤</span></a> <a class="idref" href="Verif_object.html#n:23"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
 <a class="idref" href="Verif_object.html#eval_array"><span class="id" title="definition">eval_array</span></a> 0 (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#Z.to_nat"><span class="id" title="definition">Z.to_nat</span></a> <a class="idref" href="Verif_object.html#n:23"><span class="id" title="variable">n</span></a>) (<span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <span class="id" title="definition">Zrepeat</span> <span class="id" title="definition">Vfalse</span> <a class="idref" href="Verif_object.html#n:23"><span class="id" title="variable">n</span></a>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab165"></a><h3 class="section">Representation relation: array_data_rep</h3>
+<a id="lab161"></a><h1 class="section">表示关系: array_data_rep</h1>
 
 <div class="paragraph"> </div>
 
- As usual, we relate a C data structure to its functional model using a
-   memory-predicate (mpred) called a "representation relation" 
+ 像往常一样，我们用一个称为「表示关系」的内存谓词(mpred)，把 C 数据结构与其函数模型关联起来 
 </div>
 <div class="code">
 
@@ -395,11 +387,11 @@ This one is straightforward though not completely trivial.
 </div>
 
 <div class="doc">
-<a id="lab166"></a><h2 class="section">Linked list representation of sets</h2>
+<a id="lab162"></a><h2 class="section">用链表表示集合</h2>
 
 <div class="paragraph"> </div>
 
- We start with the usual separation-logic predicate for linked lists. 
+ 我们从链表常用的【分离逻辑|Separation Logic】【谓词|Predicate】开始。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Fixpoint</span> <a id="listrep" class="idref" href="#listrep"><span class="id" title="definition">listrep</span></a> (<a id="il:26" class="idref" href="#il:26"><span class="id" title="binder">il</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a>) (<a id="p:27" class="idref" href="#p:27"><span class="id" title="binder">p</span></a>: <span class="id" title="inductive">val</span>) : <span class="id" title="definition">mpred</span> :=<br/>
@@ -412,31 +404,30 @@ This one is straightforward though not completely trivial.
 </div>
 
 <div class="doc">
-As usual, proof automation for user-defined separation predicates works better
-  if you disable automatic simplification, as follows: 
+与往常一样，如果你禁用自动简化，用户自定义的分离谓词的证明自动化效果会更好，如下所示： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Arguments</span> <a class="idref" href="Verif_object.html#listrep"><span class="id" title="definition">listrep</span></a> <span class="id" title="var">il</span> <span class="id" title="var">p</span> : <span class="id" title="tactic">simpl</span> <span class="id" title="var">never</span>.<br/>
 </div>
 
 <div class="doc">
-As usual, we should populate the Hint databases
-    <span class="inlinecode"><span class="id" title="var">saturate_local</span></span> and <span class="inlinecode"><span class="id" title="var">valid_pointer</span></span>. 
+与往常一样，我们应该为 Hint 数据库
+    <span class="inlinecode"><span class="id" title="var">saturate_local</span></span> 和 <span class="inlinecode"><span class="id" title="var">valid_pointer</span></span> 填充内容。 
 <div class="paragraph"> </div>
 
-<a id="lab167"></a><h4 class="section">Exercise: 1 star, standard (set_listrep_properties)</h4>
- See if you can remember how to prove these or look again
-  at <a href="Verif_reverse.html"><span class="inlineref">Verif_reverse</span></a> to see how it's done. 
+<a id="lab163"></a><h4 class="section">练习： 1 star，标准 (set_listrep_properties)</h4>
+ 想一想你是否还记得如何证明这些，或者重新看看
+  <a href="Verif_reverse.html"><span class="inlineref">Verif_reverse</span></a> 了解具体做法。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="listrep_local_prop" class="idref" href="#listrep_local_prop"><span class="id" title="lemma">listrep_local_prop</span></a>: <span class="id" title="keyword">∀</span> <a id="il:31" class="idref" href="#il:31"><span class="id" title="binder">il</span></a> <a id="p:32" class="idref" href="#p:32"><span class="id" title="binder">p</span></a>, <a class="idref" href="Verif_object.html#listrep"><span class="id" title="definition">listrep</span></a> <a class="idref" href="Verif_object.html#il:31"><span class="id" title="variable">il</span></a> <a class="idref" href="Verif_object.html#p:32"><span class="id" title="variable">p</span></a> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="notation">!!</span> <span class="id" title="notation">(</span><span class="id" title="definition">is_pointer_or_null</span> <a class="idref" href="Verif_object.html#p:32"><span class="id" title="variable">p</span></a>  <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#ba2b0e492d2b4675a0acf3ea92aabadd"><span class="id" title="notation">∧</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#ba2b0e492d2b4675a0acf3ea92aabadd"><span class="id" title="notation">(</span></a><a class="idref" href="Verif_object.html#p:32"><span class="id" title="variable">p</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><span class="id" title="definition">nullval</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'&lt;-&gt;'_x"><span class="id" title="notation">↔</span></a> <a class="idref" href="Verif_object.html#il:31"><span class="id" title="variable">il</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#ba2b0e492d2b4675a0acf3ea92aabadd"><span class="id" title="notation">)</span></a><span class="id" title="notation">)</span>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 #[<span class="id" title="var">export</span>] <span class="id" title="keyword">Hint</span> <span class="id" title="keyword">Resolve</span> <span class="id" title="var">listrep_local_prop</span> : <span class="id" title="var">saturate_local</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Lemma</span> <a id="listrep_valid_pointer" class="idref" href="#listrep_valid_pointer"><span class="id" title="lemma">listrep_valid_pointer</span></a>:<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="il:33" class="idref" href="#il:33"><span class="id" title="binder">il</span></a> <a id="p:34" class="idref" href="#p:34"><span class="id" title="binder">p</span></a>,<br/>
 &nbsp;&nbsp;&nbsp;<a class="idref" href="Verif_object.html#listrep"><span class="id" title="definition">listrep</span></a> <a class="idref" href="Verif_object.html#il:33"><span class="id" title="variable">il</span></a> <a class="idref" href="Verif_object.html#p:34"><span class="id" title="variable">p</span></a> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span> <span class="id" title="definition">valid_pointer</span> <a class="idref" href="Verif_object.html#p:34"><span class="id" title="variable">p</span></a>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 #[<span class="id" title="var">export</span>] <span class="id" title="keyword">Hint</span> <span class="id" title="keyword">Resolve</span> <span class="id" title="var">listrep_valid_pointer</span> : <span class="id" title="var">valid_pointer</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
@@ -444,7 +435,7 @@ As usual, we should populate the Hint databases
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab168"></a><h3 class="section">Representation relation: list_data_rep</h3>
+<a id="lab164"></a><h1 class="section">表示关系: list_data_rep</h1>
 
 </div>
 <div class="code">
@@ -456,19 +447,19 @@ As usual, we should populate the Hint databases
 </div>
 
 <div class="doc">
-<a id="lab169"></a><h3 class="section">array_data_rep and list_data_rep have the same Rocq type, on purpose</h3>
+<a id="lab165"></a><h1 class="section">array_data_rep 与 list_data_rep 具有相同的 Rocq 类型，这是有意为之</h1>
 
 <div class="paragraph"> </div>
 
-  We deliberately ensure that the type signatures of list_data_rep and array_data_rep are the same.
-  This will allow us to generalize later. 
+  我们特意确保 list_data_rep 与 array_data_rep 的【类型签名|Type Signature】相同。
+  这将使我们之后能够进行泛化。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Remark</span> <a id="data_rep_types" class="idref" href="#data_rep_types"><span class="id" title="lemma">data_rep_types</span></a>: <br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="keyword">ltac</span>:(<span class="id" title="keyword">match</span> <span class="id" title="keyword">type</span> <span class="id" title="keyword">of</span> <a class="idref" href="Verif_object.html#list_data_rep"><span class="id" title="definition">list_data_rep</span></a> <span class="id" title="keyword">with</span> ?<span class="id" title="var">t</span> ⇒ <span class="id" title="tactic">exact</span> <span class="id" title="var">t</span> <span class="id" title="keyword">end</span>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="keyword">ltac</span>:(<span class="id" title="keyword">match</span> <span class="id" title="keyword">type</span> <span class="id" title="keyword">of</span> <a class="idref" href="Verif_object.html#array_data_rep"><span class="id" title="definition">array_data_rep</span></a> <span class="id" title="keyword">with</span> ?<span class="id" title="var">t</span> ⇒ <span class="id" title="tactic">exact</span> <span class="id" title="var">t</span> <span class="id" title="keyword">end</span>).<br/>
 <span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;**&nbsp;Function&nbsp;specifications&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;**&nbsp;函数规约&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Definition</span> <a id="set_insert_array_spec" class="idref" href="#set_insert_array_spec"><span class="id" title="definition">set_insert_array_spec</span></a> : <span class="id" title="definition">ident</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <span class="id" title="inductive">funspec</span> :=<br/>
 &nbsp;&nbsp;<span class="id" title="notation">DECLARE</span> <span class="id" title="definition">_set_insert_array</span><br/>
 &nbsp;&nbsp;<span class="id" title="notation">WITH</span> <a id="obj:40" class="idref" href="#obj:40"><span class="id" title="binder"><span id="obj:45" class="id">obj</span></span></a><span class="id" title="notation">:</span> <span class="id" title="inductive">val</span><span class="id" title="notation">,</span> <a id="f:41" class="idref" href="#f:41"><span class="id" title="binder"><span id="f:46" class="id">f</span></span></a><span class="id" title="notation">:</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a><span class="id" title="notation">,</span> <a id="k:42" class="idref" href="#k:42"><span class="id" title="binder"><span id="k:47" class="id">k</span></span></a><span class="id" title="notation">:</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a><span class="id" title="notation">,</span> <a id="p:43" class="idref" href="#p:43"><span class="id" title="binder"><span id="p:48" class="id">p</span></span></a><span class="id" title="notation">:</span> <span class="id" title="inductive">val</span><span class="id" title="notation">,</span> <a id="gv:44" class="idref" href="#gv:44"><span class="id" title="binder"><span id="gv:49" class="id">gv</span></span></a><span class="id" title="notation">:</span> <span class="id" title="definition">globals</span><br/>
@@ -530,9 +521,9 @@ As usual, we should populate the Hint databases
 </div>
 
 <div class="doc">
-Look how similar the array and list "insert" funspecs are: 
-  if only <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span> were equal to <span class="inlinecode"><span class="id" title="var">list_data_rep</span></span> (which is not the case!)
-  then they would be identical. 
+看看数组与列表的「insert」【函数规约|Funspec】是多么相似：
+  若 <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span> 与 <span class="inlinecode"><span class="id" title="var">list_data_rep</span></span> 相等 (其实并非如此！)
+  它们就会完全相同。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Remark</span> <a id="insert_specs_similar" class="idref" href="#insert_specs_similar"><span class="id" title="lemma">insert_specs_similar</span></a>: <a class="idref" href="Verif_object.html#array_data_rep"><span class="id" title="definition">array_data_rep</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Verif_object.html#list_data_rep"><span class="id" title="definition">list_data_rep</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
@@ -548,14 +539,13 @@ Look how similar the array and list "insert" funspecs are:
 </div>
 
 <div class="doc">
-You may have noticed that the C function <span class="inlinecode"><span class="id" title="var">set_insert_list</span></span> uses <span class="inlinecode"><span class="id" title="var">malloc</span></span>, 
-  and therefore in the funspec <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> we need <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> and <span class="inlinecode"><span class="id" title="var">GLOBALS</span>(<span class="id" title="var">gv</span>)</span>.
-  Because <span class="inlinecode"><span class="id" title="var">set_insert_array</span></span> doesn't use <span class="inlinecode"><span class="id" title="var">malloc</span></span>, one might think that its funspec would not
-  need <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> and <span class="inlinecode"><span class="id" title="var">GLOBALS</span>(<span class="id" title="var">gv</span>)</span>, but we need to ensure that the funspecs are similar,
-  so we artificially included those dependencies in  <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span>. 
+你可能已经注意到 C 函数 <span class="inlinecode"><span class="id" title="var">set_insert_list</span></span> 使用了 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，
+  因此在函数规约(funspec)<span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> 中我们需要 <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> 和 <span class="inlinecode"><span class="id" title="var">GLOBALS</span>(<span class="id" title="var">gv</span>)</span>。
+  由于 <span class="inlinecode"><span class="id" title="var">set_insert_array</span></span> 不使用 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，人们可能以为它的函数规约不需要 <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> 和 <span class="inlinecode"><span class="id" title="var">GLOBALS</span>(<span class="id" title="var">gv</span>)</span>，
+  但我们需要确保两个函数规约保持相似，所以我们在 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 中人为地加入了那些依赖。 
 <div class="paragraph"> </div>
 
-<a id="lab170"></a><h4 class="section">Exercise: 1 star, standard (set_insert_array_body)</h4>
+<a id="lab166"></a><h4 class="section">练习： 1 star，标准 (set_insert_array_body)</h4>
 
 </div>
 <div class="code">
@@ -566,26 +556,26 @@ You may have noticed that the C function <span class="inlinecode"><span class="i
 <span class="id" title="tactic">unfold</span> <a class="idref" href="Verif_object.html#array_data_rep"><span class="id" title="definition">array_data_rep</span></a>.<br/>
 <span class="id" title="var">assert_PROP</span> (<span class="id" title="definition">isptr</span> <span class="id" title="var">p</span>) <span class="id" title="tactic">by</span> <span class="id" title="var">entailer</span>!.<br/>
 <span class="id" title="tactic">rewrite</span> (<a class="idref" href="Verif_object.html#data_at_tptr_whatever"><span class="id" title="lemma">data_at_tptr_whatever</span></a> <span class="id" title="definition">Ews</span> <a class="idref" href="Verif_object.html#setrep_t"><span class="id" title="definition">setrep_t</span></a> <a class="idref" href="Verif_object.html#setrep_array_t"><span class="id" title="definition">setrep_array_t</span></a>) <span class="id" title="tactic">by</span> <span class="id" title="tactic">auto</span>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab171"></a><h4 class="section">Exercise: 1 star, standard (set_lookup_array_body)</h4>
+<a id="lab167"></a><h4 class="section">练习： 1 star，标准 (set_lookup_array_body)</h4>
 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="set_lookup_array_body" class="idref" href="#set_lookup_array_body"><span class="id" title="lemma">set_lookup_array_body</span></a>: <span class="id" title="keyword">∀</span> <a id="Gprog:81" class="idref" href="#Gprog:81"><span class="id" title="binder">Gprog</span></a>, <span class="id" title="definition">semax_body</span> <a class="idref" href="Verif_object.html#Vprog"><span class="id" title="definition">Vprog</span></a> <a class="idref" href="Verif_object.html#Gprog:81"><span class="id" title="variable">Gprog</span></a> <span class="id" title="definition">f_set_lookup_array</span> <a class="idref" href="Verif_object.html#set_lookup_array_spec"><span class="id" title="definition">set_lookup_array_spec</span></a>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab172"></a><h4 class="section">Exercise: 2 stars, standard (set_insert_list_body)</h4>
+<a id="lab168"></a><h4 class="section">练习： 2 stars，标准 (set_insert_list_body)</h4>
 
 </div>
 <div class="code">
@@ -597,27 +587,26 @@ You may have noticed that the C function <span class="inlinecode"><span class="i
 <span class="id" title="var">Intros</span> <span class="id" title="var">al</span>.<br/>
 <span class="id" title="var">assert_PROP</span> (<span class="id" title="definition">is_pointer_or_null</span> <span class="id" title="var">p</span>) <span class="id" title="tactic">by</span> <span class="id" title="var">entailer</span>!.<br/>
 <span class="id" title="tactic">rewrite</span> (<a class="idref" href="Verif_object.html#data_at_tptr_whatever"><span class="id" title="lemma">data_at_tptr_whatever</span></a> <span class="id" title="definition">Ews</span> <a class="idref" href="Verif_object.html#setrep_t"><span class="id" title="definition">setrep_t</span></a> <a class="idref" href="Verif_object.html#setrep_list_t"><span class="id" title="definition">setrep_list_t</span></a>) <span class="id" title="tactic">by</span> <span class="id" title="tactic">auto</span>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab173"></a><h4 class="section">Exercise: 2 stars, standard (set_lookup_list_body)</h4>
+<a id="lab169"></a><h4 class="section">练习： 2 stars，标准 (set_lookup_list_body)</h4>
 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="set_lookup_list_body" class="idref" href="#set_lookup_list_body"><span class="id" title="lemma">set_lookup_list_body</span></a>: <span class="id" title="keyword">∀</span> <a id="Gprog:82" class="idref" href="#Gprog:82"><span class="id" title="binder">Gprog</span></a>, <span class="id" title="definition">semax_body</span> <a class="idref" href="Verif_object.html#Vprog"><span class="id" title="definition">Vprog</span></a> <a class="idref" href="Verif_object.html#Gprog:82"><span class="id" title="variable">Gprog</span></a> <span class="id" title="definition">f_set_lookup_list</span> <a class="idref" href="Verif_object.html#set_lookup_list_spec"><span class="id" title="definition">set_lookup_list_spec</span></a>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab174"></a><h2 class="section">Warm-up: Almost object-oriented, lacking parametrization by representation predicate</h2>
-
+  热身：几乎是面向对象的，缺少表示谓词的参数化 
 </div>
 <div class="code">
 
@@ -625,11 +614,11 @@ You may have noticed that the C function <span class="inlinecode"><span class="i
 </div>
 
 <div class="doc">
-As a warm-up exercise, before proving the object-oriented version in full generality,
-   let us prove it with function-pointers specialized to the array representation.
-   An instance of class <span class="inlinecode"><span class="id" title="tactic">set</span></span> is represented by a 3-word struct, with a data-pointer and 
-   two method-pointers.  If there is to be only one instance, i.e., the array instance, 
-   we can write something like this: 
+作为一个热身练习，在完全一般地证明面向对象版本之前，
+   我们先针对数组表示这一特例，用函数指针来证明它。
+   类 <span class="inlinecode"><span class="id" title="tactic">set</span></span> 的一个实例由一个 3 词的结构体表示，包含一个数据指针和
+   两个方法指针。如果只允许存在一个实例，即数组实例，
+   我们可以这样写： 
 </div>
 <div class="code">
 
@@ -688,11 +677,11 @@ As a warm-up exercise, before proving the object-oriented version in full genera
 </div>
 
 <div class="doc">
-<a id="lab175"></a><h3 class="section">Now prove this not-quite-object-oriented version.</h3>
+<a id="lab170"></a><h1 class="section">现在证明这个不完全面向对象的版本。</h1>
 
 <div class="paragraph"> </div>
 
-<a id="lab176"></a><h4 class="section">Exercise: 2 stars, standard (set_create_array_body_warmup)</h4>
+<a id="lab171"></a><h4 class="section">练习： 2 stars，标准 (set_create_array_body_warmup)</h4>
 
 </div>
 <div class="code">
@@ -709,7 +698,7 @@ As a warm-up exercise, before proving the object-oriented version in full genera
 &nbsp;&nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><span class="id" title="axiom">mem_mgr</span> <span class="id" title="var">gv</span><span class="id" title="notation">;</span> <span class="id" title="definition">data_at_</span> <span class="id" title="definition">Ews</span> <a class="idref" href="Verif_object.html#set_t"><span class="id" title="definition">set_t</span></a> <span class="id" title="var">p</span><span class="id" title="notation">;</span><br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="definition">data_at</span> <span class="id" title="definition">Ews</span> <a class="idref" href="Verif_object.html#setrep_array_t"><span class="id" title="definition">setrep_array_t</span></a> <span class="id" title="var">allfalse</span> <span class="id" title="var">a</span><span class="id" title="notation">)</span>)%<span class="id" title="tactic">assert</span>.<br/>
 -<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
 -<br/>
 <span class="id" title="tactic">subst</span> <span class="id" title="var">MORE_COMMANDS</span>; <span class="id" title="tactic">unfold</span> <span class="id" title="definition">abbreviate</span>.<br/>
 <span class="id" title="var">forward</span>.<br/>
@@ -728,7 +717,7 @@ As a warm-up exercise, before proving the object-oriented version in full genera
 <span class="id" title="var">entailer</span>!!.<br/>
 <span class="id" title="tactic">rewrite</span> <a class="idref" href="Verif_object.html#eval_array_emptyset"><span class="id" title="axiom">eval_array_emptyset</span></a> <span class="id" title="tactic">by</span> <span class="id" title="var">rep_lia</span>.<br/>
 <span class="id" title="tactic">apply</span> <span class="id" title="method">derives_refl</span>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
@@ -764,12 +753,12 @@ As a warm-up exercise, before proving the object-oriented version in full genera
 </div>
 
 <div class="doc">
-<a id="lab177"></a><h4 class="section">Exercise: 2 stars, standard (set_lookup_body_warmup)</h4>
+<a id="lab172"></a><h4 class="section">练习： 2 stars，标准 (set_lookup_body_warmup)</h4>
 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="Not_General_Enough.set_lookup_body" class="idref" href="#Not_General_Enough.set_lookup_body"><span class="id" title="lemma">set_lookup_body</span></a>: <span class="id" title="definition">semax_body</span> <a class="idref" href="Verif_object.html#Vprog"><span class="id" title="definition">Vprog</span></a> <a class="idref" href="Verif_object.html#Not_General_Enough.Gprog"><span class="id" title="definition">Gprog</span></a> <span class="id" title="definition">f_set_lookup</span> <a class="idref" href="Verif_object.html#Not_General_Enough.set_lookup_spec"><span class="id" title="definition">set_lookup_spec</span></a>.<br/>
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
@@ -789,10 +778,9 @@ As a warm-up exercise, before proving the object-oriented version in full genera
 </div>
 
 <div class="doc">
-<a id="lab178"></a><h3 class="section">Now we run into the problem.</h3>
- As advertised, this approach is not general enough:  The definition of <span class="inlinecode"><span class="id" title="var">set_obj</span></span> does
-   not permit any representation other than <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span>.  For example, if we try to prove
-    <span class="inlinecode"><span class="id" title="var">set_create_list</span></span>, things won't work. 
+<a id="lab173"></a><h1 class="section">现在我们遇到了问题。</h1>
+ 正如前面所承诺的，这种方法不够通用：<span class="inlinecode"><span class="id" title="var">set_obj</span></span> 的定义不允许除 <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span> 之外的任何表示方式。例如，
+如果我们尝试证明 <span class="inlinecode"><span class="id" title="var">set_create_list</span></span>，事情将无法进行。) 
 </div>
 <div class="code">
 
@@ -838,17 +826,17 @@ As a warm-up exercise, before proving the object-oriented version in full genera
 </div>
 
 <div class="doc">
-At this point, we run into a dead end.  
+到这里我们走进了死胡同。
 <ul class="doclist">
-<li> The funspecs don't match, that is, <span class="inlinecode"><span class="id" title="var">snd</span></span> <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> <span class="inlinecode">≠</span> <span class="inlinecode"><span class="id" title="var">snd</span></span> <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span>
+<li> 函数规约不匹配，即 <span class="inlinecode"><span class="id" title="var">snd</span></span> <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> <span class="inlinecode">≠</span> <span class="inlinecode"><span class="id" title="var">snd</span></span> <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span>
 
 </li>
-<li> The data representations don't match, that is,  <span class="inlinecode"><span class="id" title="var">list_data_rep</span></span> <span class="inlinecode">≠</span> <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span>
+<li> 数据表示不匹配，即 <span class="inlinecode"><span class="id" title="var">list_data_rep</span></span> <span class="inlinecode">≠</span> <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span>
 
 </li>
 </ul>
- Therefore, we need a more general definition of <span class="inlinecode"><span class="id" title="var">set_obj</span></span>.
-
+ 因此，我们需要一个更一般的 <span class="inlinecode"><span class="id" title="var">set_obj</span></span> 定义。
+ 
 </div>
 <div class="code">
 <span class="id" title="keyword">Abort</span>.<br/><hr class='doublespaceincode'/>
@@ -856,13 +844,10 @@ At this point, we run into a dead end.
 </div>
 
 <div class="doc">
-<a id="lab179"></a><h2 class="section">Parametrizing obj_rep by an abstract data_rep predicate</h2>
-
+ 用抽象的 data_rep 谓词对 obj_rep 进行参数化 
 <div class="paragraph"> </div>
 
- The solution to this problem is to parameterize the <span class="inlinecode"><span class="id" title="var">set_obj</span></span> predicate by
-  a predicate for the internal (instance-specific) data representation.  We will
-  define the type of such data-rep predicates as, 
+ 本问题的解决方案是将 <span class="inlinecode"><span class="id" title="var">set_obj</span></span> 谓词参数化为一个关于内部(实例特定)数据表示的谓词。我们将把这类数据表示谓词的类型定义为， 
 </div>
 <div class="code">
 
@@ -872,8 +857,8 @@ At this point, we run into a dead end.
 </div>
 
 <div class="doc">
-Now we take our previous definitions of <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> and <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span>,
-  and factor out the set data representation: 
+现在我们取之前对 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 和 <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> 的定义，
+  并抽取出集合的数据表示： 
 </div>
 <div class="code">
 
@@ -895,7 +880,7 @@ Now we take our previous definitions of <span class="inlinecode"><span class="id
 </div>
 
 <div class="doc">
- And the same for the lookup method: 
+ 对于 lookup 方法同样如此： 
 </div>
 <div class="code">
 
@@ -914,8 +899,7 @@ Now we take our previous definitions of <span class="inlinecode"><span class="id
 </div>
 
 <div class="doc">
-We can now make a more useful statement than the remark <span class="inlinecode"><span class="id" title="var">insert_specs_similar</span></span> above,
-   which after all has the form <span class="inlinecode"><span class="id" title="var">False</span></span> <span class="inlinecode">→</span> <span class="inlinecode">...</span> and is therefore vacuous. 
+现在我们可以给出一个比上面的注记 <span class="inlinecode"><span class="id" title="var">insert_specs_similar</span></span> 更有用的陈述，它毕竟具有 <span class="inlinecode"><span class="id" title="var">False</span></span> <span class="inlinecode">→</span> <span class="inlinecode">...</span> 的形式，因而是空洞的。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Remark</span> <a id="set_insert_list_type_remark" class="idref" href="#set_insert_list_type_remark"><span class="id" title="lemma">set_insert_list_type_remark</span></a>: <br/>
@@ -933,8 +917,7 @@ We can now make a more useful statement than the remark <span class="inlinecode"
 </div>
 
 <div class="doc">
-Based on these observations, we note that it wasn't necessary to define 
-    <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> so verbosely; we could have done this: 
+基于这些观察，我们注意到，其实没有必要把 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 定义得这么冗长；我们本可以这样写： 
 </div>
 <div class="code">
 
@@ -944,10 +927,10 @@ Based on these observations, we note that it wasn't necessary to define
 </div>
 
 <div class="doc">
-. . . and similarly for <span class="inlinecode"><span class="id" title="var">set_lookup_array_spec</span>,</span> <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span>,</span> <span class="inlinecode"><span class="id" title="var">set_lookup_list_spec</span></span>. 
+……<span class="inlinecode"><span class="id" title="var">set_lookup_array_spec</span>,</span> <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span>,</span> <span class="inlinecode"><span class="id" title="var">set_lookup_list_spec</span></span> 亦同。 
 <div class="paragraph"> </div>
 
- Now we define <span class="inlinecode"><span class="id" title="var">set_obj</span></span> in a way parameterized by the data representation: 
+ 现在我们以一种由数据表示参数化的方式来定义 <span class="inlinecode"><span class="id" title="var">set_obj</span></span>： 
 </div>
 <div class="code">
 
@@ -961,12 +944,13 @@ Based on these observations, we note that it wasn't necessary to define
 </div>
 
 <div class="doc">
-<a id="lab180"></a><h3 class="section">funspec for the Create constructor</h3>
+<a id="lab174"></a><h3 class="section">Create 构造子的函数规约</h3>
 
 <div class="paragraph"> </div>
 
- Just as we made parametric funspecs for insert and lookup, we can make a 
-   parametric funspec for the set-creation functions, and then instantiate it for both array and list. 
+ 正如我们为 insert 和 lookup 制作了【参数化|Parametric】的【函数规约|Funspec】，
+   我们也可以为集合创建函数制作参数化的函数规约，
+   然后分别为数组与链表对其进行实例化。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="create_spec" class="idref" href="#create_spec"><span class="id" title="definition">create_spec</span></a> (<a id="setrep:141" class="idref" href="#setrep:141"><span class="id" title="binder">setrep</span></a>: <a class="idref" href="Verif_object.html#set_data_rep"><span class="id" title="definition">set_data_rep</span></a>) : <span class="id" title="inductive">funspec</span> :=<br/>
@@ -989,16 +973,15 @@ Based on these observations, we note that it wasn't necessary to define
 </div>
 
 <div class="doc">
-<a id="lab181"></a><h2 class="section">Dependent funspecs, needed for specifying the wrapper functions</h2>
+ 依赖函数规约，用于指定包装函数 
+<div class="paragraph"> </div>
+
+ 现在我们可以为「便捷包装函数」<span class="inlinecode"><span class="id" title="var">set_insert</span></span> 制作一个参数化的【函数规约|Funspec】，它执行动态方法查找，以调用对象
+<span class="inlinecode"><span class="id" title="var">insert</span></span> 字段中的【函数指针|Function Pointer】。
 
 <div class="paragraph"> </div>
 
- Now we can make a parametric funspec for the "convenience wrapper function" <span class="inlinecode"><span class="id" title="var">set_insert</span></span>,
-   which performs a dynamic method lookup to call the function pointer in the <span class="inlinecode"><span class="id" title="var">insert</span></span> field of the object.
-
-<div class="paragraph"> </div>
-
-  But something goes wrong . . . 
+  但出了点问题…… 
 </div>
 <div class="code">
 
@@ -1013,77 +996,76 @@ Based on these observations, we note that it wasn't necessary to define
 &nbsp;<span class="id" title="notation">POST</span> <span class="id" title="notation">[</span> <span class="id" title="definition">tvoid</span> <span class="id" title="notation">]</span><br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="notation">PROP</span><span class="id" title="notation">()</span> <span class="id" title="notation">RETURN</span><span class="id" title="notation">()</span> <br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><a class="idref" href="Verif_object.html#set_obj"><span class="id" title="definition">set_obj</span></a> <a class="idref" href="Verif_object.html#setrep:154"><span class="id" title="variable">setrep</span></a> (<span class="id" title="keyword">fun</span> <a id="k':155" class="idref" href="#k':155"><span class="id" title="binder">k'</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#Z.eqb"><span class="id" title="definition">Z.eqb</span></a> <a class="idref" href="Verif_object.html#k':155"><span class="id" title="variable">k'</span></a> <a class="idref" href="Verif_object.html#k:152"><span class="id" title="variable">k</span></a>) (<a class="idref" href="Verif_object.html#f:151"><span class="id" title="variable">f</span></a> <a class="idref" href="Verif_object.html#k':155"><span class="id" title="variable">k'</span></a>)) <a class="idref" href="Verif_object.html#obj:150"><span class="id" title="variable">obj</span></a><span class="id" title="notation">;</span> <span class="id" title="axiom">mem_mgr</span> <a class="idref" href="Verif_object.html#gv:153"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span>.<br/>
-<span class="comment">(*&nbsp;This&nbsp;indeed&nbsp;fails&nbsp;with&nbsp;the&nbsp;universe-inconsisency&nbsp;message:<br/>
-&nbsp;&nbsp;The&nbsp;term&nbsp;"(val&nbsp;*&nbsp;(Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;bool)&nbsp;*&nbsp;Z&nbsp;*&nbsp;globals&nbsp;*&nbsp;set_data_rep)"&nbsp;has&nbsp;type<br/>
+<span class="comment">(*&nbsp;这确实会产生宇宙不一致消息：<br/>
+&nbsp;&nbsp;项&nbsp;"(val&nbsp;*&nbsp;(Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;bool)&nbsp;*&nbsp;Z&nbsp;*&nbsp;globals&nbsp;*&nbsp;set_data_rep)"&nbsp;的类型是<br/>
 &nbsp;&nbsp;"Type@{max(Set,block.u0,set_data_rep.u0)}"<br/>
-&nbsp;while&nbsp;it&nbsp;is&nbsp;expected&nbsp;to&nbsp;have&nbsp;type&nbsp;"Type@{NDmk_funspec.u0}"&nbsp;(universe&nbsp;inconsistency:&nbsp;Cannot&nbsp;enforce<br/>
-&nbsp;set_data_rep.u0&nbsp;&lt;=&nbsp;NDmk_funspec.u0&nbsp;because&nbsp;<br/>
-&nbsp;&nbsp;NDmk_funspec.u0&nbsp;&lt;=&nbsp;rmaps.TypeTree.u0&nbsp;&lt;&nbsp;Maps.TREE.elements_correct.u0&nbsp;&lt;=&nbsp;set_data_rep.u0).<br/>
+&nbsp;而期望类型是&nbsp;"Type@{NDmk_funspec.u0}"（宇宙不一致：无法强制<br/>
+&nbsp;set_data_rep.u0&nbsp;&lt;=&nbsp;NDmk_funspec.u0，因为<br/>
+&nbsp;&nbsp;NDmk_funspec.u0&nbsp;&lt;=&nbsp;rmaps.TypeTree.u0&nbsp;&lt;&nbsp;Maps.TREE.elements_correct.u0&nbsp;&lt;=&nbsp;set_data_rep.u0）。<br/>
 *)</span><br/>
 </div>
 
 <div class="doc">
-What we tried to do here is put a <span class="inlinecode"><span class="id" title="var">setrep</span></span> parameter in the WITH clause, so that the same
-  <span class="inlinecode"><span class="id" title="var">set_insert</span></span> function-call would work on any object in the class, even though different objects
-  may have different internal data representations.  So, why did this cause a universe inconsistency?
+我们在这里尝试的做法是在 WITH 子句中加入一个 <span class="inlinecode"><span class="id" title="var">setrep</span></span> 参数，使得同一个 <span class="inlinecode"><span class="id" title="var">set_insert</span></span>
+函数调用能够作用于该类中的任意对象，尽管不同对象的内部数据表示可能有所不同。那么，为什么这会导致宇宙不一致(universe
+inconsistency)呢？
 
 <div class="paragraph"> </div>
 
-  To explore this question, let's start with something simple in Rocq:
-
+  为了探讨这个问题，我们先从 Rocq 中一个简单的东西开始：
+ 
 </div>
 <div class="code">
 
 <span class="id" title="var">Fail</span><br/>
 <span class="id" title="keyword">Inductive</span> <a id="t" class="idref" href="#t"><span class="id" title="inductive">t</span></a> := <a id="A" class="idref" href="#A"><span class="id" title="constructor">A</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">(</span></a><a class="idref" href="Verif_object.html#t:156"><span class="id" title="inductive">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Verif_object.html#t:156"><span class="id" title="inductive">t</span></a>.<br/>
-<span class="comment">(*&nbsp;&nbsp;This&nbsp;indeed&nbsp;fails&nbsp;with&nbsp;the&nbsp;message,&nbsp;<br/>
-&nbsp;&nbsp;&nbsp;Non&nbsp;strictly&nbsp;positive&nbsp;occurrence&nbsp;of&nbsp;"t"&nbsp;in&nbsp;"(t&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;nat)&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;t".&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;&nbsp;这确实会产生如下消息：<br/>
+&nbsp;&nbsp;&nbsp;"t"&nbsp;在&nbsp;"(t&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;nat)&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;t"&nbsp;中的出现不是严格正的。&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="var">Fail</span><br/>
 <span class="id" title="keyword">Inductive</span> <a id="t" class="idref" href="#t"><span class="id" title="inductive">t</span></a> := <a id="A" class="idref" href="#A"><span class="id" title="constructor">A</span></a>: <span class="id" title="keyword">∀</span> (<a id="arg:160" class="idref" href="#arg:160"><span class="id" title="binder">arg</span></a>: <a class="idref" href="Verif_object.html#t:158"><span class="id" title="inductive">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>), <a class="idref" href="Verif_object.html#t:158"><span class="id" title="inductive">t</span></a>.<br/>
 </div>
 
 <div class="doc">
-This fails with the same non-strictly-positive message, because it's just a desugaring of the same definition. 
+这会因同样的非严格正性消息而失败，因为它只是同一定义的脱糖形式。 
 <div class="paragraph"> </div>
 
-  In the Calculus of Inductive Constructions, one cannot do a contravariant quantification of this kind.
-  In type theory this is called "contravariant" because if type <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> contains more values than type <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span>, then
-  type <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>→<span class="id" title="var">nat</span></span> contains fewer functions than type <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>→<span class="id" title="var">nat</span></span>.  For example, if <span class="inlinecode"><span class="id" title="var">x</span></span> is in <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> but not in <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span>,
-  and if the domain of function <span class="inlinecode"><span class="id" title="var">f</span></span> contains all of <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> but not <span class="inlinecode"><span class="id" title="var">x</span></span>, then <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>→<span class="id" title="var">nat</span></span> but NOT <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>→<span class="id" title="var">nat</span></span>.
-  Allowing contravariant inductive types would create paradoxes leading to inconsistency of the logic.
-  The failure message "Non strictly positive occurrence" guards against such paradoxes.
-  The Universe system of Rocq guards against other kinds of paradoxes: "types containing 
-    themselves."    
-
-<div class="paragraph"> </div>
-
-   Let's examine the attempted <span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> above.  The <span class="inlinecode"><span class="id" title="var">WITH</span></span> clause behaves like a 
-   universal quantifier.  It's quantifying over <span class="inlinecode"><span class="id" title="var">obj</span>:</span> <span class="inlinecode"><span class="id" title="var">val</span>,</span> <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span>,</span> <span class="inlinecode"><span class="id" title="var">k</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span>,</span> <span class="inlinecode"><span class="id" title="var">gv</span>:</span> <span class="inlinecode"><span class="id" title="var">globals</span></span>, which are all fine,
-   but also over <span class="inlinecode"><span class="id" title="var">setrep</span>:</span> <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span>, where <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">val</span>→<span class="id" title="var">mpred</span></span>.
-   That is, <span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> is attempting to make an <span class="inlinecode"><span class="id" title="var">mpred</span></span> that quantifies over an <span class="inlinecode"><span class="id" title="var">mpred</span></span>.  
-   This is an example of "impredicative quantification", which would cause paradoxes if permitted
-    in Rocq, so it is ruled out by the Universe-checker.
+  在【归纳构造演算|Calculus of Inductive Constructions】中，无法进行这种形式的逆变量化。
+  在类型理论中，这被称为「逆变」(contravariant)，因为如果类型 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 包含的值比类型 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 多，
+  那么类型 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>→<span class="id" title="var">nat</span></span> 包含的函数就比类型 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>→<span class="id" title="var">nat</span></span> 少。例如，如果 <span class="inlinecode"><span class="id" title="var">x</span></span> 属于 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 但不属于 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span>，
+  而函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 的定义域包含整个 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 但不包含 <span class="inlinecode"><span class="id" title="var">x</span></span>，那么 <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>→<span class="id" title="var">nat</span></span> 但 NOT <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>→<span class="id" title="var">nat</span></span>。
+  允许逆变归纳类型会产生悖论，导致逻辑的不一致性。
+  错误信息 "Non strictly positive occurrence" 正是为了防范这类悖论。
+  Rocq 的宇宙(Universe)系统则防范另一类悖论：「包含自身的类型」。
 
 <div class="paragraph"> </div>
 
-   However, to reason about object-oriented programs (whether in C or C++ or Java or whatever language)
-   we often need a kind of impredicative quantification.  The same is true for reasoning in functional
-   programming languages (even if they are not officially "object-oriented") about function closures
-   that use "abstract types as existential types."  Finally, the "this" or "self" parameter of an
-   object-oriented method is a kind of contravariant quantification.  (The simple object-oriented
-   pattern shown in this chapter does not demonstrate "self" parameters, however.)
+   让我们考察上面尝试的 <span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span>。<span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句的行为类似于一个
+   全称量化器。它对 <span class="inlinecode"><span class="id" title="var">obj</span>:</span> <span class="inlinecode"><span class="id" title="var">val</span>,</span> <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span>,</span> <span class="inlinecode"><span class="id" title="var">k</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span>,</span> <span class="inlinecode"><span class="id" title="var">gv</span>:</span> <span class="inlinecode"><span class="id" title="var">globals</span></span> 进行量化，这些都是没问题的，
+   但它还对 <span class="inlinecode"><span class="id" title="var">setrep</span>:</span> <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> 进行量化，其中 <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">val</span>→<span class="id" title="var">mpred</span></span>。
+   也就是说，<span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> 试图构造一个对 <span class="inlinecode"><span class="id" title="var">mpred</span></span> 进行量化的 <span class="inlinecode"><span class="id" title="var">mpred</span></span>。
+   这是「非直谓量化」(impredicative quantification)的一个例子，如果在 Rocq 中允许，
+    就会导致悖论，因此被宇宙检查器排除。
 
 <div class="paragraph"> </div>
 
-  To support all these reasoning patterns, VST's program logic supports a form of impredicativity.
-   (So also does the Iris program logic, which was inspired by VST's semantic model of impredicativity.)
+   然而，为了推理面向对象(object-oriented)程序(无论是用 C、C++、Java 还是其他语言)，
+   我们常常需要某种非直谓量化。在函数式编程语言中推理也是如此
+   (即使它们并非官方的「面向对象」语言)，当涉及使用「把抽象类型当作存在类型」的函数闭包时。
+   最后，面向对象方法的「this」或「self」参数就是一种逆变量化。
+   (不过本章展示的简单面向对象模式并没有演示「self」参数。)
 
 <div class="paragraph"> </div>
 
-   To use this advanced feature of VST to make a funspec whose <span class="inlinecode"><span class="id" title="var">WITH</span></span> clause contains an <span class="inlinecode"><span class="id" title="var">mpred</span></span>,
-   we must make a "dependent funspec".  You have seen funspecs of the form,
-   form <span class="inlinecode"><span class="id" title="var">DECLARE</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">WITH</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">...</span>; these are "nondependent" funspecs, which are simpler.
-   To make a dependent funspec, we proceed as follows:
+  为了支持所有这些推理模式，VST 的程序逻辑支持一种非直谓性。
+   (Iris 程序逻辑同样如此，它的灵感正来自 VST 关于非直谓性的语义模型。)
+
+<div class="paragraph"> </div>
+
+   要使用 VST 的这一高级特性来构造 <span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句中包含 <span class="inlinecode"><span class="id" title="var">mpred</span></span> 的 funspec，
+   我们必须构造一个「依赖 funspec」(dependent funspec)。
+   你已经见过形如 <span class="inlinecode"><span class="id" title="var">DECLARE</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">WITH</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">...</span> 的 funspec；
+   这些是「非依赖」funspec，比较简单。
+   要构造依赖 funspec，我们按如下方式进行：
 
 <div class="paragraph"> </div>
 
@@ -1104,21 +1086,21 @@ Qed.
 
 <div class="paragraph"> </div>
 
-  The new parts are: the <span class="inlinecode"><span class="id" title="var">TYPE</span></span> and the proofs of nonexpansiveness.
-  The <span class="inlinecode"><span class="id" title="var">TYPE</span></span> is a reified description of the types of the <span class="inlinecode"><span class="id" title="var">WITH</span></span> clause,
-  organized so that VST can find where any <span class="inlinecode"><span class="id" title="var">mpred</span></span>s are hiding inside.
+  新增的部分是：<span class="inlinecode"><span class="id" title="var">TYPE</span></span> 以及【非扩张性|Nonexpansiveness】的证明。
+  <span class="inlinecode"><span class="id" title="var">TYPE</span></span> 是 <span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句中各类型的一个【重化|Reified】描述，
+  其组织方式使得 VST 能够找到任何 <span class="inlinecode"><span class="id" title="var">mpred</span></span> 藏在何处。
 
 <div class="paragraph"> </div>
 
-  Nonexpansiveness is a technical property, explained in Chapter 15 of 
-   <i>Program Logics for Certified Compilers</i> <a href="Bib.html#Appel-2014"><span class="inlineref">[Appel 2014]</span></a>.
-  But we don't need to explain it here, because (when things go well) it is
-  proved completely automatically by the <span class="inlinecode"><span class="id" title="var">nonexpansive_prover</span></span> tactic.  
+  非扩张性是一项技术性质，在 <i>Program Logics for Certified Compilers</i> <a href="Bib.html#Appel-2014"><span class="inlineref">[Appel 2014]</span></a>
+   第 15 章中有解释。
+  但我们无需在此解释它，因为(当一切顺利时)它
+   会由 <span class="inlinecode"><span class="id" title="var">nonexpansive_prover</span></span> 策略完全自动地证明。
 
 <div class="paragraph"> </div>
 
-  Let's do an example:
-
+  让我们看一个例子：
+ 
 </div>
 <div class="code">
 
@@ -1127,24 +1109,24 @@ Qed.
 </div>
 
 <div class="doc">
-The WITH clause of <span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> will look like this,
+<span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> 的 WITH 子句将如下所示，
 <ul class="doclist">
 <li> <span class="inlinecode"><span class="id" title="var">WITH</span></span> <span class="inlinecode"><span class="id" title="var">obj</span>:</span> <span class="inlinecode"><span class="id" title="var">val</span>,</span> <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span>,</span> <span class="inlinecode"><span class="id" title="var">k</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span>,</span> <span class="inlinecode"><span class="id" title="var">gv</span>:</span> <span class="inlinecode"><span class="id" title="var">globals</span>,</span> <span class="inlinecode"><span class="id" title="var">setrep</span>:</span> <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span>
 
 </li>
 </ul>
- so the Type of the quantified tuple (obj,f,k,gv,setrep) will be
+ 因此被量化元组 (obj,f,k,gv,setrep) 的 Type 将是
 <ul class="doclist">
 <li> <span class="inlinecode"><span class="id" title="var">val</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)</span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">globals</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span>
 
 </li>
 </ul>
- where <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">val</span>→<span class="id" title="var">mpred</span></span>.
+ 其中 <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">val</span>→<span class="id" title="var">mpred</span></span>。
 
 <div class="paragraph"> </div>
 
-  To make a dependent funspec we need a semi-deep-embedded description
-  of this type, using <span class="inlinecode"><span class="id" title="var">TypeTree</span></span> constructors, like this: 
+  为了构造一个依赖的【函数规约|Funspec】，我们需要借助 <span class="inlinecode"><span class="id" title="var">TypeTree</span></span> 构造子，
+  对该类型给出一个半深嵌入的描述，如下所示： 
 </div>
 <div class="code">
 
@@ -1153,15 +1135,14 @@ The WITH clause of <span class="inlinecode"><span class="id" title="var">set_ins
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="constructor">ArrowType</span> (<span class="id" title="constructor">ConstType</span> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>))<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="constructor">ArrowType</span> (<span class="id" title="constructor">ConstType</span> <span class="id" title="inductive">val</span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="constructor">Mpred</span>)).<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;To&nbsp;demonstrate&nbsp;that&nbsp;this&nbsp;is&nbsp;indeed&nbsp;a&nbsp;reification&nbsp;of&nbsp;the&nbsp;desired&nbsp;type,&nbsp;we&nbsp;can&nbsp;<br/>
-&nbsp;&nbsp;"reflect"&nbsp;it:&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;为了表明这确实是对所需类型的重化，我们可以把它「反映」出来：&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Eval</span> <span class="id" title="tactic">cbv</span> [<span class="id" title="definition">dependent_type_function_rec</span> <a class="idref" href="Verif_object.html#set_insert_withtype"><span class="id" title="definition">set_insert_withtype</span></a>] <span class="id" title="keyword">in</span> <span class="id" title="definition">dependent_type_function_rec</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> <span class="id" title="definition">mpred</span> <br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Verif_object.html#set_insert_withtype"><span class="id" title="definition">set_insert_withtype</span></a>.<br/>
 <span class="comment">(*&nbsp;&nbsp;&nbsp;=&nbsp;(val&nbsp;*&nbsp;(Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;bool)&nbsp;*&nbsp;Z&nbsp;*&nbsp;(positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;val)&nbsp;*&nbsp;((Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;bool)&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;val&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;mpred))*)</span><br/>
 </div>
 
 <div class="doc">
-We could instead have written, 
+我们也可以改写为， 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="set_insert_withtype_alt" class="idref" href="#set_insert_withtype_alt"><span class="id" title="definition">set_insert_withtype_alt</span></a> : <span class="id" title="inductive">TypeTree</span> := <br/>
@@ -1180,11 +1161,11 @@ We could instead have written,
 </div>
 
 <div class="doc">
-However, it is not necessary to reify the internal details of any component that contains no mpreds,
-   and it's easier to write <span class="inlinecode"><span class="id" title="var">ConstType</span></span> <span class="inlinecode">(<span class="id" title="var">val</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)</span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">globals</span>)</span>. 
+然而，对于任何不含 mpreds 的组件，无需对其内部细节进行具体化，
+   而且写成 <span class="inlinecode"><span class="id" title="var">ConstType</span></span> <span class="inlinecode">(<span class="id" title="var">val</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)</span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">globals</span>)</span> 更为简便。 
 <div class="paragraph"> </div>
 
- We now use this reified type in the <span class="inlinecode"><span class="id" title="var">TYPE</span></span> clause of a dependent funspec: 
+ 我们现在在一个依赖【函数规约|Funspec】的 <span class="inlinecode"><span class="id" title="var">TYPE</span></span> 子句中使用这个重化类型： 
 </div>
 <div class="code">
 
@@ -1202,9 +1183,8 @@ However, it is not necessary to reify the internal details of any component that
 </div>
 
 <div class="doc">
-What's left is two proof obligations, to prove the "nonexpansiveness" property
-  of the precondition and postcondition (respectively).  This can be done using
- the <span class="inlinecode"><span class="id" title="var">nonexpansive_prover</span></span>: 
+剩下的是两个证明义务，分别证明【前置条件|Precondition】和【后置条件|Postcondition】的【非扩张性|Nonexpansiveness】
+性质。这可以使用 <span class="inlinecode"><span class="id" title="var">nonexpansive_prover</span></span> 来完成： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Next</span> <span class="id" title="keyword">Obligation</span>.<br/>
@@ -1220,23 +1200,23 @@ What's left is two proof obligations, to prove the "nonexpansiveness" property
 </div>
 
 <div class="doc">
-<a id="lab182"></a><h4 class="section">Exercise: 2 stars, standard (set_lookup_spec)</h4>
- This looks much like set_insert_spec, though the TYPE is very slightly different 
+<a id="lab175"></a><h4 class="section">练习： 2 stars，标准 (set_lookup_spec)</h4>
+ 这看起来和 set_insert_spec 非常相似，不过 TYPE 略有不同 
 </div>
 <div class="code">
 <span class="id" title="keyword">Program Definition</span> <a id="set_lookup_spec" class="idref" href="#set_lookup_spec"><span class="id" title="definition">set_lookup_spec</span></a> : <span class="id" title="definition">ident</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <span class="id" title="inductive">funspec</span><br/>
-&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/>
+&nbsp;<span class="comment">(*&nbsp;将本行替换成&nbsp;":=&nbsp;【你的定义】&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab183"></a><h3 class="section">Funspecs for the client program</h3>
+<a id="lab176"></a><h1 class="section">客户端程序的函数规约</h1>
 
 <div class="paragraph"> </div>
 
- We demonstrate the use of "set" class with this simple client program,
+ 我们用这个简单的客户端程序来演示「set」类的使用，
 <pre>
 int set_client(struct set *p) {
   set_insert(p,3);
@@ -1245,8 +1225,8 @@ int set_client(struct set *p) {
   return set_lookup(p,1) + set_lookup(p,3);
 }
 </pre>
- whose funspec looks like this:
-
+ 其函数规约如下：
+ 
 </div>
 <div class="code">
 
@@ -1274,7 +1254,7 @@ int set_client(struct set *p) {
 </div>
 
 <div class="doc">
-Here again is the <span class="inlinecode"><span class="id" title="var">main</span></span> client function:
+这里再次给出 <span class="inlinecode"><span class="id" title="var">main</span></span> 客户端函数：
 <pre>
 /* main function */
 int main(void) {
@@ -1288,9 +1268,8 @@ int main(void) {
 
 <div class="paragraph"> </div>
 
-   The following specification of <span class="inlinecode"><span class="id" title="var">main</span></span> looks trivial, but it's not!
-    It claims that the client operating on array-sets returns the same value as 
-    the client operating on list-specs.  
+   下面这个关于 <span class="inlinecode"><span class="id" title="var">main</span></span> 的规约看起来微不足道，其实并非如此！
+   它声称操作数组集的客户端返回的值，与操作列表规约的客户端返回的值相同。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="main_spec" class="idref" href="#main_spec"><span class="id" title="definition">main_spec</span></a> :=<br/>
@@ -1303,11 +1282,10 @@ int main(void) {
 </div>
 
 <div class="doc">
-<a id="lab184"></a><h2 class="section">Proofs of the function bodies</h2>
-
+ 函数体的证明 
 <div class="paragraph"> </div>
 
- As usual, we start by creating a <span class="inlinecode"><span class="id" title="var">Gprog</span></span> list of funspecs. 
+ 与往常一样，我们首先创建一个 <span class="inlinecode"><span class="id" title="var">Gprog</span></span> 函数规约(funspec)列表。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="Gprog" class="idref" href="#Gprog"><span class="id" title="definition">Gprog</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a><a class="idref" href="Verif_object.html#simple_malloc_spec"><span class="id" title="definition">simple_malloc_spec</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a> <br/>
@@ -1318,10 +1296,10 @@ int main(void) {
 </div>
 
 <div class="doc">
-Now we leave most of the function-body proofs as exercises. 
+现在我们将函数体的大部分证明留作练习。 
 <div class="paragraph"> </div>
 
-<a id="lab185"></a><h4 class="section">Exercise: 2 stars, standard (set_create_array_body)</h4>
+<a id="lab177"></a><h4 class="section">练习： 2 stars，标准 (set_create_array_body)</h4>
 
 </div>
 <div class="code">
@@ -1329,18 +1307,17 @@ Now we leave most of the function-body proofs as exercises.
 </div>
 
 <div class="doc">
-This proof is similar to set_create_array_body_warmup, above 
+该证明与上面的 set_create_array_body_warmup 类似 
 </div>
 <div class="code">
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab186"></a><h2 class="section">Calling a function-pointer</h2>
-
+  调用函数指针 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="set_insert_body" class="idref" href="#set_insert_body"><span class="id" title="lemma">set_insert_body</span></a>: <span class="id" title="definition">semax_body</span> <a class="idref" href="Verif_object.html#Vprog"><span class="id" title="definition">Vprog</span></a> <a class="idref" href="Verif_object.html#Gprog"><span class="id" title="definition">Gprog</span></a> <span class="id" title="definition">f_set_insert</span> <a class="idref" href="Verif_object.html#set_insert_spec"><span class="id" title="definition">set_insert_spec</span></a>.<br/>
@@ -1353,30 +1330,30 @@ This proof is similar to set_create_array_body_warmup, above
 </div>
 
 <div class="doc">
-Here, we call a function-pointer.  That is, 
+在这里，我们调用的是一个函数指针(Function Pointer)。也就是说，
 <ul class="doclist">
-<li> the LOCAL clause claims that temp-variable <span class="inlinecode"><span class="id" title="var">_t'1</span></span> contains the value <span class="inlinecode"><span class="id" title="var">insert</span></span>, 
+<li> LOCAL 子句断言临时变量 <span class="inlinecode"><span class="id" title="var">_t'1</span></span> 中包含的值是 <span class="inlinecode"><span class="id" title="var">insert</span></span>，
 
 </li>
-<li> the SEP clause claims that <span class="inlinecode"><span class="id" title="var">insert</span></span> is a function-pointer whose funspec 
-     is <span class="inlinecode"><span class="id" title="var">set_insert_method_spec</span></span> <span class="inlinecode"><span class="id" title="var">setrep</span></span>,
+<li> SEP 子句断言 <span class="inlinecode"><span class="id" title="var">insert</span></span> 是一个函数指针(Function Pointer)，其函数规约(funspec)
+     为 <span class="inlinecode"><span class="id" title="var">set_insert_method_spec</span></span> <span class="inlinecode"><span class="id" title="var">setrep</span></span>，
 
 </li>
-<li> where <span class="inlinecode"><span class="id" title="var">setrep</span></span> is an abstract predicate (see above the line!).
+<li> 其中 <span class="inlinecode"><span class="id" title="var">setrep</span></span> 是一个抽象谓词(见上方那一行！)。
 
 </li>
 </ul>
- In a typical case when calling a standard (extern global) function, <span class="inlinecode"><span class="id" title="var">forward_call</span></span> finds
- the funspec by looking it up in <span class="inlinecode"><span class="id" title="var">Delta_specs</span></span> (see above the line!).
- But when calling a function-pointer, we must find the funspec in a <span class="inlinecode"><span class="id" title="var">func_ptr'</span></span> 
-  resource in the SEP clause, as here. 
+ 在调用标准(extern 全局)函数的典型情形中，<span class="inlinecode"><span class="id" title="var">forward_call</span></span>
+ 通过在 <span class="inlinecode"><span class="id" title="var">Delta_specs</span></span> 中查找来找到函数规约(见上方那一行！)。
+ 但调用函数指针时，我们必须像这里这样，在 SEP 子句中的 <span class="inlinecode"><span class="id" title="var">func_ptr'</span></span>
+ 资源里找到该函数规约。 
 </div>
 <div class="code">
 <span class="id" title="var">forward_call</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><span class="id" title="var">obj</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <span class="id" title="var">f</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <span class="id" title="var">k</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <span class="id" title="var">p</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <span class="id" title="var">gv</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a>. {<br/>
 &nbsp;</div>
 
 <div class="doc">
-Unfold and rewrite to separate the precondition-resource from the frame: 
+展开并改写，把前置条件资源与框架分开： 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="var">unfold_data_at</span> (<span class="id" title="definition">data_at</span> <span class="id" title="definition">Ews</span> <a class="idref" href="Verif_object.html#set_t"><span class="id" title="definition">set_t</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span>).<br/>
@@ -1390,7 +1367,7 @@ Unfold and rewrite to separate the precondition-resource from the frame:
 </div>
 
 <div class="doc">
-After the call 
+调用之后 
 </div>
 <div class="code">
 <span class="id" title="var">Intros</span> <span class="id" title="var">p'</span>.<br/>
@@ -1407,7 +1384,7 @@ After the call
 </div>
 
 <div class="doc">
-<a id="lab187"></a><h4 class="section">Exercise: 2 stars, standard (set_lookup_body)</h4>
+<a id="lab178"></a><h4 class="section">练习： 2 stars，标准 (set_lookup_body)</h4>
 
 </div>
 <div class="code">
@@ -1415,24 +1392,28 @@ After the call
 </div>
 
 <div class="doc">
-Hint: Much like set_insert_body. 
+提示：与 set_insert_body 非常类似。 
 </div>
 <div class="code">
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab188"></a><h3 class="section">Proofs of the client functions</h3>
+<a id="lab179"></a><h1 class="section">客户端函数的证明</h1>
 
 <div class="paragraph"> </div>
 
- These are surprisingly easy! 
+
 <div class="paragraph"> </div>
 
-<a id="lab189"></a><h4 class="section">Exercise: 1 star, standard (set_client_body)</h4>
+这些出乎意料地简单！
+ 
+<div class="paragraph"> </div>
+
+<a id="lab180"></a><h4 class="section">练习： 1 star，标准 (set_client_body)</h4>
 
 </div>
 <div class="code">
@@ -1440,7 +1421,7 @@ Hint: Much like set_insert_body.
 </div>
 
 <div class="doc">
-Hint: after you have defined <span class="inlinecode"><span class="id" title="var">set_client_spec</span></span>, this proof goes as follows:
+提示：在你定义了 <span class="inlinecode"><span class="id" title="var">set_client_spec</span></span> 之后，这个证明如下所示：
 <pre>
 Proof.
 start_function.
@@ -1448,17 +1429,17 @@ fastforward.
 cancel.
 Qed.
 </pre>
-
+ 
 </div>
 <div class="code">
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab190"></a><h4 class="section">Exercise: 1 star, standard (main_body)</h4>
+<a id="lab181"></a><h4 class="section">练习： 1 star，标准 (main_body)</h4>
 
 </div>
 <div class="code">
@@ -1466,48 +1447,47 @@ Qed.
 </div>
 
 <div class="doc">
-Hint: use fastforward 
+提示：使用 fastforward 
 </div>
 <div class="code">
-<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
-<font size=-2>&#9744;</font>
+<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 </div>
 
-<div class="doc"> 
+<div class="doc">
+ 
 <div class="paragraph"> </div>
 
-<a id="lab191"></a><h2 class="section">Conclusion</h2>
- This concludes the demonstration of how to verify an object-oriented program.
-  The main points were:
+  结论  这就完成了对如何验证一个面向对象程序的演示。
+  要点如下：
 <ul class="doclist">
-<li> Abstract representation predicates, permitting different instances to have different representations
+<li> 抽象表示谓词，允许不同实例具有不同的表示
 
 </li>
-<li> Uniform specification interface, permitting one to verify a client program with respect to an abstract specification
+<li> 统一的规约接口，使得可以针对抽象规约来验证客户端程序
 
 </li>
-<li> Creating function-pointers and storing them into objects
+<li> 创建函数指针并将其存入对象
 
 </li>
-<li> Fetching function-pointers and calling them
+<li> 取出函数指针并对它们进行调用
 
 </li>
-<li> Using dependent funspecs to handle the impredicative quantification caused by referring to one 
-   mpred (the hidden representation invariant) within another mpred (the funspec)
+<li> 使用依赖型函数规约来处理在一个 mpred(隐藏的表示不变式)内部引用另一个
+   mpred(函数规约)所导致的非直谓量化
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-Development of this chapter was supported by National Science Foundation grant CCF-2219757 
-and by the Center for Prediction, Reasoning, and Intelligence for Multiphysics Exploration (C-PRIME),
-a PSAAP-IV project funded by the Department of Energy, grant number DE-NA0004264.
-
+本章的开发得到了国家科学基金会拨款 CCF-2219757 的支持，以及
+多物理场探索预测、推理与智能中心(C-PRIME)的支持，该中心是美国能源部资助的
+PSAAP-IV 项目，拨款编号 DE-NA0004264。
+ 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-11-26&nbsp;15:15&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-11-26&nbsp;16:01&nbsp;*)</span><br/>
 </div>
 </div>
 

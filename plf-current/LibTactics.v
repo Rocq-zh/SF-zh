@@ -4955,4 +4955,4 @@ End LibTacticsCompatibility.
 Open Scope nat_scope.
 
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

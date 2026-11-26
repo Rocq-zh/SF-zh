@@ -434,4 +434,4 @@ Rocq 的引用。*)
 (** 【《软件基础》】 系列的开发，部分由【国家科学基金会|National Science Foundation】
     在 NSF 科研赞助 1521523 号【深度规范科学|The Science of Deep Specification】下提供支持。 *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

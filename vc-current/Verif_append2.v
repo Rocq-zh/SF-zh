@@ -74,12 +74,12 @@ Qed.
   证明 [wand_derives]。你可以使用关于 [*] 的其他证明规则，
   如 [sepcon_derives]。另外，策略 [sep_apply] 可能有用。 *)
 
-(** **** Exercise: 2 stars, standard: (wand_derives) *)
+(** **** 练习： 2 stars，标准: (wand_derives) *)
 Lemma wand_derives_from_adjoint_and_modus_ponens:
   forall P P' Q Q' : mpred,
    P' |-- P  ->  Q |-- Q'  ->  P -* Q |-- P' -* Q'.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 定理 [wand_frame_ver] 是蕴含【传递性|Transitivity】的对应物。
@@ -90,23 +90,23 @@ Check wand_frame_ver.
 
 (** 用 [wand_sepcon_adjoint] 与 [sep_apply (modus_ponens_wand ...)] 证明它 *)
 
-(** **** Exercise: 2 stars, standard: (wand_frame_ver) *)
+(** **** 练习： 2 stars，标准: (wand_frame_ver) *)
 Lemma wand_frame_ver_from_adjoint_and_modus_ponens:
   forall P Q R : mpred, (P -* Q) * (Q -* R) |-- P -* R.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 更多练习：证明 [emp -* emp] 与 [emp] 等价。 *)
 
-(** **** Exercise: 3 stars, standard: (emp_wand_emp) *)
+(** **** 练习： 3 stars，标准: (emp_wand_emp) *)
 Lemma emp_wand_emp_right: emp |-- emp -* emp.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma emp_wand_emp_left: emp -* emp |-- emp.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -194,18 +194,18 @@ Qed.
  下列练习证明 [singleton_lseg] 与 [lseg_list]
  的对应物。 *)
 
-(** **** Exercise: 2 stars, standard: (singleton_wlseg) *)
+(** **** 练习： 2 stars，标准: (singleton_wlseg) *)
 Lemma singleton_wlseg: forall (a: val) (x y: val),
   data_at Tsh t_list (a, y) x |-- wlseg [a] x y.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard: (wlseg_list) *)
+(** **** 练习： 2 stars，标准: (wlseg_list) *)
 Lemma wlseg_list: forall (s1 s2: list val) (x y: val),
   wlseg s1 x y * listrep s2 y |-- listrep (s1 ++ s2) x.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -214,14 +214,14 @@ Proof.
 (** 现在，我们准备好重新证明 C 程序 [append] 的正确性。
     这一次，我们将用 [wlseg] 来书写【循环不变式|Loop Invariant】。 *)
 
-(** **** Exercise: 3 stars, standard: (body_append_alter2) *)
+(** **** 练习： 3 stars，标准: (body_append_alter2) *)
 Lemma body_append_alter2: semax_body Vprog Gprog f_append append_spec.
 Proof.
 start_function.
 forward_if. (* if (x == NULL) *)
 - (* then 分支 *)
   rewrite (listrep_null _ x) by auto.
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 - (* else 分支 *)
   rewrite (listrep_nonnull _ x) by auto.
   Intros h r u.
@@ -239,7 +239,7 @@ forward_if. (* if (x == NULL) *)
  + (* 当前断言蕴含循环不变式 *)
    (** 要从当前断言导出循环不变式，关键在于
      引入 [wlseg]。这里 [emp_wlseg] 可能对你有帮助。 *)
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
  + (* 循环测试可安全执行 *)
      entailer!.
  + (* 循环体保持不变式 *)
@@ -249,15 +249,15 @@ forward_if. (* if (x == NULL) *)
   单元素单元构成一条更长的列表段，其内容为
   [s1a ++ b :: nil]。这里 [singleton_wlseg] 与
   [wlseg_wlseg] 可能有用。 *)
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
  + (* 循环之后 *)
    (** 对 return 命令做符号执行之后，你需要把三样东西
     拼成一条完整的链表：
     [s1a] 的列表段、[b] 的单元素单元，以及 [s2] 的另一条链表。
     新链表的内容是 [s1a ++ b :: s2]。
     这里 [singleton_wlseg] 与 [wlseg_list] 可能有用。 *)
-  (* FILL IN HERE *) admit.
-(* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) admit.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -373,31 +373,31 @@ Definition lbseg (contents: list val) (x y: val) :=
   提示：证明 [wlseg] 的性质与证明 [lbseg] 的性质
   应当非常相似。 *)
 
-(** **** Exercise: 1 star, standard: (emp_lbseg)
+(** **** 练习： 1 star，标准: (emp_lbseg)
 
     从 [emp] 引入魔杖表达式 [lbseg]。 *)
 Lemma emp_lbseg: forall (x: val),
   emp |-- lbseg [] x x.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard: (lbseg_lbseg)
+(** **** 练习： 2 stars，标准: (lbseg_lbseg)
 
     合并两条魔杖表达式。 *)
 Lemma lbseg_lbseg: forall (s1 s2: list val) (x y z: val),
   lbseg s2 y z * lbseg s1 x y |-- lbseg (s1 ++ s2) x z.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard: (listbox_lbseg)
+(** **** 练习： 2 stars，标准: (listbox_lbseg)
 
     消去魔杖表达式。 *)
 Lemma listbox_lbseg: forall (s1 s2: list val) (x y: val),
   lbseg s1 x y * listboxrep s2 y |-- listboxrep (s1 ++ s2) x.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -489,4 +489,4 @@ Proof.
     entailer!.
 Qed.
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

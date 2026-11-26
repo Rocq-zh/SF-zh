@@ -252,4 +252,4 @@ idtac "---------- bin_nat_bin ---------".
 Print Assumptions bin_nat_bin.
 Abort.
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

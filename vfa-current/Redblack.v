@@ -420,7 +420,7 @@ Proof.
   all: try eapply ForallT_greater; try eapply ForallT_less; eauto; try lia.
 Qed.
 
-(** **** Exercise: 2 stars, standard (balanceP) *)
+(** **** 练习： 2 stars，标准 (balanceP) *)
 
 (** Prove that [balance] preserves [ForallT P]. Use proof automation
     with [match goal] and/or [all:].*)
@@ -432,11 +432,11 @@ Lemma balanceP : forall (V : Type) (P : key -> V -> Prop) (c : color) (l r : tre
     P k v ->
     ForallT P (balance c l k v r).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (insP) *)
+(** **** 练习： 2 stars，标准 (insP) *)
 
 (** Prove that [ins] preserves [ForallT P]. Hint: proceed by induction on [t].
     Use the previous lemma. There's no need for automated case analysis. *)
@@ -446,11 +446,11 @@ Lemma insP : forall (V : Type) (P : key -> V -> Prop) (t : tree V) (k : key) (v 
     P k v ->
     ForallT P (ins k v t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (ins_BST) *)
+(** **** 练习： 3 stars，标准 (ins_BST) *)
 
 (** Prove that [ins] maintains [BST].  Proceed by induction on [t].
     You don't need any automated case analysis. *)
@@ -459,11 +459,11 @@ Lemma ins_BST : forall (V : Type) (t : tree V) (k : key) (v : V),
     BST t ->
     BST (ins k v t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (insert_BST) *)
+(** **** 练习： 2 stars，标准 (insert_BST) *)
 
 (** Prove the main theorem: [insert] preserves [BST]. You do
     not need induction. *)
@@ -472,7 +472,7 @@ Theorem insert_BST : forall (V : Type) (t : tree V) (v : V) (k : key),
     BST t ->
     BST (insert k v t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -493,7 +493,7 @@ Proof. auto. Qed.
 
 (** The next two equations are more challenging because of [balance]. *)
 
-(** **** Exercise: 4 stars, standard (balance_lookup) *)
+(** **** 练习： 4 stars，标准 (balance_lookup) *)
 
 (** Prove that [balance] preserves the result of [lookup] on non-empty
     trees. Use the same proof technique as in [balance_BST]. *)
@@ -511,11 +511,11 @@ Lemma balance_lookup: forall (V : Type) (d : V) (c : color) (k k' : key) (v : V)
            then lookup d k' r
            else v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (lookup_ins_eq) *)
+(** **** 练习： 3 stars，标准 (lookup_ins_eq) *)
 
 (** Verify the second equation, though for [ins] rather than [insert].
     Proceed by induction on the evidence that [t] is a [BST].  Note
@@ -529,11 +529,11 @@ Lemma lookup_ins_eq: forall (V : Type) (d : V) (t : tree V) (k : key) (v : V),
     BST t ->
     lookup d k (ins k v t) = v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (lookup_ins_neq) *)
+(** **** 练习： 3 stars，标准 (lookup_ins_neq) *)
 
 (** Verify the third equation, again for [ins] instead of [insert].
     The same hints as for the second equation hold. *)
@@ -544,21 +544,21 @@ Theorem lookup_ins_neq: forall (V : Type) (d : V) (t : tree V) (k k' : key)
     k <> k' ->
     lookup d k' (ins k v t) = lookup d k' t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (** Finish verifying the second and third equations. The proofs are
     almost identical to each other. No induction is needed. *)
 
-(** **** Exercise: 2 stars, standard (lookup_insert) *)
+(** **** 练习： 2 stars，标准 (lookup_insert) *)
 
 Theorem lookup_insert_eq : forall (V : Type) (d : V) (t : tree V) (k : key)
                              (v : V),
     BST t ->
     lookup d k (insert k v t) = v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem lookup_insert_neq: forall (V : Type) (d : V) (t : tree V) (k k' : key)
                              (v : V),
@@ -566,7 +566,7 @@ Theorem lookup_insert_neq: forall (V : Type) (d : V) (t : tree V) (k k' : key)
     k <> k' ->
     lookup d k' (insert k v t) = lookup d k' t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -650,7 +650,7 @@ Inductive RB {V : Type} : tree V -> color -> nat -> Prop :=
     RB r Black n ->
     RB (T Black l k v r) c (S n).
 
-(** **** Exercise: 1 star, standard (RB_blacken_parent) *)
+(** **** 练习： 1 star，标准 (RB_blacken_parent) *)
 
 (** Prove that blackening a parent would preserve the red-black
     invariants. *)
@@ -658,7 +658,7 @@ Inductive RB {V : Type} : tree V -> color -> nat -> Prop :=
 Lemma RB_blacken_parent : forall (V : Type) (t : tree V) (n : nat),
     RB t Red n -> RB t Black n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -676,7 +676,7 @@ Inductive NearlyRB {V : Type} : tree V -> nat -> Prop :=
     RB r Black n ->
     NearlyRB (T Black l k v r) (S n).
 
-(** **** Exercise: 4 stars, standard (ins_RB) *)
+(** **** 练习： 4 stars，标准 (ins_RB) *)
 
 (** Prove that [ins] creates a tree that is either red-black or nearly
     so, depending on what the parent's color was.
@@ -716,7 +716,7 @@ Proof.
     (* There's nothing more you need to fill in here. Just don't
        forget to change the [Admitted.] to [Qed.] when you have
        finished developing [prove_RB]. *)
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -728,7 +728,7 @@ Proof.
   intros. apply ins_RB. assumption.
 Qed.
 
-(** **** Exercise: 1 star, standard (RB_blacken_root) *)
+(** **** 练习： 1 star，标准 (RB_blacken_root) *)
 
 (** Prove that blackening a subtree root (whose hypothetical parent is
     black) would preserve the red-black invariants, though the black
@@ -739,11 +739,11 @@ Lemma RB_blacken_root : forall (V : Type) (t : tree V) (n : nat),
     RB t Black n ->
     exists (n' : nat), RB (make_black t) Red n'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (insert_RB) *)
+(** **** 练习： 1 star，标准 (insert_RB) *)
 
 (** Prove that [insert] produces a red-black tree when given one as
     input.  This can be done entirely with lemmas already proved. *)
@@ -752,11 +752,11 @@ Lemma insert_RB : forall (V : Type) (t : tree V) (k : key) (v : V) (n : nat),
     RB t Red n ->
     exists (n' : nat), RB (insert k v t) Red n'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (redblack_bound) *)
+(** **** 练习： 4 stars，高级 (redblack_bound) *)
 
 (** To confirm that red-black trees are approximately balanced, define
     functions to compute the height (i.e., maximum depth) and minimum
@@ -775,18 +775,18 @@ Proof.
       helpful lemmas. *)
 
 Fixpoint height {V : Type} (t : tree V) : nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Fixpoint mindepth {V : Type} (t : tree V) : nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Lemma redblack_balanced : forall (V : Type) (t : tree V) (c : color) (n : nat),
     RB t c n ->
     (height t <= 2 * mindepth t + 1)%nat.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_redblack_bound : option (nat*string) := None.
 
 (** [] *)
@@ -835,4 +835,4 @@ On the same machine that prints,
     - Red-black trees are about as fast on consecutive insertions as
       on random. *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

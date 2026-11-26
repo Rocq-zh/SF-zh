@@ -115,7 +115,7 @@ Print ChoosableFromInterval.
      ===> [ 1, 2, 1, 9, 8, 10, 3, 6, 0, 1, 8 ]
 *)
 
-(** **** Exercise: 1 star, standard, optional (cfi)
+(** **** 练习： 1 star，标准，可选 (cfi)
 
     Print out the full definition of [ChoosableFromInterval].  Can you
     understand what it means?
@@ -472,21 +472,21 @@ Fixpoint genTreeSized' {A} (sz : nat) (g : G A) : G (Tree A) :=
 
 (** This looks better. *)
 
-(** **** Exercise: 2 stars, standard (genListSized)
+(** **** 练习： 2 stars，标准 (genListSized)
 
     Write a sized generator for lists, following [genTreeSized']. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 3 stars, standard (genColorOption)
+(** **** 练习： 3 stars，标准 (genColorOption)
 
     Write a custom generator for values of type [option color].  Make
     it generate [None] about 1/10th of the time, and make it generate
     [Some Red] three times as often as the other colors. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1011,30 +1011,30 @@ Fixpoint tern_mirror {A : Type} (t : TernaryTree A) : TernaryTree A :=
     | TNode x l m r => TNode x (tern_mirror r) m (tern_mirror l)
   end.
 
-(** **** Exercise: 1 star, standard (show_tern_tree)
+(** **** 练习： 1 star，标准 (show_tern_tree)
 
     Write a [Show] instance for Ternary Trees. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 2 stars, standard (gen_tern_tree)
+(** **** 练习： 2 stars，标准 (gen_tern_tree)
 
     Write a generator for ternary trees. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** The following line should generate a bunch of nat ternary trees. *)
 (* Sample (@genTernTreeSized nat 3 (choose (0,10))).
 
     [] *)
 
-(** **** Exercise: 2 stars, standard (shrink_tern_tree)
+(** **** 练习： 2 stars，标准 (shrink_tern_tree)
 
     Write a shrinker for ternary trees. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1130,12 +1130,12 @@ Definition genDirection : G direction :=
 
 #[export] Instance shrinkPath : Shrink path := shrinkList.
 
-(** **** Exercise: 4 stars, standard (bug_finding_tern_tree)
+(** **** 练习： 4 stars，标准 (bug_finding_tern_tree)
 
     Using [genTernTreeSized] and [shrinkTernTree] find (and fix!) any
     bugs in [tern_mirror]. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1270,12 +1270,12 @@ End DefineGenSized.
 
 (* QuickChick faultyMirrorP. *)
 
-(** **** Exercise: 2 stars, standard (tern_tree_typeclasses)
+(** **** 练习： 2 stars，标准 (tern_tree_typeclasses)
 
     Add typeclass instances for [GenSized] and [Shrink] so that you
     can [QuickChick tern_mirror_path_flip] directly. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (*QuickChick tern_mirror_path_flip.
 
@@ -1427,13 +1427,13 @@ Definition treeProp (g : nat -> G nat -> G (Tree nat)) n :=
     about that?
  *)
 
-(** **** Exercise: 2 stars, standard (genTreeSized'')
+(** **** 练习： 2 stars，标准 (genTreeSized'')
 
     Write a generator [genTreeSized''] that generates fewer empty
     trees. Check your results using [collect].
 *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1611,7 +1611,7 @@ QuickChick insert_spec_sorted.
 *)
 (** Does this mean we are happy? *)
 
-(** **** Exercise: 5 stars, standard, optional (uniform_sorted)
+(** **** 练习： 5 stars，标准，可选 (uniform_sorted)
 
     Using "collect", find out whether generating a sorted list of
     numbers between 0 and 5 is uniform in the frequencies with which
@@ -1621,7 +1621,7 @@ QuickChick insert_spec_sorted.
     achieves a more uniform distribution (preserving uniformity in the
     lengths). *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1700,13 +1700,13 @@ Definition insertBST_spec' (low high : nat) (x : nat) (t : Tree nat) :=
 *)
 (** ... we see that 90%% of tests are being discarded. *)
 
-(** **** Exercise: 4 stars, standard (gen_bst)
+(** **** 练习： 4 stars，标准 (gen_bst)
 
     Write a generator that produces binary search trees directly, so
     that you run 10000 tests with 0 discards. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(* 2026-11-26 15:17 *)
+(* 2026-11-26 16:03 *)

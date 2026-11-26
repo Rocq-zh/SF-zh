@@ -817,7 +817,7 @@ Abort.
 (* ----------------------------------------------------------------- *)
 (** *** Consequence and Frame Properties for [wpgen] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (wpgen_conseq)
+(** **** 练习： 3 stars，标准，特别有用 (wpgen_conseq)
 
     Prove that [wpgen E t] satisfies the same consequence rule as [wp t]. The
     statement is directly adapted from [wp_conseq], from [WPsem]. Hint:
@@ -826,11 +826,11 @@ Abort.
 Lemma wpgen_conseq : forall t E Q1 Q2,
   Q1 ===> Q2 ->
   wpgen E t Q1 ==> wpgen E t Q2.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, especially useful (wpgen_frame)
+(** **** 练习： 4 stars，标准，特别有用 (wpgen_frame)
 
     Prove that [wpgen E t] satisfies the same frame rule as [wp t]. The
     statement is directly adapted from [wp_frame], from [WPsem]. The
@@ -838,7 +838,7 @@ Proof using. (* FILL IN HERE *) Admitted.
 
 Lemma wpgen_frame : forall t E H Q,
   (wpgen E t Q) \* H ==> wpgen E t (Q \*+ H).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1318,7 +1318,7 @@ Proof using.
   xsimpl.
 Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_succ_using_incr_with_xlemmas)
+(** **** 练习： 2 stars，标准，特别有用 (triple_succ_using_incr_with_xlemmas)
 
     Using x-lemmas, simplify the proof of [triple_succ_using_incr], which was
     carried out using triples in chapter [Rules]. *)
@@ -1327,7 +1327,7 @@ Lemma triple_succ_using_incr_with_xlemmas : forall (n:int),
   triple (trm_app succ_using_incr n)
     \[]
     (fun v => \[v = n+1]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1402,7 +1402,7 @@ Proof using.
   xsimpl.
 Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_succ_using_incr_with_xtactics)
+(** **** 练习： 2 stars，标准，特别有用 (triple_succ_using_incr_with_xtactics)
 
     Using x-tactics, prove [succ_using_incr]. *)
 
@@ -1410,7 +1410,7 @@ Lemma triple_succ_using_incr_with_xtactics : forall (n:int),
   triple (trm_app succ_using_incr n)
     \[]
     (fun v => \[v = n+1]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1764,7 +1764,7 @@ Definition succtwice : val :=
        let 'a = 'f 'n in
        'f 'a }>.
 
-(** **** Exercise: 2 stars, standard, optional (triple_succtwice_using_xletval)
+(** **** 练习： 2 stars，标准，可选 (triple_succtwice_using_xletval)
 
     Verify the function [succtwice] using [xletval] and [xappfun], without using
     [xfun]. *)
@@ -1773,11 +1773,11 @@ Lemma triple_succtwice_using_xletval : forall (n:int),
   triple (succtwice n)
     \[]
     (fun r => \[r = n + 2]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (triple_succtwice_using_xfun)
+(** **** 练习： 2 stars，标准，可选 (triple_succtwice_using_xfun)
 
     Verify the function [succtwice] using [xfun]. *)
 
@@ -1785,7 +1785,7 @@ Lemma triple_succtwice_using_xfun : forall (n:int),
   triple (succtwice n)
     \[]
     (fun r => \[r = n + 2]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1869,11 +1869,11 @@ Lemma xconseq_lemma : forall Q1 Q2 H F,
   Q1 ===> Q2 ->
   H ==> mkstruct F Q2.
 
-(** **** Exercise: 1 star, standard, optional (xconseq_lemma)
+(** **** 练习： 1 star，标准，可选 (xconseq_lemma)
 
     Prove the [xconseq_lemma]. *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1894,12 +1894,12 @@ Lemma xframe_lemma : forall H1 H2 H Q Q1 F,
   Q1 \*+ H2 ===> Q ->
   H ==> mkstruct F Q.
 
-(** **** Exercise: 2 stars, standard, optional (xframe_lemma)
+(** **** 练习： 2 stars，标准，可选 (xframe_lemma)
 
     Prove the [xframe_lemma]. Exploit the properties of [mkstruct]; do not try
     to unfold the definition of [mkstruct]. *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -2079,7 +2079,7 @@ Definition wpgen_fun' (Fof:val->formula) : formula := fun Q =>
 Definition wpgen_fun (Fof:val->formula) : formula := fun Q =>
   \forall vf, \[forall vx Q', Fof vx Q' ==> wp (trm_app vf vx) Q'] \-* Q vf.
 
-(** **** Exercise: 2 stars, standard, optional (wpgen_fun_eq)
+(** **** 练习： 2 stars，标准，可选 (wpgen_fun_eq)
 
     Prove that [wpgen_fun'] is equivalent to [wpgen_fun]. *)
 
@@ -2091,7 +2091,7 @@ Proof using.
  { applys himpl_hforall_r. intros vf. xchange (hforall_specialize vf).
    xsimpl. intros M. rewrite hwand_hpure_l. xsimpl.
    introv. rewrite wp_equiv. applys M. xsimpl. }
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -2343,7 +2343,7 @@ Definition forloop : val :=
     satisfying [I (i+1)]. For simplicity, we specify the function only in the
     case where [a <= b]. *)
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_forloop)
+(** **** 练习： 4 stars，标准，特别有用 (triple_forloop)
 
     Verify the function [forloop]. Hint: provide the specification of [g] to
     [xfun]. To set up the induction, use the sequence:
@@ -2359,7 +2359,7 @@ Lemma triple_forloop : forall (I:int->hprop) (a b:int) (f:val),
   triple (forloop a b f)
     (I a)
     (fun r => I b).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -2397,4 +2397,4 @@ End WPgenRec.
     the existence of a _pretty_ Separation Logic proof featuring local reasoning
     --that is, allowing for maximal usage of the frame rule. *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

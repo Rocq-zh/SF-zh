@@ -143,7 +143,7 @@ Proof.
   intros. destruct (select x l) as [c' d'] eqn:E. auto.
 Qed.
 
-(** **** Exercise: 2 stars, standard (select_perm) *)
+(** **** 练习： 2 stars，标准 (select_perm) *)
 
 (** Prove that [select] returns a permutation of its input. Proceed by
     induction on [l].  The [inv] tactic defined at the end of
@@ -153,11 +153,11 @@ Qed.
 Lemma select_perm: forall x l y r,
     select x l = (y, r) -> Permutation (x :: l) (y :: r).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (select_rest_length) *)
+(** **** 练习： 1 star，标准 (select_rest_length) *)
 
 (** Prove that [select] returns a list that has the correct
     length. You can do this without induction if you make use of
@@ -166,11 +166,11 @@ Proof.
 Lemma select_rest_length : forall x l y r,
     select x l = (y, r) -> length l = length r.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (selsort_perm) *)
+(** **** 练习： 3 stars，标准 (selsort_perm) *)
 
 (** Prove that if you provide sufficient fuel, [selsort] produces a
     permutation.  Proceed by induction on [n]. *)
@@ -178,22 +178,22 @@ Proof.
 Lemma selsort_perm: forall n l,
     length l = n -> Permutation l (selsort l n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (selection_sort_perm) *)
+(** **** 练习： 1 star，标准 (selection_sort_perm) *)
 
 (** Prove that [selection_sort] produces a permutation. *)
 
 Lemma selection_sort_perm: forall l,
     Permutation l (selection_sort l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (select_fst_leq) *)
+(** **** 练习： 2 stars，标准 (select_fst_leq) *)
 
 (** Prove that the first component of [select x _] is no bigger than
     [x]. Proceed by induction on [al]. *)
@@ -202,7 +202,7 @@ Lemma select_fst_leq: forall al bl x y,
     select x al = (y, bl) ->
     y <= x.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -213,7 +213,7 @@ Definition le_all x xs := Forall (fun y => x <= y) xs.
 Hint Unfold le_all : core.
 Infix "<=*" := le_all (at level 70, no associativity).
 
-(** **** Exercise: 1 star, standard (le_all__le_one) *)
+(** **** 练习： 1 star，标准 (le_all__le_one) *)
 
 (** Prove that if [y] is no more than any of the elements of [lst],
     and if [n] is in [lst], then [y] is no more than [n]. Hint: a
@@ -221,11 +221,11 @@ Infix "<=*" := le_all (at level 70, no associativity).
 
 Lemma le_all__le_one : forall lst y n,
     y <=* lst -> In n lst -> y <= n.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (select_smallest) *)
+(** **** 练习： 2 stars，标准 (select_smallest) *)
 
 (** Prove that the first component of [select _ _] is no bigger than
     any of the elements in the second component. Proceed by induction
@@ -235,11 +235,11 @@ Lemma select_smallest: forall al bl x y,
     select x al = (y, bl) ->
     y <=* bl.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (select_in) *)
+(** **** 练习： 2 stars，标准 (select_in) *)
 
 (** Prove that the element returned by [select] must be one of the
     elements in its input. Proceed by induction on [al]. *)
@@ -248,11 +248,11 @@ Lemma select_in : forall al bl x y,
     select x al = (y, bl) ->
     In y (x :: al).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (cons_of_small_maintains_sort) *)
+(** **** 练习： 3 stars，标准 (cons_of_small_maintains_sort) *)
 
 (** Prove that adding an element to the beginning of a
     selection-sorted list maintains sortedness, as long as the element
@@ -265,11 +265,11 @@ Lemma cons_of_small_maintains_sort: forall bl y n,
     sorted (selsort bl n) ->
     sorted (y :: selsort bl n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (selsort_sorted) *)
+(** **** 练习： 2 stars，标准 (selsort_sorted) *)
 
 (** Prove that [selsort] produces a sorted list when given
     sufficient fuel.  Proceed by induction on [n].  This proof
@@ -278,29 +278,29 @@ Proof.
 Lemma selsort_sorted : forall n al,
     length al = n -> sorted (selsort al n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (selection_sort_sorted) *)
+(** **** 练习： 1 star，标准 (selection_sort_sorted) *)
 
 (** Prove that [selection_sort] produces a sorted list. *)
 
 Lemma selection_sort_sorted : forall al,
     sorted (selection_sort al).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (selection_sort_is_correct) *)
+(** **** 练习： 1 star，标准 (selection_sort_is_correct) *)
 
 (** Finish the proof of correctness! *)
 
 Theorem selection_sort_is_correct :
   is_a_sorting_algorithm selection_sort.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -367,7 +367,7 @@ Print selsort'_terminate.
 
 Check selsort'_equation.
 
-(** **** Exercise: 1 star, standard (selsort'_perm) *)
+(** **** 练习： 1 star，标准 (selsort'_perm) *)
 
 (** Hint: Follow the same strategy as [selsort_perm]. In our solution,
     there was only a one-line change. *)
@@ -375,11 +375,11 @@ Check selsort'_equation.
 Lemma selsort'_perm : forall n l,
     length l = n -> Permutation l (selsort' l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (cons_of_small_maintains_sort') *)
+(** **** 练习： 1 star，标准 (cons_of_small_maintains_sort') *)
 
 (** Hint: Follow the same strategy as
     [cons_of_small_maintains_sort']. In our solution, there was only a
@@ -389,28 +389,28 @@ Lemma cons_of_small_maintains_sort': forall bl y,
     y <=* bl ->
     sorted (selsort' bl) ->
     sorted (y :: selsort' bl).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (selsort'_sorted) *)
+(** **** 练习： 1 star，标准 (selsort'_sorted) *)
 
 (** Hint: Follow the same strategy as [selsort_sorted]. In our
     solution, there were only three small changes. *)
 
 Lemma selsort'_sorted : forall n al,
     length al = n -> sorted (selsort' al).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (selsort'_is_correct) *)
+(** **** 练习： 1 star，标准 (selsort'_is_correct) *)
 
 (** Finish the proof of correctness! *)
 
 Theorem selsort'_is_correct :
   is_a_sorting_algorithm selsort'.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -426,37 +426,37 @@ From VFA Require Import Multiset.
     instead of permutations. These exercises and their proofs were
     contributed by William Ma. *)
 
-(** **** Exercise: 3 stars, standard, optional (select_contents) *)
+(** **** 练习： 3 stars，标准，可选 (select_contents) *)
 
 Lemma select_contents : forall al bl x y,
   select x al = (y, bl) ->
   union (singleton x) (contents al) = union (singleton y) (contents bl).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (selection_sort_contents) *)
+(** **** 练习： 3 stars，标准，可选 (selection_sort_contents) *)
 
 Lemma selection_sort_contents : forall n l,
   length l = n ->
   contents l = contents (selection_sort l).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (sorted_iff_sorted) *)
+(** **** 练习： 2 stars，标准，可选 (sorted_iff_sorted) *)
 
 Lemma sorted_iff_sorted : forall l, sorted l <-> Sort.sorted l.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (selection_sort_correct') *)
+(** **** 练习： 1 star，标准，可选 (selection_sort_correct') *)
 
 Theorem selection_sort_correct' :
   is_a_sorting_algorithm' selection_sort.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

@@ -33,27 +33,27 @@ Fixpoint count (v:nat) (s:bag) : nat :=
 Definition bag_eqv (b1 b2: bag) : Prop :=
   forall n, count n b1 = count n b2.
 
-(** **** Exercise: 2 stars, standard (bag_eqv_properties) *)
+(** **** 练习： 2 stars，标准 (bag_eqv_properties) *)
 
 (* It is easy to prove [bag_eqv] is an equivalence relation. *)
 
 Lemma bag_eqv_refl : forall b, bag_eqv b b.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma bag_eqv_sym: forall b1 b2, bag_eqv b1 b2 -> bag_eqv b2 b1.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma bag_eqv_trans: forall b1 b2 b3, bag_eqv b1 b2 -> bag_eqv b2 b3 -> bag_eqv b1 b3.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** The following little lemma is handy in a couple of places. *)
 
 Lemma bag_eqv_cons : forall x b1 b2, bag_eqv b1 b2 -> bag_eqv (x::b1) (x::b2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -67,7 +67,7 @@ Proof.
 Definition is_a_sorting_algorithm' (f: list nat -> list nat) :=
   forall al, bag_eqv al (f al) /\ sorted (f al).
 
-(** **** Exercise: 3 stars, standard (insert_bag)
+(** **** 练习： 3 stars，标准 (insert_bag)
 
     First, prove the auxiliary lemma [insert_bag], which will be
     useful for proving [sort_bag] below.  Your proof will be by
@@ -75,14 +75,14 @@ Definition is_a_sorting_algorithm' (f: list nat -> list nat) :=
 
 Lemma insert_bag: forall x l, bag_eqv (x::l) (insert x l).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (sort_bag)
+(** **** 练习： 2 stars，标准 (sort_bag)
 
     Now prove that sort preserves bag contents. *)
 Theorem sort_bag: forall l, bag_eqv l (sort l).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Now we wrap it all up.  *)
@@ -93,7 +93,7 @@ Proof.
 split. apply sort_bag. apply sort_sorted.
 Qed.
 
-(** **** Exercise: 1 star, standard (permutations_vs_multiset)
+(** **** 练习： 1 star，标准 (permutations_vs_multiset)
 
     Compare your proofs of [insert_perm, sort_perm] with your proofs
     of [insert_bag, sort_bag].  Which proofs are simpler?
@@ -108,7 +108,7 @@ Qed.
       - [ ] multisets
 
    Put an X in one box in each list. *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_permutations_vs_multiset : option (nat*string) := None.
 (** [] *)
 
@@ -121,14 +121,14 @@ Definition manual_grade_for_permutations_vs_multiset : option (nat*string) := No
 
        [Permutation al bl <-> bag_eqv al bl.] *)
 
-(** **** Exercise: 3 stars, standard (perm_bag)
+(** **** 练习： 3 stars，标准 (perm_bag)
 
     The forward direction is straighforward, by induction on the evidence for
     [Permutation]: *)
 Lemma perm_bag:
   forall al bl : list nat,
    Permutation al bl -> bag_eqv al bl.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** The other direction,
@@ -137,34 +137,34 @@ Lemma perm_bag:
     This proof approach is due to Zhong Sheng Hu.
     The first three lemmas are used to prove the fourth one. *)
 
-(** **** Exercise: 2 stars, advanced (bag_nil_inv) *)
+(** **** 练习： 2 stars，高级 (bag_nil_inv) *)
 Lemma bag_nil_inv : forall b, bag_eqv [] b -> b = [].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (bag_cons_inv) *)
+(** **** 练习： 3 stars，高级 (bag_cons_inv) *)
 Lemma bag_cons_inv : forall l x n,
     S n = count x l ->
     exists l1 l2,
       l = l1 ++ x :: l2
       /\ count x (l1 ++ l2) = n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced (count_insert_other) *)
+(** **** 练习： 2 stars，高级 (count_insert_other) *)
 Lemma count_insert_other : forall l1 l2 x y,
     y <> x -> count y (l1 ++ x :: l2) = count y (l1 ++ l2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (bag_perm) *)
+(** **** 练习： 3 stars，高级 (bag_perm) *)
 Lemma bag_perm:
   forall al bl, bag_eqv al bl -> Permutation al bl.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -189,4 +189,4 @@ Qed.
 
 (** $Date$ *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

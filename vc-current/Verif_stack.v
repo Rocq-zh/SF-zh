@@ -162,12 +162,12 @@ Arguments listrep il p : simpl never.
 (** 照例，我们应当填充提示数据库
     [saturate_local] 与 [valid_pointer] *)
 
-(** **** Exercise: 1 star, standard (stack_listrep_properties) *)
+(** **** 练习： 1 star，标准 (stack_listrep_properties) *)
 Lemma listrep_local_prop: forall il p, listrep il p |--
         !! (is_pointer_or_null p  /\ (p=nullval <-> il=nil)).
 (** 看看还记不记得怎么证明；也可以再翻翻
   [Verif_reverse]，看它是怎么做的。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_local_prop : saturate_local.
 
 Lemma listrep_valid_pointer:
@@ -175,7 +175,7 @@ Lemma listrep_valid_pointer:
    listrep il p |-- valid_pointer p.
 (** 看看还记不记得怎么证明；也可以再翻翻
   [Verif_reverse]，看它是怎么做的。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_valid_pointer : valid_pointer.
 (** [] *)
 
@@ -201,16 +201,16 @@ Definition stack (il: list Z) (p: val) :=
   listrep il q.
 
 Arguments stack il p : simpl never.
-(** **** Exercise: 1 star, standard (stack_properties) *)
+(** **** 练习： 1 star，标准 (stack_properties) *)
 
 Lemma stack_local_prop: forall il p, stack il p |--  !! (isptr p).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve stack_local_prop : saturate_local.
 
 Lemma stack_valid_pointer:
   forall il p,
    stack il p |-- valid_pointer p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve stack_valid_pointer : valid_pointer.
 (** [] *)
 
@@ -277,26 +277,26 @@ Definition Gprog : funspecs :=
   提示：在 [body_pop]、[body_push] 与 [body_newstack] 的
   开头，你首先应当做的是 [unfold stack in *]。 *)
 
-(** **** Exercise: 2 stars, standard (body_pop) *)
+(** **** 练习： 2 stars，标准 (body_pop) *)
 Lemma body_pop: semax_body Vprog Gprog f_pop pop_spec.
 Proof.
 start_function.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (body_push) *)
+(** **** 练习： 2 stars，标准 (body_push) *)
 Lemma body_push: semax_body Vprog Gprog f_push push_spec.
 Proof.
 start_function.
 forward_call (Tstruct _cons noattr, gv).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (body_newstack) *)
+(** **** 练习： 2 stars，标准 (body_newstack) *)
 Lemma body_newstack: semax_body Vprog Gprog f_newstack newstack_spec.
 Proof.
 start_function.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

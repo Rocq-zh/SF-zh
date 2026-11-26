@@ -113,7 +113,7 @@ Example test_repeat2 :
   repeat bool false 1 = cons bool false (nil bool).
 Proof. reflexivity. Qed.
 
-(** **** Exercise: 2 stars, standard, optional (mumble_grumble)
+(** **** 练习： 2 stars，标准，可选 (mumble_grumble)
 
     考虑以下两个归纳定义的类型： *)
 
@@ -137,7 +137,7 @@ Inductive grumble (X:Type) : Type :=
       - [e mumble (b c 0)]
       - [e bool (b c 0)]
       - [c]  *)
-(* FILL IN HERE *)
+(* 在这里填写 *)
 End MumbleGrumble.
 (** [] *)
 
@@ -353,7 +353,7 @@ Definition list123''' := [1; 2; 3].
 (* ----------------------------------------------------------------- *)
 (** *** 练习 *)
 
-(** **** Exercise: 2 stars, standard (poly_exercises)
+(** **** 练习： 2 stars，标准 (poly_exercises)
 
     下面是一些简单的练习，和 [Lists] 一章中的一样。
     为了实践多态，请完成下面的证明。 *)
@@ -361,32 +361,32 @@ Definition list123''' := [1; 2; 3].
 Theorem app_nil_r : forall (X : Type), forall l : list X,
   l ++ [] = l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem app_assoc : forall A (l m n : list A),
   l ++ m ++ n = (l ++ m) ++ n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Lemma app_length : forall (X : Type) (l1 l2 : list X),
   length (l1 ++ l2) = length l1 + length l2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (more_poly_exercises)
+(** **** 练习： 2 stars，标准 (more_poly_exercises)
 
     这儿有些更有趣的东西... *)
 
 Theorem rev_app_distr: forall X (l1 l2 : list X),
   rev (l1 ++ l2) = rev l2 ++ rev l1.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem rev_involutive : forall X : Type, forall l : list X,
   rev (rev l) = l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -443,7 +443,7 @@ Fixpoint combine {X Y : Type} (lx : list X) (ly : list Y)
   | x :: tx, y :: ty => (x, y) :: (combine tx ty)
   end.
 
-(** **** Exercise: 1 star, standard, optional (combine_checks)
+(** **** 练习： 1 star，标准，可选 (combine_checks)
 
     请尝试在纸上回答以下问题并在 Rocq 中检验你的解答：
     - [combine] 的类型是什么？（即 [Check @combine] 会打印出什么？）
@@ -453,7 +453,7 @@ Fixpoint combine {X Y : Type} (lx : list X) (ly : list Y)
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (split)
+(** **** 练习： 2 stars，标准，特别有用 (split)
 
     函数 [split] 是 [combine] 的平【右逆|Right Inverse】：
     它接受一个序对的列表并返回一个列表的序对。
@@ -462,12 +462,12 @@ Fixpoint combine {X Y : Type} (lx : list X) (ly : list Y)
     请在下面完成 [split] 的定义，确保它能够通过给定的单元测试。 *)
 
 Fixpoint split {X Y : Type} (l : list (X*Y)) : (list X) * (list Y)
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_split:
   split [(1,false);(2,false)] = ([1;2],[false;false]).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -509,21 +509,21 @@ Proof. reflexivity. Qed.
 Example test_nth_error3 : nth_error [true] 2 = None.
 Proof. reflexivity. Qed.
 
-(** **** Exercise: 1 star, standard, optional (hd_error_poly)
+(** **** 练习： 1 star，标准，可选 (hd_error_poly)
 
     请完成上一章中 [hd_error] 的多态定义，确保它能通过下方的单元测试。 *)
 
 Definition hd_error {X : Type} (l : list X) : option X
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 再次强调，要强制将隐式参数转为显式参数，我们可以在函数名前使用 [@]。 *)
 
 Check @hd_error : forall X : Type, list X -> option X.
 
 Example test_hd_error1 : hd_error [1;2] = Some 1.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 Example test_hd_error2 : hd_error  [[1];[2]]  = Some [1].
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -625,24 +625,24 @@ Example test_filter2':
   = [ [3]; [4]; [8] ].
 Proof. reflexivity. Qed.
 
-(** **** Exercise: 2 stars, standard (filter_even_gt7)
+(** **** 练习： 2 stars，标准 (filter_even_gt7)
 
     使用 [filter]（而非 [Fixpoint]）来编写 Rocq 函数 [filter_even_gt7]，
     它接受一个自然数列表作为输入，返回一个只包含大于 [7] 的偶数的列表。 *)
 
 Definition filter_even_gt7 (l : list nat) : list nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_filter_even_gt7_1 :
   filter_even_gt7 [1;2;6;9;10;3;12;8] = [10;12;8].
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Example test_filter_even_gt7_2 :
   filter_even_gt7 [5;2;6;19;129] = [].
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (partition)
+(** **** 练习： 3 stars，标准 (partition)
 
     使用 [filter] 编写一个 Rocq 函数 [partition]，
    给定一个集合 [X]、一个类型为 [X -> bool] 的断言和一个 [list X]，
@@ -655,12 +655,12 @@ Definition partition {X : Type}
                      (test : X -> bool)
                      (l : list X)
                    : list X * list X
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_partition1: partition odd [1;2;3;4;5] = ([1;3;5], [2;4]).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_partition2: partition (fun x => false) [5;9;0] = ([], [5;9;0]).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -701,17 +701,17 @@ Proof. reflexivity. Qed.
 (* ----------------------------------------------------------------- *)
 (** *** 练习 *)
 
-(** **** Exercise: 3 stars, standard (map_rev)
+(** **** 练习： 3 stars，标准 (map_rev)
 
     请证明 [map] 和 [rev] 可交换。（提示：你可能需要定义一个辅助引理。） *)
 
 Theorem map_rev : forall (X Y : Type) (f : X -> Y) (l : list X),
   map f (rev l) = rev (map f l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (flat_map)
+(** **** 练习： 2 stars，标准，特别有用 (flat_map)
 
     函数 [map] 通过一个类型为 [X -> Y] 的函数将 [list X] 映射到 [list Y]。
     我们可以定义一个类似的函数 [flat_map]，它通过一个类型为 [X -> list Y]
@@ -724,12 +724,12 @@ Proof.
 
 Fixpoint flat_map {X Y: Type} (f: X -> list Y) (l: list X)
                    : list Y
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_flat_map1:
   flat_map (fun n => [n;n;n]) [1;5;4]
   = [1; 1; 1; 5; 5; 5; 4; 4; 4].
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** [map] 这个函数不止对列表有意义，以下是一个在 [option] 上的 [map]：*)
@@ -741,7 +741,7 @@ Definition option_map {X Y : Type} (f : X -> Y) (xo : option X)
   | Some x => Some (f x)
   end.
 
-(** **** Exercise: 2 stars, standard, optional (implicit_args)
+(** **** 练习： 2 stars，标准，可选 (implicit_args)
 
     [filter] 和 [map] 的定义和应用在很多地方使用了隐式参数。
     请将隐式参数外层的花括号替换为圆括号，
@@ -791,14 +791,14 @@ Example foldexample4 :
   fold (fun l n => length l + n) [[1];[];[2;3;2];[4]] 0 = 5.
 Proof. reflexivity. Qed.
 
-(** **** Exercise: 1 star, standard, optional (fold_types_different)
+(** **** 练习： 1 star，标准，可选 (fold_types_different)
 
     我们观察到 [fold] 由 [X] 和 [Y] 这【两个】类型变量参数化，形参 [f]
     则是个接受 [X] 和 [Y] 并返回 [Y] 的二元操作符。上面的 [foldexample4]
     示例展示了一个有用的 [X] 和 [Y] 不同的实例。你能想出一种 [X] 和
     [Y] 不同时的应用情景吗？ *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -862,7 +862,7 @@ Check fold_plus : list nat -> nat -> nat.
 
 Module Exercises.
 
-(** **** Exercise: 2 stars, standard (fold_length)
+(** **** 练习： 2 stars，标准 (fold_length)
 
     列表的很多通用函数都可以通过 [fold] 来实现。例如，下面是
     [length] 的另一种实现： *)
@@ -882,26 +882,26 @@ Proof. reflexivity. Qed.
 Theorem fold_length_correct : forall X (l : list X),
   fold_length l = length l.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (fold_map)
+(** **** 练习： 3 stars，标准 (fold_map)
 
     我们也可以用 [fold] 来定义 [map]。请完成下面的 [fold_map]。 *)
 
 Definition fold_map {X Y: Type} (f: X -> Y) (l: list X) : list Y
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 在 Rocq 中写出 [fold_map_correct] 来陈述 [fold_map] 是正确的，然后证明它。
     （提示：再次提醒，在用 [simpl] 化简前记得先用 [unfold] 展开。） *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_fold_map : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced (currying)
+(** **** 练习： 2 stars，高级 (currying)
 
     类型 [X -> Y -> Z] 可以理解为描述这样的函数：它接受两个参数，
     一个类型为 [X]，另一个类型为 [Y]，并返回一个类型为 [Z] 的输出。
@@ -930,7 +930,7 @@ Definition prod_curry {X Y Z : Type}
 
 Definition prod_uncurry {X Y Z : Type}
   (f : X -> Y -> Z) (p : X * Y) : Z
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 举一个柯里化用途的（平凡的）示例，我们可以用它来缩短之前看到的一个示例： *)
 
@@ -948,16 +948,16 @@ Theorem uncurry_curry : forall (X Y Z : Type)
                         x y,
   prod_curry (prod_uncurry f) x y = f x y.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem curry_uncurry : forall (X Y Z : Type)
                         (f : (X * Y) -> Z) (p : X * Y),
   prod_uncurry (prod_curry f) p = f p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced, optional (nth_error_informal)
+(** **** 练习： 2 stars，高级，可选 (nth_error_informal)
 
     回想 [nth_error] 函数的定义：
 
@@ -973,9 +973,9 @@ Proof.
 
    务必【明确地】陈述归纳假设。
 *)
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_informal_proof : option (nat*string) := None.
 (** [] *)
 
@@ -1049,7 +1049,7 @@ Proof. reflexivity. Qed.
     请补全以下函数的定义来展示我们可以做到这一点。请使用 [reflexivity]
     证明对应的单元测试，以确保它们通过。 *)
 
-(** **** Exercise: 2 stars, advanced (church_scc) *)
+(** **** 练习： 2 stars，高级 (church_scc) *)
 
 (** 定义一个函数，用于计算邱奇数的后继。给定邱奇数 [n]，
     它的后继 [scc n] 应当比 [n] 多迭代一次其函数参数。也就是说，
@@ -1057,20 +1057,20 @@ Proof. reflexivity. Qed.
     [fun X f x => f^(n+1) x] 作为输出。换言之，先做 [n] 次，然后再做一次。 *)
 
 Definition scc (n : cnat) : cnat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example scc_1 : scc zero = one.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example scc_2 : scc one = two.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example scc_3 : scc two = three.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (church_plus) *)
+(** **** 练习： 3 stars，高级 (church_plus) *)
 
 (** 定义一个函数，用于计算两个邱奇数的加法。给定
     [fun X f x => f^n x] 和 [fun X f x => f^m x] 作为输入，
@@ -1080,21 +1080,21 @@ Proof. (* FILL IN HERE *) Admitted.
     提示：邱奇数的「zero」参数不必只是 [x]。 *)
 
 Definition plus (n m : cnat) : cnat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example plus_1 : plus zero one = one.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example plus_2 : plus two three = plus three two.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example plus_3 :
   plus (plus two two) three = plus one (plus three three).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (church_mult) *)
+(** **** 练习： 3 stars，高级 (church_mult) *)
 
 (** 定义一个函数，用于计算两个邱奇数的乘法。
 
@@ -1105,20 +1105,20 @@ Proof. (* FILL IN HERE *) Admitted.
     防止某个类型包含自身这种「【悖论|Paradox】」的方式。因此，请保持类型参数不变。 *)
 
 Definition mult (n m : cnat) : cnat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example mult_1 : mult one one = one.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example mult_2 : mult zero (plus three three) = zero.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example mult_3 : mult two three = plus three three.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (church_exp) *)
+(** **** 练习： 3 stars，高级 (church_exp) *)
 
 (** 幂运算： *)
 
@@ -1128,20 +1128,20 @@ Proof. (* FILL IN HERE *) Admitted.
     本身作为类型参数传入。找到正确的类型可能有些棘手。 *)
 
 Definition exp (n m : cnat) : cnat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example exp_1 : exp two two = plus two two.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example exp_2 : exp three zero = one.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example exp_3 : exp three two = plus (mult two (mult two two)) one.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 End Church.
 End Exercises.
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

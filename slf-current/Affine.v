@@ -352,27 +352,27 @@ Notation "\GC" := (hgc) : hgc_scope.
 (** The following introduction lemma asserts that [\GC h] holds when [h]
     satisfies [heap_affine]. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_frame)
+(** **** 练习： 2 stars，标准，特别有用 (triple_frame)
 
     Prove that the affine heap predicate holds of any affine heap. *)
 
 Lemma hgc_intro : forall h,
   heap_affine h ->
   \GC h.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (** The elimination lemma asserts the converse. *)
 
-(** **** Exercise: 2 stars, standard, optional (hgc_inv)
+(** **** 练习： 2 stars，标准，可选 (hgc_inv)
 
     Prove the elimination lemma for [\GC] expressed using [heap_affine]. *)
 
 Lemma hgc_inv : forall h,
   \GC h ->
   heap_affine h.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -427,14 +427,14 @@ Lemma hempty_himpl_hgc :
   \[] ==> \GC.
 Proof using. applys himpl_hgc_r. applys haffine_hempty. Qed.
 
-(** **** Exercise: 3 stars, standard, especially useful (himpl_hgc_absorb)
+(** **** 练习： 3 stars，标准，特别有用 (himpl_hgc_absorb)
 
     Show that [\GC * H] entails [\GC] for any [H] satisfying [haffine]. *)
 
 Lemma himpl_hgc_absorb_r : forall H,
   haffine H ->
   \GC \* H ==> \GC.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -655,7 +655,7 @@ Qed.
 (** Let us first establish the soundness of the discard rule [triple_htop_post].
     *)
 
-(** **** Exercise: 3 stars, standard, especially useful (triple_hgc_post)
+(** **** 练习： 3 stars，标准，特别有用 (triple_hgc_post)
 
     Prove [triple_hgc_post] with respect to the refined definition of [triple]
     that includes [\GC] in the postcondition. Hint: exploit [hstar_hgc_hgc],
@@ -664,11 +664,11 @@ Qed.
 Lemma triple_hgc_post : forall t H Q,
   triple t H (Q \*+ \GC) ->
   triple t H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard, especially useful (triple_haffine_post)
+(** **** 练习： 1 star，标准，特别有用 (triple_haffine_post)
 
     Prove that [triple_haffine_post] is derivable from [triple_hgc_post]. Hint:
     use the property [himpl_hgc_r], which asserts [H' ==> \GC]. *)
@@ -677,11 +677,11 @@ Lemma triple_haffine_post : forall t H H' Q,
   haffine H' ->
   triple t H (Q \*+ H') ->
   triple t H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (triple_hgc_post_from_triple_haffine_post)
+(** **** 练习： 1 star，标准，可选 (triple_hgc_post_from_triple_haffine_post)
 
     Conversely, prove that [triple_hgc_post] is derivable from
     [triple_haffine_post]. *)
@@ -689,11 +689,11 @@ Proof using. (* FILL IN HERE *) Admitted.
 Lemma triple_hgc_post_from_triple_haffine_post : forall t H Q,
   triple t H (Q \*+ \GC) ->
   triple t H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (triple_haffine_pre)
+(** **** 练习： 1 star，标准，可选 (triple_haffine_pre)
 
     Prove that [triple_haffine_pre] is derivable from [triple_hgc_post]. Hint:
     exploit the frame rule, and leverage [triple_hgc_post] either directly or by
@@ -703,14 +703,14 @@ Lemma triple_haffine_pre : forall t H H' Q,
   haffine H' ->
   triple t H Q ->
   triple t (H \* H') Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
 (** *** Combined Structural Rules *)
 
-(** **** Exercise: 2 stars, standard, optional (triple_conseq_frame_hgc)
+(** **** 练习： 2 stars，标准，可选 (triple_conseq_frame_hgc)
 
     Prove the combined structural rule [triple_conseq_frame_hgc], which extends
     [triple_conseq_frame] with the discard rule, replacing [Q1 \*+ H2 ===> Q]
@@ -721,11 +721,11 @@ Lemma triple_conseq_frame_hgc : forall H2 H1 Q1 t H Q,
   H ==> H1 \* H2 ->
   Q1 \*+ H2 ===> Q \*+ \GC ->
   triple t H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (triple_ramified_frame_hgc)
+(** **** 练习： 1 star，标准，可选 (triple_ramified_frame_hgc)
 
     Prove the following generalization of the ramified frame rule that includes
     the discard rule. Hint: take inspiration from the proof of
@@ -735,7 +735,7 @@ Lemma triple_ramified_frame_hgc : forall H1 Q1 t H Q,
   triple t H1 Q1 ->
   H ==> H1 \* (Q1 \--* (Q \*+ \GC)) ->
   triple t H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -784,17 +784,17 @@ Qed.
 (** In weakest precondition style, the discard rule [triple_hgc_post] translates
     into the entailment [wp t (Q \*+ \GC) ==> wp t Q]. *)
 
-(** **** Exercise: 1 star, standard, optional (wp_hgc_post) *)
+(** **** 练习： 1 star，标准，可选 (wp_hgc_post) *)
 Lemma wp_hgc_post : forall t Q,
   wp t (Q \*+ \GC) ==> wp t Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (** The wp-style presentation of the rule [triple_hgc_pre] is captured by the
     lemma [wp_haffine_pre] shown below. *)
 
-(** **** Exercise: 3 stars, standard, optional (wp_haffine_pre)
+(** **** 练习： 3 stars，标准，可选 (wp_haffine_pre)
 
     Prove [wp_haffine_pre]. Hint: one possibility is to use [eval_conseq] and
     [wp_frame], as well as [himpl_hgc_r] and [hstar_hgc_hgc]. Another
@@ -803,7 +803,7 @@ Proof using. (* FILL IN HERE *) Admitted.
 Lemma wp_haffine_pre : forall t H Q,
   haffine H ->
   (wp t Q) \* H ==> wp t Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -811,13 +811,13 @@ Proof using. (* FILL IN HERE *) Admitted.
     extra [\GC] predicate. This rule captures at once all the structural
     properties of Separation Logic, including the discard rule. *)
 
-(** **** Exercise: 3 stars, standard, optional (wp_haffine_pre)
+(** **** 练习： 3 stars，标准，可选 (wp_haffine_pre)
 
     Prove [wp_ramified] with support for [\GC]. *)
 
 Lemma wp_ramified : forall Q1 Q2 t,
   (wp t Q1) \* (Q1 \--* (Q2 \*+ \GC)) ==> (wp t Q2).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -965,7 +965,7 @@ Proof using.
   introv WF. unfolds mkstruct. xpull. intros Q'. xchange WF. xsimpl Q'.
 Qed.
 
-(** **** Exercise: 2 stars, standard, optional (mkstruct_haffine_post)
+(** **** 练习： 2 stars，标准，可选 (mkstruct_haffine_post)
 
     Prove the reformulation of [triple_haffine_post] adapted to [mkstruct], for
     discarding an affine piece of postcondition. *)
@@ -973,11 +973,11 @@ Qed.
 Lemma mkstruct_haffine_post : forall H Q F,
   haffine H ->
   mkstruct F (Q \*+ H) ==> mkstruct F Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (mkstruct_haffine_pre)
+(** **** 练习： 2 stars，标准，可选 (mkstruct_haffine_pre)
 
     Prove the reformulation of [triple_haffine_pre] adapted to [mkstruct], for
     discarding an affine piece of postcondition. *)
@@ -985,7 +985,7 @@ Proof using. (* FILL IN HERE *) Admitted.
 Lemma mkstruct_haffine_pre : forall H Q F,
   haffine H ->
   (mkstruct F Q) \* H ==> mkstruct F Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1234,4 +1234,4 @@ End FromPreToPostGC.
     approach to controlling linearity was introduced in the context of CFML, in
     work by [Guéneau, Jourdan, Charguéraud, and Pottier 2019] (in Bib.v). *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

@@ -116,7 +116,7 @@ lia.
 Defined.  (* 请用 [Defined] 而非 [Qed] 来结束你的 [Function]
  声明，这样 Rocq 才能在计算中使用你的函数。 *)
 
-(** **** Exercise: 2 stars, standard (Zinduction)
+(** **** 练习： 2 stars，标准 (Zinduction)
 
     Rocq 对 [Z] 的标准归纳原理通常不是我们想要的，
     所以让我们定义一个更自然的归纳模式： *)
@@ -130,7 +130,7 @@ rewrite <- (Z2Nat.id n) in * by lia.
 set (j := Z.to_nat n) in *. clearbody j.
 Check inj_S.  (* 提示！这可能有用 *)
 Print Z.succ.  (* 提示！[Z.succ(x)] 展开为 [x+1] *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
@@ -138,7 +138,7 @@ Print Z.succ.  (* 提示！[Z.succ(x)] 展开为 [x+1] *)
 
 Definition add_list: list Z -> Z := fold_right Z.add 0.
 
-(** **** Exercise: 2 stars, standard (add_list_decreasing) *)
+(** **** 练习： 2 stars，标准 (add_list_decreasing) *)
 
 (** 定理：列表 [(n)::(n-1):: ... :: 2::1] 的和是 [n*(n+1)/2]。 *)
 
@@ -167,7 +167,7 @@ Check decreasing_equation.
     基本上，它接受含乘法与加法的公式并将其化简。
     但不用 [ring_simplify] 也行，只需用关于 [Z.add]
     与 [Z.mul] 的引理做普通改写。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma add_list_decreasing_eq: forall n,
   0 <= n ->
@@ -175,7 +175,7 @@ Lemma add_list_decreasing_eq: forall n,
 Proof.
   intros.
   apply Z.div_unique_exact.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
@@ -217,7 +217,7 @@ Lemma listrep_valid_pointer:
   forall il p,
    listrep il p |-- valid_pointer p.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_valid_pointer : valid_pointer.
 
 (** 栈数据结构的规约 *)
@@ -229,13 +229,13 @@ Definition stack (il: list Z) (p: val) :=
 
 Lemma stack_local_prop: forall il p, stack il p |--  !! (isptr p).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve stack_local_prop : saturate_local.
 
 Lemma stack_valid_pointer:
   forall il p,
    stack il p |-- valid_pointer p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve stack_valid_pointer : valid_pointer.
 
 Definition newstack_spec : ident * funspec :=
@@ -317,25 +317,25 @@ Definition Gprog : funspecs :=
 (* ================================================================= *)
 (** ** 栈客户函数体的证明 *)
 
-(** **** Exercise: 3 stars, standard (body_push_increasing) *)
+(** **** 练习： 3 stars，标准 (body_push_increasing) *)
 Lemma body_push_increasing: semax_body Vprog Gprog
                          f_push_increasing push_increasing_spec.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (add_list_lemmas) *)
+(** **** 练习： 2 stars，标准 (add_list_lemmas) *)
 Lemma add_list_app:
   forall al bl, add_list (al++bl) = add_list al + add_list bl.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma add_list_nonneg:
  forall il,
   Forall (Z.le 0) il ->
   0 <= add_list il.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (add_list_sublist_bounds) *)
+(** **** 练习： 2 stars，标准 (add_list_sublist_bounds) *)
 Lemma add_list_sublist_bounds:
  forall lo hi K il,
   0 <= lo <= hi ->
@@ -347,10 +347,10 @@ Proof.
 (** 提示：你不需要归纳。有用的引理有 [sublist_same、
   sublist_split、add_list_nonneg、add_list_app、Forall_sublist]，
   并用 [hint] 策略了解 [list_solve] 策略何时会有用。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (add_another)
+(** **** 练习： 3 stars，标准 (add_another)
 
     假设有一个整数列表 [il]，[il = [5;4;3;2;1]]，
    其中 [Znth 0 il = 5]、[Znth 4 il = 1]、[Zlength il = 5]，
@@ -375,20 +375,20 @@ Lemma add_another:
 Proof.
 intros.
 assert (0 <= add_list il). {
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 }
  assert (0 <= add_list (sublist 0 i il) <= Int.max_signed). {
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
  }
  assert (H4: 0 <= add_list (sublist 0 (i+1) il) <= Int.max_signed). {
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
  }
  assert (0 <= Znth i il <= Int.max_signed). {
   replace (Znth i il) with (add_list (sublist i (i+1) il)).
   -
-   (* FILL IN HERE *) admit.
+   (* 在这里填写 *) admit.
   -
-   (* FILL IN HERE *) admit.
+   (* 在这里填写 *) admit.
 }
 
 (**   接下来：[Int.signed (Int.repr (add_list (sublist 0 i il)))
@@ -407,10 +407,10 @@ rewrite add_list_app in H4.
 rewrite sublist_len_1 in H4 by list_solve.
 simpl in H4.
 rep_lia.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (body_pop_and_add) *)
+(** **** 练习： 3 stars，标准 (body_pop_and_add) *)
 Lemma body_pop_and_add: semax_body Vprog Gprog f_pop_and_add pop_and_add_spec.
 Proof.
 start_function.
@@ -424,7 +424,7 @@ forward_while (EX i:Z,
          gvars gv)
    SEP (stack (sublist i (Zlength il) il) st; mem_mgr gv)).
 + (* 证明前置条件蕴含循环不变式 *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 + (* 「检查表达式」：证明循环测试可求值 *)
 entailer!.
 + (* 证明循环体保持循环不变式 *)
@@ -446,7 +446,7 @@ forward_call (st, Znth i il, sublist (i+1) (Zlength il) il, gv).
    |-- stack (Znth i il :: sublist (i + 1) (Zlength il) il) st * fold_right_sepcon Frame
 
    之后，只需做 [cancel]。  *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 (** 现在我们准备好对 C 语句 [ _s = _s + _t; ] 做 [forward] 了 *)
 Fail forward.
 (** 哎呀！我们无法对 [ _s = _s + _t; ] 做 [forward]，
@@ -464,10 +464,10 @@ Lemma body_pop_and_add: semax_body Vprog Gprog f_pop_and_add pop_and_add_spec.
 Proof.
 (** 提示：为 [temp _s ???] 选择循环不变式时，
     要设法让你能用上引理 add_another。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (body_main) *)
+(** **** 练习： 3 stars，标准 (body_main) *)
 Lemma body_main: semax_body Vprog Gprog f_main main_spec.
 Proof.
 start_function.
@@ -483,7 +483,7 @@ sep_apply (create_mem_mgr gv).
     它可用于满足 [newstack]、[push]、[pop] 等的前置条件。
     现在你可以完成这个证明了。  *)
 
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

@@ -131,7 +131,7 @@ Definition list_cell_valid_pointer:
 Proof. intros. unfold list_cell. Intros kp. entailer!. Qed.
 #[export] Hint Resolve list_cell_valid_pointer: valid_pointer.
 
-(** **** Exercise: 1 star, standard (listcell_fold) *)
+(** **** 练习： 1 star，标准 (listcell_fold) *)
 Lemma listcell_fold: forall key kp count p' p,
     cstring Ews key kp
     * malloc_token Ews (tarray tschar (Zlength key + 1)) kp
@@ -139,7 +139,7 @@ Lemma listcell_fold: forall key kp count p' p,
     * malloc_token Ews tcell p
          |-- list_cell key count p' p.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 Fixpoint listrep (sigma: list (list byte * Z)) (x: val) : mpred :=
@@ -149,18 +149,18 @@ Fixpoint listrep (sigma: list (list byte * Z)) (x: val) : mpred :=
     !! (x = nullval) && emp
  end.
 
-(** **** Exercise: 2 stars, standard (listrep_hints) *)
+(** **** 练习： 2 stars，标准 (listrep_hints) *)
 Lemma listrep_local_prop: forall sigma p, listrep sigma p |--
         !! (is_pointer_or_null p  /\ (p=nullval <-> sigma=nil)).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_local_prop : saturate_local.
 
 Lemma listrep_valid_pointer:
   forall sigma p,
    listrep sigma p |-- valid_pointer p.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_valid_pointer : valid_pointer.
 (** [] *)
 
@@ -182,15 +182,15 @@ Definition hashtable_rep (contents: hashtable_contents) (p: val) : mpred :=
     data_at Ews thashtable (map snd bl) p
     * iter_sepcon (uncurry listrep) bl.
 
-(** **** Exercise: 2 stars, standard (hashtable_rep_hints) *)
+(** **** 练习： 2 stars，标准 (hashtable_rep_hints) *)
 Lemma hashtable_rep_local_facts: forall contents p,
  hashtable_rep contents p |-- !! (isptr p /\ Zlength contents = N).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve hashtable_rep_local_facts : saturate_local.
 
 Lemma hashtable_rep_valid_pointer: forall contents p,
  hashtable_rep contents p |-- valid_pointer p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve hashtable_rep_valid_pointer : valid_pointer.
 (** [] *)
 
@@ -275,7 +275,7 @@ Definition Gprog : funspecs :=
 (** 在尝试证明 [body_hash] 之前，
     请至少完成 [Verif_strlib] 中到 [body_strlen] 的部分。 *)
 
-(** **** Exercise: 3 stars, standard (body_hash) *)
+(** **** 练习： 3 stars，标准 (body_hash) *)
 Lemma body_hash: semax_body Vprog Gprog f_hash hash_spec.
 Proof.
 start_function.
@@ -297,21 +297,21 @@ unfold cstring in *.
   处理起来麻烦得多。
 
   循环体证明的后段会用到引理 [hashfun_snoc]。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (body_copy_string) *)
+(** **** 练习： 3 stars，标准 (body_copy_string) *)
 Lemma body_copy_string: semax_body Vprog Gprog f_copy_string copy_string_spec.
 Proof.
 start_function.
 assert_PROP (Zlength sigma + 1 <= Ptrofs.max_unsigned) by entailer!.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (body_new_cell) *)
+(** **** 练习： 3 stars，标准 (body_new_cell) *)
 Lemma body_new_cell: semax_body Vprog Gprog f_new_cell new_cell_spec.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -320,18 +320,18 @@ Proof.
 (* ================================================================= *)
 (** ** 关于数据结构谓词的辅助引理 *)
 
-(** **** Exercise: 2 stars, standard (iter_sepcon_hints) *)
+(** **** 练习： 2 stars，标准 (iter_sepcon_hints) *)
 Lemma iter_sepcon_listrep_local_facts:
  forall bl, iter_sepcon (uncurry listrep) bl
                     |-- !! Forall is_pointer_or_null (map snd bl).
 Proof.
 (* 提示：使用 [induction] 与 [sep_apply]。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 #[export] Hint Resolve iter_sepcon_listrep_local_facts : saturate_local.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (iter_sepcon_split3) *)
+(** **** 练习： 2 stars，标准 (iter_sepcon_split3) *)
 Lemma iter_sepcon_split3:
   forall {A}{d: Inhabitant A} (i: Z) (al: list A) (f: A -> mpred),
    0 <= i < Zlength al   ->
@@ -346,16 +346,16 @@ rewrite <- (sublist_same 0 (Zlength al) al) at 1 by auto.
   也有用的：[rewrite sublist_len_1] 与 [iter_sepcon_app]。
   最后，你需要用到 "*" 算子的结合律与交换律：
   引理 [sepcon_emp, sepcon_assoc, sepcon_comm] 等。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (body_new_table) *)
+(** **** 练习： 2 stars，标准 (body_new_table) *)
 Lemma body_new_table_helper:
  (* body_new_table 的最后一步会用到这条引理 *)
  forall n,
   emp
   |-- iter_sepcon (uncurry listrep) (repeat ([], nullval) n).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma body_new_table: semax_body Vprog Gprog f_new_table new_table_spec.
 Proof.
@@ -379,13 +379,13 @@ Proof.
    Zrepeat nullval i ++ Zrepeat nullval 1.
 
   最好的办法是 [rewrite <- Zrepeat_app]。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
 (** * [get] 函数的证明 *)
 
-(** **** Exercise: 2 stars, standard (listrep_traverse) *)
+(** **** 练习： 2 stars，标准 (listrep_traverse) *)
 
 (** 考虑 [get] 函数中的这个循环：
 
@@ -428,13 +428,13 @@ Proof.
 Lemma listrep_traverse_start:
   forall p al,
     emp |-- listrep al p -* listrep al p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma listrep_traverse_step:
   forall al key count p' p,
   list_cell key count p' p |--
      listrep al p' -* listrep ((key, count) :: al) p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma listrep_traverse_step_example:
  forall kp key count al q p b0 p0,
@@ -450,16 +450,16 @@ intros.
 (** 提示：用 [sep_apply] 配合引理 [listcell_fold]、
   [listrep_traverse_step]、[wand_frame_ver]、
   [modus_ponens_wand]。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma listrep_traverse_finish:
  forall al p,
    listrep nil nullval  *  (listrep nil nullval -* listrep al p)
   |-- listrep al p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (body_get) *)
+(** **** 练习： 3 stars，标准 (body_get) *)
 
 (** 适当使用 [listrep_traverse_*] 引理。 *)
 Lemma body_get: semax_body Vprog Gprog f_get get_spec.
@@ -481,7 +481,7 @@ apply seq_assoc1; assert_after 1
        data_at Ews thashtable (map snd cts) table;
        iter_sepcon (uncurry listrep) cts))%assert.
 {
- (* FILL IN HERE *) admit.
+ (* 在这里填写 *) admit.
 }
 Intros cts; subst contents.
 forward.
@@ -500,12 +500,12 @@ rewrite <- N_eq.
 assert (0 <= hashfun sigma mod N < N).
   (** 这类事实放在横线上方很有用，
       [rep_lia] 要靠它在 Z 与 Int 之间转换。 *)
-  (* FILL IN HERE *) admit.
+  (* 在这里填写 *) admit.
 assert_PROP (Zlength cts = N) as H1.
   (** 这类等式放在横线上方，[list_solve]、
       [rep_lia] 以及调用它们的 [entailer!] 都用得上。 *)
 {
- (* FILL IN HERE *) admit.
+ (* 在这里填写 *) admit.
 }
 forward.
    (** 这个证明目标从哪来？[denote_tc_assert] 是一个
@@ -516,7 +516,7 @@ forward.
 
       上面证出的假设 H1 通常很有用，
       此处尤其如此。 *)
- {  (* FILL IN HERE *) admit.
+ {  (* 在这里填写 *) admit.
  }
 set (h := hashfun sigma mod N) in *.
 
@@ -529,7 +529,7 @@ eapply semax_pre; [ instantiate (1:=
        iter_sepcon (uncurry listrep) (sublist 0 h cts);
         listrep (fst (Znth h cts)) (snd (Znth h cts));
        iter_sepcon (uncurry listrep) (sublist (h + 1) (Zlength cts) cts))) | ].
-{ (* FILL IN HERE *) admit.
+{ (* 在这里填写 *) admit.
 }
 
 destruct (Znth h cts) as [b0 p0] eqn:Hbp0.
@@ -569,9 +569,9 @@ forward_while
 
         )).
 * (* 前置条件蕴含循环不变式 *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 * (* 循环测试表达式不崩溃 *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 * (* 循环体保持循环不变式 *)
  (** 和通常的链表遍历一样，我们要解引用 [p->key]，
   手头却没有 [p] 的 [data_at] 合取项，只有 [listrep b p]。
@@ -584,7 +584,7 @@ destruct b as [ | [key count] al].
        要用 SEP 子句中的命题信息，请用 assert_PROP： *)
  {
    assert_PROP False. {
-   (* FILL IN HERE *) admit.
+   (* 在这里填写 *) admit.
    }
    contradiction.
  }
@@ -609,13 +609,13 @@ idtac.
    - 子项：else 子句，短小直截。
    - 子项：if 之后；又一个与
      [listrep_traverse_step_example] 相似的目标。 *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 * (* 循环之后 *)
   (** 此处仍有一个带洞的数据结构，由 (A -* B)
       表示；洞里的东西由 A 表示。
       这与 [listrep_traverse_finish] 相似。 *)
-  (* FILL IN HERE *) admit.
-(* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) admit.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -693,7 +693,7 @@ void incr_list (struct cell **r0, char *s) {
   于是程序可以随意改 [p->next] 的内容，
   也可以改序列中靠后的任何 [_next] 字段。 *)
 
-(** **** Exercise: 3 stars, standard (listboxrep_traverse) *)
+(** **** 练习： 3 stars，标准 (listboxrep_traverse) *)
 Lemma listboxrep_traverse:
   forall p kp key count r,
      cstring Ews key kp *
@@ -735,7 +735,7 @@ Check (field_at_data_at Ews tcell [StructField _next]). (* =
 Eval simpl in (nested_field_type tcell [StructField _next]).
   (* = tptr (Tstruct _cell noattr) *)
 
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (**  32 位配置下 spacer 等价于 emp，
@@ -761,7 +761,7 @@ inv H;  (* 若我们在 64 位模式下则解决目标 *)
  unfold spacer; simpl; cancel).
 Qed.
 
-(** **** Exercise: 4 stars, standard (body_incr_list) *)
+(** **** 练习： 4 stars，标准 (body_incr_list) *)
 Lemma body_incr_list: semax_body Vprog Gprog f_incr_list incr_list_spec.
 Proof.
 (** 这个证明用「魔杖作框架」遍历【并更新】
@@ -775,7 +775,7 @@ Proof.
    [wand_frame_elim'] 与 [wand_frame_ver]。
    用 [wand_frame_ver] 时，[listboxrep_traverse]
    或 [listboxrep_traverse32] 会派上用场。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1112,7 +1112,7 @@ simpl.
 apply derives_refl.
 Qed.
 
-(** **** Exercise: 4 stars, standard (body_incr) *)
+(** **** 练习： 4 stars，标准 (body_incr) *)
 Lemma body_incr: semax_body Vprog Gprog f_incr incr_spec.
 Proof.
 start_function.
@@ -1125,7 +1125,7 @@ assert_PROP (isptr table) as Htable by entailer!.
 subst MORE_COMMANDS; unfold abbreviate; match goal with |- semax _ _ (Ssequence ?c1 (Ssequence ?c2 ?c3)) _ => apply (semax_unfold_seq (Ssequence (Ssequence c1 c2) c3)); [ reflexivity | ] end.
 pose (j := EX cts: list (list (list byte * Z) * val), PROP (contents = map fst cts; 0 <= hashfun sigma mod N < N; Zlength cts = N) LOCAL (temp _b (Vint (Int.repr (hashfun sigma mod N))); temp _h (Vint (Int.repr (hashfun sigma))); temp _table table; temp _s s; gvars gv) SEP (cstring Ews sigma s; malloc_token Ews thashtable table; data_at Ews (tarray (tptr tcell) N) (map snd cts) (field_address thashtable [StructField _buckets] table); iter_sepcon (uncurry listrep) cts; mem_mgr gv)); apply semax_seq' with j; subst j; abbreviate_semax.
 {
- (* FILL IN HERE *) admit.
+ (* 在这里填写 *) admit.
  }
 
 Intros cts.
@@ -1143,7 +1143,7 @@ erewrite (wand_slice_array h (h+1) N _ (tptr tcell))
     [sublist_split]、[field_at_data_at]、
     [wand_slice_array_tptr_tcell] *)
 
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

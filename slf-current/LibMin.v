@@ -258,4 +258,4 @@ Definition MMax `{Inhab A} `{Le A} := mmax le.
 
 
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:57 *)

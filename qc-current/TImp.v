@@ -105,12 +105,12 @@ Fixpoint get_fresh_ids n l :=
   | S n' => get_fresh_ids n' ((fresh l) :: l)
   end.
 
-(** **** Exercise: 2 stars, standard (genId)
+(** **** 练习： 2 stars，标准 (genId)
 
     Write a [Gen] instance for [id] using the [elems_]
     combinator and [get_fresh_ids].  *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -453,7 +453,7 @@ Proof with solve_sum.
   destruct (dec_bound_to Gamma i T); destruct dec; solve_sum.
 Defined.
 
-(** **** Exercise: 3 stars, standard (arbitraryExp)
+(** **** 练习： 3 stars，标准 (arbitraryExp)
 
     Derive [Arbitrary] for expressions.  To see how good it is at
     generating _well-typed_ expressions, write a conditional property
@@ -469,7 +469,7 @@ Defined.
     increase the size until the maximum size is reached, and then
     start over.  What happens when you vary the size bound? *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1186,13 +1186,13 @@ Proof with eauto.
     destruct (dec_has_type e Gamma TBool); destruct dec; solve_sum.
 Qed.
 
-(** **** Exercise: 4 stars, standard (arbitrary_well_typed_com)
+(** **** 练习： 4 stars，标准 (arbitrary_well_typed_com)
 
     Write a generator and a shrinker for well_typed programs given
     some context [Gamma].  Write some appropriate sanity checks and
     make sure they give expected results. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1255,13 +1255,13 @@ Conjecture well_typed_state_never_stuck :
   forall c, well_typed_com Gamma c ->
   forall fuel, isFail (ceval fuel st c) = false.
 
-(** **** Exercise: 4 stars, standard (well_typed_state_never_stuck)
+(** **** 练习： 4 stars，标准 (well_typed_state_never_stuck)
 
     Write a checker for the above property, find any bugs, and fix them. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(** **** Exercise: 4 stars, standard (ty_eq_polymorphic)
+(** **** 练习： 4 stars，标准 (ty_eq_polymorphic)
 
     In the [has_type] relation we allowed equality checks between
     only arithmetic expressions. Introduce an additional typing
@@ -1421,4 +1421,4 @@ Conjecture conditional_prop_example :
 (** The first version of this material was developed in collaboration
     with Nicolas Koh. *)
 
-(* 2026-11-26 15:17 *)
+(* 2026-11-26 16:03 *)

@@ -307,7 +307,7 @@ Lemma wp_ramified_trans : forall t H Q1 Q2,
   H ==> (wp t Q2).
 Proof using. introv M. xchange M. applys wp_ramified. Qed.
 
-(** **** Exercise: 3 stars, standard, especially useful (wp_conseq_of_wp_ramified)
+(** **** 练习： 3 stars，标准，特别有用 (wp_conseq_of_wp_ramified)
 
     Prove that [wp_conseq] is derivable from [wp_ramified]. Concretely, prove
     [wp_conseq] using only [wp_ramified] or [wp_ramified_trans], plus properties
@@ -316,18 +316,18 @@ Proof using. introv M. xchange M. applys wp_ramified. Qed.
 Lemma wp_conseq_of_wp_ramified : forall t Q1 Q2,
   Q1 ===> Q2 ->
   wp t Q1 ==> wp t Q2.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (wp_frame_of_wp_ramified)
+(** **** 练习： 2 stars，标准，特别有用 (wp_frame_of_wp_ramified)
 
     Prove that [wp_frame] is derivable from [wp_ramified]. Concretely, prove
     [wp_frame] using only [wp_ramified] plus properties of entailment. *)
 
 Lemma wp_frame_of_wp_ramified : forall t H Q,
   (wp t Q) \* H ==> wp t (Q \*+ H).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -457,14 +457,14 @@ Proof using. unfold wp. intros. intros h K. applys* eval_if. Qed.
 (** Equivalently, the rule may be stated with the conditional around the calls
     to [wp t1 Q] and [wp t2 Q]. *)
 
-(** **** Exercise: 1 star, standard, optional (wp_if')
+(** **** 练习： 1 star，标准，可选 (wp_if')
 
     Prove the alternative statement of rule [wp_if], either from [wp_if] or
     directly from [eval_if]. *)
 
 Lemma wp_if' : forall b t1 t2 Q,
   (if b then (wp t1 Q) else (wp t2 Q)) ==> wp (trm_if b t1 t2) Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -509,7 +509,7 @@ Parameter triple_conseq_frame : forall H2 H1 Q1 t H Q,
 (** Let us reformulate this rule using [wp], replacing [triple t H Q] with
     [H ==> wp t Q]. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (wp_conseq_frame_trans)
+(** **** 练习： 2 stars，标准，特别有用 (wp_conseq_frame_trans)
 
     Prove the combined structural rule in [wp] style. Hint: exploit
     [wp_conseq_trans] and [wp_frame]. *)
@@ -519,7 +519,7 @@ Lemma wp_conseq_frame_trans : forall t H H1 H2 Q1 Q,
   H ==> H1 \* H2 ->
   Q1 \*+ H2 ===> Q ->
   H ==> wp t Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -530,7 +530,7 @@ Proof using. (* FILL IN HERE *) Admitted.
     [H] against [Q2]; then you own a piece of state from which the execution of
     [t] produces [Q2]. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (wp_conseq_frame)
+(** **** 练习： 2 stars，标准，特别有用 (wp_conseq_frame)
 
     Prove the concise version of the combined structural rule in [wp] style.
     (Many proofs are possible.) *)
@@ -538,7 +538,7 @@ Proof using. (* FILL IN HERE *) Admitted.
 Lemma wp_conseq_frame : forall t H Q1 Q2,
   Q1 \*+ H ===> Q2 ->
   (wp t Q1) \* H ==> (wp t Q2).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -572,7 +572,7 @@ Module WpFromTriple.
 Definition wp_1 (t:trm) (Q:val->hprop) : hprop :=
   \exists (H:hprop), H \* \[triple t H Q].
 
-(** **** Exercise: 3 stars, standard, especially useful (wp_equiv_1)
+(** **** 练习： 3 stars，标准，特别有用 (wp_equiv_1)
 
     Prove that the alternative definition [wp_1] satisfies the characteristic
     equivalence for weakest preconditions. Hint: use the consequence rule and
@@ -580,7 +580,7 @@ Definition wp_1 (t:trm) (Q:val->hprop) : hprop :=
 
 Lemma wp_equiv_1 : forall t H Q,
   (H ==> wp_1 t Q) <-> (triple t H Q).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -603,7 +603,7 @@ Module WpFromTriple2.
 Definition wp_2 (t:trm) (Q:val->hprop) : hprop :=
   fun (h:heap) => triple t (fun h' => (h' = h)) Q.
 
-(** **** Exercise: 4 stars, standard, optional (wp_equiv_2)
+(** **** 练习： 4 stars，标准，可选 (wp_equiv_2)
 
     Prove that the low-level definition [wp_2] also satisfies the characteristic
     equivalence [H ==> wp Q <-> triple t H Q]. Hint: exploit the lemma
@@ -612,7 +612,7 @@ Definition wp_2 (t:trm) (Q:val->hprop) : hprop :=
 
 Lemma wp_equiv_2 : forall t H Q,
   (H ==> wp_2 t Q) <-> (triple t H Q).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -645,7 +645,7 @@ Qed.
     precondition of a triple involving [t] and [Q]. These two facts correspond
     to [wp_pre] and [wp_weakest]. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (wp_equiv_iff_wp_pre_and_wp_weakest)
+(** **** 练习： 2 stars，标准，特别有用 (wp_equiv_iff_wp_pre_and_wp_weakest)
 
     Prove that the conjunction of the properties [wp_pre] and [wk_weakest] is
     equivalent to the property [wp_equiv]. *)
@@ -655,7 +655,7 @@ Lemma wp_equiv_iff_wp_pre_and_wp_weakest : forall wp',
    /\ (forall t H Q, triple t H Q -> H ==> wp' t Q)) (* [wp_weakest] *)
   <->
   (forall t H Q, H ==> wp' t Q <-> triple t H Q). (* [wp_equiv] *)
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -844,12 +844,12 @@ Parameter triple_incr : forall (p:loc) (n:int),
     (p ~~> n)
     (fun v => \[v = val_unit] \* (p ~~> (n+1))).
 
-(** **** Exercise: 3 stars, standard, especially useful (wp_incr)
+(** **** 练习： 3 stars，高级，特别有用 (wp_incr)
 
     State a Texan triple for [incr] as a lemma called [wp_incr], then prove this
     lemma from [triple_incr]. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
@@ -870,4 +870,4 @@ End TexanTriples.
     VST have advocated for this rule. The ramified frame rule was integrated in
     CFML 2.0 in 2018. *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

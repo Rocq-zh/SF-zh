@@ -260,7 +260,7 @@ Inductive sorted : list int -> Prop :=
 
 Hint Constructors sorted : core.
 
-(** **** Exercise: 3 stars, standard (sort_int_correct) *)
+(** **** 练习： 3 stars，标准 (sort_int_correct) *)
 
 (** Prove the correctness of [sort_int] by adapting your solution to
     [insertion_sort_correct] from [Sort]. Note that notations
@@ -270,7 +270,7 @@ Hint Constructors sorted : core.
 Theorem sort_int_correct : forall (al : list int),
     Permutation al (sort_int al) /\ sorted (sort_int al).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -320,23 +320,23 @@ Theorem lookup_empty : forall (V : Type) (default : V) (k : key),
     lookup default k empty_tree = default.
 Proof. auto. Qed.
 
-(** **** Exercise: 1 star, standard (lookup_insert_eq) *)
+(** **** 练习： 1 star，标准 (lookup_insert_eq) *)
 Theorem lookup_insert_eq :
   forall (V : Type) (default : V) (t : tree V) (k : key) (v : V),
     lookup default k (insert k v t) = v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (lookup_insert_neq) *)
+(** **** 练习： 2 stars，标准 (lookup_insert_neq) *)
 Theorem lookup_insert_neq :
   forall (V : Type) (default : V) (t : tree V) (k k' : key) (v : V),
     k <> k' -> lookup default k' (insert k v t) = lookup default k' t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, optional (int_elements) *)
+(** **** 练习： 4 stars，标准，可选 (int_elements) *)
 
 (** Port the definition of [BST] and re-prove the properties of
     [elements] for [int]-keyed trees. Send us your solution so
@@ -390,4 +390,4 @@ Insert and lookup 20000 consecutive integers in 0.387535 seconds.
     balanced search trees to achieve logarithmic.  [Redblack]
     will do that. *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

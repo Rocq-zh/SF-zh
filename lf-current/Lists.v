@@ -115,18 +115,18 @@ Proof.
 (** 注意：不同于解构自然数产生两个子目标，[destruct] 在此只产生
     一个子目标。这是因为 [natprod] 只有一种构造方法。 *)
 
-(** **** Exercise: 1 star, standard (snd_fst_is_swap) *)
+(** **** 练习： 1 star，标准 (snd_fst_is_swap) *)
 Theorem snd_fst_is_swap : forall (p : natprod),
   (snd p, fst p) = swap_pair p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (fst_swap_is_snd) *)
+(** **** 练习： 1 star，标准，可选 (fst_swap_is_snd) *)
 Theorem fst_swap_is_snd : forall (p : natprod),
   fst (swap_pair p) = snd p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -258,46 +258,46 @@ Proof. reflexivity. Qed.
 (* ----------------------------------------------------------------- *)
 (** *** Exercises *)
 
-(** **** Exercise: 2 stars, standard, especially useful (list_funs)
+(** **** 练习： 2 stars，标准，特别有用 (list_funs)
 
     完成以下 [nonzeros]、[oddmembers] 和 [countoddmembers] 的定义，
     你可以查看测试函数来理解这些函数应该做什么。 *)
 
 Fixpoint nonzeros (l:natlist) : natlist
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_nonzeros:
   nonzeros [0;1;0;2;3;0;0] = [1;2;3].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Fixpoint oddmembers (l:natlist) : natlist
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_oddmembers:
   oddmembers [0;1;0;2;3;0;0] = [1;3].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 对于下一个问题 [countoddmembers]，我们给出了一个使用关键字
     [Definition] 而非 [Fixpoint] 的头部。以这种方式陈述问题，
     是为了鼓励你用已经定义好的函数来实现它，而非编写自己的递归定义。 *)
 
 Definition countoddmembers (l:natlist) : nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_countoddmembers1:
   countoddmembers [1;0;3;1;4;5] = 4.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example test_countoddmembers2:
   countoddmembers [0;2;4] = 0.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example test_countoddmembers3:
   countoddmembers nil = 0.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (alternate)
+(** **** 练习： 3 stars，高级 (alternate)
 
     完成以下 [alternate] 的定义，它从两个列表中交替地取出元素并合并成
     一个交错的列表。更多具体示例见后面的测试。
@@ -308,23 +308,23 @@ Example test_countoddmembers3:
     请考虑同时对两个列表使用我们之前学过的「多重匹配」语法进行模式匹配。 *)
 
 Fixpoint alternate (l1 l2 : natlist) : natlist
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_alternate1:
   alternate [1;2;3] [4;5;6] = [1;4;2;5;3;6].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example test_alternate2:
   alternate [1] [4;5;6] = [1;4;5;6].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example test_alternate3:
   alternate [1;2;3] [4] = [1;4;2;3].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example test_alternate4:
   alternate [] [20;30] = [20;30].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -335,19 +335,19 @@ Example test_alternate4:
 
 Definition bag := natlist.
 
-(** **** Exercise: 3 stars, standard, especially useful (bag_functions)
+(** **** 练习： 3 stars，标准，特别有用 (bag_functions)
 
     为口袋完成以下 [count]、[sum]、[add]、和 [member] 函数的定义。 *)
 
 Fixpoint count (v : nat) (s : bag) : nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 这些命题都能通过 [reflexivity] 来证明。 *)
 
 Example test_count1:              count 1 [1;2;3;1;4;1] = 3.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 Example test_count2:              count 6 [1;2;3;1;4;1] = 0.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 (** 【多重集|Multiset】[sum] 类似于【集合|Set】 [union]：
     [sum a b] 包含 [a] 的所有元素以及 [b] 的所有元素。
@@ -358,30 +358,30 @@ Example test_count2:              count 6 [1;2;3;1;4;1] = 0.
     用一个已经定义好的函数来实现 [sum]。 *)
 
 Definition sum : bag -> bag -> bag
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_sum1:              count 1 (sum [1;2;3] [1;4;1]) = 3.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Definition add (v : nat) (s : bag) : bag
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_add1:                count 1 (add 1 [1;4;1]) = 3.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 Example test_add2:                count 5 (add 1 [1;4;1]) = 0.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Fixpoint member (v : nat) (s : bag) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_member1:             member 1 [1;4;1] = true.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Example test_member2:             member 2 [1;4;1] = false.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (bag_more_functions)
+(** **** 练习： 3 stars，标准，可选 (bag_more_functions)
 
     你可以把下面这些与 [bag] 有关的函数当作额外的练习。 *)
 
@@ -389,46 +389,46 @@ Example test_member2:             member 2 [1;4;1] = false.
     （本练习为选做，但进阶班的学生为了完成后面的练习，需要写出 [remove_one] 的定义。） *)
 
 Fixpoint remove_one (v : nat) (s : bag) : bag
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_remove_one1:
   count 5 (remove_one 5 [2;1;5;4;1]) = 0.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example test_remove_one2:
   count 5 (remove_one 5 [2;1;4;1]) = 0.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example test_remove_one3:
   count 4 (remove_one 5 [2;1;4;5;1;4]) = 2.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example test_remove_one4:
   count 5 (remove_one 5 [2;1;5;4;5;1;4]) = 1.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Fixpoint remove_all (v:nat) (s:bag) : bag
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_remove_all1:  count 5 (remove_all 5 [2;1;5;4;1]) = 0.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 Example test_remove_all2:  count 5 (remove_all 5 [2;1;4;1]) = 0.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 Example test_remove_all3:  count 4 (remove_all 5 [2;1;4;5;1;4]) = 2.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 Example test_remove_all4:  count 5 (remove_all 5 [2;1;5;4;5;1;4;5;1;4]) = 0.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Fixpoint included (s1 : bag) (s2 : bag) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_included1:              included [1;2] [2;1;4;1] = true.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 Example test_included2:              included [1;2;2] [2;1;4;1] = false.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (add_inc_count)
+(** **** 练习： 2 stars，标准，可选 (add_inc_count)
 
     向口袋中添加一个值，应该使该值的计数增加一。
     请将其陈述为一个定理，并在 Rocq 中证明它。 *)
@@ -439,7 +439,7 @@ Proof.
 Qed.
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_add_inc_count : option (nat*string) := None.
 (** [] *)
 
@@ -670,7 +670,7 @@ Qed.
 Theorem app_length : forall l1 l2 : natlist,
   length (l1 ++ l2) = (length l1) + (length l2).
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros l1 l2. induction l1 as [| n l1' IHl1'].
   - (* l1 = nil *)
     reflexivity.
@@ -782,19 +782,19 @@ Search (?x + ?y = ?y + ?x).
 (* ================================================================= *)
 (** ** 列表练习，第一部分 *)
 
-(** **** Exercise: 3 stars, standard (list_exercises)
+(** **** 练习： 3 stars，标准 (list_exercises)
 
     更多列表练习： *)
 
 Theorem app_nil_r : forall l : natlist,
   l ++ [] = l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem rev_app_distr: forall l1 l2 : natlist,
   rev (l1 ++ l2) = rev l2 ++ rev l1.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** An _involution_ is a function that is its own inverse. That is,
     applying the function twice yield the original input. *)
@@ -804,7 +804,7 @@ Proof.
 Theorem rev_involutive : forall l : natlist,
   rev (rev l) = l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 下面的练习有简短的解法。
     如果你开始发现情况已经复杂到你无法理清的程度，
@@ -813,40 +813,40 @@ Proof.
 Theorem app_assoc4 : forall l1 l2 l3 l4 : natlist,
   l1 ++ (l2 ++ (l3 ++ l4)) = ((l1 ++ l2) ++ l3) ++ l4.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 一个关于你对 [nonzeros] 的实现的练习： *)
 
 Lemma nonzeros_app : forall l1 l2 : natlist,
   nonzeros (l1 ++ l2) = (nonzeros l1) ++ (nonzeros l2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (eqblist)
+(** **** 练习： 2 stars，标准 (eqblist)
 
     填写 [eqblist] 的定义，它通过比较列表中的数字来判断是否相等。
     证明对于所有列表 [l]，[eqblist l l] 返回 [true]。 *)
 
 Fixpoint eqblist (l1 l2 : natlist) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_eqblist1 :
   (eqblist nil nil = true).
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Example test_eqblist2 :
   eqblist [1;2;3] [1;2;3] = true.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_eqblist3 :
   eqblist [1;2;3] [1;2;4] = false.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Theorem eqblist_refl : forall l:natlist,
   true = eqblist l l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -854,11 +854,11 @@ Proof.
 
 (** 下面这组简单的定理用于证明你之前关于口袋的定义。 *)
 
-(** **** Exercise: 1 star, standard (count_member_nonzero) *)
+(** **** 练习： 1 star，标准 (count_member_nonzero) *)
 Theorem count_member_nonzero : forall (s : bag),
   1 <=? (count 1 (1 :: s)) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 下面这条关于 [leb] 的引理可助你完成下一个证明
@@ -874,14 +874,14 @@ Proof.
     simpl.  rewrite IHn'.  reflexivity.  Qed.
 
 (** 在做下一个练习前，请确认你已经将上面 [remove_one] 的定义补充完毕。 *)
-(** **** Exercise: 3 stars, advanced (remove_does_not_increase_count) *)
+(** **** 练习： 3 stars，高级 (remove_does_not_increase_count) *)
 Theorem remove_does_not_increase_count: forall (s : bag),
   (count 0 (remove_one 0 s)) <=? (count 0 s) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (bag_count_sum)
+(** **** 练习： 3 stars，标准，可选 (bag_count_sum)
 
     写下一个用到函数 [count] 和 [sum] 的，关于袋子的有趣定理 [bag_count_sum]，
     然后证明它。（你可能会发现该证明的难度取决于你如何定义 [count]！
@@ -889,11 +889,11 @@ Proof.
     提示：如果你使用 [=?] 定义了 [count]，那么你会发现 [destruct]
     可以处理任意表达式，而不仅仅是简单的标识符。）
 *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 3 stars, advanced (involution_injective) *)
+(** **** 练习： 3 stars，高级 (involution_injective) *)
 
 (** 证明每个「【对合|Involution】」都是「【单射|Injective】」。
 
@@ -903,11 +903,11 @@ Proof.
 Theorem involution_injective : forall (f : nat -> nat),
     (forall n : nat, n = f (f n)) -> (forall n1 n2 : nat, f n1 = f n2 -> n1 = n2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced (rev_injective)
+(** **** 练习： 2 stars，高级 (rev_injective)
 
     证明 [rev] 是单射。不要用归纳法证明它，那会很难。相反，请复用你在
     [involution_injective] 中使用的同一种证明技巧。（不过：不要试图直接将那个
@@ -916,7 +916,7 @@ Proof.
 Theorem rev_injective : forall (l1 l2 : natlist),
   rev l1 = rev l2 -> l1 = l2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -982,32 +982,32 @@ Definition option_elim (d : nat) (o : natoption) : nat :=
   | None => d
   end.
 
-(** **** Exercise: 2 stars, standard (hd_error)
+(** **** 练习： 2 stars，标准 (hd_error)
 
     用同样的思路修正之前的 [hd] 函数，使我们无需为 [nil] 的情况提供默认元素。  *)
 
 Definition hd_error (l : natlist) : natoption
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_hd_error1 : hd_error [] = None.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Example test_hd_error2 : hd_error [1] = Some 1.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 Example test_hd_error3 : hd_error [5;6] = Some 5.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (option_elim_hd)
+(** **** 练习： 1 star，标准，可选 (option_elim_hd)
 
     此练习能帮助你在新的 [hd_error] 和旧的 [hd] 之间建立联系。 *)
 
 Theorem option_elim_hd : forall (l:natlist) (default:nat),
   hd default l = option_elim default (hd_error l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End NatList.
@@ -1035,10 +1035,10 @@ Definition eqb_id (x1 x2 : id) :=
   | Id n1, Id n2 => n1 =? n2
   end.
 
-(** **** Exercise: 1 star, standard (eqb_id_refl) *)
+(** **** 练习： 1 star，标准 (eqb_id_refl) *)
 Theorem eqb_id_refl : forall x, eqb_id x x = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 现在我们定义偏映射的类型： *)
@@ -1075,21 +1075,21 @@ Fixpoint find (x : id) (d : partial_map) : natoption :=
                      else find x d'
   end.
 
-(** **** Exercise: 1 star, standard (update_eq) *)
+(** **** 练习： 1 star，标准 (update_eq) *)
 Theorem update_eq :
   forall (d : partial_map) (x : id) (v: nat),
     find x (update d x v) = Some v.
 Proof.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (update_neq) *)
+(** **** 练习： 1 star，标准 (update_neq) *)
 Theorem update_neq :
   forall (d : partial_map) (x y : id) (o: nat),
     eqb_id x y = false -> find x (update d y o) = find x d.
 Proof.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 End PartialMap.
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

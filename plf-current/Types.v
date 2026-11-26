@@ -194,11 +194,11 @@ Definition stuck (t : tm) : Prop :=
 
 Hint Unfold stuck : core.
 
-(** **** Exercise: 2 stars, standard (some_term_is_stuck) *)
+(** **** 练习： 2 stars，标准 (some_term_is_stuck) *)
 Example some_term_is_stuck :
   exists t, stuck t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 然而，尽管值与正规形在这个语言中【并不】相同，
@@ -207,11 +207,11 @@ Proof.
      这一点很重要，因为它表明我们没有不小心把某些值
      定义成还能继续步进的样子。 *)
 
-(** **** Exercise: 3 stars, standard (value_is_nf) *)
+(** **** 练习： 3 stars，标准 (value_is_nf) *)
 Lemma value_is_nf : forall t,
   value t -> step_normal_form t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** （提示：在这个证明中你会遇到一处需要使用归纳来推理
      一个已知是数值的项。归纳既可以对项本身进行，
@@ -221,14 +221,14 @@ Proof.
 
     [] *)
 
-(** **** Exercise: 3 stars, standard, optional (step_deterministic)
+(** **** 练习： 3 stars，标准，可选 (step_deterministic)
 
     使用 [value_is_nf] 来表明 [step] 关系也是确定的。 *)
 
 Theorem step_deterministic:
   deterministic step.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -336,12 +336,12 @@ Example not_has_type' :
 Proof.
   intros Contra. solve_by_inverts 2.  Qed.
 
-(** **** Exercise: 1 star, standard, optional (succ_hastype_nat__hastype_nat) *)
+(** **** 练习： 1 star，标准，可选 (succ_hastype_nat__hastype_nat) *)
 Example succ_hastype_nat__hastype_nat : forall t,
   <{ |--  succ t \in Nat }> ->
   <{ |-- t \in Nat }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
@@ -377,7 +377,7 @@ Qed.
      一个良型的项要么是一个值，要么至少可以步进一次。
      我们称之为【可进性|Progress】。 *)
 
-(** **** Exercise: 3 stars, standard (finish_progress) *)
+(** **** 练习： 3 stars，标准 (finish_progress) *)
 Theorem progress : forall t T,
   <{ |-- t \in T }> ->
   value t \/ exists t', t --> t'.
@@ -400,10 +400,10 @@ Proof.
     + (* t1 可以步进 *)
       destruct H as [t1' H1].
       exists <{ if t1' then t2 else t3 }>. auto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (finish_progress_informal)
+(** **** 练习： 3 stars，高级，可选 (finish_progress_informal)
 
     完成相应的非形式化证明： *)
 
@@ -426,9 +426,9 @@ Proof.
 
       - 若 [t1] 自己可以步进，则由 [ST_If]，[t] 也可以。
 
-    - (* FILL IN HERE *)
+    - (* 在这里填写 *)
  *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_finish_progress_informal : option (nat*string) := None.
 (** [] *)
 
@@ -442,7 +442,7 @@ Definition manual_grade_for_finish_progress_informal : option (nat*string) := No
 (** 定型的第二个性质是：当一个良型项步进时，
      结果仍是一个（同一类型的）良型项。 *)
 
-(** **** Exercise: 2 stars, standard (finish_preservation) *)
+(** **** 练习： 2 stars，标准 (finish_preservation) *)
 Theorem preservation : forall t t' T,
   <{ |-- t \in T }> ->
   t --> t' ->
@@ -464,10 +464,10 @@ Proof.
       + (* ST_IfFalse *) assumption.
       + (* ST_If *) apply T_If; try assumption.
         apply IHHT1; assumption.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (finish_preservation_informal)
+(** **** 练习： 3 stars，高级，可选 (finish_preservation_informal)
 
     完成下面的非形式化证明： *)
 
@@ -494,13 +494,13 @@ Proof.
         所以由归纳假设 [|-- t1' \in Bool]。于是 [T_If] 规则
         给出 [|-- if t1' then t2 else t3 \in T]，这正是所需。
 
-    - (* FILL IN HERE *)
+    - (* 在这里填写 *)
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_finish_preservation_informal : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (preservation_alternate_proof)
+(** **** 练习： 3 stars，标准 (preservation_alternate_proof)
 
     现在改对【求值】导出式（而非定型导出式）作归纳，
      重新证明同一性质。先仔细阅读并思考上面证明的
@@ -512,7 +512,7 @@ Theorem preservation' : forall t t' T,
   t --> t' ->
   <{ |-- t' \in T }>.
 Proof with eauto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 保型性定理常被称作【主语归约|Subject Reduction】。
@@ -544,14 +544,14 @@ Qed.
 (* ================================================================= *)
 (** ** 额外练习 *)
 
-(** **** Exercise: 3 stars, standard, especially useful (subject_expansion)
+(** **** 练习： 3 stars，标准，特别有用 (subject_expansion)
 
     在看到主语归约性质之后，人们可能会好奇相反的性质
      即主语【扩张】是否也成立。也就是说，是否总有：
      若 [t --> t'] 且 [|-- t' \in T]，则 [|-- t \in T]？
      若是，请证明它。若否，请给出一个反例。
 
-    (* FILL IN HERE *)
+    (* 在这里填写 *)
 *)
 
 Theorem subject_expansion:
@@ -559,10 +559,10 @@ Theorem subject_expansion:
   \/
   ~ (forall t t' T, t --> t' /\ <{ |-- t' \in T }> -> <{ |-- t \in T }>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (variation1)
+(** **** 练习： 2 stars，标准 (variation1)
 
     假设我们向定型关系添加这条新规则：
 
@@ -574,17 +574,17 @@ Proof.
    对每个性质写下「仍然成立」或「变为假」。
    若某性质变为假，请给出一个反例。
       - [step] 的确定性
-            (* FILL IN HERE *)
+            (* 在这里填写 *)
       - 可进性
-            (* FILL IN HERE *)
+            (* 在这里填写 *)
       - 保型性
-            (* FILL IN HERE *)
+            (* 在这里填写 *)
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_variation1 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (variation2)
+(** **** 练习： 2 stars，标准 (variation2)
 
     或者，假设我们向 [step] 关系添加这条新规则：
 
@@ -593,13 +593,13 @@ Definition manual_grade_for_variation1 : option (nat*string) := None.
 
    在这条规则存在时，上述哪些性质变为假？
    对每个变为假的性质，给出一个反例。
-            (* FILL IN HERE *)
+            (* 在这里填写 *)
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_variation2 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (variation3)
+(** **** 练习： 2 stars，标准，可选 (variation3)
 
     假设我们改为添加这条规则：
 
@@ -609,11 +609,11 @@ Definition manual_grade_for_variation2 : option (nat*string) := None.
 
    在这条规则存在时，上述哪些性质变为假？
    对每个变为假的性质，给出一个反例。
-            (* FILL IN HERE *)
+            (* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (variation4)
+(** **** 练习： 2 stars，标准，可选 (variation4)
 
     假设我们改为添加这条规则：
 
@@ -622,11 +622,11 @@ Definition manual_grade_for_variation2 : option (nat*string) := None.
 
    在这条规则存在时，上述哪些性质变为假？
    对每个变为假的性质，给出一个反例。
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (variation5)
+(** **** 练习： 2 stars，标准，可选 (variation5)
 
     假设我们改为添加这条规则：
 
@@ -635,11 +635,11 @@ Definition manual_grade_for_variation2 : option (nat*string) := None.
 
    在这条规则存在时，上述哪些性质变为假？
    对每个变为假的性质，给出一个反例。
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (variation6)
+(** **** 练习： 2 stars，标准，可选 (variation6)
 
     假设我们改为添加这条规则：
 
@@ -648,21 +648,21 @@ Definition manual_grade_for_variation2 : option (nat*string) := None.
 
    在这条规则存在时，上述哪些性质变为假？
    对每个变为假的性质，给出一个反例。
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (more_variations)
+(** **** 练习： 3 stars，标准，可选 (more_variations)
 
     仿照上面的练习，自己编几道。
     试着有选择地破坏某些性质：改变定义，
     恰好只破坏其中一个性质，而让其余性质保持不变。
 *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 1 star, standard (remove_pred0)
+(** **** 练习： 1 star，标准 (remove_pred0)
 
     归约规则 [ST_Pred0] 有点反直觉。
     我们可能觉得，让 [0] 的前驱是未定义的会更合理，
@@ -671,13 +671,13 @@ Definition manual_grade_for_variation2 : option (nat*string) := None.
     移除这条规则来做到这一点？
     这样做会在别处引起问题吗？
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_remove_pred0  : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (prog_pres_bigstep)
+(** **** 练习： 4 stars，高级 (prog_pres_bigstep)
 
     假设我们的求值关系是以大步风格定义的。
     请陈述可进性与保型性性质的适当类比。
@@ -687,11 +687,11 @@ Definition manual_grade_for_remove_pred0  : option (nat*string) := None.
     它们允许非停机的程序吗？
     为什么我们可能更倾向于用小步语义来陈述保型性与可进性？
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_prog_pres_bigstep : option (nat*string) := None.
 (** [] *)
 End TM.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

@@ -151,11 +151,11 @@ Definition string_of_nat (n : nat) : string :=
 
 Compute (show 42).
 
-(** **** Exercise: 1 star, standard (showNatBool)
+(** **** 练习： 1 star，标准 (showNatBool)
 
     Write a [Show] instance for pairs of a nat and a bool. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -192,7 +192,7 @@ Compute (showTwo Red Green).
     instance of [show] determines which of the implicitly supplied
     show functions (for [A] or [B]) gets invoked. *)
 
-(** **** Exercise: 1 star, standard (missingConstraint)
+(** **** 练习： 1 star，标准 (missingConstraint)
 
     What happens if we forget the class constraints in the definitions
     of [showOne] or [showTwo]?  Try deleting them and see what
@@ -243,13 +243,13 @@ Notation "x =? y" := (eqb x y) (at level 70).
     types.  In particular, equality at types like [nat->nat] is
     undecidable. *)
 
-(** **** Exercise: 3 stars, standard, optional (boolArrowBool)
+(** **** 练习： 3 stars，标准，可选 (boolArrowBool)
 
     There are some function types, like [bool->bool], for which
     checking equality makes perfect sense.  Write an [Eq] instance for
     this type. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -295,22 +295,22 @@ Fixpoint showListAux {A : Type} (s : A -> string) (l : list A) : string :=
     show l := append "[" (append (showListAux show l) "]")
   }.
 
-(** **** Exercise: 3 stars, standard (eqEx)
+(** **** 练习： 3 stars，标准 (eqEx)
 
     Write an [Eq] instance for lists and [Show] and [Eq] instances for
     the [option] type constructor. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 3 stars, standard, optional (boolArrowA)
+(** **** 练习： 3 stars，标准，可选 (boolArrowA)
 
     Generalize your solution to the [boolArrowBool] exercise to build
     an equality instance for any type of the form [bool->A], where [A]
     itself is an [Eq] type.  Show that it works for [bool->bool->nat]. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -369,26 +369,26 @@ Check Ord.
 Definition max {A: Type} `{Eq A} `{Ord A} (x y : A) : A :=
   if le x y then y else x.
 
-(** **** Exercise: 1 star, standard (missingConstraintAgain)
+(** **** 练习： 1 star，标准 (missingConstraintAgain)
 
     What does Rocq say if the [Ord] class constraint is left out of the
     definition of [max]?  What about the [Eq] class constraint?
 
     [] *)
 
-(** **** Exercise: 3 stars, standard (ordMisc)
+(** **** 练习： 3 stars，标准 (ordMisc)
 
     Define [Ord] instances for options and pairs. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 3 stars, standard (ordList)
+(** **** 练习： 3 stars，标准 (ordList)
 
     For a little more practice, define an [Ord] instance for lists. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -643,7 +643,7 @@ Check {| lx:=2; ly:=4; label:="hello" |}.
         : LabeledPoint string
 *)
 
-(** **** Exercise: 1 star, standard (rcdParens)
+(** **** 练习： 1 star，标准 (rcdParens)
 
     Note that the [A] parameter in the definition of [LabeledPoint] is
     bound with parens, not curly braces. Why is this a better choice?
@@ -735,7 +735,7 @@ Unset Printing Implicit.
     value using a variant of the [eauto] proof search procedure that
     refers to a "hint database" called [typeclass_instances]. *)
 
-(** **** Exercise: 1 star, standard (HintDb)
+(** **** 练习： 1 star，标准 (HintDb)
 
     Uncomment and execute the following command.  Search for "For
     Show" in the output and have a look at the entries for [showNat]
@@ -952,16 +952,16 @@ Proof.
       right; intro; destruct H; contradiction.
 Defined.
 
-(** **** Exercise: 3 stars, standard (dec_neg_disj)
+(** **** 练习： 3 stars，标准 (dec_neg_disj)
 
     Give instance declarations showing that, if [P] and [Q] are
     decidable propositions, then so are [~P] and [P\/Q]. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 4 stars, standard (Dec_All)
+(** **** 练习： 4 stars，标准 (Dec_All)
 
     The following function converts a list into a proposition claiming
     that every element of that list satiesfies some proposition
@@ -976,7 +976,7 @@ Fixpoint All {T : Type} (P : T -> Prop) (l : list T) : Prop :=
 (** Create an instance of [Dec] for [All P l], given that [P a] is
     decidable for every [a]. *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1226,7 +1226,7 @@ Fail Check (foo true).
     The lesson is that it matters a great deal _exactly_ what problems
     are posed to the instance search engine. *)
 
-(** **** Exercise: 1 star, standard (debugDefaulting)
+(** **** 练习： 1 star，标准 (debugDefaulting)
 
     Do [Set Typeclasses Debug] and verify that this is what happened.
 
@@ -1466,7 +1466,7 @@ Compute e3.
 Definition e4 : list nat := mymap false.
 *)
 
-(** **** Exercise: 1 star, standard (nonterm)
+(** **** 练习： 1 star，标准 (nonterm)
 
     Why, exactly, did the search diverge?  Enable typeclass debugging,
     uncomment the above [Definition], and see what gets printed.  (You
@@ -1767,4 +1767,4 @@ Definition e4 : list nat := mymap false.
        {http://learnyouahaskell.com/making-our-own-types-and-typeclasses}
 *)
 
-(* 2026-11-26 15:17 *)
+(* 2026-11-26 16:03 *)

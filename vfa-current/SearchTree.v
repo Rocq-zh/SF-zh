@@ -199,18 +199,18 @@ Proof.
   inv contra. inv H3. lia.
 Qed.
 
-(** **** Exercise: 1 star, standard (empty_tree_BST) *)
+(** **** 练习： 1 star，标准 (empty_tree_BST) *)
 
 (** Prove that the empty tree is a BST. *)
 
 Theorem empty_tree_BST : forall (V : Type),
     BST (@empty_tree V).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (insert_BST) *)
+(** **** 练习： 3 stars，标准 (insert_BST) *)
 
 (** Prove that [insert] produces a BST, assuming it is given one.
 
@@ -221,7 +221,7 @@ Lemma ForallT_insert : forall (V : Type) (P : key -> V -> Prop) (t : tree V),
     ForallT P t -> forall (k : key) (v : V),
       P k v -> ForallT P (insert k v t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Now prove the main theorem. Proceed by induction on the evidence
     that [t] is a BST. *)
@@ -229,7 +229,7 @@ Proof.
 Theorem insert_BST : forall (V : Type) (k : key) (v : V) (t : tree V),
     BST t -> BST (insert k v t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -343,20 +343,20 @@ Qed.
     even if nodes are in the "wrong" place, they are consistently
     "wrong". *)
 
-(** **** Exercise: 3 stars, standard, optional (bound_correct) *)
+(** **** 练习： 3 stars，标准，可选 (bound_correct) *)
 
 (** Specify and prove the correctness of [bound]. State and prove
     three theorems, inspired by those we just proved for [lookup]. If
     you have the right theorem statements, the proofs should all be
     quite easy -- thanks to [bdall]. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_bound_correct : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (bound_default) *)
+(** **** 练习： 1 star，标准，可选 (bound_default) *)
 
 (** Prove that if [bound] returns [false], then [lookup] returns
     the default value. Proceed by induction on the tree. *)
@@ -366,7 +366,7 @@ Theorem bound_default :
     bound k t = false ->
     lookup d k t = d.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -427,28 +427,28 @@ Check t_update_permute :
     [insert], or [lookup].  Instead, use [lookup_insert_eq] and
     [lookup_insert_neq]. *)
 
-(** **** Exercise: 2 stars, standard, optional (lookup_insert_shadow) *)
+(** **** 练习： 2 stars，标准，可选 (lookup_insert_shadow) *)
 
 Lemma lookup_insert_shadow :
   forall (V : Type) (t : tree V) (v v' d: V) (k k' : key),
     lookup d k' (insert k v (insert k v' t)) = lookup d k' (insert k v t).
 Proof.
   intros. bdestruct (k =? k').
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (lookup_insert_same) *)
+(** **** 练习： 2 stars，标准，可选 (lookup_insert_same) *)
 
 Lemma lookup_insert_same :
   forall (V : Type) (k k' : key) (d : V) (t : tree V),
     lookup d k' (insert k (lookup d k t) t) = lookup d k' t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (lookup_insert_permute) *)
+(** **** 练习： 2 stars，标准，可选 (lookup_insert_permute) *)
 
 Lemma lookup_insert_permute :
   forall (V : Type) (v1 v2 d : V) (k1 k2 k': key) (t : tree V),
@@ -456,7 +456,7 @@ Lemma lookup_insert_permute :
     lookup d k' (insert k1 v1 (insert k2 v2 t))
     = lookup d k' (insert k2 v2 (insert k1 v1 t)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -483,7 +483,7 @@ Qed.
 (** But the other two direct equalities on BSTs do not necessarily
     hold. *)
 
-(** **** Exercise: 2 stars, standard, optional (direct_equalities_break) *)
+(** **** 练习： 2 stars，标准，可选 (direct_equalities_break) *)
 
 (** Prove that the other equalities do not hold.  Hint: find a counterexample
     first on paper, then use the [exists] tactic to instantiate the theorem
@@ -494,13 +494,13 @@ Lemma insert_same_equality_breaks :
   exists (V : Type) (d : V) (t : tree V) (k : key),
       insert k (lookup d k t) t <> t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Lemma insert_permute_equality_breaks :
   exists (V : Type) (v1 v2 : V) (k1 k2 : key) (t : tree V),
     k1 <> k2 /\ insert k1 v1 (insert k2 v2 t) <> insert k2 v2 (insert k1 v1 t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -580,13 +580,13 @@ Definition elements_complete_spec :=
     lookup d k t = v ->
     In (k, v) (elements t).
 
-(** **** Exercise: 3 stars, standard (elements_complete) *)
+(** **** 练习： 3 stars，标准 (elements_complete) *)
 
 (** Prove that [elements] is complete. Proceed by induction on [t]. *)
 
 Theorem elements_complete : elements_complete_spec.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -611,7 +611,7 @@ Definition elements_correct_spec :=
 
 Check Forall_app.
 
-(** **** Exercise: 2 stars, standard (elements_preserves_forall) *)
+(** **** 练习： 2 stars，标准 (elements_preserves_forall) *)
 
 (** Prove that if a property [P] holds of every node in a tree [t],
     then that property holds of every pair in [elements t]. Proceed
@@ -632,11 +632,11 @@ Lemma elements_preserves_forall : forall (V : Type) (P : key -> V -> Prop) (t : 
     ForallT P t ->
     Forall (uncurry P) (elements t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (elements_preserves_relation) *)
+(** **** 练习： 2 stars，标准 (elements_preserves_relation) *)
 
 (** Prove that if all the keys in [t] are in a relation [R] with a
     distinguished key [k'], then any key [k] in [elements t] is also
@@ -655,18 +655,18 @@ Lemma elements_preserves_relation :
     -> In (k, v) (elements t)
     -> R k k'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 4 stars, standard (elements_correct) *)
+(** **** 练习： 4 stars，标准 (elements_correct) *)
 
 (** Prove that [elements] is correct. Proceed by induction on the
     evidence that [t] is a BST. *)
 
 Theorem elements_correct : elements_correct_spec.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -680,7 +680,7 @@ Proof.
 
 (* Let's prove that they do. *)
 
-(** **** Exercise: 2 stars, advanced (elements_complete_inverse) *)
+(** **** 练习： 2 stars，高级 (elements_complete_inverse) *)
 
 (** This inverse doesn't require induction.  Look for a way to use
     [elements_correct] to quickly prove the result. *)
@@ -691,11 +691,11 @@ Theorem elements_complete_inverse :
     bound k t = false ->
     ~ In (k, v) (elements t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (elements_correct_inverse) *)
+(** **** 练习： 4 stars，高级 (elements_correct_inverse) *)
 
 (** Prove the inverse.  First, prove this helper lemma by induction on
     [t]. *)
@@ -703,7 +703,7 @@ Proof.
 Lemma bound_value : forall (V : Type) (k : key) (t : tree V),
     bound k t = true -> exists v, forall d, lookup d k t = v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Prove the main result.  You don't need induction. *)
 
@@ -712,7 +712,7 @@ Theorem elements_correct_inverse :
     (forall v, ~ In (k, v) (elements t)) ->
     bound k t = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -722,7 +722,7 @@ Proof.
 (** We want to show that [elements] is sorted by keys.  We follow a
     proof technique contributed by Lydia Symmons et al.*)
 
-(** **** Exercise: 3 stars, advanced (sorted_app) *)
+(** **** 练习： 3 stars，高级 (sorted_app) *)
 
 (** Prove that inserting an intermediate value between two lists
     maintains sortedness. Proceed by induction on the evidence
@@ -733,11 +733,11 @@ Lemma sorted_app: forall l1 l2 x,
   Forall (fun n => n < x) l1 -> Forall (fun n => n > x) l2 ->
   Sort.sorted (l1 ++ x :: l2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (sorted_elements) *)
+(** **** 练习： 4 stars，高级 (sorted_elements) *)
 
 (** The keys in an association list are the first elements of every
     pair: *)
@@ -750,7 +750,7 @@ Definition list_keys {V : Type} (lst : list (key * V)) :=
 
 Theorem sorted_elements : forall (V : Type) (t : tree V),
     BST t -> Sort.sorted (list_keys (elements t)).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -772,7 +772,7 @@ Print NoDup.
 Definition disjoint {X:Type} (l1 l2: list X) := forall (x : X),
     In x l1 -> ~ In x l2.
 
-(** **** Exercise: 3 stars, advanced, optional (NoDup_append) *)
+(** **** 练习： 3 stars，高级，可选 (NoDup_append) *)
 
 (** Prove that if two lists are disjoint, appending them preserves
     [NoDup].  Hint: You might already have proved this theorem in an
@@ -782,10 +782,10 @@ Lemma NoDup_append : forall (X:Type) (l1 l2: list X),
   NoDup l1 -> NoDup l2 -> disjoint l1 l2 ->
   NoDup (l1 ++ l2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced, optional (elements_nodup_keys) *)
+(** **** 练习： 4 stars，高级，可选 (elements_nodup_keys) *)
 
 (** Prove that there are no duplicate keys in the list returned
     by [elements]. Proceed by induction on the evidence that [t] is a
@@ -795,7 +795,7 @@ Theorem elements_nodup_keys : forall (V : Type) (t : tree V),
     BST t ->
     NoDup (list_keys (elements t)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -821,7 +821,7 @@ Fixpoint fast_elements_tr {V : Type} (t : tree V)
 Definition fast_elements {V : Type} (t : tree V) : list (key * V) :=
   fast_elements_tr t [].
 
-(** **** Exercise: 3 stars, standard (fast_elements_eq_elements) *)
+(** **** 练习： 3 stars，标准 (fast_elements_eq_elements) *)
 
 (** Prove that [fast_elements] and [elements] compute the same
     function. *)
@@ -830,12 +830,12 @@ Lemma fast_elements_tr_helper :
   forall (V : Type) (t : tree V) (lst : list (key * V)),
     fast_elements_tr t lst = elements t ++ lst.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Lemma fast_elements_eq_elements : forall (V : Type) (t : tree V),
     fast_elements t = elements t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -898,7 +898,7 @@ Fixpoint kvs_insert {V : Type} (k : key) (v : V) (kvs : list (key * V)) :=
     for a given tree [t].  Nonetheless, we can proceed with a rather
     ugly verification. *)
 
-(** **** Exercise: 3 stars, standard, optional (kvs_insert_split) *)
+(** **** 练习： 3 stars，标准，可选 (kvs_insert_split) *)
 Lemma kvs_insert_split :
   forall (V : Type) (v v0 : V) (e1 e2 : list (key * V)) (k k0 : key),
     Forall (fun '(k',_) => k' < k0) e1 ->
@@ -911,16 +911,16 @@ Lemma kvs_insert_split :
          else
            e1 ++ (k,v)::e2.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (kvs_insert_elements) *)
+(** **** 练习： 3 stars，标准，可选 (kvs_insert_elements) *)
 Lemma kvs_insert_elements : forall (V : Type) (t : tree V),
     BST t ->
     forall (k : key) (v : V),
       elements (insert k v t) = kvs_insert k v (elements t).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1032,26 +1032,26 @@ Definition map_bound {V : Type} (k : key) (m : partial_map V) : bool :=
 (** The following lemmas will be useful, though you are not required
     to prove them. They can all be proved by induction on the list. *)
 
-(** **** Exercise: 2 stars, standard, optional (in_fst) *)
+(** **** 练习： 2 stars，标准，可选 (in_fst) *)
 Lemma in_fst : forall (X Y : Type) (lst : list (X * Y)) (x : X) (y : Y),
     In (x, y) lst -> In x (map fst lst).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (in_map_of_list) *)
+(** **** 练习： 2 stars，标准，可选 (in_map_of_list) *)
 Lemma in_map_of_list : forall (V : Type) (el : list (key * V)) (k : key) (v : V),
     NoDup (map fst el) ->
     In (k,v) el -> (map_of_list el) k = Some v.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (not_in_map_of_list) *)
+(** **** 练习： 2 stars，标准，可选 (not_in_map_of_list) *)
 Lemma not_in_map_of_list : forall (V : Type) (el : list (key * V)) (k : key),
     ~ In k (map fst el) -> (map_of_list el) k = None.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Lemma empty_relate : forall (V : Type),
@@ -1060,25 +1060,25 @@ Proof.
   reflexivity.
 Qed.
 
-(** **** Exercise: 3 stars, standard, optional (bound_relate) *)
+(** **** 练习： 3 stars，标准，可选 (bound_relate) *)
 
 Theorem bound_relate : forall (V : Type) (t : tree V) (k : key),
     BST t ->
     map_bound k (Abs t) = bound k t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (lookup_relate) *)
+(** **** 练习： 3 stars，标准，可选 (lookup_relate) *)
 
 Lemma lookup_relate : forall (V : Type) (t : tree V) (d : V) (k : key),
     BST t -> find d k (Abs t) = lookup d k t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (insert_relate) *)
+(** **** 练习： 3 stars，标准，可选 (insert_relate) *)
 Lemma insert_relate : forall (V : Type) (t : tree V) (k : key) (v : V),
   BST t -> Abs (insert k v t) = update (Abs t) k v.
 Proof.
@@ -1088,7 +1088,7 @@ Proof.
   remember (elements t) as l.
   clear -l. (* clear everything not about [l] *)
   (* Hint: proceed by induction on [l]. *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** The previous three lemmas are in essence saying that the following
@@ -1163,38 +1163,38 @@ Definition union {X} (m1 m2: partial_map X) : partial_map X :=
 (** We can prove some simple properties of lookup and update on unions,
     which will prove useful later. *)
 
-(** **** Exercise: 2 stars, standard, optional (union_collapse) *)
+(** **** 练习： 2 stars，标准，可选 (union_collapse) *)
 Lemma union_left : forall {X} (m1 m2: partial_map X) k,
     m2 k = None -> union m1 m2 k = m1 k.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma union_right : forall {X} (m1 m2: partial_map X) k,
     m1 k = None ->
     union m1 m2 k = m2 k.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma union_both : forall {X} (m1 m2 : partial_map X) k v1 v2,
     m1 k = Some v1 ->
     m2 k = Some v2 ->
     union m1 m2 k = None.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (union_update) *)
+(** **** 练习： 3 stars，标准，可选 (union_update) *)
 Lemma union_update_right : forall {X} (m1 m2: partial_map X) k v,
     m1 k = None ->
     update (union m1 m2) k v = union m1 (update m2 k v).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma union_update_left : forall {X} (m1 m2: partial_map X) k v,
     m2 k = None ->
     update (union m1 m2) k v = union (update m1 k v) m2.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** We can now write a direct conversion function from trees to maps
@@ -1207,13 +1207,13 @@ Fixpoint map_of_tree {V : Type} (t: tree V) : partial_map V :=
   | T l k v r => update (union (map_of_tree l) (map_of_tree r)) k v
   end.
 
-(** **** Exercise: 3 stars, advanced, optional (map_of_tree_prop) *)
+(** **** 练习： 3 stars，高级，可选 (map_of_tree_prop) *)
 Lemma map_of_tree_prop : forall (V : Type) (P : key -> V -> Prop) (t : tree V),
     ForallT P t ->
     forall k v, (map_of_tree t) k = Some v ->
            P k v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Finally, we define our new abstraction function, and prove the
@@ -1228,46 +1228,46 @@ Proof.
   reflexivity.
 Qed.
 
-(** **** Exercise: 3 stars, advanced, optional (bound_relate') *)
+(** **** 练习： 3 stars，高级，可选 (bound_relate') *)
 Theorem bound_relate' : forall (V : Type) (t : tree V) (k : key),
     BST t ->
     map_bound k (Abs' t) = bound k t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (lookup_relate') *)
+(** **** 练习： 3 stars，高级，可选 (lookup_relate') *)
 Lemma lookup_relate' : forall (V : Type) (d : V) (t : tree V) (k : key),
     BST t -> find d k (Abs' t) = lookup d k t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced, optional (insert_relate') *)
+(** **** 练习： 4 stars，高级，可选 (insert_relate') *)
 Lemma insert_relate' : forall (V : Type) (k : key) (v : V) (t : tree V),
    BST t -> Abs' (insert k v t) = update (Abs' t) k v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** The [elements_relate] lemma, which was trivial for our previous [Abs]
     function, is considerably harder this time.  We suggest starting with
     an auxiliary lemma. *)
 
-(** **** Exercise: 3 stars, advanced, optional (map_of_list_app) *)
+(** **** 练习： 3 stars，高级，可选 (map_of_list_app) *)
 Lemma map_of_list_app : forall (V : Type) (el1 el2: list (key * V)),
    disjoint (map fst el1) (map fst el2) ->
    map_of_list (el1 ++ el2) = union (map_of_list el1) (map_of_list el2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced, optional (elements_relate') *)
+(** **** 练习： 4 stars，高级，可选 (elements_relate') *)
 Lemma elements_relate' : forall (V : Type) (t : tree V),
   BST t ->
   map_of_list (elements t) = Abs' t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1322,4 +1322,4 @@ Proof.
 	   efficiently inside Coq.  We'll explore [extraction] in
 	   [Extract]. *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

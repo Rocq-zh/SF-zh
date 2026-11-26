@@ -452,12 +452,12 @@ Notation "t1 ; t2" := (tseq t1 t2) (in custom stlc_tm at level 3) : stlc_scope.
    r2 // yields 1, not 2!
 *)
 
-(** **** Exercise: 1 star, standard, optional (store_draw)
+(** **** 练习： 1 star，标准，可选 (store_draw)
 
     （在纸上）画出执行到前两个 [let] 已完成、
   第三个即将开始时存储的内容。 *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -510,7 +510,7 @@ Notation "t1 ; t2" := (tseq t1 t2) (in custom stlc_tm at level 3) : stlc_scope.
 (** 指向含其他引用之值的引用也可以非常有用，
   它们使我们能够定义可变列表与树等数据结构。 *)
 
-(** **** Exercise: 2 stars, standard, especially useful (compact_update)
+(** **** 练习： 2 stars，高级，特别有用 (compact_update)
 
     若我们更紧凑地定义 [update] 如下
 
@@ -519,9 +519,9 @@ Notation "t1 ; t2" := (tseq t1 t2) (in custom stlc_tm at level 3) : stlc_scope.
 
 行为会一样吗？ *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_compact_update : option (nat*string) := None.
 (** [] *)
 
@@ -573,13 +573,13 @@ Definition manual_grade_for_compact_update : option (nat*string) := None.
   于是同一存储单元可能有两个名字：
   一个类型为 [Ref Nat]，另一个类型为 [Ref Bool]。 *)
 
-(** **** Exercise: 2 stars, standard (type_safety_violation)
+(** **** 练习： 2 stars，标准 (type_safety_violation)
 
     说明这如何会导致类型安全被违反。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_type_safety_violation : option (nat*string) := None.
 (** [] *)
 
@@ -1047,7 +1047,7 @@ Definition context := partial_map ty.
 
   [\x:Nat, (!(loc 1)) x, \x:Nat, (!(loc 0)) x]
 *)
-(** **** Exercise: 3 stars, standard (cyclic_store)
+(** **** 练习： 3 stars，标准 (cyclic_store)
 
     你能找到一个项，
   其归约会创建这个特定的循环存储吗？ *)
@@ -1057,7 +1057,7 @@ Theorem cyclic_store:
   t / nil -->*
   <{ unit }> / (<{ \x:Nat, (!(loc 1)) x }> :: <{ \x:Nat, (!(loc 0)) x }> :: nil).
 Proof.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 这些问题源于所提的位置类型规则：
@@ -1272,13 +1272,13 @@ Definition store_well_typed (ST:store_ty) (st:store) :=
    我们向类型关系提供的是同一个存储类型。
    这使我们能够为上面见过的循环存储定类型。 *)
 
-(** **** Exercise: 3 stars, standard (store_not_unique)
+(** **** 练习： 3 stars，标准 (store_not_unique)
 
     你能找到存储 [st] 与两个不同的存储类型
   [ST1]、[ST2]，
   使得 [ST1 |-- st] 与 [ST2 |-- st] 都成立吗？ *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 Theorem store_not_unique:
  exists st, exists ST1, exists ST2,
@@ -1286,7 +1286,7 @@ Theorem store_not_unique:
   store_well_typed ST2 st /\
   ST1 <> ST2.
 Proof.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们现在可以陈述更接近所需保持性质的东西： *)
@@ -1675,16 +1675,16 @@ Proof with eauto using store_weakening, extends_refl.
   exists ST'...
 Qed.
 
-(** **** Exercise: 3 stars, standard, optional (preservation_informal)
+(** **** 练习： 3 stars，标准，可选 (preservation_informal)
 
     为保持性定理写一份仔细的非形式化证明，
   集中于 [T_App]、[T_Deref]、[T_Assign] 与 [T_Ref]
   情形。
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_preservation_informal : option (nat*string) := None.
 (** [] *)
 
@@ -1931,7 +1931,7 @@ Proof with eauto.
  eapply sc_one. compute. apply ST_AppAbs...
 Qed.
 
-(** **** Exercise: 4 stars, standard (factorial_ref)
+(** **** 练习： 4 stars，标准 (factorial_ref)
 
     用上述思想在带引用的 STLC 中实现阶乘函数。
   （无需形式化证明它确实表现得像阶乘。
@@ -1939,11 +1939,11 @@ Qed.
   确保它作用于实参 [4] 时给出正确结果即可。） *)
 
 Definition factorial : tm
- (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+ (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Lemma factorial_type : <{ empty / nil |-- factorial \in (Nat -> Nat) }>.
 Proof with eauto.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 (** 若你的定义正确，
   你应能直接取消下面示例的注释；
@@ -1961,7 +1961,7 @@ Qed.
 (* ################################################################# *)
 (** * 附加习题 *)
 
-(** **** Exercise: 5 stars, standard, optional (garbage_collector)
+(** **** 练习： 5 stars，标准，可选 (garbage_collector)
 
     挑战题：修改我们的形式化，纳入垃圾回收的说明，
   并证明它满足你能想到的任何良好性质。
@@ -1971,4 +1971,4 @@ Qed.
 End RefsAndNontermination.
 End STLCRef.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

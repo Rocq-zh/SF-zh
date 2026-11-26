@@ -273,7 +273,7 @@ fold M.  (* 见下方「习题：删除」了解为何需要这一步 *)
   执行 [forward_call(XX)]。实参 XX 取决于你在
   [Spec_triang] 的 [triang_spec] 的
   WITH 子句中放了什么。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** 习题：完成 [body_main] 的证明后，
    回去删掉 [body_main] 顶部附近的 [fold M]，
@@ -384,4 +384,4 @@ Eval red in (WholeProgSafeType WholeComp tt).
 (* ================================================================= *)
 (** ** 下一章：[VSU_stdlib2] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

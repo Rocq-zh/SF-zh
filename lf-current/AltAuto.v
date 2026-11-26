@@ -154,7 +154,7 @@ Proof.
   destruct n; reflexivity.
 Qed.
 
-(** **** Exercise: 3 stars, standard (try_sequence) *)
+(** **** 练习： 3 stars，标准 (try_sequence) *)
 
 (** 用 [try] 与 [;] 证明下列定理。像上面的 [simple_semi''] 一样，
     每个证明脚本应是策略序列 [t1; ...; tn.]，且 [Proof.] 与
@@ -164,11 +164,11 @@ Theorem andb_eq_orb :
   forall (b c : bool),
   (andb b c = orb b c) ->
   b = c.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem add_assoc : forall n m p : nat,
     n + (m + p) = (n + m) + p.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Fixpoint nonzeros (lst : list nat) :=
   match lst with
@@ -179,7 +179,7 @@ Fixpoint nonzeros (lst : list nat) :=
 
 Lemma nonzeros_app : forall lst1 lst2 : list nat,
   nonzeros (lst1 ++ lst2) = (nonzeros lst1) ++ (nonzeros lst2).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -249,13 +249,13 @@ Proof.
     reflexivity.
 Qed.
 
-(** **** Exercise: 1 star, standard (notry_sequence) *)
+(** **** 练习： 1 star，标准 (notry_sequence) *)
 
 (** 用一击证明证明下列定理，但这次不要用 [try]。 *)
 
 Theorem add_assoc' : forall n m p : nat,
     n + (m + p) = (n + m) + p.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -385,18 +385,18 @@ Qed.
     引导 Rocq 构造证明。若构造过程发散，只说明我们没能构造
     出证明，而非构造了错误的证明。 *)
 
-(** **** Exercise: 1 star, standard (ev100)
+(** **** 练习： 1 star，标准 (ev100)
 
     证明 100 是偶数。你的证明脚本应相当短。 *)
 
 Theorem ev100: ev 100.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (* ================================================================= *)
 (** ** 一个优化练习 *)
-(** **** Exercise: 4 stars, standard (re_opt) *)
+(** **** 练习： 4 stars，标准 (re_opt) *)
 
 (** 考虑这个更强大的正则表达式优化器版本。 *)
 
@@ -621,8 +621,8 @@ Qed.
 Lemma re_opt_match' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
 Proof.
-(* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+(* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_re_opt : option (nat*string) := None.
 
 (** [] *)
@@ -910,27 +910,27 @@ Qed.
 (* ================================================================= *)
 (** ** 与自动求解器的练习 *)
 
-(** **** Exercise: 2 stars, standard (automatic_solvers)
+(** **** 练习： 2 stars，标准 (automatic_solvers)
 
     下列练习摘自前面各章，那里用（相对）长的证明脚本证明过。
     现在每个都应只需一次自动求解器调用即可证明。 *)
 
 Theorem plus_id_exercise_from_basics : forall n m o : nat,
   n = m -> m = o -> n + m = m + o.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem add_assoc_from_induction : forall n m p : nat,
     n + (m + p) = (n + m) + p.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem S_injective_from_tactics : forall (n m : nat),
   S n = S m ->
   n = m.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem or_distributes_over_and_from_logic : forall P Q R : Prop,
     P \/ (Q /\ R) <-> (P \/ Q) /\ (P \/ R).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1099,7 +1099,7 @@ Proof.
   info_auto with arith. (* 使用 [Nat.add_comm] *)
 Qed.
 
-(** **** Exercise: 3 stars, standard (re_opt_match_auto) *)
+(** **** 练习： 3 stars，标准 (re_opt_match_auto) *)
 
 (** 用 [auto] 进一步缩短 [re_opt_match] 的证明。去掉所有 [apply]，
     从而不必命名关于正则表达式特定构造子与引理。证明脚本行数不会减
@@ -1113,12 +1113,12 @@ Qed.
 Lemma re_opt_match'' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
 Proof.
-(* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+(* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_re_opt_match'' : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (pumping_redux)
+(** **** 练习： 3 stars，高级，可选 (pumping_redux)
 
     用 [auto]、[lia] 与本章其他有用策略，缩短 [IndProp] 中
     弱抽泵引理练习的证明（或「官方」解答证明）。 *)
@@ -1134,12 +1134,12 @@ Lemma weak_pumping : forall T (re : reg_exp T) s,
         forall m, s1 ++ napp m s2 ++ s3 =~ re.
 
 Proof.
-(* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+(* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_pumping_redux : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (pumping_redux_strong)
+(** **** 练习： 3 stars，高级，可选 (pumping_redux_strong)
 
     用 [auto]、[lia] 与本章其他有用策略，缩短[IndProp]中
     更强抽泵引理练习的证明（或「官方」解答证明）。 *)
@@ -1154,8 +1154,8 @@ Lemma pumping : forall T (re : reg_exp T) s,
         forall m, s1 ++ napp m s2 ++ s3 =~ re.
 
 Proof.
-  (* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+  (* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_pumping_redux_strong : option (nat*string) := None.
 (** [] *)
 
@@ -1320,17 +1320,17 @@ Proof.
   intros b c; destructpf b; destructpf c.
 Qed.
 
-(** **** Exercise: 1 star, standard (andb3_exchange)
+(** **** 练习： 1 star，标准 (andb3_exchange)
 
     只用 [intros] 与 [destructpf] 重新证明[Basics]中的
     下列定理。你应得到一击证明。 *)
 
 Theorem andb3_exchange :
   forall b c d, andb (andb b c) d = andb (andb b d) c.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (andb_true_elim2)
+(** **** 练习： 2 stars，标准 (andb_true_elim2)
 
     [Basics]中的下列定理不能用 [destructpf] 证明。 *)
 
@@ -1355,7 +1355,7 @@ Ltac destructpf' x := ...
 
 Theorem andb_true_elim2' : forall b c : bool,
     andb b c = true -> c = true.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** 再检查 [intros] 与新的 [destructpf'] 是否仍足以证明
     更早的那个定理。也就是说，改进后的策略是否仍足够一般、
@@ -1363,7 +1363,7 @@ Proof. (* FILL IN HERE *) Admitted.
 
 Theorem andb3_exchange' :
   forall b c d, andb (andb b c) d = andb (andb b d) c.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1683,7 +1683,7 @@ Proof.
   - intros H. apply stroke; assumption.
 Qed.
 
-(** **** Exercise: 4 stars, advanced (nor_intuition) *)
+(** **** 练习： 4 stars，高级 (nor_intuition) *)
 
 (** 创建你自己的策略 [nor_intuition]。它应能全自动证明上面三个
     定理，[nor_not_and]、[nor_comm] 与 [nor_not]。解答中不得使用
@@ -1699,16 +1699,16 @@ Qed.
 
 Theorem nor_comm' : forall (P Q : Prop),
     nor P Q <-> nor Q P.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem nor_not' : forall (P : Prop),
     nor P P <-> ~P.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem nor_not_and' : forall (P Q : Prop),
     nor P Q -> ~ (P /\ Q).
-Proof. (* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+Proof. (* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_nor_intuition : option (nat*string) := None.
 (** [] *)
 
@@ -1727,4 +1727,4 @@ Definition manual_grade_for_nor_intuition : option (nat*string) := None.
 
     - Ltac 函数与 [match goal] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

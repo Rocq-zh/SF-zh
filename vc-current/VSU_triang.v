@@ -34,7 +34,7 @@ Section Triang_VSU.
 Variable M: MallocFreeAPD.
 Variable STACK: StackAPD.
 
-(** **** Exercise: 3 stars, standard (Triang_private)
+(** **** 练习： 3 stars，标准 (Triang_private)
 
     为两个私有内部函数写【函数规约|funspec】，
     并把它们列在 [Triang_private] 中。提示：从 [Verif_triang]
@@ -43,13 +43,13 @@ Variable STACK: StackAPD.
  *)
 
 Definition push_increasing_spec : ident * funspec
- (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+ (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Definition pop_and_add_spec  : ident * funspec
- (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+ (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Definition Triang_private : funspecs := [
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   ].
 
 (** [] *)
@@ -59,7 +59,7 @@ Definition Triang_internals : funspecs := Triang_private ++ (TriangASI M).
 Definition Triang_Gprog : funspecs := Triang_imports ++ Triang_internals.
 Definition Triang_Vprog : varspecs.  mk_varspecs prog. Defined.
 
-(** **** Exercise: 2 stars, standard (body_push_increasing) *)
+(** **** 练习： 2 stars，标准 (body_push_increasing) *)
 
 (** 为 push_increasing 证明 semax_body 引理。
    你会想从你在 [Verif_triang] 的解答中
@@ -67,21 +67,21 @@ Definition Triang_Vprog : varspecs.  mk_varspecs prog. Defined.
 
 Lemma body_push_increasing: semax_body Triang_Vprog Triang_Gprog
                          f_push_increasing push_increasing_spec.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (body_pop_and_add) *)
+(** **** 练习： 2 stars，标准 (body_pop_and_add) *)
 
 (** 为 pop_and_add 证明 semax_body 引理。
    你会想从你在 [Verif_triang] 的解答中
    复制定义与引理。 *)
 
 Lemma body_pop_and_add: semax_body Triang_Vprog Triang_Gprog f_pop_and_add pop_and_add_spec.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (body_triang)
+(** **** 练习： 3 stars，标准 (body_triang)
 
     证明 triang 函数的正确性。
 
@@ -122,7 +122,7 @@ Axiom stackrep_nil: forall st, stackrep STACK [] st |-- emp.
 
 
 Lemma body_triang: semax_body Triang_Vprog Triang_Gprog f_triang (triang_spec M).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 Definition TriangVSU: @VSU NullExtension.Espec nil Triang_imports
@@ -134,11 +134,11 @@ Proof.
    solve_SF_internal body_push_increasing.
  + solve_SF_internal body_pop_and_add.
  + solve_SF_internal body_triang. *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End Triang_VSU.
 
 (* ================================================================= *)
 (** ** 下一章：[VSU_stdlib] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

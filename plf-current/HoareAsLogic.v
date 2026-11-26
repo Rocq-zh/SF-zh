@@ -207,7 +207,7 @@ Qed.
 (** 你可以看到证明脚本的结构如何反映证明树的结构：
     根部用的是序列规则；叶子处用的是赋值规则。 *)
 
-(** **** Exercise: 3 stars, standard (provable_true_post) *)
+(** **** 练习： 3 stars，标准 (provable_true_post) *)
 
 (** 表明任何后置条件为 [True] 的霍尔三元组都是可导出的。
     对 [c] 施行归纳。 *)
@@ -215,11 +215,11 @@ Qed.
 Theorem provable_true_post : forall c P,
     derivable P c True.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (provable_false_pre) *)
+(** **** 练习： 3 stars，标准 (provable_false_pre) *)
 
 (** 表明任何前置条件为 [False] 的霍尔三元组都是可导出的。
     同样对 [c] 施行归纳。 *)
@@ -227,7 +227,7 @@ Proof.
 Theorem provable_false_pre : forall c Q,
     derivable False c Q.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -252,7 +252,7 @@ Proof.
 
     我们可以证明霍尔逻辑既可靠又完备。 *)
 
-(** **** Exercise: 3 stars, standard (hoare_sound) *)
+(** **** 练习： 3 stars，标准 (hoare_sound) *)
 
 (** 证明若一个霍尔三元组是可导出的，则它是成立的。
     这项工作几乎都已在 [Hoare] 中作为定理 [hoare_skip]、
@@ -262,7 +262,7 @@ Proof.
 Theorem hoare_sound : forall P c Q,
   derivable P c Q -> valid P c Q.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 完备性的证明更具挑战性。为此，我们需要用一种名为
@@ -293,7 +293,7 @@ Proof. eauto. Qed.
 (** 最弱前置条件很有用。它让我们能识别出否则需要巧妙心思
     才能得到的断言。接下来的两个引理展示了这一点。 *)
 
-(** **** Exercise: 1 star, standard (wp_seq) *)
+(** **** 练习： 1 star，标准 (wp_seq) *)
 
 (** 如果我们有一个序列 [c1; c2]，却没有 [c1] 与 [c2] 之间
     应当成立什么的中间断言，怎么办？没问题。证明 [wp c2 Q]
@@ -302,11 +302,11 @@ Proof. eauto. Qed.
 Lemma wp_seq : forall P Q c1 c2,
     derivable P c1 (wp c2 Q) -> derivable (wp c2 Q) c2 Q -> derivable P <{c1; c2}> Q.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (wp_invariant) *)
+(** **** 练习： 2 stars，标准 (wp_invariant) *)
 
 (** 如果我们有一个 while 循环，却没有它的不变式，怎么办？
     没问题。证明对任意 [Q]，断言 [wp (while b do c end) Q]
@@ -315,11 +315,11 @@ Proof.
 Lemma wp_invariant : forall b c Q,
     valid ({{$(wp <{while b do c end}> Q) /\ b}}) c (wp <{while b do c end}> Q).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 4 stars, standard (hoare_complete) *)
+(** **** 练习： 4 stars，标准 (hoare_complete) *)
 
 (** 现在我们准备好证明霍尔逻辑的完备性了。完成下面定理的证明。
 
@@ -335,7 +335,7 @@ Theorem hoare_complete: forall P c Q,
 Proof.
   unfold valid. intros P c. generalize dependent P.
   induction c; intros P Q HT.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -356,4 +356,4 @@ Proof.
     [forall s, P s] 成立，其中 [P] 是 Rocq 逻辑中的任意断言。
     但这个逻辑强大到远非可判定的。 *)
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

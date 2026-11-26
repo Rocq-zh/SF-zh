@@ -55,11 +55,11 @@ Lemma triple_seq : forall t1 t2 H Q H1,
   triple t2 H1 Q ->
   triple (trm_seq t1 t2) H Q.
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_seq)
+(** **** 练习： 2 stars，标准，特别有用 (triple_seq)
 
     Prove [triple_seq] by unfolding [triple] and using [eval_seq]. *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -122,12 +122,12 @@ Lemma triple_if_case : forall b t1 t2 H Q,
   (b = false -> triple t2 H Q) ->
   triple (trm_if (val_bool b) t1 t2) H Q.
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_if_case)
+(** **** 练习： 2 stars，标准，特别有用 (triple_if_case)
 
     Prove [triple_if_case] by unfolding [triple] and using [eval_if]. Hint: use
     the tactic [case_if] to perform a case analysis. *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -168,18 +168,18 @@ Proof using. introv M Hs. applys* eval_val. Qed.
     "minimalistic" rule [{\[]} v {fun r => \[r = v]}]. Let us prove the
     equivalence. *)
 
-(** **** Exercise: 1 star, standard, especially useful (triple_val_minimal)
+(** **** 练习： 1 star，标准，特别有用 (triple_val_minimal)
 
     Prove that the first rule for values is derivable from [triple_val]. Hint:
     use the tactic [xsimpl] to conclude the proof. *)
 
 Lemma triple_val_minimal : forall v,
   triple (trm_val v) \[] (fun r => \[r = v]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_val')
+(** **** 练习： 2 stars，标准，特别有用 (triple_val')
 
     More interestingly, prove that [triple_val] is derivable from
     [triple_val_minimal]. Concretely, your goal is to prove [triple_val']
@@ -189,11 +189,11 @@ Proof using. (* FILL IN HERE *) Admitted.
 Lemma triple_val' : forall v H Q,
   H ==> Q v ->
   triple (trm_val v) H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_let_val)
+(** **** 练习： 4 stars，高级，特别有用 (triple_let_val)
 
     Consider a term of the form [let x = v1 in t2], that is, where the argument
     of the let-binding is already a value. State and prove a reasoning rule of
@@ -204,7 +204,7 @@ Proof using. (* FILL IN HERE *) Admitted.
         triple (trm_let x v1 t2) H Q.
 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
@@ -406,7 +406,7 @@ Parameter eval_rand : forall s n Q,
 (** The postcondition of the triple for [val_rand n] asserts that the output
     value [r] corresponds to an integer [n1] in the range [0 <= n1 < n]. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_rand)
+(** **** 练习： 2 stars，标准，特别有用 (triple_rand)
 
     Prove the reasoning rule for calls to the random number generator. *)
 
@@ -415,7 +415,7 @@ Lemma triple_rand : forall n,
   triple (val_rand n)
     \[]
     (fun r => \[exists n1, r = val_int n1 /\ 0 <= n1 < n]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -471,7 +471,7 @@ Proof using. apply triple_ref. Qed.
     described by [p ~~> v]. The operation leaves an empty state, and asserts
     that the return value, named [r], is equal to unit. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_free')
+(** **** 练习： 2 stars，标准，特别有用 (triple_free')
 
     Prove the reasoning rule for deallocation of a single cell. Hint: use
     [Fmap.indom_single] and [Fmap.remove_single]. *)
@@ -480,7 +480,7 @@ Lemma triple_free' : forall p v,
   triple (val_free (val_loc p))
     (p ~~> v)
     (fun r => \[r = val_unit]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -523,7 +523,7 @@ Qed.
     updates this state to [p ~~> w], and returns the unit value, which can be
     ignored. Hence, [val_set] is specified as follows. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_set)
+(** **** 练习： 2 stars，标准，特别有用 (triple_set)
 
     Prove the reasoning rule for a write operation. Hint: use
     [Fmap.update_single]. *)
@@ -532,7 +532,7 @@ Lemma triple_set : forall w p v,
   triple (val_set (val_loc p) v)
     (p ~~> w)
     (fun r => \[r = val_unit] \* (p ~~> v)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -676,14 +676,14 @@ Lemma triple_succ_using_incr : forall (n:int),
     \[]
     (fun v => \[v = val_int (n+1)]).
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_succ_using_incr)
+(** **** 练习： 4 stars，标准，特别有用 (triple_succ_using_incr)
 
     Verify the function [triple_succ_using_incr]. Hint: follow the pattern of
     [triple_incr]. Use [applys triple_seq] for reasoning about a sequence. Use
     [applys triple_val] for reasoning about the final return value, namely [x].
     *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -719,7 +719,7 @@ Module ProofsSameSemantics.
 Definition eval_like (t1 t2:trm) : Prop :=
   forall s Q, eval s t1 Q -> eval s t2 Q.
 
-(** **** Exercise: 1 star, standard, especially useful (eval_like_eta_expansion)
+(** **** 练习： 1 star，标准，特别有用 (eval_like_eta_expansion)
 
     Prove that when the relation [eval_like t1 t2] holds, any triple that [t2]
     satisfies any triple that [t1] satisfies. *)
@@ -728,7 +728,7 @@ Lemma triple_eval_like : forall t1 t2 H Q,
   eval_like t1 t2 ->
   triple t1 H Q ->
   triple t2 H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -745,18 +745,18 @@ Proof using.
   introv Hv. applys eval_val Hv.
 Qed.
 
-(** **** Exercise: 4 stars, standard, optional (eval_like_eta_expansion)
+(** **** 练习： 4 stars，标准，可选 (eval_like_eta_expansion)
 
     Prove that the symmetric relation [eval_like (trm_let x t x) t] also holds.
     *)
 
 Lemma eval_like_eta_expansion : forall (t:trm) (x:var),
   eval_like (trm_let x t x) t.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (eta_same_triples)
+(** **** 练习： 2 stars，标准，特别有用 (eta_same_triples)
 
     Conclude that [t] and [trm_let x t x] satisfy exactly the same set of
     triples. (This result will be exploited in chapter [Affine], for
@@ -764,7 +764,7 @@ Proof using. (* FILL IN HERE *) Admitted.
 
 Lemma eta_same_triples : forall (t:trm) (x:var) H Q,
    triple t H Q <-> triple (trm_let x t x) H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -786,7 +786,7 @@ Qed.
     Such a change in the parenthesis structure of a sequence might be helfpul to
     apply the frame rule around [t1;t2], for example. *)
 
-(** **** Exercise: 3 stars, standard, optional (triple_trm_seq_assoc)
+(** **** 练习： 3 stars，标准，可选 (triple_trm_seq_assoc)
 
     Prove that the term [t1; (t2; t3)], which corresponds to the natural parsing
     of [t1; t2; t3], satisfies any triple that the term [(t1;t2); t3] satisfies.
@@ -795,7 +795,7 @@ Qed.
 Lemma triple_trm_seq_assoc : forall t1 t2 t3 H Q,
   triple (trm_seq (trm_seq t1 t2) t3) H Q ->
   triple (trm_seq t1 (trm_seq t2 t3)) H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -831,11 +831,11 @@ Lemma triple_let_frame : forall x t1 t2 Q1 H H1 H2 Q,
   (forall v1, triple (subst x v1 t2) (Q1 v1 \* H2) Q) ->
   triple (trm_let x t1 t2) H Q.
 
-(** **** Exercise: 3 stars, standard, especially useful (triple_let_frame)
+(** **** 练习： 3 stars，标准，特别有用 (triple_let_frame)
 
     Prove the let-frame rule. *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -876,7 +876,7 @@ Proof using.
   intros. applys triple_hpure'. applys triple_div.
 Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_div_from_triple_div')
+(** **** 练习： 2 stars，标准，特别有用 (triple_div_from_triple_div')
 
     Prove [triple_div] using [triple_div']. *)
 
@@ -885,7 +885,7 @@ Lemma triple_div_from_triple_div' : forall n1 n2,
   triple (val_div n1 n2)
     \[]
     (fun r => \[r = val_int (Z.quot n1 n2)]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -957,7 +957,7 @@ Definition factorec : val :=
               let 'y = 'f 'x in
               'n * 'y }>.
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_factorec)
+(** **** 练习： 4 stars，标准，特别有用 (triple_factorec)
 
     Verify the function [factorec]. Hint: exploit [triple_app_fix] for reasoning
     about the recursive function. Use [triple_hpure'], the corollary of
@@ -973,7 +973,7 @@ Lemma triple_factorec : forall n,
   triple (factorec n)
     \[]
     (fun r => \[r = facto n]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1007,4 +1007,4 @@ End ExamplePrograms2.
     (Isabelle/HOL, Coq/Rocq, PVS, HOL4, HOL). For a detailed list, see the last
     chapter of the companion notes, linked from the [Preface]. *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

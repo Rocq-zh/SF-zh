@@ -621,7 +621,7 @@ From PLF Require Import Stlc.
 (** 带不动点的简单类型 Lambda-演算是一个著名且被广泛研究的系统。
     它常被称为 _PCF_，因为它是一种「部分可计算函数」的简单语言。 *)
 
-(** **** Exercise: 1 star, standard, optional (halve_fix)
+(** **** 练习： 1 star，标准，可选 (halve_fix)
 
     把下列非形式化的递归定义翻译成使用 [fix] 的形式：
 
@@ -631,16 +631,16 @@ From PLF Require Import Stlc.
            else if (pred x)=0 then 0
            else 1 + (halve (pred (pred x)))
 
-    (* FILL IN HERE *)
+    (* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (fact_steps)
+(** **** 练习： 1 star，标准，可选 (fact_steps)
 
     写出项 [fact 1] 归约到正规形所经过的步骤序列
     （假定算术运算有通常的归约规则）。
 
-    (* FILL IN HERE *)
+    (* 在这里填写 *)
 *)
 (** [] *)
 
@@ -1058,7 +1058,7 @@ Notation "'fix' t" := (tm_fix t) (in custom stlc_tm at level 200) : stlc_scope.
 Reserved Notation "'[' x ':=' s ']' t" (in custom stlc_tm at level 5, x global, s custom stlc_tm,
       t custom stlc_tm at next level, right associativity).
 
-(** **** Exercise: 3 stars, standard (STLCExtended.subst) *)
+(** **** 练习： 3 stars，标准 (STLCExtended.subst) *)
 Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
   match t with
   (* 纯 STLC *)
@@ -1107,11 +1107,11 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
   (* 完成下列情形。 *)
 
   (* 二元组 *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* let *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* fix *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   | _ => t  (* ……并在完成练习后删除此行 *)
   end
 
@@ -1124,7 +1124,7 @@ Proof.
 (*
   reflexivity.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example substeg2 :
   <{ [z:=$0] (let w = z in w) }> = <{ let w = $0 in w }>.
@@ -1132,7 +1132,7 @@ Proof.
 (*
   reflexivity.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example substeg3 :
   <{ [z:=$0] (let y = succ $0 in z) }> = <{ let y = succ $0 in $0 }>.
@@ -1140,7 +1140,7 @@ Proof.
 (*
   reflexivity.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1181,7 +1181,7 @@ Hint Constructors value : core.
 
 Reserved Notation "t '-->' t'" (at level 40).
 
-(** **** Exercise: 3 stars, standard (STLCExtended.step) *)
+(** **** 练习： 3 stars，标准 (STLCExtended.step) *)
 Inductive step : tm -> tm -> Prop :=
   (* 纯 STLC *)
   | ST_AppAbs : forall x T2 t1 v2,
@@ -1261,11 +1261,11 @@ Inductive step : tm -> tm -> Prop :=
   (* 为下列扩展添加规则。 *)
 
   (* 二元组 *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* let *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* fix *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 
   where "t '-->' t'" := (step t t').
 
@@ -1295,7 +1295,7 @@ Notation "'empty'" := empty (in custom stlc_tm) : stlc_scope.
 Reserved Notation "<{ Gamma '|--' t '\in' T }>"
             (at level 0, Gamma custom stlc_tm at level 200, t custom stlc_tm, T custom stlc_ty).
 
-(** **** Exercise: 3 stars, standard (STLCExtended.has_type) *)
+(** **** 练习： 3 stars，标准 (STLCExtended.has_type) *)
 Inductive has_type : context -> tm -> ty -> Prop :=
   (* 纯 STLC *)
   | T_Var : forall Gamma x T1,
@@ -1357,11 +1357,11 @@ Inductive has_type : context -> tm -> ty -> Prop :=
   (* 为下列扩展添加规则。 *)
 
   (* 二元组 *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* let *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* fix *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 
 where "<{ Gamma '|--' t '\in' T }>" := (has_type Gamma t T).
 
@@ -1372,7 +1372,7 @@ Hint Constructors has_type : core.
 (* ================================================================= *)
 (** ** 示例 *)
 
-(** **** Exercise: 5 stars, standard, optional (STLCExtended_examples)
+(** **** 练习： 5 stars，标准，可选 (STLCExtended_examples)
 
     本节给出上文示例的形式化版本（外加若干其他示例）。
 
@@ -1449,7 +1449,7 @@ Proof.
   (* 这里的定型推导相当深，因此我们需要把 [auto] 的
      最大搜索深度从默认的 5 增加到 10。 *)
   auto 10.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example reduces :
   tm_test -->* 5.
@@ -1457,7 +1457,7 @@ Proof.
 (*
   unfold tm_test. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End Numtest.
 
@@ -1471,7 +1471,7 @@ Definition tm_test :=
 
 Example typechecks :
   <{ empty |-- tm_test \in Nat }>.
-Proof. unfold tm_test. eauto. (* FILL IN HERE *) Admitted.
+Proof. unfold tm_test. eauto. (* 在这里填写 *) Admitted.
 
 Example reduces :
   tm_test -->* 6.
@@ -1479,7 +1479,7 @@ Proof.
 (*
   unfold tm_test. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End ProdTest.
 
@@ -1495,7 +1495,7 @@ Definition tm_test :=
 Example typechecks :
   <{ empty |-- tm_test \in Nat }>.
 Proof. unfold tm_test. eauto.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example reduces :
   tm_test -->* 6.
@@ -1503,7 +1503,7 @@ Proof.
 (*
   unfold tm_test. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End LetTest.
 
@@ -1516,7 +1516,7 @@ Definition tm_test :=
 Example typechecks :
   <{ empty |-- tm_test \in Nat }>.
 Proof. unfold tm_test. eauto.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example reduces :
   tm_test -->* 6.
@@ -1524,7 +1524,7 @@ Proof.
 (*
   unfold tm_test. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End LetTest1.
 
@@ -1540,7 +1540,7 @@ Definition tm_test :=
 
 Example typechecks :
   <{ empty |-- tm_test \in Nat }>.
-Proof. unfold tm_test. eauto. (* FILL IN HERE *) Admitted.
+Proof. unfold tm_test. eauto. (* 在这里填写 *) Admitted.
 
 Example reduces :
   tm_test -->* 5.
@@ -1548,7 +1548,7 @@ Proof.
 (*
   unfold tm_test. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End Sumtest1.
 
@@ -1571,7 +1571,7 @@ Definition tm_test :=
 
 Example typechecks :
   <{ empty |-- tm_test \in Nat * Nat }>.
-Proof. unfold tm_test. eauto 10. (* FILL IN HERE *) Admitted.
+Proof. unfold tm_test. eauto 10. (* 在这里填写 *) Admitted.
 
 Example reduces :
   tm_test -->* <{ ($5, $0) }>.
@@ -1579,7 +1579,7 @@ Proof.
 (*
   unfold tm_test. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End Sumtest2.
 
@@ -1601,7 +1601,7 @@ Definition tm_test :=
 
 Example typechecks :
   <{ empty |-- tm_test \in Nat }>.
-Proof. unfold tm_test. eauto. (* FILL IN HERE *) Admitted.
+Proof. unfold tm_test. eauto. (* 在这里填写 *) Admitted.
 
 Example reduces :
   tm_test -->* 25.
@@ -1609,7 +1609,7 @@ Proof.
 (*
   unfold tm_test. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End ListTest.
 
@@ -1628,7 +1628,7 @@ Definition fact :=
 
 Example typechecks :
   <{ empty |-- fact \in Nat -> Nat }>.
-Proof. unfold fact. auto 10. (* FILL IN HERE *) Admitted.
+Proof. unfold fact. auto 10. (* 在这里填写 *) Admitted.
 
 Example reduces :
   <{ fact $4 }> -->* 24.
@@ -1636,7 +1636,7 @@ Proof.
 (*
   unfold fact. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End FixTest1.
 
@@ -1654,7 +1654,7 @@ Definition map :=
 Example typechecks :
   <{ empty |-- map \in
      (Nat -> Nat) -> (List Nat) -> (List Nat) }>.
-Proof. unfold map. auto 10. (* FILL IN HERE *) Admitted.
+Proof. unfold map. auto 10. (* 在这里填写 *) Admitted.
 
 Example reduces :
   <{ map (\a:Nat, succ a) ($1 :: $2 :: (nil Nat)) }>
@@ -1663,7 +1663,7 @@ Proof.
 (*
   unfold map. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End FixTest2.
 
@@ -1680,7 +1680,7 @@ Definition equal :=
 
 Example typechecks :
  <{ empty |-- equal \in Nat -> Nat -> Nat }>.
-Proof. unfold equal. auto 10. (* FILL IN HERE *) Admitted.
+Proof. unfold equal. auto 10. (* 在这里填写 *) Admitted.
 
 Example reduces :
   <{ equal $4 $4 }> -->* 1.
@@ -1688,7 +1688,7 @@ Proof.
 (*
   unfold equal. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (* GRADE_THEOREM 0.25: reduces *)
 
 Example reduces2 :
@@ -1697,7 +1697,7 @@ Proof.
 (*
   unfold equal. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (* GRADE_THEOREM 0.25: reduces2 *)
 
 End FixTest3.
@@ -1716,7 +1716,7 @@ Definition eotest :=
 
 Example typechecks :
   <{ empty |-- eotest \in Nat * Nat }>.
-Proof. unfold eotest. eauto 30. (* FILL IN HERE *) Admitted.
+Proof. unfold eotest. eauto 30. (* 在这里填写 *) Admitted.
 
 Example reduces :
   eotest -->* <{ ($0, $1) }>.
@@ -1724,7 +1724,7 @@ Proof.
 (*
   unfold eotest. eauto 10. normalize.
 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End FixTest4.
 End Examples.
@@ -1739,7 +1739,7 @@ End Examples.
 (* ----------------------------------------------------------------- *)
 (** *** 可进性 *)
 
-(** **** Exercise: 3 stars, standard (STLCExtended.progress)
+(** **** 练习： 3 stars，标准 (STLCExtended.progress)
 
     完成 [progress] 的证明。
 
@@ -1890,12 +1890,12 @@ Proof with eauto.
   (* 完成证明。 *)
 
   (* 二元组 *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* let *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* fix *)
-  (* FILL IN HERE *)
-(* FILL IN HERE *) Admitted.
+  (* 在这里填写 *)
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1927,7 +1927,7 @@ Qed.
 (* ----------------------------------------------------------------- *)
 (** *** 替换 *)
 
-(** **** Exercise: 2 stars, standard (STLCExtended.substitution_preserves_typing)
+(** **** 练习： 2 stars，标准 (STLCExtended.substitution_preserves_typing)
 
     完成 [substitution_preserves_typing] 的证明。 *)
 
@@ -2006,14 +2006,14 @@ Proof with eauto.
 
   (* 完成证明。 *)
 
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
 (** *** 保型性 *)
 
-(** **** Exercise: 3 stars, standard (STLCExtended.preservation)
+(** **** 练习： 3 stars，标准 (STLCExtended.preservation)
 
     完成 [preservation] 的证明。 *)
 
@@ -2050,15 +2050,15 @@ Proof with eauto.
   (* 完成证明。 *)
 
   (* fst 与 snd *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* let *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* fix *)
-  (* FILL IN HERE *)
-(* FILL IN HERE *) Admitted.
+  (* 在这里填写 *)
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
 End STLCExtended.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

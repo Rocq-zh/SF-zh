@@ -272,7 +272,7 @@ Compute (invert bw_black).
 Compute (invert bw_white).
 (* ==> bw_black : bw *)
 
-(** **** Exercise: 1 star, standard (nandb)
+(** **** 练习： 1 star，标准 (nandb)
 
     指令 [Admitted] 被用作不完整证明的占位符。
     我们会在练习中用它来表示你需要完成的部分。你的任务就是将 [Admitted]
@@ -289,34 +289,34 @@ Compute (invert bw_white).
     或者直接跳过 [simpl] 使用 [reflexivity]。我们后面会解释原因。 *)
 
 Definition nandb (b1:bool) (b2:bool) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_nandb1:               (nandb true false) = true.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_nandb2:               (nandb false false) = true.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_nandb3:               (nandb false true) = true.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_nandb4:               (nandb true true) = false.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (andb3)
+(** **** 练习： 1 star，标准 (andb3)
 
     与此前相同，完成下面的 [andb3] 函数。
     此函数应在所有输入均为 [true] 时返回 [true]，否则返回 [false]。 *)
 
 Definition andb3 (b1:bool) (b2:bool) (b3:bool) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_andb31:                 (andb3 true true true) = true.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_andb32:                 (andb3 false true true) = false.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_andb33:                 (andb3 true false true) = false.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_andb34:                 (andb3 true true false) = false.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -694,7 +694,7 @@ Fixpoint exp (base power : nat) : nat :=
   | S p => mult base (exp base p)
   end.
 
-(** **** Exercise: 1 star, standard (factorial)
+(** **** 练习： 1 star，标准 (factorial)
 
     回想一下标准的阶乘函数：
 
@@ -708,12 +708,12 @@ Fixpoint exp (base power : nat) : nat :=
     的错误信息，这意味着你可能忘记了添加 [:=]。 *)
 
 Fixpoint factorial (n:nat) : nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_factorial1:          (factorial 3) = 6.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_factorial2:          (factorial 5) = (mult 10 12).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 同样，我们可以通过引入加法、乘法和减法的【记法|Notation】
@@ -790,7 +790,7 @@ Proof. simpl. reflexivity.  Qed.
     「【命题|Proposition】」；而 [x =? y] 则是一个我们可以计算其结果
     （[true] 或 [false]）的布尔【表达式|Expression】。 *)
 
-(** **** Exercise: 1 star, standard (ltb)
+(** **** 练习： 1 star，标准 (ltb)
 
     补完 [ltb] 函数的定义，它测试自然数间的小于（[l]ess-[t]han）关系，
     并以布尔值 [bool] 表示。
@@ -800,16 +800,16 @@ Proof. simpl. reflexivity.  Qed.
     但如果你愿意，也可以使用两个。*)
 
 Definition ltb (n m : nat) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Notation "x <? y" := (ltb x y) (at level 70) : nat_scope.
 
 Example test_ltb1:             (ltb 2 2) = false.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_ltb2:             (ltb 2 4) = true.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 Example test_ltb3:             (ltb 4 2) = false.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -942,7 +942,7 @@ Proof.
     ([rewrite] 中的箭头与蕴含无关：它指示 Rocq 从左往右地应用改写。
     若要从右往左改写，可以使用 [rewrite <-]。在上面的证明中试一试这种改变，
     看看 Rocq 的反应有何不同。) *)
-(** **** Exercise: 1 star, standard (plus_id_exercise) *)
+(** **** 练习： 1 star，标准 (plus_id_exercise) *)
 
 (** 删除 "[Admitted.]" 并补完证明。（注意该定理有【两个】假设：[n = m]
     和 [m = o]，它们都位于蕴含箭头的左侧。） *)
@@ -950,7 +950,7 @@ Proof.
 Theorem plus_id_exercise : forall n m o : nat,
   n = m -> m = o -> n + m = m + o.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** [Admitted] 指令告诉 Rocq 我们想要跳过此定理的证明，而将其作为已知条件，
@@ -983,7 +983,7 @@ Proof.
   rewrite <- mult_n_O.
   reflexivity. Qed.
 
-(** **** Exercise: 1 star, standard (mult_n_1)
+(** **** 练习： 1 star，标准 (mult_n_1)
 
     使用 [mult_n_Sm] 和 [mult_n_O] 来证明以下定理。
     （回想一下，[1] 即 [S O]。） *)
@@ -991,7 +991,7 @@ Proof.
 Theorem mult_n_1 : forall p : nat,
   p * 1 = p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1143,7 +1143,7 @@ Proof.
       - reflexivity. }
 Qed.
 
-(** **** Exercise: 2 stars, standard (andb_true_elim2)
+(** **** 练习： 2 stars，标准 (andb_true_elim2)
 
     证明以下断言，在使用 [destruct] 时，请使用【标号|Bullet】来标记情况（及子情况）。
 
@@ -1159,7 +1159,7 @@ Qed.
 Theorem andb_true_elim2 : forall b c : bool,
   andb b c = true -> c = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 在本章结束之前，我们最后再说一种简便写法。
@@ -1194,11 +1194,11 @@ Proof.
   - reflexivity.
 Qed.
 
-(** **** Exercise: 1 star, standard (zero_nbeq_plus_1) *)
+(** **** 练习： 1 star，标准 (zero_nbeq_plus_1) *)
 Theorem zero_nbeq_plus_1 : forall n : nat,
   0 =? (n + 1) = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1258,7 +1258,7 @@ Fixpoint plus' (n : nat) (m : nat) : nat :=
     然而，由于 Rocq 的「递减分析」不是非常精致，
     因此有时必须用一点不同寻常的方式来编写函数。 *)
 
-(** **** Exercise: 2 stars, standard, optional (decreasing)
+(** **** 练习： 2 stars，标准，可选 (decreasing)
 
     为了更好的理解这一点，请尝试写一个对于所有输入都【确定】终止的 [Fixpoint]
     定义。但这个定义需要违背上述的限制，以此来让 Rocq 拒绝。
@@ -1266,7 +1266,7 @@ Fixpoint plus' (n : nat) (m : nat) : nat :=
     （如果您决定将这个可选的练习作为作业提交，请确保将您的解答注释掉以防止
     Rocq 拒绝执行整个文件。） *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1276,7 +1276,7 @@ Fixpoint plus' (n : nat) (m : nat) : nat :=
 (* ================================================================= *)
 (** ** 热身 *)
 
-(** **** Exercise: 1 star, standard (identity_fn_applied_twice)
+(** **** 练习： 1 star，标准 (identity_fn_applied_twice)
 
     用你学过的策略证明以下关于布尔函数的定理。 *)
 
@@ -1285,24 +1285,24 @@ Theorem identity_fn_applied_twice :
   (forall (x : bool), f x = x) ->
   forall (b : bool), f (f b) = b.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (negation_fn_applied_twice)
+(** **** 练习： 1 star，标准 (negation_fn_applied_twice)
 
     现在声明并证明定理 [negation_fn_applied_twice]，与上一个类似，
     但是第二个前提说明函数 [f] 有 [f x = negb x] 的性质。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_negation_fn_applied_twice : option (nat*string) := None.
 (** （最后一个定义会用于自动评分器）
 
     [] *)
 
-(** **** Exercise: 3 stars, standard, optional (andb_eq_orb)
+(** **** 练习： 3 stars，标准，可选 (andb_eq_orb)
 
     证明以下定理。提示：这可能有点棘手，
     你需要同时使用 [destruct] 和 [rewrite]，
@@ -1313,7 +1313,7 @@ Theorem andb_eq_orb :
   (andb b c = orb b c) ->
   b = c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1399,11 +1399,11 @@ Compute letter_comparison B F.
 
 (** 作为进一步的【健全性检查|Sanity Check】，我们可以证明，当把字母 [l] 与它自身进行比较时，
     [letter_comparison] 函数确实会给出结果 [Eq]。 *)
-(** **** Exercise: 1 star, standard (letter_comparison) *)
+(** **** 练习： 1 star，标准 (letter_comparison) *)
 Theorem letter_comparison_Eq :
   forall l, letter_comparison l l = Eq.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们可以采用相同的策略来定义两个成绩【修饰符|Modifier】之间的比较运算。
@@ -1419,7 +1419,7 @@ Definition modifier_comparison (m1 m2 : modifier) : comparison :=
   | Minus, Minus => Eq
   end.
 
-(** **** Exercise: 2 stars, standard (grade_comparison)
+(** **** 练习： 2 stars，标准 (grade_comparison)
 
     使用模式匹配来完成以下定义。
 
@@ -1432,26 +1432,26 @@ Definition modifier_comparison (m1 m2 : modifier) : comparison :=
     从而最终只需处理 [3] 种可能性。 *)
 
 Definition grade_comparison (g1 g2 : grade) : comparison
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 一旦你正确地定义了 [grade_comparison] 函数，以下对该函数的
     「单元测试」应当能够顺利通过。 *)
 
 Example test_grade_comparison1 :
   (grade_comparison (Grade A Minus) (Grade B Plus)) = Gt.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_grade_comparison2 :
   (grade_comparison (Grade A Minus) (Grade A Plus)) = Lt.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_grade_comparison3 :
   (grade_comparison (Grade F Plus) (Grade F Plus)) = Eq.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_grade_comparison4 :
   (grade_comparison (Grade B Minus) (Grade C Plus)) = Gt.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1495,7 +1495,7 @@ Qed.
     在这个版本中，关于 [F] 的假设说明了 [F] 严格小于 [l]，
     这就排除了上面有问题的边界情况。换句话说，只要 [l] 比 [F] 大，
     它就一定会被降低。 *)
-(** **** Exercise: 2 stars, standard (lower_letter_lowers)
+(** **** 练习： 2 stars，标准 (lower_letter_lowers)
 
     证明以下定理。 *)
 
@@ -1504,11 +1504,11 @@ Theorem lower_letter_lowers:
     letter_comparison F l = Lt ->
     letter_comparison (lower_letter l) l = Lt.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (lower_grade)
+(** **** 练习： 2 stars，标准 (lower_grade)
 
     我们现在可以使用 [lower_letter] 定义作为辅助，来定义将成绩降低一步
     是什么意思。完成下面的定义，使其能将成绩 [g] 降低一步
@@ -1521,48 +1521,48 @@ Proof.
 
     我们的解决方案总共不到 10 行代码。 *)
 Definition lower_grade (g : grade) : grade
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example lower_grade_A_Plus :
   lower_grade (Grade A Plus) = (Grade A Natural).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example lower_grade_A_Natural :
   lower_grade (Grade A Natural) = (Grade A Minus).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example lower_grade_A_Minus :
   lower_grade (Grade A Minus) = (Grade B Plus).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example lower_grade_B_Plus :
   lower_grade (Grade B Plus) = (Grade B Natural).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example lower_grade_F_Natural :
   lower_grade (Grade F Natural) = (Grade F Minus).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example lower_grade_twice :
   lower_grade (lower_grade (Grade B Minus)) = (Grade C Natural).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example lower_grade_thrice :
   lower_grade (lower_grade (lower_grade (Grade B Minus))) = (Grade C Minus).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** Rocq 对 [Example] 和 [Theorem] 并不做区分。我们将以下内容声明为 [Theorem]，
     仅仅是为了提示我们会在下面的证明中用到它。 *)
 Theorem lower_grade_F_Minus : lower_grade (Grade F Minus) = (Grade F Minus).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (* GRADE_THEOREM 0.25: lower_grade_A_Plus *)
 (* GRADE_THEOREM 0.25: lower_grade_A_Natural *)
@@ -1575,7 +1575,7 @@ Proof.
 
     [] *)
 
-(** **** Exercise: 3 stars, standard (lower_grade_lowers)
+(** **** 练习： 3 stars，标准 (lower_grade_lowers)
 
     证明以下定理，它指出只要成绩的起始级别高于 F-，使用 [lower_grade] 确实会降低成绩。
     和往常一样，把眼前能看到的所有东西都进行 destruct 并【不是】一个好主意。
@@ -1590,7 +1590,7 @@ Theorem lower_grade_lowers :
     grade_comparison (Grade F Minus) g = Lt ->
     grade_comparison (lower_grade g) g = Lt.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1636,27 +1636,27 @@ Qed.
     他们的成绩就不会受到影响。这很容易证明：一旦你使用了
     [apply_late_policy_unfold]，你就可以利用假设来进行重写。 *)
 
-(** **** Exercise: 2 stars, standard (no_penalty_for_mostly_on_time) *)
+(** **** 练习： 2 stars，标准 (no_penalty_for_mostly_on_time) *)
 Theorem no_penalty_for_mostly_on_time :
   forall (late_days : nat) (g : grade),
     (late_days <? 9 = true) ->
     apply_late_policy late_days g = g.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (** 以下定理指出，如果学生的迟交天数在 9 到 16 天之间，
     他们的最终成绩将被降低一步。 *)
 
-(** **** Exercise: 2 stars, standard (graded_lowered_once) *)
+(** **** 练习： 2 stars，标准 (graded_lowered_once) *)
 Theorem grade_lowered_once :
   forall (late_days : nat) (g : grade),
     (late_days <? 9 = false) ->
     (late_days <? 17 = true) ->
     (apply_late_policy late_days g) = (lower_grade g).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 End LateDays.
@@ -1664,7 +1664,7 @@ End LateDays.
 (* ================================================================= *)
 (** ** 二进制数 *)
 
-(** **** Exercise: 3 stars, standard (binary)
+(** **** 练习： 3 stars，标准 (binary)
 
     我们可以将对于自然数的一进制表示推广成更高效的二进制数表达方式。
     对于一个二进制数，我们可以将它看成一个由 [A0] 构造子和 [B1] 构造子
@@ -1699,37 +1699,37 @@ Inductive bin : Type :=
     函数 [bin_to_nat]。 *)
 
 Fixpoint incr (m:bin) : bin
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Fixpoint bin_to_nat (m:bin) : nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 下面这些针对单增函数和二进制转换函数的「单元测试」可以验算你的定义的正确性。
     当然，这些单元测试并不能确保你的定义在所有输入下都是正确的！我们在下一章的
     末尾会重新回到这个话题。 *)
 
 Example test_bin_incr1 : (incr (B1 Z)) = B0 (B1 Z).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_bin_incr2 : (incr (B0 (B1 Z))) = B1 (B1 Z).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_bin_incr3 : (incr (B1 (B1 Z))) = B0 (B0 (B1 Z)).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_bin_incr4 : bin_to_nat (B0 (B1 Z)) = 2.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_bin_incr5 :
         bin_to_nat (incr (B1 Z)) = 1 + bin_to_nat (B1 Z).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_bin_incr6 :
         bin_to_nat (incr (incr (B1 Z))) = 2 + bin_to_nat (B1 Z).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example test_bin_incr7 : bin_to_nat (B0 (B0 (B0 (B1 Z)))) = 8.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1780,4 +1780,4 @@ Example test_bin_incr7 : bin_to_nat (B0 (B0 (B0 (B1 Z)))) = 8.
     需要手动评分的练习也会显示在输出中。但由于它们必须由人工评分，
     测试脚本无法提供关于它们的太多信息。  *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

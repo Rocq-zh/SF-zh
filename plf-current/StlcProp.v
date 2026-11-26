@@ -125,7 +125,7 @@ Proof with eauto.
       destruct H as [t1' Hstp]. exists <{if t1' then t2 else t3}>...
 Qed.
 
-(** **** Exercise: 3 stars, advanced (progress_from_term_ind)
+(** **** 练习： 3 stars，高级 (progress_from_term_ind)
 
     说明可进性也可以通过对项归纳来证明，
     而非对定型导出式归纳。 *)
@@ -136,7 +136,7 @@ Theorem progress' : forall t T,
 Proof.
   intros t.
   induction t; intros T Ht; auto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -292,7 +292,7 @@ Qed.
     幸运的是，我们只需要闭合项！）
  *)
 
-(** **** Exercise: 3 stars, advanced (substitution_preserves_typing_from_typing_ind)
+(** **** 练习： 3 stars，高级 (substitution_preserves_typing_from_typing_ind)
 
     说明 substitution_preserves_typing 也可以通过对定型导出式
     归纳来证明，而非对项归纳。 *)
@@ -305,7 +305,7 @@ Proof.
   remember (x |-> U; Gamma) as Gamma'.
   generalize dependent Gamma.
   induction Ht; intros Gamma' G; simpl; eauto.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -374,7 +374,7 @@ Proof with eauto.
       inversion HT1...
 Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (subject_expansion_stlc)
+(** **** 练习： 2 stars，高级，特别有用 (subject_expansion_stlc)
 
     [Types] 一章中的一个练习曾问及算术与布尔表达式简单语言的
     【主体扩张|Subject Expansion】性质。该性质对那种语言不成立，
@@ -382,7 +382,7 @@ Qed.
     且 [empty |-- t' \in T]，则 [empty |-- t \in T]。
     请通过给出一个【不涉及条件表达式】的反例来表明这一点。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 Theorem not_subject_expansion:
   exists t t' T, t --> t' /\ <{ empty |-- t' \in T }> /\ ~ <{ empty |-- t \in T }>.
@@ -390,16 +390,16 @@ Proof.
   (* 注意：写 "exists <{ ... }>" 以使用 STLC 项记法，
      写 exists <{{ ... }}> 以使用 STLC 类型记法。
    *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_subject_expansion_stlc : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
 (** * 类型可靠性 *)
 
-(** **** Exercise: 2 stars, standard, optional (type_soundness)
+(** **** 练习： 2 stars，标准，可选 (type_soundness)
 
     把可进性与保型性放在一起，表明良型的项
     【永远不会】到达【卡住|Stuck】状态。 *)
@@ -415,13 +415,13 @@ Proof.
   intros t t' T Hhas_type Hmulti. unfold stuck.
   intros [Hnf Hnot_val]. unfold normal_form in Hnf.
   induction Hmulti.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
 (** * 类型唯一性 *)
 
-(** **** Exercise: 3 stars, standard (unique_types)
+(** **** 练习： 3 stars，标准 (unique_types)
 
     STLC 的另一个好性质是【类型唯一性|Uniqueness of Types】：
     给定的项（在给定语境下）至多具有一个类型。 *)
@@ -431,7 +431,7 @@ Theorem unique_types : forall Gamma e T T',
   <{ Gamma |-- e \in T' }> ->
   T = T'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -493,7 +493,7 @@ Definition closed (t:tm) :=
     （也就是说，每个项都是开项；闭项是开项的子集。
     「开」精确地意为「可能含有自由变量」。） *)
 
-(** **** Exercise: 1 star, standard, optional (afi)
+(** **** 练习： 1 star，标准，可选 (afi)
 
     （正式选读，但强烈推荐！）请在下面空白处用非形式化推理规则
     记法写出 [appears_free_in] 关系的规则。（你喜欢什么记法约定
@@ -501,9 +501,9 @@ Definition closed (t:tm) :=
     尽管这是一个相当底层、技术性的定义，理解它对理解替换及其
     性质至关重要，而那才是 lambda-演算的真正要害。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_afi : option (nat*string) := None.
 (** [] *)
 
@@ -543,7 +543,7 @@ Lemma free_in_context : forall x t T Gamma,
       我们援引引理 [update_neq]，并注意 [x] 与 [y]
       是不同的变量。 *)
 
-(** **** Exercise: 2 stars, standard (free_in_context)
+(** **** 练习： 2 stars，标准 (free_in_context)
 
     完成下面的证明。 *)
 
@@ -552,18 +552,18 @@ Proof.
   generalize dependent T.
   induction H as [| | |y T1 t1 H H0 IHappears_free_in| | |];
          intros; try solve [inversion H0; eauto].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 由 [free_in_context] 引理立即可得：任何在空语境中良型的
     项 [t] 都是闭合的（它没有自由变量）。 *)
 
-(** **** Exercise: 2 stars, standard, optional (typable_empty__closed) *)
+(** **** 练习： 2 stars，标准，可选 (typable_empty__closed) *)
 Corollary typable_empty__closed : forall t T,
     <{ empty |-- t \in T }> ->
     closed t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 最后，我们确立【语境不变性|Context Invariance】。当我们有某个
@@ -616,14 +616,14 @@ Lemma context_invariance : forall Gamma Gamma' t T,
       但 [t1] 中所有自由变量也在 [t1 t2] 中自由出现，
       [t2] 亦然；于是所需结果由归纳假设得出。 *)
 
-(** **** Exercise: 3 stars, standard, optional (context_invariance)
+(** **** 练习： 3 stars，标准，可选 (context_invariance)
 
     完成下面的证明。 *)
 Proof.
   intros.
   generalize dependent Gamma'.
   induction H as [| ? x0 ????? | | | |]; intros; auto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 语境不变性引理实际上可以代替弱化引理，来证明前面陈述的
@@ -632,19 +632,19 @@ Proof.
 (* ################################################################# *)
 (** * 额外练习 *)
 
-(** **** Exercise: 1 star, standard, optional (progress_preservation_statement)
+(** **** 练习： 1 star，标准，可选 (progress_preservation_statement)
 
     （正式选读，但强烈推荐！）不要偷看上面的陈述，
     请写下简单类型 lambda-演算的可进性与保型性定理
     （作为 Rocq 定理）。证明可以写 [Admitted]。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_progress_preservation_statement : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (stlc_variation1)
+(** **** 练习： 2 stars，标准 (stlc_variation1)
 
     假设我们加入一个新项 [zap]，其归约规则如下
 
@@ -661,18 +661,18 @@ Definition manual_grade_for_progress_preservation_statement : option (nat*string
     请给出反例。
 
       - [step] 的确定性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 可进性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 保型性
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_stlc_variation1 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (stlc_variation2)
+(** **** 练习： 2 stars，标准 (stlc_variation2)
 
     或者，假设我们加入一个新项 [foo]，其归约规则如下：
 
@@ -687,18 +687,18 @@ Definition manual_grade_for_stlc_variation1 : option (nat*string) := None.
     请给出反例。
 
       - [step] 的确定性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 可进性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 保型性
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_stlc_variation2 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (stlc_variation3)
+(** **** 练习： 2 stars，标准 (stlc_variation3)
 
     或者，假设我们从 [step] 关系中移除规则 [ST_App1]。
     在该规则存在时，STLC 的下列哪些性质仍成立？
@@ -706,18 +706,18 @@ Definition manual_grade_for_stlc_variation2 : option (nat*string) := None.
     请给出反例。
 
       - [step] 的确定性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 可进性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 保型性
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_stlc_variation3 : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (stlc_variation4)
+(** **** 练习： 2 stars，标准，可选 (stlc_variation4)
 
     或者，假设我们向归约关系加入如下新规则：
 
@@ -729,15 +729,15 @@ Definition manual_grade_for_stlc_variation3 : option (nat*string) := None.
     请给出反例。
 
       - [step] 的确定性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 可进性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 保型性
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (stlc_variation5)
+(** **** 练习： 2 stars，标准，可选 (stlc_variation5)
 
     或者，假设我们向定型关系加入如下新规则：
 
@@ -751,15 +751,15 @@ Definition manual_grade_for_stlc_variation3 : option (nat*string) := None.
     请给出反例。
 
       - [step] 的确定性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 可进性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 保型性
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (stlc_variation6)
+(** **** 练习： 2 stars，标准，可选 (stlc_variation6)
 
     或者，假设我们向定型关系加入如下新规则：
 
@@ -773,15 +773,15 @@ Definition manual_grade_for_stlc_variation3 : option (nat*string) := None.
     请给出反例。
 
       - [step] 的确定性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 可进性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 保型性
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (stlc_variation7)
+(** **** 练习： 2 stars，标准，可选 (stlc_variation7)
 
     假设我们向 STLC 的定型关系加入如下新规则：
 
@@ -793,11 +793,11 @@ Definition manual_grade_for_stlc_variation3 : option (nat*string) := None.
     请给出反例。
 
       - [step] 的确定性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 可进性
-(* FILL IN HERE *)
+(* 在这里填写 *)
       - 保型性
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 (** [] *)
 
@@ -883,9 +883,9 @@ Coercion tm_const : nat >-> tm.
 
     提交前请确保 Rocq 接受整个文件。 *)
 
-(** **** Exercise: 5 stars, standard (STLCArith.subst) *)
+(** **** 练习： 5 stars，标准 (STLCArith.subst) *)
 Fixpoint subst (x : string) (s : tm) (t : tm) : tm
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** （填写时你需要去掉本定义末尾的句点并加入
 
@@ -894,7 +894,7 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm
     ） *)
 
 Inductive value : tm -> Prop :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 .
 
 Hint Constructors value : core.
@@ -902,7 +902,7 @@ Hint Constructors value : core.
 Reserved Notation "t '-->' t'" (at level 40).
 
 Inductive step : tm -> tm -> Prop :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 where "t '-->' t'" := (step t t').
 
 Notation multistep := (multi step).
@@ -914,14 +914,14 @@ Hint Constructors step : core.
 
 Example Nat_step_example : exists t,
 <{(\x: Nat, \y: Nat, x * y ) $(3) $(2) }> -->* t.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (* 定型 *)
 
 Definition context := partial_map ty.
 
 Inductive has_type : context -> tm -> ty -> Prop :=
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 where "<{ Gamma '|--' t '\in' T }>" := (has_type Gamma t T).
 
 Hint Constructors has_type : core.
@@ -931,7 +931,7 @@ Hint Constructors has_type : core.
 Example Nat_typing_example :
    <{ empty |-- ( \x: Nat, \y: Nat, x * y ) $(3) $(2) \in Nat }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -940,38 +940,38 @@ Proof.
 
 (** 下面的引理与之前【完全】一样证明。 *)
 
-(** **** Exercise: 4 stars, standard (STLCArith.weakening) *)
+(** **** 练习： 4 stars，标准 (STLCArith.weakening) *)
 Lemma weakening : forall Gamma Gamma' t T,
      includedin Gamma Gamma' ->
      <{ Gamma  |-- t \in T }> ->
      <{ Gamma' |-- t \in T }>.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
 (* 保型性 *)
 (* 提示：你需要定义并证明与之前相同的辅助引理 *)
 
-(** **** Exercise: 4 stars, standard (STLCArith.preservation) *)
+(** **** 练习： 4 stars，标准 (STLCArith.preservation) *)
 Theorem preservation : forall t t' T,
   <{ empty |-- t \in T }> ->
   t --> t'  ->
   <{ empty |-- t' \in T }>.
-Proof with eauto. (* FILL IN HERE *) Admitted.
+Proof with eauto. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (* 可进性 *)
 
-(** **** Exercise: 4 stars, standard (STLCArith.progress) *)
+(** **** 练习： 4 stars，标准 (STLCArith.progress) *)
 Theorem progress : forall t T,
   <{ empty |-- t \in T }> ->
   value t \/ exists t', t --> t'.
-Proof with eauto. (* FILL IN HERE *) Admitted.
+Proof with eauto. (* 在这里填写 *) Admitted.
 (** [] *)
 
 End STLCArith.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

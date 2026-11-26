@@ -170,7 +170,7 @@ Definition FILL_IN_HERE := <{True}>.
     注意 [n - m + m = n] 并【不】对任意自然数 [n] 和 [m] 成立
     （例如 [3 - 5 + 5 = 5]）。 *)
 
-(** **** Exercise: 2 stars, standard, optional (if_minus_plus_reloaded)
+(** **** 练习： 2 stars，标准，可选 (if_minus_plus_reloaded)
 
     注意：虽然这个练习标为可选，但它是下面（非可选的）
     [if_minus_plus_correct] 练习的绝佳热身！
@@ -949,7 +949,7 @@ Theorem positive_difference_correct :
   outer_triple_valid positive_difference_dec.
 Proof. verify. Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (if_minus_plus_correct)
+(** **** 练习： 2 stars，标准，特别有用 (if_minus_plus_correct)
 
     下面是之前见过的 [if_minus_plus] 程序
     形式化装饰版本的【骨架|Skeleton】。
@@ -975,10 +975,10 @@ Definition if_minus_plus_dec :=
 Theorem if_minus_plus_correct :
   outer_triple_valid if_minus_plus_dec.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (div_mod_outer_triple_valid)
+(** **** 练习： 2 stars，标准，可选 (div_mod_outer_triple_valid)
 
     为上面的除法程序填入适当的断言。 *)
 
@@ -1004,7 +1004,7 @@ Definition div_mod_dec (a b : nat) : decorated :=
 Theorem div_mod_outer_triple_valid : forall a b,
   outer_triple_valid (div_mod_dec a b).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1193,7 +1193,7 @@ Qed.
 (* ================================================================= *)
 (** ** 练习：慢速赋值 *)
 
-(** **** Exercise: 2 stars, standard (slow_assignment)
+(** **** 练习： 2 stars，标准 (slow_assignment)
 
     把当前存放在 [X] 中的数赋给变量 [Y] 的一种迂回方式是：
     先把 [Y] 置为 [0]，然后把 [X] 递减到 [0]，
@@ -1220,7 +1220,7 @@ Example slow_assignment_dec (m : nat) : decorated :=
 
 Theorem slow_assignment : forall m,
   outer_triple_valid (slow_assignment_dec m).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1272,7 +1272,7 @@ Fixpoint parity x :=
     验证 (c) 时我们注意到，当 [2 <= X] 时
     有 [parity X = parity (X-2)]。 *)
 
-(** **** Exercise: 3 stars, standard, optional (parity)
+(** **** 练习： 3 stars，标准，可选 (parity)
 
     把上面的非形式化装饰程序翻译成形式化的，
     并证明它正确。
@@ -1324,7 +1324,7 @@ Qed.
 Theorem parity_outer_triple_valid : forall m,
   outer_triple_valid (parity_dec m).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1391,7 +1391,7 @@ Proof.
     就有必要在循环不变式中记录这一【事实】：
     它在循环中不变。 *)
 
-(** **** Exercise: 3 stars, standard, optional (sqrt)
+(** **** 练习： 3 stars，标准，可选 (sqrt)
 
     把上面的非形式化装饰程序翻译成形式化的，
     并证明它正确。
@@ -1417,7 +1417,7 @@ Definition sqrt_dec (m:nat) : decorated :=
 
 Theorem sqrt_correct : forall m,
   outer_triple_valid (sqrt_dec m).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (* ================================================================= *)
 (** ** 示例：平方 *)
@@ -1499,7 +1499,7 @@ Proof. (* FILL IN HERE *) Admitted.
 (* ================================================================= *)
 (** ** 练习：阶乘 *)
 
-(** **** Exercise: 4 stars, advanced (factorial_correct)
+(** **** 练习： 4 stars，高级 (factorial_correct)
 
     回想一下 [n!] 表示 [n] 的【阶乘|Factorial】
     （即 [n! = 1*2*...*n]）。
@@ -1539,19 +1539,19 @@ Compute fact 5. (* ==> 120 *)
     例如，回想 [1 + ...] 比 [... + 1] 更容易处理。 *)
 
 Example factorial_dec (m:nat) : decorated
-(* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+(* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 Theorem factorial_correct: forall m,
   outer_triple_valid (factorial_dec m).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
 (** ** 练习：最小值 *)
 
-(** **** Exercise: 3 stars, advanced (minimum_correct)
+(** **** 练习： 3 stars，高级 (minimum_correct)
 
     为下列程序填入装饰并证明它们正确。
     与 [factorial] 一样，小心涉及自然数的数学推理，
@@ -1590,13 +1590,13 @@ Definition minimum_dec (a b : nat) : decorated :=
 
 Theorem minimum_correct : forall a b,
   outer_triple_valid (minimum_dec a b).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
 (** ** 练习：双循环 *)
 
-(** **** Exercise: 3 stars, standard (two_loops)
+(** **** 练习： 3 stars，标准 (two_loops)
 
     下面是把 3 个数相加的一种相当低效的方式：
 
@@ -1649,14 +1649,14 @@ Definition two_loops_dec (a b c : nat) : decorated :=
 Theorem two_loops : forall a b c,
   outer_triple_valid (two_loops_dec a b c).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (* ================================================================= *)
 (** ** 练习：幂级数 *)
 
-(** **** Exercise: 4 stars, standard, optional (dpow2)
+(** **** 练习： 4 stars，标准，可选 (dpow2)
 
     下面是一个计算级数
     [1 + 2 + 2^2 + ... + 2^m = 2^(m+1) - 1] 的程序：
@@ -1722,10 +1722,10 @@ Qed.
 Theorem dpow2_down_correct : forall n,
   outer_triple_valid (dpow2_dec n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced, optional (fib_eqn)
+(** **** 练习： 2 stars，高级，可选 (fib_eqn)
 
     斐波那契函数通常写成这样：
 
@@ -1755,10 +1755,10 @@ Lemma fib_eqn : forall n,
   n > 0 ->
   fib n + fib (pred n) = fib (1 + n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced, optional (fib)
+(** **** 练习： 4 stars，高级，可选 (fib)
 
     下面的 Imp 程序终止时，
     把 [fib n] 的值留在变量 [Y] 中：
@@ -1812,10 +1812,10 @@ Definition dfib (n : nat) : decorated :=
 Theorem dfib_correct : forall n,
   outer_triple_valid (dfib n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 5 stars, advanced, optional (improve_dcom)
+(** **** 练习： 5 stars，高级，可选 (improve_dcom)
 
     上面定义的形式化装饰程序，
     本意是尽可能与前面定义的非形式化装饰程序看起来相似。
@@ -1825,7 +1825,7 @@ Proof.
     并调整通向 [verification_correct] 定理的
     其余形式化开发。 *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1885,7 +1885,7 @@ Definition is_wp P c Q :=
   {{P}} c {{Q}} /\
   forall P', {{P'}} c {{Q}} -> (P' ->> P).
 
-(** **** Exercise: 1 star, standard, optional (wp)
+(** **** 练习： 1 star，标准，可选 (wp)
 
     下列命令关于下列后置条件的最弱前置条件是什么？
 
@@ -1907,11 +1907,11 @@ Definition is_wp P c Q :=
      while true do X := 0 end
      {{ X = 0 }}
 *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (is_wp)
+(** **** 练习： 3 stars，高级，可选 (is_wp)
 
     用 [valid_hoare_triple] 的定义形式化地证明：
     [Y <= 4] 确实是 [X := Y + 1]
@@ -1924,10 +1924,10 @@ Definition is_wp P c Q :=
 Theorem is_wp_example :
   is_wp ({{ Y <= 4 }}) (<{X := Y + 1}>) ({{ X <= 5 }}).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced, optional (hoare_asgn_weakest)
+(** **** 练习： 2 stars，高级，可选 (hoare_asgn_weakest)
 
     表明规则 [hoare_asgn] 中的前置条件
     实际上就是最弱前置条件。 *)
@@ -1935,10 +1935,10 @@ Proof.
 Theorem hoare_asgn_weakest : forall Q X a,
   is_wp ({{ Q [X |-> a] }}) <{ X := a }> Q.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced, optional (hoare_havoc_weakest)
+(** **** 练习： 2 stars，高级，可选 (hoare_havoc_weakest)
 
     表明你在 [Hoare] 章 [himp_hoare] 练习中的
     [havoc_pre] 函数返回一个最弱前置条件。 *)
@@ -1949,8 +1949,8 @@ Lemma hoare_havoc_weakest : forall (P Q : Assertion) (X : string),
   {{ P }} havoc X {{ Q }} ->
   P ->> havoc_pre X Q.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 End Himp2.
 (** [] *)
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

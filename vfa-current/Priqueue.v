@@ -134,7 +134,7 @@ match l with
                else let (j,l') := select h t in (j, i::l')
 end.
 
-(** **** Exercise: 3 stars, standard (select_perm_and_friends) *)
+(** **** 练习： 3 stars，标准 (select_perm_and_friends) *)
 
 Lemma select_perm: forall i l,
   let (j,r) := select i l in
@@ -142,7 +142,7 @@ Lemma select_perm: forall i l,
 Proof. (* Copy your proof from Selection.v, and change one character. *)
 intros i l; revert i.
 induction l; intros; simpl in *.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma select_biggest_aux:
   forall i al j bl,
@@ -150,18 +150,18 @@ Lemma select_biggest_aux:
     select i al = (j,bl) ->
     j >= i.
 Proof. (* Copy your proof of [select_smallest_aux] from Selection.v, and edit. *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Theorem select_biggest:
   forall i al j bl, select i al = (j,bl) ->
      Forall (fun x => j >= x) bl.
 Proof. (* Copy your proof of [select_smallest] from Selection.v, and edit. *)
 intros i al; revert i; induction al; intros; simpl in *.
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 bdestruct (i >=? a).
 *
 destruct (select i al) eqn:?H.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -238,13 +238,13 @@ Lemma delete_max_Some_priq:
       forall p q k, priq p -> delete_max p = Some(k,q) -> priq q.
 Proof. constructor. Qed.
 
-(** **** Exercise: 2 stars, standard (simple_priq_proofs) *)
+(** **** 练习： 2 stars，标准 (simple_priq_proofs) *)
 
 Lemma delete_max_None_relate:
   forall p, priq p ->
       (Abs p nil <-> delete_max p = None).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma delete_max_Some_relate:
   forall (p q: priqueue) k (pl ql: list key), priq p ->
@@ -253,7 +253,7 @@ Lemma delete_max_Some_relate:
    Abs q ql ->
    Permutation pl (k::ql) /\ Forall (ge k) ql.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma merge_priq:
   forall p q, priq p -> priq q -> priq (merge p q).
@@ -265,9 +265,9 @@ Lemma merge_relate:
        Abs p pl -> Abs q ql -> Abs (merge p q) al ->
        Permutation al (pl++ql).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 End List_Priqueue.
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

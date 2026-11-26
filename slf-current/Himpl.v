@@ -83,7 +83,7 @@ Lemma himpl_trans : forall H2 H1 H3,
   (H1 ==> H3).
 Proof using. introv M1 M2. intros h H1h. eauto. Qed.
 
-(** **** Exercise: 1 star, standard, optional (himpl_antisym)
+(** **** 练习： 1 star，标准，可选 (himpl_antisym)
 
     Prove the antisymmetry of entailment result shown below. Hint: use
     [predicate_extensionality]. *)
@@ -92,7 +92,7 @@ Lemma himpl_antisym : forall H1 H2,
   (H1 ==> H2) ->
   (H2 ==> H1) ->
   H1 = H2.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -122,7 +122,7 @@ Lemma qimpl_trans : forall Q2 Q1 Q3,
   (Q1 ===> Q3).
 Proof using. introv M1 M2. intros v. eapply himpl_trans; eauto. Qed.
 
-(** **** Exercise: 1 star, standard, optional (qimpl_antisym)
+(** **** 练习： 1 star，标准，可选 (qimpl_antisym)
 
     Prove the antisymmetry of entailment on postconditions. Hint: exploit
     [functional_extensionality]. *)
@@ -131,7 +131,7 @@ Lemma qimpl_antisym : forall Q1 Q2,
   (Q1 ===> Q2) ->
   (Q2 ===> Q1) ->
   (Q1 = Q2).
-Proof using.  (* FILL IN HERE *) Admitted.
+Proof using.  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -165,7 +165,7 @@ Parameter himpl_frame_l : forall H2 H1 H1',
     entailment of the form [H ==> (\[P] \* H')]. To establish this entailment,
     we must prove that [P] is true and that [H] entails [H']. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (himpl_hstar_hpure_r).
+(** **** 练习： 2 stars，标准，特别有用 (himpl_hstar_hpure_r).
 
     Prove the rule [himpl_hstar_hpure_r].
 
@@ -176,7 +176,7 @@ Lemma himpl_hstar_hpure_r : forall (P:Prop) H H',
   P ->
   (H ==> H') ->
   H ==> (\[P] \* H').
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -186,14 +186,14 @@ Proof using. (* FILL IN HERE *) Admitted.
     of an entailment" captures the property that the pure fact [\[P]] can be
     extracted into the Rocq context. It is stated as follows. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (himpl_hstar_hpure_l).
+(** **** 练习： 2 stars，标准，特别有用 (himpl_hstar_hpure_l).
 
     Prove the rule [himpl_hstar_hpure_l]. *)
 
 Lemma himpl_hstar_hpure_l : forall (P:Prop) (H H':hprop),
   (P -> H ==> H') ->
   (\[P] \* H) ==> H'.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -201,14 +201,14 @@ Proof using. (* FILL IN HERE *) Admitted.
     some type [A] and [J] has type [A->hprop]. To establish this entailment, we
     must exhibit a value for [x] for which [H] entails [J x]. *)
 
-(** **** Exercise: 2 stars, standard, optional (himpl_hexists_r).
+(** **** 练习： 2 stars，标准，可选 (himpl_hexists_r).
 
     Prove the rule [himpl_hexists_r]. *)
 
 Lemma himpl_hexists_r : forall A (x:A) H J,
   (H ==> J x) ->
   H ==> (\exists x, J x).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -224,14 +224,14 @@ Proof using. (* FILL IN HERE *) Admitted.
     stated as follows. (Observe how the existential quantifier on the left of
     the entailment becomes a universal quantifier outside of the arrow.) *)
 
-(** **** Exercise: 2 stars, standard, especially useful (himpl_hexists_l).
+(** **** 练习： 2 stars，标准，特别有用 (himpl_hexists_l).
 
     Prove the rule [himpl_hexists_l]. *)
 
 Lemma himpl_hexists_l : forall (A:Type) (H:hprop) (J:A->hprop),
   (forall x, J x ==> H) ->
   (\exists x, J x) ==> H.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -283,7 +283,7 @@ Qed.
 (** We write [= h] as a shorthand for [fun h' => h' = h], that is, the heap
     predicate that only accepts heaps exactly equal to [h]. *)
 
-(** **** Exercise: 3 stars, standard, optional (hexists_named_eq)
+(** **** 练习： 3 stars，标准，可选 (hexists_named_eq)
 
     Prove that a heap predicate [H] is equivalent to
     [\exists h, \[H h] \* (= h))].
@@ -294,7 +294,7 @@ Qed.
 
 Lemma hexists_named_eq : forall H,
   H = (\exists h, \[H h] \* (= h)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -748,7 +748,7 @@ Implicit Types n : int.
     and better understand how it works internally, it is very useful to complete
     a few entailment proofs by hand. *)
 
-(** **** Exercise: 3 stars, standard, optional (himpl_example_1)
+(** **** 练习： 3 stars，标准，可选 (himpl_example_1)
 
     Prove the example entailment below. Hint: exploit [hstar_comm],
     [hstar_assoc], or [hstar_comm_assoc] which combines the two, and exploit
@@ -757,11 +757,11 @@ Implicit Types n : int.
 Lemma himpl_example_1 : forall p1 p2 p3 p4,
       p1 ~~> 6 \* p2 ~~> 7 \* p3 ~~> 8 \* p4 ~~> 9
   ==> p4 ~~> 9 \* p3 ~~> 8 \* p2 ~~> 7 \* p1 ~~> 6.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (himpl_example_2)
+(** **** 练习： 2 stars，标准，可选 (himpl_example_2)
 
     Prove the example entailment below. Hint: use [himpl_hstar_hpure_l] to
     extract pure facts, once they appear at the head of the left-hand side of
@@ -770,11 +770,11 @@ Proof using. (* FILL IN HERE *) Admitted.
 Lemma himpl_example_2 : forall p1 p2 p3 n,
       p1 ~~> 6 \* \[n > 0] \* p2 ~~> 7 \* \[n < 0]
   ==> p3 ~~> 8.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (himpl_example_3)
+(** **** 练习： 2 stars，标准，可选 (himpl_example_3)
 
     Prove the example entailment below. Hint: use [himpl_hexists_r],
     [himpl_hexists_l], [himpl_hstar_hpure_l] and/or [himpl_hstar_hpure_r] to
@@ -784,7 +784,7 @@ Proof using. (* FILL IN HERE *) Admitted.
 Lemma himpl_example_3 : forall p,
       \exists n, p ~~> n \* \[n > 0]
   ==> \exists n, \[n > 1] \* p ~~> (n-1).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -801,7 +801,7 @@ End EntailmentProofs.
     should replace the goal with the entailment [H1' \* H2 ==> H']. The lemma
     below mimics this piece of reasoning. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (xchange_lemma)
+(** **** 练习： 2 stars，标准，特别有用 (xchange_lemma)
 
     Prove the following lemma without using [xchange]. *)
 
@@ -810,7 +810,7 @@ Lemma xchange_lemma : forall H1 H1' H H' H2,
   H ==> H1 \* H2 ->
   H1' \* H2 ==> H' ->
   H ==> H'.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -831,7 +831,7 @@ End XsimplTactic.
 
 Module EntailmentRulesProofs.
 
-(** **** Exercise: 1 star, standard, especially useful (himpl_frame_l)
+(** **** 练习： 1 star，标准，特别有用 (himpl_frame_l)
 
     Prove the frame property for entailment. Hint: unfold the definition of
     [hstar]. *)
@@ -839,24 +839,24 @@ Module EntailmentRulesProofs.
 Lemma himpl_frame_l : forall H2 H1 H1',
   H1 ==> H1' ->
   (H1 \* H2) ==> (H1' \* H2).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (** The lemma [himpl_frame_l] admits two useful corollaries, presented next. *)
 
-(** **** Exercise: 1 star, standard, especially useful (himpl_frame_r)
+(** **** 练习： 1 star，标准，特别有用 (himpl_frame_r)
 
     Prove [himpl_frame_r], which is the symmetric of [himpl_frame_l]. *)
 
 Lemma himpl_frame_r : forall H1 H2 H2',
   H2 ==> H2' ->
   (H1 \* H2) ==> (H1 \* H2').
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard, especially useful (himpl_frame_lr)
+(** **** 练习： 1 star，标准，特别有用 (himpl_frame_lr)
 
     The monotonicity property of the star operator w.r.t. entailment can also be
     stated in a symmetric fashion, as shown next. Prove this result. Hint:
@@ -867,7 +867,7 @@ Lemma himpl_frame_lr : forall H1 H1' H2 H2',
   H1 ==> H1' ->
   H2 ==> H2' ->
   (H1 \* H2) ==> (H1' \* H2').
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -876,4 +876,4 @@ End EntailmentRulesProofs.
 (* ================================================================= *)
 (** ** Historical Notes *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

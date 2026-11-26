@@ -210,7 +210,7 @@ Qed.
     is undecidable (Rice's theorem), and noninterference is definitely
     not trivial, so we need to statically overapproximate. *)
 
-(** **** Exercise: 2 stars, standard (noninterferent_secure_com1') *)
+(** **** 练习： 2 stars，标准 (noninterferent_secure_com1') *)
 
 (** As shown above, not all explicit flows break noninterference. As
     another example, the following variant of [insecure_com1] is
@@ -230,14 +230,14 @@ Definition secure_com1' : com :=
 Lemma secure_com1'_leaves_X_eq_42 : forall s s',
   s =[ secure_com1' ]=> s' -> s' X = 42.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Using this prove that [secure_com1'] is noninterferent: *)
 
 Lemma noninterferent_secure_com1' :
   noninterferent_com LXP secure_com1'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -920,7 +920,7 @@ forall s1 s2 s1' s2',
     noninterference. For instance, the following program is rejected
     by the type system just because it branches on a secret: *)
 
-(** **** Exercise: 1 star, standard (not_cf_wt_noninterferent_com) *)
+(** **** 练习： 1 star，标准 (not_cf_wt_noninterferent_com) *)
 
 (** Use the type-checker to prove that the following program is
     not [cf_well_typed] (Hint: This can be proved very easily, if
@@ -930,7 +930,7 @@ Example not_cf_wt_noninterferent_com :
                  then Z := 0
                  else skip
                  end }>).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Yet this program contains no explicit flows and no implicit
@@ -1273,7 +1273,7 @@ where "L ';;' pc '|-ts-' c" := (ts_well_typed L pc c).
     the TSNI type system above and prove your type-checker sound
     and complete. *)
 
-(** **** Exercise: 2 stars, standard (ts_type_checker) *)
+(** **** 练习： 2 stars，标准 (ts_type_checker) *)
 Fixpoint ts_type_checker (L:label_map) (pc:label) (c:com) : bool :=
   match c with
   | <{ skip }> => true
@@ -1282,25 +1282,25 @@ Fixpoint ts_type_checker (L:label_map) (pc:label) (c:com) : bool :=
   | <{ if b then c1 else c2 end }> =>
       ts_type_checker L (join pc (label_of_bexp L b)) c1 &&
       ts_type_checker L (join pc (label_of_bexp L b)) c2
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
    | _ => false (* <--- Add your type-checking code for while here *)
     end.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (ts_type_checker_sound) *)
+(** **** 练习： 2 stars，标准 (ts_type_checker_sound) *)
 Lemma ts_type_checker_sound : forall L pc c,
   ts_type_checker L pc c = true ->
   L ;; pc |-ts- c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (ts_type_checker_complete) *)
+(** **** 练习： 2 stars，标准 (ts_type_checker_complete) *)
 Lemma ts_type_checker_complete : forall L pc c,
   ts_type_checker L pc c = false ->
   ~(L ;; pc |-ts- c).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** With this termination-sensitive type system, we reject programs
@@ -1322,11 +1322,11 @@ Proof. apply ni_type_checker_sound. reflexivity. Qed.
 (** But our new termination-sensitive type system rejects it,
     and you can use your own type-checker to prove it: *)
 
-(** **** Exercise: 1 star, standard (not_ts_non_termination_com) *)
+(** **** 练习： 1 star，标准 (not_ts_non_termination_com) *)
 Example not_ts_non_termination_com :
   ~(LXP ;; public |-ts- termination_leak).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** We defined TSNI in [Noninterference] as follows: *)
@@ -1490,7 +1490,7 @@ Proof.
   - eapply ts_wt_pub_equiv_equiterminating. assumption.
 Qed.
 
-(** **** Exercise: 2 stars, standard (cf_well_typed_tsni) *)
+(** **** 练习： 2 stars，标准 (cf_well_typed_tsni) *)
 
 (** The restrictive [cf_well_typed] relation from the beginning of the
     chapter is stronger than [ts_well_typed]: it prevents not only
@@ -1503,7 +1503,7 @@ Theorem cf_well_typed_ts_well_typed : forall L c,
   L |-cf- c ->
   L;; public |-ts- c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Use this to conclude that [cf_well_typed] also enforces [tsni]: *)
 
@@ -1511,7 +1511,7 @@ Corollary cf_well_typed_tsni : forall L c,
   L |-cf- c ->
   tsni_com L c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1609,7 +1609,7 @@ Lemma pub_slice_secure_com3_check :
   pub_slice LXP secure_com3 = pub_slice_secure_com3.
 Proof. reflexivity. Qed.
 
-(** **** Exercise: 1 star, standard, optional (pub_slice_secure_com)
+(** **** 练习： 1 star，标准，可选 (pub_slice_secure_com)
 
     Write down explicitly the program that [pub_slice] produces for
     the [secure_com] example from [Noninterference], and check
@@ -1625,12 +1625,12 @@ Example secure_com_ni_well_typed :
 Proof. apply ni_type_checker_sound. reflexivity. Qed.
 
 Definition pub_slice_secure_com : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Lemma pub_slice_secure_com_check :
   pub_slice LXP secure_com = pub_slice_secure_com.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Dropping secret-guarded conditionals and loops wholesale is
@@ -1750,7 +1750,7 @@ Qed.
     preserves public equivalence, as we already proved there in
     [pub_equiv_split_state]. *)
 
-(** **** Exercise: 1 star, standard, optional (pub_slice_fwd_correct_split)
+(** **** 练习： 1 star，标准，可选 (pub_slice_fwd_correct_split)
 
     Show that the slice still computes the same public outputs as
     the original program when it is run on the state with the
@@ -1763,7 +1763,7 @@ Corollary pub_slice_fwd_correct_split : forall L c s s',
     split_state s L public =[ pub_slice L c ]=> t' /\
     pub_equiv L s' t'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** The [ni_well_typed] hypothesis of [pub_slice_fwd_correct]
@@ -1888,7 +1888,7 @@ Definition partition_com (L:label_map) (c:com) (s s':state) : Prop :=
 
 From Stdlib Require Import FunctionalExtensionality.
 
-(** **** Exercise: 2 stars, standard, optional (noninterferent_com_partition)
+(** **** 练习： 2 stars，标准，可选 (noninterferent_com_partition)
 
     For an _enforcement mechanism_, security should hold for all
     programs, not just for the well-typed ones. This is indeed
@@ -1903,7 +1903,7 @@ From Stdlib Require Import FunctionalExtensionality.
 Theorem noninterferent_com_partition : forall L c,
   noninterferent_com_R (partition_com L) L c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** For [ni_well_typed] programs, partitioned execution is a _fully
@@ -2201,7 +2201,7 @@ Proof.
     apply (pub_slice_bwd_correct L c s t t' Hwt Hevp Hpe).
 Qed.
 
-(** **** Exercise: 2 stars, standard, optional (pub_slice_equiterminating)
+(** **** 练习： 2 stars，标准，可选 (pub_slice_equiterminating)
 
     In particular, forgetting about the final states, a
     [ts_well_typed] program and its public slice terminate on
@@ -2214,7 +2214,7 @@ Corollary pub_slice_equiterminating : forall L c s t,
   ((exists s', s =[ c ]=> s') <->
    (exists t', t =[ pub_slice L c ]=> t')).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** To recap, the results of this section add up to the
@@ -2408,7 +2408,7 @@ Qed.
     ni_well_typed  ---------|------>  noninterferent
 *)
 
-(** **** Exercise: 4 stars, standard (cf_well_typed_ts_cf_secure) *)
+(** **** 练习： 4 stars，标准 (cf_well_typed_ts_cf_secure) *)
 
 (** We can also define a stronger, termination-sensitive version of
     control flow security: *)
@@ -2427,7 +2427,7 @@ Theorem cf_well_typed_ts_cf_secure : forall L c,
   L |-cf- c ->
   ts_cf_secure L c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -2435,7 +2435,7 @@ Proof.
 
 Module OUTPUT.
 
-(** **** Exercise: 5 stars, standard (public_outputs) *)
+(** **** 练习： 5 stars，标准 (public_outputs) *)
 
 (** Imp, the simple imperative language we have considered so far, doesn't
     have an output operation. In practice, however, programs often
@@ -2638,7 +2638,7 @@ Inductive oni_well_typed (L:label_map) : label -> com -> Prop :=
       L |-b- b \in l ->
       L ;; (join pc l) |-ni- c1 ->
       L ;; pc |-ni- <{ while b do c1 end }>
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
       (* <--- Add your new typing rule for output here *)
 
 where "L ';;' pc '|-ni-' c" := (oni_well_typed L pc c).
@@ -2653,7 +2653,7 @@ Fixpoint oni_type_checker (L:label_map) (pc:label) (c:com) : bool :=
       oni_type_checker L (join pc (label_of_bexp L b)) c2
   | <{ while b do c1 end }> =>
       oni_type_checker L (join pc (label_of_bexp L b)) c1
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
    | _ => false (* <--- Add your new type-checking code for output here *)
     end.
 
@@ -2666,7 +2666,7 @@ Proof.
     try repeat rewrite andb_true_iff in *;
     try destruct H; try tauto;
     eauto using label_of_aexp_sound, label_of_bexp_sound.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Lemma oni_type_checker_complete : forall L pc c,
   oni_type_checker L pc c = false ->
@@ -2678,17 +2678,17 @@ Proof.
     rewrite H0 in *. congruence.
   - destruct H; apply label_of_bexp_unique in H0; subst; eauto.
   - apply label_of_bexp_unique in H0. subst. auto.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example not_ni_wt_output1 :
   ~(LXP ;; public |-ni- output_insecure_com1).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example not_ni_wt_output2 :
   ~(LXP ;; public |-ni- output_insecure_com2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** The noninterference proof follows the same structure as for
     [ni_well_typed]: *)
@@ -2748,7 +2748,7 @@ Proof.
     eapply IHHeval1_1; eassumption.
   (* We defined rules OE_If and OE_While so that the remaining cases
      shouldn't be too hard (our proof has 15 lines for these cases) *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** To prove [output_secure] you can use a similar corollary to
     [different_code], but about the outputs: *)
@@ -2758,7 +2758,7 @@ Lemma secret_run_no_output : forall L c s s' os,
   s =[ c ]=> s', os ->
   os = [].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Corollary different_code_no_output : forall L c1 c2 s1 s2 s1' s2' os1 os2,
   L;; secret |-ni- c1 ->
@@ -2778,9 +2778,9 @@ Theorem oni_well_typed_output_secure : forall L pc c,
   L;; pc |-ni- c ->
   output_secure L c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End OUTPUT.
 
-(* 2026-11-26 15:14 *)
+(* 2026-11-26 16:00 *)

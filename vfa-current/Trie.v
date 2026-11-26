@@ -235,20 +235,20 @@ Definition add (x y: positive) : positive := addc false x y.
     Nonetheless [lia] is allowed here so that you can focus on the algorithms
     and their correctness, rather than on routine arithmetic manipulation. *)
 
-(** **** Exercise: 2 stars, standard (succ_correct) *)
+(** **** 练习： 2 stars，标准 (succ_correct) *)
 Lemma succ_correct: forall p,
    positive2nat (succ p) = S (positive2nat p).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (addc_correct) *)
+(** **** 练习： 3 stars，标准 (addc_correct) *)
 
 Lemma addc_correct: forall (c: bool) (p q: positive),
    positive2nat (addc c p q) =
         (if c then 1 else 0) + positive2nat p + positive2nat q.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Theorem add_correct: forall (p q: positive),
    positive2nat (add p q) = positive2nat p + positive2nat q.
@@ -279,7 +279,7 @@ Qed.
 Inductive comparison : Set :=
     Eq : comparison | Lt : comparison | Gt : comparison.
 
-(** **** Exercise: 5 stars, standard (compare_correct) *)
+(** **** 练习： 5 stars，标准 (compare_correct) *)
 Fixpoint compare x y {struct x}:=
   match x, y with
     | p~1, q~1 => compare p q
@@ -306,7 +306,7 @@ Theorem compare_correct:
  end.
 Proof.
 induction x; destruct y; simpl.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Claim: [compare x y] takes time proportional to the log base 2 of [x].
@@ -512,7 +512,7 @@ End FastEnough.
     in which case, [1+c] takes worst-case [log N], and average-case
     constant time. *)
 
-(** **** Exercise: 2 stars, standard (successor_of_Z_constant_time)
+(** **** 练习： 2 stars，标准 (successor_of_Z_constant_time)
 
     Explain why the average-case time for successor of a binary
      integer, with carry, is constant time.  Assume that the input integer
@@ -522,7 +522,7 @@ End FastEnough.
 
 (* [explain here]
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_successor_of_Z_constant_time : option (nat*string) := None.
 (** [] *)
 
@@ -544,27 +544,27 @@ Definition manual_grade_for_successor_of_Z_constant_time : option (nat*string) :
 (* ================================================================= *)
 (** ** Lemmas About the Relation Between [lookup] and [insert] *)
 
-(** **** Exercise: 1 star, standard (look_leaf) *)
+(** **** 练习： 1 star，标准 (look_leaf) *)
 Lemma look_leaf:
  forall A (a:A) j, look a j Leaf = a.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (look_ins_same)
+(** **** 练习： 2 stars，标准 (look_ins_same)
 
     This is a rather simple induction. *)
 
 Lemma look_ins_same: forall {A} a k (v:A) t, look a k (ins a k v t) = v.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (look_ins_other)
+(** **** 练习： 3 stars，标准 (look_ins_other)
 
     This also requires induction. *)
 
 Lemma look_ins_other: forall {A} a j k (v:A) t,
    j <> k -> look a j (ins a k v t) = look a j t.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -596,12 +596,12 @@ Qed.
 
 (** Now, use those two lemmas to prove that it's really a bijection! *)
 
-(** **** Exercise: 2 stars, standard (pos2nat_bijective) *)
+(** **** 练习： 2 stars，标准 (pos2nat_bijective) *)
 Lemma pos2nat_injective: forall p q, pos2nat p = pos2nat q -> p=q.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma nat2pos_injective: forall i j, nat2pos i = nat2pos j -> i=j.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -612,7 +612,7 @@ Lemma nat2pos_injective: forall i j, nat2pos i = nat2pos j -> i=j.
     correct it later as necessary. *)
 
 Definition is_trie {A: Type} (t: trie_table A) : Prop
-(* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+(* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** Abstraction relation.  This is what we mean by, "what you get is
     what you get."  That is, the abstraction of a [trie_table] is the
@@ -627,21 +627,21 @@ Definition abstract {A: Type} (t: trie_table A) (n: nat) : A :=
 Definition Abs {A: Type} (t: trie_table A) (m: total_map A) :=
   abstract t = m.
 
-(** **** Exercise: 2 stars, standard (is_trie)
+(** **** 练习： 2 stars，标准 (is_trie)
 
     If you picked a _really simple_ representation invariant, these should be easy.
     Later, if you need to change the representation invariant in order to
     get the [_relate] proofs to work, then you'll need to fix these proofs. *)
 
 Theorem empty_is_trie: forall {A} (default: A), is_trie (empty default).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Theorem insert_is_trie: forall {A} i x (t: trie_table A),
    is_trie t -> is_trie (insert i x t).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (empty_relate)
+(** **** 练习： 2 stars，标准 (empty_relate)
 
     Just unfold a bunch of definitions, use [extensionality], and
     use one of the lemmas you proved above, in the section
@@ -650,19 +650,19 @@ Theorem insert_is_trie: forall {A} i x (t: trie_table A),
 Theorem empty_relate: forall {A} (default: A),
     Abs (empty default) (t_empty default).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (lookup_relate)
+(** **** 练习： 2 stars，标准 (lookup_relate)
 
     Given the abstraction relation we've chosen, this one should be really simple. *)
 
 Theorem lookup_relate: forall {A} i (t: trie_table A) m,
     is_trie t -> Abs t m -> lookup i t = m (pos2nat i).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (insert_relate)
+(** **** 练习： 3 stars，标准 (insert_relate)
 
     Given the abstraction relation we've chosen, this one should NOT be simple.
    However, you've already done the heavy lifting, with the lemmas
@@ -675,7 +675,7 @@ Theorem insert_relate: forall {A} k (v: A) t cts,
     is_trie t ->
     Abs t cts ->
     Abs (insert k v t) (t_update cts (pos2nat k) v).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -690,7 +690,7 @@ try (apply insert_relate; [hnf; auto | ]).
 try (apply insert_relate; [hnf; auto | ]).
 try (apply empty_relate).
 (* Change this to Qed once you have [is_trie] defined and working. *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (* ################################################################# *)
 (** * Conclusion
@@ -709,4 +709,4 @@ try (apply empty_relate).
   but [FMaps] uses different names for the functions [insert] and [lookup],
   and also provides several other operations on maps.  *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

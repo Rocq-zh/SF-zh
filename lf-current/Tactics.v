@@ -55,7 +55,7 @@ Proof.
   intros n m eq1 eq2.
   apply eq2. apply eq1.  Qed.
 
-(** **** Exercise: 2 stars, standard, optional (silly_ex)
+(** **** 练习： 2 stars，标准，可选 (silly_ex)
 
     请只用 [intros] 和 [apply] 完成以下证明。 *)
 Theorem silly_ex : forall p,
@@ -64,7 +64,7 @@ Theorem silly_ex : forall p,
   even p = true ->
   odd (S p) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 要使用 [apply] 策略，被应用的事实（的结论）必须精确匹配证明目标。
@@ -84,7 +84,7 @@ Proof.
 
   symmetry. apply H.  Qed.
 
-(** **** Exercise: 2 stars, standard (apply_exercise1)
+(** **** 练习： 2 stars，标准 (apply_exercise1)
 
     你可以将 [apply] 用于之前定义过的定理，而非只用于语境中的假设。
     使用 [Search] 从 [Lists] 中找出一个之前定义过的关于 [rev] 的定理。
@@ -94,14 +94,14 @@ Theorem rev_exercise1 : forall (l l' : list nat),
   l = rev l' ->
   l' = rev l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (apply_rewrite)
+(** **** 练习： 1 star，标准，可选 (apply_rewrite)
 
     简述 [apply] 与 [rewrite] 策略之区别。哪些情况下二者均可有效应用？ *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -163,13 +163,13 @@ Proof.
   transitivity [c;d].
   apply eq1. apply eq2.   Qed.
 
-(** **** Exercise: 3 stars, standard, optional (trans_eq_exercise) *)
+(** **** 练习： 3 stars，标准，可选 (trans_eq_exercise) *)
 Example trans_eq_exercise : forall (n m o p : nat),
      m = (minustwo o) ->
      (n + p) = m ->
      (n + p) = (minustwo o).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -241,18 +241,18 @@ Theorem injection_ex1 : forall (n m o : nat),
   n = m.
 Proof.
   intros n m o H.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   injection H as H1 H2.
   rewrite H1. rewrite H2. reflexivity.
 Qed.
 
-(** **** Exercise: 3 stars, standard (injection_ex3) *)
+(** **** 练习： 3 stars，标准 (injection_ex3) *)
 Example injection_ex3 : forall (X : Type) (x y z : X) (l j : list X),
   x :: y :: l = z :: j ->
   j = z :: l ->
   x = y.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 构造子的单射性就讲到这里。那么不相交性呢？ *)
@@ -291,13 +291,13 @@ Proof.
 
     我们会在下一章中更详细地探讨爆炸原理。 *)
 
-(** **** Exercise: 1 star, standard (discriminate_ex3) *)
+(** **** 练习： 1 star，标准 (discriminate_ex3) *)
 Example discriminate_ex3 :
   forall (X : Type) (x y z : X) (l j : list X),
     x :: y :: l = [] ->
     x = z.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 对于一个更有用的示例，可以用 [discriminate]
@@ -414,7 +414,7 @@ Proof.
   rewrite mult_1_l in H.
   apply H. Qed.
 
-(** **** Exercise: 3 stars, standard (nth_error_always_none) *)
+(** **** 练习： 3 stars，标准 (nth_error_always_none) *)
 
 (** 请仿照上面的 [specialize_example]，使用 [specialize] 来证明以下引理。
     不要使用 [induction]。 *)
@@ -422,7 +422,7 @@ Lemma nth_error_always_none: forall (l : list nat),
   (forall i, nth_error l i = None) ->
   l = [].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 在 [apply] 之前使用 [specialize]，又为我们提供了另一种控制 [apply]
@@ -579,25 +579,25 @@ Proof.
     让 [m] 保持「【通用|Generic】」有时至关重要。 *)
 
 (** 以下练习进一步强化了 [=?] 与 [=] 之间的联系，并遵循相同的模式。 *)
-(** **** Exercise: 2 stars, standard (eqb_true) *)
+(** **** 练习： 2 stars，标准 (eqb_true) *)
 Theorem eqb_true : forall n m,
   n =? m = true -> n = m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced, optional (eqb_true_informal)
+(** **** 练习： 2 stars，高级，可选 (eqb_true_informal)
 
     给出一个详细的 [eqb_true] 非形式化证明，明确陈述归纳假设，
     量词要尽可能明确。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_informal_proof : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (plus_n_n_injective)
+(** **** 练习： 3 stars，标准，特别有用 (plus_n_n_injective)
 
     除了小心使用 [intros]，还要练习
     在本证明中使用「in」的变体。（提示：使用 [plus_n_Sm]。）*)
@@ -605,7 +605,7 @@ Theorem plus_n_n_injective : forall n m,
   n + n = m + m ->
   n = m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 在 [induction] 之前做一点 [intros]，以获得更一般的归纳假设，并非总是奏效。
@@ -728,7 +728,7 @@ Proof.
       * apply H.
 Qed.
 
-(** **** Exercise: 3 stars, standard, especially useful (gen_dep_practice)
+(** **** 练习： 3 stars，标准，特别有用 (gen_dep_practice)
 
     请对 [l] 归纳来证明它。 *)
 
@@ -736,7 +736,7 @@ Theorem nth_error_after_last: forall (n : nat) (X : Type) (l : list X),
   length l = n ->
   nth_error l n = None.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -880,7 +880,7 @@ Proof.
     则对 [T] 的每个构造子 [c]，[destruct e] 都会生成一个子目标。
     目标和语境中所有的 [e] 都会被替换成 [c]。*)
 
-(** **** Exercise: 3 stars, standard (combine_split)
+(** **** 练习： 3 stars，标准 (combine_split)
 
     以下是 [Poly] 一章中出现过的 [split] 函数的实现： *)
 
@@ -900,7 +900,7 @@ Theorem combine_split : forall X Y (l : list (X * Y)) l1 l2,
   split l = (l1, l2) ->
   combine l1 l2 = l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** [destruct] 策略的 [eqn:] 部分是可选的。
@@ -960,12 +960,12 @@ Proof.
           rewrite -> Heqe5. reflexivity.
         + (* e5 = false *) discriminate eq.  Qed.
 
-(** **** Exercise: 2 stars, standard (destruct_eqn_practice) *)
+(** **** 练习： 2 stars，标准 (destruct_eqn_practice) *)
 Theorem bool_fn_applied_thrice :
   forall (f : bool -> bool) (b : bool),
   f (f (f b)) = f b.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1046,34 +1046,34 @@ Proof.
 (* ################################################################# *)
 (** * 附加练习 *)
 
-(** **** Exercise: 3 stars, standard (eqb_sym) *)
+(** **** 练习： 3 stars，标准 (eqb_sym) *)
 Theorem eqb_sym : forall (n m : nat),
   (n =? m) = (m =? n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (eqb_sym_informal)
+(** **** 练习： 3 stars，高级，可选 (eqb_sym_informal)
 
     根据前面你对该引理的形式化证明，给出对应的非形式化证明：
 
    定理：对于任何自然数 [n] [m]，[n =? m = m =? n].
 
    证明： *)
-   (* FILL IN HERE
+   (* 在这里填写
 
     [] *)
 
-(** **** Exercise: 3 stars, standard, optional (eqb_trans) *)
+(** **** 练习： 3 stars，标准，可选 (eqb_trans) *)
 Theorem eqb_trans : forall n m p,
   n =? m = true ->
   m =? p = true ->
   n =? p = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (split_combine)
+(** **** 练习： 3 stars，高级 (split_combine)
 
     我们在前面的练习中证明了 [combine] 是 [split] 的逆。
     请用一个说明 [split] 是 [combine] 的逆的性质，完成下面的
@@ -1085,26 +1085,26 @@ Proof.
 
 Definition split_combine_statement : Prop
   (* （“[: Prop]” 表示我们在这里命名了一个逻辑命题。） *)
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem split_combine : split_combine_statement.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_split_combine : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (filter_exercise) *)
+(** **** 练习： 3 stars，高级 (filter_exercise) *)
 Theorem filter_exercise : forall (X : Type) (test : X -> bool)
                                  (x : X) (l lf : list X),
   filter test l = x :: lf ->
   test x = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced, especially useful (forall_exists_challenge)
+(** **** 练习： 4 stars，高级，特别有用 (forall_exists_challenge)
 
     定义两个递归的 [Fixpoints]：[forallb] 和 [existsb]。
     第一个检查列表中每个元素是否均满足给定的断言：
@@ -1126,42 +1126,42 @@ Proof.
     最后，证明定理 [existsb_existsb']，它指出 [existsb'] 和 [existsb] 行为相同。 *)
 
 Fixpoint forallb {X : Type} (test : X -> bool) (l : list X) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_forallb_1 : forallb odd [1;3;5;7;9] = true.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example test_forallb_2 : forallb negb [false;false] = true.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example test_forallb_3 : forallb even [0;2;4;5] = false.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example test_forallb_4 : forallb (eqb 5) [] = true.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Fixpoint existsb {X : Type} (test : X -> bool) (l : list X) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example test_existsb_1 : existsb (eqb 5) [0;2;3;6] = false.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example test_existsb_2 : existsb (andb true) [true;true;false] = true.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example test_existsb_3 : existsb odd [1;0;0;0;0;3] = true.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example test_existsb_4 : existsb even [] = false.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Definition existsb' {X : Type} (test : X -> bool) (l : list X) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem existsb_existsb' : forall (X : Type) (test : X -> bool) (l : list X),
   existsb test l = existsb' test l.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

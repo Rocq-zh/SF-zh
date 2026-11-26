@@ -139,7 +139,7 @@ Lemma MList_if : forall (p:loc) (L:list val),
         else \exists x q L', \[L = x::L']
              \* (p ~~~> `{ head := x; tail := q}) \* (MList L' q)).
 (** The proof is a bit technical: it may be skipped on a first reading. *)
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** Note that the reciprocal entailment to the one stated in [MList_if] is also
     true, but we do not need it so we do not bother proving it here. In the rest
@@ -437,7 +437,7 @@ Definition mlength : val :=
                let 'n = 'f 'q in
                'n + 1) }>.
 
-(** **** Exercise: 3 stars, standard, especially useful (triple_mlength)
+(** **** 练习： 3 stars，标准，特别有用 (triple_mlength)
 
     Prove the correctness of the function [mlength]. Hint: use the tactic
     [rew_list] to normalize list expressions -- in particular, to prove
@@ -447,7 +447,7 @@ Lemma triple_mlength : forall L p,
   triple (mlength p)
     (MList L p)
     (fun r => \[r = val_int (length L)] \* (MList L p)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -489,7 +489,7 @@ Definition mlength' : val :=
 
 (** (Recall that [get_and_free] was defined in chapter [Basic]. *)
 
-(** **** Exercise: 3 stars, standard, especially useful (triple_mlength')
+(** **** 练习： 3 stars，标准，特别有用 (triple_mlength')
 
     Prove the correctness of the function [mlength']. Hint: start by stating a
     lemma [triple_acclength] expressing the specification of the recursive
@@ -501,13 +501,13 @@ Definition mlength' : val :=
     can be used to prove arithmetic equalities such as
     [(n + 1) + m = n + (m + 1)]. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 Lemma triple_mlength' : forall L p,
   triple (mlength' p)
     (MList L p)
     (fun r => \[r = val_int (length L)] \* (MList L p)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -542,7 +542,7 @@ Definition mfree : val :=
 (** The precondition of [mfree] requires a full list [MList L p]. The
     postcondition is empty: the entire list is destroyed. *)
 
-(** **** Exercise: 3 stars, standard, especially useful (Triple_mfree)
+(** **** 练习： 3 stars，标准，特别有用 (Triple_mfree)
 
     Verify the function [mfree]. *)
 
@@ -550,7 +550,7 @@ Lemma triple_mfree : forall L p,
   triple (mfree p)
     (MList L p)
     (fun _ => \[]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -589,7 +589,7 @@ Definition mrev : val :=
   <{ fun 'p =>
        mrev_aux null 'p }>.
 
-(** **** Exercise: 4 stars, standard, optional (triple_mrev)
+(** **** 练习： 4 stars，标准，可选 (triple_mrev)
 
     Prove the correctness of the functions [mrev_aux] and [mrev]. Hint: here
     again, start by stating a lemma [triple_mrev_aux] expressing the
@@ -603,13 +603,13 @@ Definition mrev : val :=
     variable. The syntax [xsimpl v] is also available if you want to specify the
     witness [x] inside a goal of the form [H1 ==> (\exists x, H2)]. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 Lemma triple_mrev : forall L p,
   triple (mrev p)
     (MList L p)
     (funloc q => MList (rev L) q).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -732,7 +732,7 @@ Definition push : val :=
        let 'n2 = 'n + 1 in
        's`.size := 'n2 }>.
 
-(** **** Exercise: 3 stars, standard, especially useful (triple_push)
+(** **** 练习： 3 stars，标准，特别有用 (triple_push)
 
     Prove the following specification for the [push] operation. *)
 
@@ -740,7 +740,7 @@ Lemma triple_push : forall L s x,
   triple (push s x)
     (Stack L s)
     (fun u => Stack (x::L) s).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -759,7 +759,7 @@ Definition pop : val :=
        's`.size := 'n2;
        'x }>.
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_pop)
+(** **** 练习： 4 stars，标准，特别有用 (triple_pop)
 
     Prove the following specification for the [pop] operation. Hint: You'll need
     to unfold the definition of [Stack] as in the proofs above, and at some
@@ -770,7 +770,7 @@ Lemma triple_pop : forall L s,
   triple (pop s)
     (Stack L s)
     (fun x => \exists L', \[L = x::L'] \* Stack L' s).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -781,7 +781,7 @@ Definition top : val :=
        let 'p = 's`.data in
        'p`.head }>.
 
-(** **** Exercise: 2 stars, standard, optional (triple_top)
+(** **** 练习： 2 stars，标准，可选 (triple_top)
 
     Prove the following specification for the [top] operation. *)
 
@@ -790,7 +790,7 @@ Lemma triple_top : forall L s,
   triple (top s)
     (Stack L s)
     (fun x => \exists L', \[L = x::L'] \* Stack L s).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -931,7 +931,7 @@ Proof using. intros. apply triple_new_hrecord_3; auto. Qed.
     [Mtree [Node n T1 T2] p]. Compared with the first specification, this second
     specification is said to "transfer ownership" of the two subtrees. *)
 
-(** **** Exercise: 2 stars, standard, optional (triple_mnode')
+(** **** 练习： 2 stars，标准，可选 (triple_mnode')
 
     Prove the specification [triple_mnode'] for node allocation. Because this
     specification refines the previous specification [triple_mnode], the proof
@@ -941,7 +941,7 @@ Lemma triple_mnode' : forall T1 T2 n p1 p2,
   triple (mnode n p1 p2)
     (MTree T1 p1 \* MTree T2 p2)
     (funloc p => MTree (Node n T1 T2) p).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 #[global] Hint Resolve triple_mnode' : triple.
 
@@ -980,7 +980,7 @@ Definition tree_copy :=
          mnode 'n 'q1 'q2
       ) }>.
 
-(** **** Exercise: 3 stars, standard, especially useful (triple_tree_copy)
+(** **** 练习： 3 stars，标准，特别有用 (triple_tree_copy)
 
     Prove the specification of [tree_copy]. Hint: you'll need to use
     [xchange <- (MTree_Leaf null)] twice. *)
@@ -989,7 +989,7 @@ Lemma triple_tree_copy : forall p T,
   triple (tree_copy p)
     (MTree T p)
     (funloc q => (MTree T p) \* (MTree T q)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1045,18 +1045,18 @@ Fixpoint treesum (T:tree) : int :=
   | Node n T1 T2 => n + treesum T1 + treesum T2
   end.
 
-(** **** Exercise: 4 stars, standard, optional (triple_mtreesum)
+(** **** 练习： 4 stars，标准，可选 (triple_mtreesum)
 
     Prove the correctness of the function [mtreesum]. Hint: to begin with, state
     and prove the specification lemma [triple_treeacc]. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 Lemma triple_mtreesum : forall T p,
   triple (mtreesum p)
     (MTree T p)
     (fun r => \[r = treesum T] \* (MTree T p)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1177,7 +1177,7 @@ Proof using. unfold IsCounter. apply triple_create_counter. Qed.
     call to [f()], in a state satisfying [IsCounter f n], produces a state
     satisfying [IsCounter f (n+1)], and returns [n+1]. *)
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_apply_counter_abstract)
+(** **** 练习： 4 stars，标准，特别有用 (triple_apply_counter_abstract)
 
     Prove the abstract specification for a counter function. You will need to
     begin the proof using the tactic [xtriple], for turning goal into a form on
@@ -1188,7 +1188,7 @@ Lemma triple_apply_counter_abstract : forall f n,
   triple (f ())
     (IsCounter f n)
     (fun r => \[r = n+1] \* (IsCounter f (n+1))).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1216,7 +1216,7 @@ Definition test_counter : val :=
        let 'n3 = 'c1 () in
        'n2 + 'n3 }>.
 
-(** **** Exercise: 2 stars, standard, optional (triple_test_counter)
+(** **** 练习： 2 stars，标准，可选 (triple_test_counter)
 
     Prove the example function manipulating abstract counters. In the
     specification below, the heap predicate [\exists H, H] corresponds to the
@@ -1231,7 +1231,7 @@ Lemma triple_test_counter :
   triple (test_counter ())
     \[]
     (fun r => \[r = 3] \* (\exists H, H)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1368,7 +1368,7 @@ Definition miter : val :=
     This predicate is returned in the postcondition, unchanged, reflecting the
     fact that the iteration process does not alter the contents of the list. *)
 
-(** **** Exercise: 5 stars, standard, especially useful (triple_miter)
+(** **** 练习： 5 stars，标准，特别有用 (triple_miter)
 
     Prove the correctness of [triple_miter]. *)
 
@@ -1380,7 +1380,7 @@ Lemma triple_miter : forall (I:list val->hprop) L (f:val) p,
   triple (miter f p)
     (MList L p \* I nil)
     (fun u => MList L p \* I L).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1408,7 +1408,7 @@ OCaml:
       !c
 *)
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_mlength_using_miter)
+(** **** 练习： 4 stars，标准，特别有用 (triple_mlength_using_miter)
 
     Prove the correctness of [mlength_using_iter]. Hint: as explained earlier,
     use [xfun; intros f Hf] for reasoning about the function definition, then
@@ -1425,7 +1425,7 @@ Lemma triple_mlength_using_miter : forall p L,
   triple (mlength_using_miter p)
     (MList L p)
     (fun r => \[r = length L] \* MList L p).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1466,7 +1466,7 @@ Definition cps_facto : val :=
 
 Import Facto.
 
-(** **** Exercise: 4 stars, standard, optional (triple_cps_facto_aux)
+(** **** 练习： 4 stars，标准，可选 (triple_cps_facto_aux)
 
     Verify [cps_facto_aux]. Hints: To set up the induction, use the usual
     pattern [induction_wf IH: (downto 0) n]. To reason about the function
@@ -1484,11 +1484,11 @@ Lemma triple_cps_facto_aux : forall (n:int) (k:val) (F:int->int),
   triple (cps_facto_aux n k)
     \[]
     (fun r => \[r = F (facto n)]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (triple_cps_facto)
+(** **** 练习： 2 stars，标准，可选 (triple_cps_facto)
 
     Verify [cps_facto]. Hint: use the syntax [xapp (>> triple_cps_append_aux F)]
     to provide the function [F] that describes the behavior of the identity
@@ -1499,7 +1499,7 @@ Lemma triple_cps_facto : forall n,
   triple (cps_facto n)
     \[]
     (fun r => \[r = facto n]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1562,7 +1562,7 @@ Definition cps_append : val :=
    to prove the above specification without reading any further. If, however,
    you are only looking for a 5-star exercise, keep reading. *)
 
-(** **** Exercise: 5 stars, standard, optional (triple_cps_append_aux)
+(** **** 练习： 5 stars，标准，可选 (triple_cps_append_aux)
 
     The specification of [cps_append_aux] involves an hypothesis describing the
     behavior of the continuation [k]. For this function, and more generally for
@@ -1577,11 +1577,11 @@ Lemma triple_cps_append_aux : forall H Q (L1 L2:list val) (p1 p2:loc) (k:val),
   triple (cps_append_aux p1 p2 k)
     (MList L1 p1 \* MList L2 p2 \* H)
     Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (triple_cps_append)
+(** **** 练习： 3 stars，标准，可选 (triple_cps_append)
 
     Verify [cps_append]. Hint: use the syntax [@triple_cps_append_aux H' Q'] to
     specialize the specification of the auxiliary function to specific pre- and
@@ -1591,7 +1591,7 @@ Lemma triple_cps_append : forall (L1 L2:list val) (p1 p2:loc),
   triple (cps_append p1 p2)
     (MList L1 p1 \* MList L2 p2)
     (funloc p3 => MList (L1++L2) p3).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1616,4 +1616,4 @@ Proof using. (* FILL IN HERE *) Admitted.
     history of higher-order Separation Logic for higher-order programs may be
     found in the companion course notes, linked in the [Preface]. *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

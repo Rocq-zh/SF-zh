@@ -167,14 +167,14 @@ Module FunTableExamples.
 
 End FunTableExamples.
 
-(** **** Exercise: 2 stars, standard, optional (NatFunTableExamples) *)
+(** **** 练习： 2 stars，标准，可选 (NatFunTableExamples) *)
 
 (** Define a module that uses [FunTable] to implement a table mapping
     keys to values, where the values have type [nat], with a default of [0].
     Write unit tests to check the operation of [get] and [set]. *)
 
 Module NatFunTableExamples.
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 End NatFunTableExamples.
 
 (** [] *)
@@ -182,7 +182,7 @@ End NatFunTableExamples.
 (* ################################################################# *)
 (** * Implementing [Table] with Lists *)
 
-(** **** Exercise: 3 stars, standard (lists_table) *)
+(** **** 练习： 3 stars，标准 (lists_table) *)
 
 (** Use association lists to implement [Table]. *)
 
@@ -196,25 +196,25 @@ Module ListsTable (VT : ValType) <: Table.
   Definition empty : table := [].
 
   Fixpoint get (k : key) (t : table) : V
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition set (k : key) (v : V) (t : table) : table
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Theorem get_empty_default: forall (k : key),
       get k empty = default.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem get_set_same: forall (k : key) (v : V) (t : table),
       get k (set k v t) = v.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem get_set_other: forall (k k' : key) (v : V) (t : table),
       k <> k' -> get k' (set k v t) = get k' t.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
 End ListsTable.
 
@@ -228,15 +228,15 @@ Module StringListsTableExamples.
 
   Example ex1 : get 0 empty = "".
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Example ex2 : get 0 (set 0 "A" empty) = "A".
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Example ex3 : get 1 (set 0 "A" empty) = "".
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
 End StringListsTableExamples.
 
@@ -763,7 +763,7 @@ End NicelyEncapsulatedExample.
     on the implementation code.  This is what specification comments
     in interfaces attempt to achieve in real-world code. *)
 
-(** **** Exercise: 4 stars, advanced, optional (elements_spec) *)
+(** **** 练习： 4 stars，高级，可选 (elements_spec) *)
 
 (** Develop a nicely-encapsulated interface and implementation of
     tree-based tables that exposes the rest of the specification of
@@ -846,7 +846,7 @@ Module Type ETableAbs.
 
 End ETableAbs.
 
-(** **** Exercise: 4 stars, standard (list_etable_abs) *)
+(** **** 练习： 4 stars，标准 (list_etable_abs) *)
 
 (** Implement [ETableAbs] using association lists as the
     representation type. *)
@@ -859,63 +859,63 @@ Module ListETableAbs (VT : ValType) <: ETableAbs.
   Definition table := list (key * V).
 
   Definition empty : table
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Fixpoint get (k : key) (t : table) : V
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition set (k : key) (v : V) (t : table) : table
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Fixpoint bound (k : key) (t : table) : bool
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition elements (t : table) : list (key * V)
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition Abs (t : table) : partial_map V
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition rep_ok (t : table) : Prop
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Theorem empty_ok : rep_ok empty.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem set_ok : forall (k : key) (v : V) (t : table),
       rep_ok t -> rep_ok (set k v t).
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem empty_relate :
     Abs empty = empty_map.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem bound_relate : forall (t : table) (k : key),
       rep_ok t ->
       map_bound k (Abs t) = bound k t.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem lookup_relate : forall (t : table) (k : key),
       rep_ok t ->
       map_find default k (Abs t) = get k t.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem insert_relate : forall (t : table) (k : key) (v : V),
       rep_ok t ->
       map_update k v (Abs t) = Abs (set k v t).
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem elements_relate : forall (t : table),
       rep_ok t ->
       Abs t = map_of_list (elements t).
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
 End ListETableAbs.
 
@@ -924,19 +924,19 @@ Module StringListETableAbs := ListETableAbs StringVal.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (TreeTableModel)
+(** **** 练习： 3 stars，标准，可选 (TreeTableModel)
 
     Give an implementation of [ETableAbs] using the abstraction
     function [Abs] from [SearchTree]. All the proofs of the
     [relate] axioms should be simple applications of the lemmas
     already proved as exercises in that chapter. *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_TreeTableModel : option (nat*string) := None.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced, optional (TreeTableModel') *)
+(** **** 练习： 2 stars，高级，可选 (TreeTableModel') *)
 
 (** Repeat the previous exercise, this time using the alternative
     [Abs'] function from [SearchTree]. Hint: Just tweak your
@@ -991,7 +991,7 @@ Module Type Queue.
   Axiom deq_nonempty : forall q v, deq (enq q v) = if is_empty q then q else enq (deq q) v.
 End Queue.
 
-(** **** Exercise: 3 stars, standard (list_queue) *)
+(** **** 练习： 3 stars，标准 (list_queue) *)
 
 (** Implement that interface and verify your implementation.  As the
     representation type, use [list V].  At least one operation will
@@ -1003,48 +1003,48 @@ Module ListQueue <: Queue.
   Definition queue := list V.
 
   Definition empty : queue
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition is_empty (q : queue) : bool
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition enq (q : queue) (v : V) : queue
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition deq (q : queue) : queue
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Definition peek (default : V) (q : queue) : V
-    (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+    (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
   Theorem is_empty_empty : is_empty empty = true.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem is_empty_nonempty : forall q v,
       is_empty (enq q v) = false.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem peek_empty : forall d,
       peek d empty = d.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem peek_nonempty : forall d q v,
       peek d (enq q v) = peek v q.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem deq_empty :
     deq empty = empty.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem deq_nonempty : forall q v,
       deq (enq q v) = if is_empty q then q else enq (deq q) v.
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
 End ListQueue.
 
@@ -1069,7 +1069,7 @@ Module Type QueueAbs.
   Axiom deq_relate : forall q, Abs (deq q) = tl (Abs q).
 End QueueAbs.
 
-(** **** Exercise: 3 stars, standard (two_list_queue) *)
+(** **** 练习： 3 stars，标准 (two_list_queue) *)
 
 (** Below is an implementation of [QueueAbs] using two lists.  It
     achieves amortized constant-time performance, improving on the
@@ -1121,22 +1121,22 @@ Module TwoListQueueAbs <: QueueAbs.
 
   Theorem empty_relate : Abs empty = [].
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem enq_relate : forall q v,
       Abs (enq q v) = (Abs q) ++ [v].
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem peek_relate : forall d q,
       peek d q = hd d (Abs q).
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
   Theorem deq_relate : forall q,
       Abs (deq q) = tl (Abs q).
   Proof.
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 
 End TwoListQueueAbs.
 
@@ -1282,24 +1282,24 @@ Definition vector (X : Type) :=
     value of type [vector X] cannot be constructed without first
     proving that the invariant holds. *)
 
-(** **** Exercise: 1 star, standard (a_vector) *)
+(** **** 练习： 1 star，标准 (a_vector) *)
 
 (** Construct any vector of your choice. *)
 
 Example a_vector : vector nat.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (vector_cons_correct) *)
+(** **** 练习： 2 stars，标准 (vector_cons_correct) *)
 
 (** Define a cons operation on vectors. Remember to end with
     [Defined] rather than [Qed]. *)
 
 Definition vector_cons {X : Type} (x : X) (v : vector X) : vector X.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Prove the correctness of your cons operation. *)
 
@@ -1309,17 +1309,17 @@ Definition list_of_vector {X : Type} (v : vector X) : list X :=
 Theorem vector_cons_correct : forall (X : Type) (x : X) (v : vector X),
     list_of_vector (vector_cons x v) = x :: (list_of_vector v).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (vector_app_correct) *)
+(** **** 练习： 2 stars，标准 (vector_app_correct) *)
 
 (** Define an append operation on vectors. *)
 
 Definition vector_app {X : Type} (v1 v2 : vector X) : vector X.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Prove the correctness of your append operation. *)
 
@@ -1327,7 +1327,7 @@ Theorem vector_app_correct : forall (X : Type) (v1 v2 : vector X),
     list_of_vector (vector_app v1 v2) =
     list_of_vector v1 ++ list_of_vector v2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1475,7 +1475,7 @@ Module TreeETableSubset (VT : ValType) <: ETableSubset.
 
 End TreeETableSubset.
 
-(** **** Exercise: 4 stars, advanced (ListsETable) *)
+(** **** 练习： 4 stars，高级 (ListsETable) *)
 
 (** Implement [ETableSubset] using association lists that are not
     permitted to contain duplicate keys.  Enforce that representation
@@ -1485,8 +1485,8 @@ End TreeETableSubset.
     list.  The implementation of [set], though, will have to be a
     linear-time operation. *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_ListsETable : option (nat*string) := None.
 (** [] *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

@@ -254,7 +254,7 @@ Proof.
   xwp. xapp. xapp. xapp. xsimpl. math.
 Qed.
 
-(** **** Exercise: 1 star, standard, especially useful (triple_quadruple) *)
+(** **** 练习： 1 star，高级，特别有用 (triple_quadruple) *)
 
 (** Consider the function [quadruple], which expects an integer [n] and returns
     its quadruple, that is, the value [4*n]. *)
@@ -267,11 +267,11 @@ Definition quadruple : val :=
 (** Specify and verify the function [quadruple] to express that it returns
     [4*n]. Follow the pattern of the previous proof. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_inplace_double) *)
+(** **** 练习： 2 stars，高级，特别有用 (triple_inplace_double) *)
 
 (** Consider the function [inplace_double], which expects a reference to an
     integer, reads its contents, then updates the contents with the double of
@@ -286,7 +286,7 @@ Definition inplace_double : val :=
 (** Specify and verify the function [inplace_double], following the pattern of
     the first example, [triple_incr]. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
@@ -499,23 +499,23 @@ Definition transfer : val :=
        'p := 's;
        'q := 0 }>.
 
-(** **** Exercise: 1 star, standard, especially useful (triple_transfer)
+(** **** 练习： 1 star，高级，特别有用 (triple_transfer)
 
     State and prove a lemma called [triple_transfer], specifying the behavior of
     [transfer p q] in the case where [p] and [q] denote two distinct references.
     *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard, especially useful (triple_transfer_aliased)
+(** **** 练习： 1 star，高级，特别有用 (triple_transfer_aliased)
 
     State and prove a lemma called [triple_transfer_aliased] specifying the
     behavior of [transfer] when it is applied twice to the same argument. It
     should take the form [triple (transfer p p) _ _]. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
@@ -605,7 +605,7 @@ Proof using.
   xwp. xapp. xapp. xapp. intros q. xsimpl. auto.
 Qed.
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_ref_greater_abstract)
+(** **** 练习： 2 stars，高级，特别有用 (triple_ref_greater_abstract)
 
     State another specification for the function [ref_greater] with a
     postcondition that does not reveal the contents of the fresh reference [q],
@@ -618,7 +618,7 @@ Qed.
     Hint: Remember that the notation [\[P]] injects a Rocq proposition into the
     language of Separation Logic predicates. *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** [] *)
 
@@ -768,7 +768,7 @@ Definition get_and_free : val :=
       free 'p;
       'v }>.
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_get_and_free)
+(** **** 练习： 2 stars，标准，特别有用 (triple_get_and_free)
 
     Prove the correctness of the function [get_and_free]. *)
 
@@ -776,7 +776,7 @@ Lemma triple_get_and_free : forall p v,
   triple (get_and_free p)
     (p ~~> v)
     (fun r => \[r = v]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -806,7 +806,7 @@ Definition two_dice : val :=
       let 's = 'n1 + 'n2 in
       's + 2 }>.
 
-(** **** Exercise: 2 stars, standard, optional (triple_two_dice)
+(** **** 练习： 2 stars，标准，可选 (triple_two_dice)
 
     Prove the correctness of the function [two_dice]. Hint: you'll need to use
     [xapp triple_rand], because [xapp] is not able to discharge the
@@ -817,7 +817,7 @@ Lemma triple_two_dice :
   triple <{ two_dice () }>
     \[]
     (fun r => \exists n, \[r = val_int n] \* \[2 <= n <= 12]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1031,7 +1031,7 @@ Lemma triple_repeat_incr : forall (m n:int) (p:loc),
     (p ~~> n)
     (fun _ => p ~~> (n + m)).
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_repeat_incr)
+(** **** 练习： 2 stars，标准，特别有用 (triple_repeat_incr)
 
     Prove the specification of the function [repeat_incr], by following the
     template of the proof of [triple_factorec'].
@@ -1040,7 +1040,7 @@ Lemma triple_repeat_incr : forall (m n:int) (p:loc),
     introducing [n] or [p], otherwise the induction principle obtained is too
     weak. *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1128,7 +1128,7 @@ Proof using. intros. unfold max. case_if; math. Qed.
 
 (** Here is the most general specification for the function [repeat_incr]. *)
 
-(** **** Exercise: 2 stars, standard, optional (triple_repeat_incr')
+(** **** 练习： 2 stars，标准，可选 (triple_repeat_incr')
 
     Prove the general specification for the function [repeat_incr], covering
     also the case [m < 0]. *)
@@ -1137,7 +1137,7 @@ Lemma triple_repeat_incr' : forall (p:loc) (n m:int),
   triple (repeat_incr p m)
     (p ~~> n)
     (fun _ => p ~~> (n + max 0 m)).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1178,12 +1178,12 @@ Lemma triple_step_transfer : forall p q n m,
     (p ~~> n \* q ~~> m)
     (fun _ => p ~~> (n + m) \* q ~~> 0).
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_step_transfer)
+(** **** 练习： 2 stars，标准，特别有用 (triple_step_transfer)
 
     Verify the function [step_transfer]. Hint: to set up the induction, follow
     the pattern from [triple_repeat_incr']. *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1245,7 +1245,7 @@ Definition factoimp : val :=
        free 'r;
        'm }>.
 
-(** **** Exercise: 3 stars, standard, especially useful (triple_factoimp_aux)
+(** **** 练习： 3 stars，标准，特别有用 (triple_factoimp_aux)
 
     Verify the function [triple_factoimp_aux]. Hint: the set up of the induction
     is provided. Use [facto_succ] in the proof. *)
@@ -1257,11 +1257,11 @@ Lemma triple_factoimp_aux : forall (r:loc) (i n:int),
     (fun _ => r ~~> facto n).
 Proof using.
   introv. induction_wf IH: (upto n) i. introv Hn.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (triple_factoimp)
+(** **** 练习： 3 stars，标准，特别有用 (triple_factoimp)
 
     Now verify the function [factoimp]. Hint: use [xapp triple_factoimp_aux] to
     reason about the call to the auxiliary function [factoimp_aux]. Use
@@ -1274,7 +1274,7 @@ Lemma triple_factoimp : forall n,
   triple (factoimp n)
     \[]
     (fun r => \[r = facto n]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1375,7 +1375,7 @@ Qed.
     example, it suffices to consider as precondition the disjunction of the two
     possible cases: either [i = 1 /\ n = 0] or [0 <= i <= n]. *)
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_factoimp_aux')
+(** **** 练习： 4 stars，标准，特别有用 (triple_factoimp_aux')
 
     Refine the proof of [triple_factoimp_aux] for a relaxed precondition
     accounting also for the case [n = 0]. Hint: use [destruct Hn as [(?&?)|?]]
@@ -1388,9 +1388,9 @@ Lemma triple_factoimp_aux' : forall (r:loc) (i n:int),
     (fun _ => r ~~> facto n).
 Proof using.
   introv. induction_wf IH: (upto n) i. introv Hn.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_factoimp')
+(** **** 练习： 4 stars，标准，特别有用 (triple_factoimp')
 
     Refine the proof of [triple_factoimp] for a relaxed precondition accounting
     also for the case [n = 0]. Hint: use the tactic [destruct (classic (n = 0))]
@@ -1403,7 +1403,7 @@ Lemma triple_factoimp' : forall n,
   triple (factoimp n)
     \[]
     (fun r => \[r = facto n]).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (* ################################################################# *)
 (** * Historical Notes *)
@@ -1424,4 +1424,4 @@ Proof using. (* FILL IN HERE *) Admitted.
     predicates are directly inspired from those introduced in the Ynot project
     [Chlipala et al 2009] (in Bib.v). See chapter [Bib] for references. *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

@@ -404,7 +404,7 @@ Hint Constructors has_type : core.
 (* ================================================================= *)
 (** ** 示例 *)
 
-(** **** Exercise: 2 stars, standard (examples)
+(** **** 练习： 2 stars，标准 (examples)
 
     完成下面的证明。你可以随意使用 Rocq 的自动化功能。
     不过，如果你对类型系统的工作方式还没有把握，
@@ -418,7 +418,7 @@ Lemma typing_example_2 :
   <{ empty |-- (\a : ( i1 : (A -> A) :: i2 : (B -> B) :: nil), a --> i2)
             ( i1 := (\a : A, a) :: i2 := (\a : B,a ) :: nil )  \in B -> B }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example typing_nonexample :
   ~ exists T,
@@ -426,7 +426,7 @@ Example typing_nonexample :
        ( i1 := (\a : B, a) :: a ) \in
                T }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example typing_nonexample_2 : forall y,
   ~ exists T,
@@ -434,7 +434,7 @@ Example typing_nonexample_2 : forall y,
      (\a : ( i1 : A  :: nil ), a --> i1 )
       ( i1 := y :: i2 := y :: nil )  \in T }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -725,4 +725,4 @@ Qed.
 
 End STLCExtendedRecords.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

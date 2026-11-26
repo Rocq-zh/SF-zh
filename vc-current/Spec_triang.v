@@ -89,7 +89,7 @@ Variable M: MallocFreeAPD.
   那种使用完全是内部的，
   不必在外层接口规约中提及。 *)
 
-(** **** Exercise: 2 stars, standard (triang_spec)
+(** **** 练习： 2 stars，标准 (triang_spec)
 
     调整这个函数规约，直到它恰当地规约 triang 函数。
    建议：前置条件的 PROP 子句可以
@@ -98,25 +98,25 @@ Variable M: MallocFreeAPD.
 Definition triang_spec : ident * funspec :=
  DECLARE _triang
  WITH gv: globals (*... more WITH variables... *)
-(* FILL IN HERE *)
+(* 在这里填写 *)
  PRE [
-(* FILL IN HERE *)
+(* 在这里填写 *)
        ]
     PROP (
-(* FILL IN HERE *)
+(* 在这里填写 *)
      )
     PARAMS(
-(* FILL IN HERE *)
+(* 在这里填写 *)
      )
     GLOBALS(gv)
     SEP (mem_mgr M gv)
  POST [ tint ]
     (* 建议：这个后置条件不需要 EX，但如果你想加也可以。 *)
     PROP (
-(* FILL IN HERE *)
+(* 在这里填写 *)
     )
     RETURN (
-(* FILL IN HERE *)
+(* 在这里填写 *)
     )
     SEP (mem_mgr M gv).
 
@@ -147,4 +147,4 @@ Check TriangASI.  (*   : MallocFreeAPD -> funspecs *)
 (* ================================================================= *)
 (** ** 下一章：[Spec_stdlib] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

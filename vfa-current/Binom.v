@@ -178,34 +178,34 @@ Definition priq (q: priqueue) : Prop := priq' 0 q.
 (** ...that is, the [priq] property, or the closely related property [pow2heap].
 *)
 
-(** **** Exercise: 1 star, standard (empty_priq)  *)
+(** **** 练习： 1 star，标准 (empty_priq)  *)
 Theorem empty_priq: priq empty.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (smash_valid) *)
+(** **** 练习： 2 stars，标准 (smash_valid) *)
 Theorem smash_valid:
        forall n t u, pow2heap n t -> pow2heap n u -> pow2heap (S n) (smash t u).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (carry_valid) *)
+(** **** 练习： 3 stars，标准 (carry_valid) *)
 Theorem carry_valid:
            forall n q,  priq' n q ->
            forall t, (t=Leaf \/ pow2heap n t) -> priq' n (carry q t).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (insert_valid) *)
+(** **** 练习： 2 stars，标准，可选 (insert_valid) *)
 Theorem insert_priq: forall x q, priq q -> priq (insert x q).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (join_valid) *)
+(** **** 练习： 3 stars，标准，可选 (join_valid) *)
 (* This proof is rather long, but each step is reasonably straightforward.
     There's just one [induction] to do, right at the beginning. *)
 Theorem join_valid: forall p q c n, priq' n p -> priq' n q -> (c=Leaf \/ pow2heap n c) -> priq' n (join p q c).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 Theorem merge_priq:  forall p q, priq p -> priq q -> priq (merge p q).
@@ -213,10 +213,10 @@ Proof.
  intros. unfold merge. apply join_valid; auto.
 Qed.
 
-(** **** Exercise: 5 stars, standard, optional (delete_max_Some_priq) *)
+(** **** 练习： 5 stars，标准，可选 (delete_max_Some_priq) *)
 Theorem delete_max_Some_priq:
       forall p q k, priq p -> delete_max p = Some(k,q) -> priq q.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -233,7 +233,7 @@ Inductive tree_elems: tree -> list key -> Prop :=
            Permutation b (v::bl++br) ->
            tree_elems (Node v tl tr) b.
 
-(** **** Exercise: 3 stars, standard (priqueue_elems)
+(** **** 练习： 3 stars，标准 (priqueue_elems)
 
     Make an inductive definition, similar to [tree_elems], to relate
   a priority queue  "l"  to a list of all its elements.
@@ -245,9 +245,9 @@ Inductive tree_elems: tree -> list key -> Prop :=
 *)
 
 Inductive priqueue_elems: list tree -> list key -> Prop :=
-             (* FILL IN HERE *)
+             (* 在这里填写 *)
 .
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_priqueue_elems : option (nat*string) := None.
 (** [] *)
 
@@ -256,57 +256,57 @@ Definition Abs (p: priqueue) (al: list key) := priqueue_elems p al.
 (* ================================================================= *)
 (** ** Sanity Checks on the Abstraction Relation *)
 
-(** **** Exercise: 2 stars, standard (tree_elems_ext)
+(** **** 练习： 2 stars，标准 (tree_elems_ext)
 
     Extensionality theorem for the tree_elems relation *)
 
 Theorem tree_elems_ext: forall t e1 e2,
   Permutation e1 e2 -> tree_elems t e1 -> tree_elems t e2.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (tree_perm) *)
+(** **** 练习： 2 stars，标准 (tree_perm) *)
 Theorem tree_perm: forall t e1 e2,
   tree_elems t e1 -> tree_elems t e2 -> Permutation e1 e2.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (priqueue_elems_ext)
+(** **** 练习： 2 stars，标准 (priqueue_elems_ext)
 
     To prove [priqueue_elems_ext], you should almost be able to cut-and-paste the
    proof of [tree_elems_ext], with just a few edits.  *)
 
 Theorem priqueue_elems_ext: forall q e1 e2,
   Permutation e1 e2 -> priqueue_elems q e1 -> priqueue_elems q e2.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (abs_perm) *)
+(** **** 练习： 2 stars，标准 (abs_perm) *)
 Theorem abs_perm: forall p al bl,
    priq p -> Abs p al -> Abs p bl -> Permutation al bl.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (can_relate) *)
+(** **** 练习： 2 stars，标准 (can_relate) *)
 Lemma tree_can_relate: forall t, exists al, tree_elems t al.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Theorem can_relate:  forall p, priq p -> exists al, Abs p al.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
 (** ** Various Functions Preserve the Abstraction Relation *)
-(** **** Exercise: 1 star, standard (empty_relate) *)
+(** **** 练习： 1 star，标准 (empty_relate) *)
 Theorem empty_relate:  Abs empty nil.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (smash_elems)
+(** **** 练习： 3 stars，标准 (smash_elems)
 
      Warning:  This proof is rather long. *)
 
@@ -314,7 +314,7 @@ Theorem smash_elems: forall n t u bt bu,
                      pow2heap n t -> pow2heap n u ->
                      tree_elems t bt -> tree_elems u bu ->
                      tree_elems (smash t u) (bt ++ bu).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -322,23 +322,23 @@ Theorem smash_elems: forall n t u bt bu,
 
 (**  Some of these proofs are quite long, but they're not especially tricky. *)
 
-(** **** Exercise: 4 stars, standard, optional (carry_elems) *)
+(** **** 练习： 4 stars，标准，可选 (carry_elems) *)
 Theorem carry_elems:
       forall n q,  priq' n q ->
       forall t, (t=Leaf \/ pow2heap n t) ->
       forall eq et, priqueue_elems q eq ->
                           tree_elems t et ->
                           priqueue_elems (carry q t) (eq++et).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (insert_elems) *)
+(** **** 练习： 2 stars，标准，可选 (insert_elems) *)
 Theorem insert_relate:
         forall p al k, priq p -> Abs p al -> Abs (insert k p) (k::al).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, optional (join_elems) *)
+(** **** 练习： 4 stars，标准，可选 (join_elems) *)
 Theorem join_elems:
                 forall p q c n,
                       priq' n p ->
@@ -349,33 +349,33 @@ Theorem join_elems:
                              priqueue_elems q qe ->
                              tree_elems c ce ->
                               priqueue_elems (join p q c) (ce++pe++qe).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (merge_relate) *)
+(** **** 练习： 2 stars，标准，可选 (merge_relate) *)
 Theorem merge_relate:
     forall p q pl ql al,
        priq p -> priq q ->
        Abs p pl -> Abs q ql -> Abs (merge p q) al ->
        Permutation al (pl++ql).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 5 stars, standard, optional (delete_max_None_relate) *)
+(** **** 练习： 5 stars，标准，可选 (delete_max_None_relate) *)
 Theorem delete_max_None_relate:
         forall p, priq p -> (Abs p nil <-> delete_max p = None).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 5 stars, standard, optional (delete_max_Some_relate) *)
+(** **** 练习： 5 stars，标准，可选 (delete_max_Some_relate) *)
 Theorem delete_max_Some_relate:
   forall (p q: priqueue) k (pl ql: list key), priq p ->
    Abs p pl ->
    delete_max p = Some (k,q) ->
    Abs q ql ->
    Permutation pl (k::ql) /\ Forall (ge k) ql.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** With the following line, we're done!  We have demonstrated that
@@ -388,7 +388,7 @@ End BinomQueue.
 (* ################################################################# *)
 (** * Measurement. *)
 
-(** **** Exercise: 5 stars, standard, optional (binom_measurement)
+(** **** 练习： 5 stars，标准，可选 (binom_measurement)
 
     Adapt the program (but not necessarily the proof) to use Ocaml integers
   as keys, in the style shown in [Extract].   Write an ML program to
@@ -397,4 +397,4 @@ End BinomQueue.
 *)
 (** [] *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

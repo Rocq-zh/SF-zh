@@ -134,7 +134,7 @@ Definition Main_Gprog : funspecs := Main_imports ++ [main_spec].
 
 Lemma body_main: semax_body Vprog Main_Gprog f_main main_spec.
 (** 与 [VSU_main] 中 [body_main] 的证明相同。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Definition MainComp:  MainCompType nil ltac:(QPprog prog) coreVSU whole_prog (snd main_spec) emp.
 Proof.
@@ -150,4 +150,4 @@ Proof. proveWholeProgSafe. Qed.
 
 Eval red in WholeProgSafeType WholeComp tt.
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

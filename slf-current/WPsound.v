@@ -262,7 +262,7 @@ Qed.
     into a single application of that rule (framing on [H1] then framing on [H2]
     is equivalent to framing on [H1 \* H2]). *)
 
-(** **** Exercise: 3 stars, standard, especially useful (mkstruct_idempotent)
+(** **** 练习： 3 stars，标准，特别有用 (mkstruct_idempotent)
 
     Complete the proof of the idempotence of [mkstruct]. Hint: leverage [xpull]
     and [xsimpl]. *)
@@ -271,7 +271,7 @@ Lemma mkstruct_idempotent : forall F,
   mkstruct (mkstruct F) = mkstruct F.
 Proof using.
   intros. apply fun_ext_1. intros Q. applys himpl_antisym.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -588,4 +588,4 @@ Qed.
 
 End IsubstProp.
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

@@ -116,12 +116,12 @@ Proof.
   - (* 2 + 2 = 4 *) reflexivity.
 Qed.
 
-(** **** Exercise: 2 stars, standard (plus_is_O) *)
+(** **** 练习： 2 stars，标准 (plus_is_O) *)
 
 Example plus_is_O :
   forall n m : nat, n + m = 0 -> n = 0 /\ m = 0.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 以上就是证明合取语句的方法。要反过来使用，即【使用】合取假设来帮助证明时，
@@ -134,7 +134,7 @@ Proof.
 Lemma and_example2 :
   forall n m : nat, n = 0 /\ m = 0 -> n + m = 0.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros n m H.
   destruct H as [Hn Hm].
   rewrite Hn. rewrite Hm.
@@ -187,11 +187,11 @@ Proof.
   destruct HPQ as [HP _].
   apply HP.  Qed.
 
-(** **** Exercise: 1 star, standard, optional (proj2) *)
+(** **** 练习： 1 star，标准，可选 (proj2) *)
 Lemma proj2 : forall P Q : Prop,
   P /\ Q -> Q.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 最后，有时要调整合取的顺序，或对多层合取重新分组。
@@ -205,7 +205,7 @@ Proof.
     - (* left *) apply HQ.
     - (* right *) apply HP.  Qed.
 
-(** **** Exercise: 1 star, standard (and_assoc)
+(** **** 练习： 1 star，标准 (and_assoc)
 
     在以下结合律的证明中，注意【嵌套】的 [intros] 模式是如何将
     [H : P /\ (Q /\ R)] 拆分为 [HP : P]、[HQ : Q] 和 [HR : R] 的。
@@ -215,7 +215,7 @@ Theorem and_assoc : forall P Q R : Prop,
   P /\ (Q /\ R) -> (P /\ Q) /\ R.
 Proof.
   intros P Q R [HP [HQ HR]].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 顺便一提，中缀记法 [/\] 只是 [and A B] 的语法糖而已；
@@ -267,24 +267,24 @@ Qed.
 Lemma zero_or_succ :
   forall n : nat, n = 0 \/ n = S (pred n).
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros [|n'].
   - left. reflexivity.
   - right. reflexivity.
 Qed.
 
-(** **** Exercise: 2 stars, standard (mult_is_O) *)
+(** **** 练习： 2 stars，标准 (mult_is_O) *)
 Lemma mult_is_O :
   forall n m, n * m = 0 -> n = 0 \/ m = 0.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (or_commut) *)
+(** **** 练习： 1 star，标准 (or_commut) *)
 Theorem or_commut : forall P Q : Prop,
   P \/ Q  -> Q \/ P.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -324,7 +324,7 @@ Proof.
 (** 拉丁文 _'ex falso quodlibet'_ 字面意为「从谬误出发，
     什么都能证」。这也是爆炸原理的另一个常见名字。 *)
 
-(** **** Exercise: 2 stars, standard, optional (not_implies_our_not)
+(** **** 练习： 2 stars，标准，可选 (not_implies_our_not)
 
     证明 Rocq 对否定的定义蕴含前面提到的直觉上的定义。
 
@@ -334,7 +334,7 @@ Proof.
 Theorem not_implies_our_not : forall (P:Prop),
   ~ P -> (forall (Q:Prop), P -> Q).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 不等性是十分常见的否定句的示例，，它有一个特别的记法：*)
@@ -372,53 +372,53 @@ Proof.
 Theorem contradiction_implies_anything : forall P Q : Prop,
   (P /\ ~P) -> Q.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros P Q [HP HNP]. unfold not in HNP.
   apply HNP in HP. destruct HP.  Qed.
 
 Theorem double_neg : forall P : Prop,
   P -> ~~P.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros P H. unfold not. intros G. apply G. apply H.  Qed.
 
-(** **** Exercise: 2 stars, advanced, optional (double_neg_informal)
+(** **** 练习： 2 stars，高级，可选 (double_neg_informal)
 
     请写出 [double_neg] 的【非形式化】证明：
 
    【定理】：对于任何命题 [P] 而言，[P] 蕴含 [~~P]。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_double_neg_informal : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, especially useful (contrapositive) *)
+(** **** 练习： 1 star，标准，特别有用 (contrapositive) *)
 Theorem contrapositive : forall (P Q : Prop),
   (P -> Q) -> (~Q -> ~P).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (not_both_true_and_false) *)
+(** **** 练习： 1 star，标准 (not_both_true_and_false) *)
 Theorem not_both_true_and_false : forall P : Prop,
   ~ (P /\ ~P).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, advanced (not_PNP_informal)
+(** **** 练习： 1 star，高级 (not_PNP_informal)
 
     请写出 [forall P : Prop, ~(P /\ ~P)] 的非形式化证明。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_not_PNP_informal : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (de_morgan_not_or)
+(** **** 练习： 2 stars，标准 (de_morgan_not_or)
 
     【德摩根律|De Morgan's Laws】以 Augustus De Morgan 命名，
     描述了否定如何与合取和【析取|Disjunction】交互。以下法则表明，
@@ -427,15 +427,15 @@ Definition manual_grade_for_not_PNP_informal : option (nat*string) := None.
 Theorem de_morgan_not_or : forall (P Q : Prop),
     ~ (P \/ Q) -> ~P /\ ~Q.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (not_S_inverse_pred)
+(** **** 练习： 1 star，标准，可选 (not_S_inverse_pred)
 
     由于我们处理的是自然数，因此可以否证 [S] 和 [pred] 互为逆： *)
 Lemma not_S_pred_n : ~(forall n : nat, S (pred n) = n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 由于不等性包含一个否定，因此在能够熟练地使用它前还需要一些练习。
@@ -473,12 +473,12 @@ Proof.
   - (* b = false *) reflexivity.
 Qed.
 
-(** **** Exercise: 2 stars, standard, optional (S_pred_not_zero)
+(** **** 练习： 2 stars，标准，可选 (S_pred_not_zero)
 
     我们也可以证明对于非负自然数，后继函数是前驱函数的逆。 *)
 Lemma S_pred_not_zero : forall n, n<>0 -> S (pred n) = n.
 Proof.
-   (* FILL IN HERE *) Admitted.
+   (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -521,13 +521,13 @@ Qed.
 
     不过 [discriminate] 可以为我们解决一切。 *)
 
-(** **** Exercise: 2 stars, advanced, optional (nil_is_not_cons) *)
+(** **** 练习： 2 stars，高级，可选 (nil_is_not_cons) *)
 
 (** 使用和上面相同的技术证明 [nil <> x :: xs]。不要使用 [discriminate] 策略。 *)
 
 Theorem nil_is_not_cons : forall X (x : X) (xs : list X), ~ (nil = x :: xs).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -549,7 +549,7 @@ Print "<->".
 Theorem iff_sym : forall P Q : Prop,
   (P <-> Q) -> (Q <-> P).
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros P Q [HAB HBA].
   split.
   - (* -> *) apply HBA.
@@ -579,7 +579,7 @@ Proof.
   intros P Q R Hiff H HQ. apply H. apply Hiff (* Q -> P *). apply HQ.
 Qed.
 
-(** **** Exercise: 1 star, standard, optional (iff_properties)
+(** **** 练习： 1 star，标准，可选 (iff_properties)
 
     以上面证明 [<->] 是【对称|Symmetric】的 ([iff_sym]) 为参照，
     证明它也是【自反|Reflexive】和【传递|Transitive】的。 *)
@@ -587,19 +587,19 @@ Qed.
 Theorem iff_refl : forall P : Prop,
   P <-> P.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem iff_trans : forall P Q R : Prop,
   (P <-> Q) -> (Q <-> R) -> (P <-> R).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (or_distributes_over_and) *)
+(** **** 练习： 3 stars，标准 (or_distributes_over_and) *)
 Theorem or_distributes_over_and : forall P Q R : Prop,
   P \/ (Q /\ R) <-> (P \/ Q) /\ (P \/ R).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -688,12 +688,12 @@ Theorem exists_example_2 : forall n,
   (exists m, n = 4 + m) ->
   (exists o, n = 2 + o).
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros n [m Hm]. (* 注意这里隐式使用了 [destruct] *)
   exists (2 + m).
   apply Hm.  Qed.
 
-(** **** Exercise: 1 star, standard, especially useful (dist_not_exists)
+(** **** 练习： 1 star，标准，特别有用 (dist_not_exists)
 
     请证明「[P] 对所有 [x] 成立」蕴含「不存在 [x] 使得 [P] 不成立。」
     （提示：[destruct H as [x E]] 可以用于存在假设！） *)
@@ -701,27 +701,27 @@ Proof.
 Theorem dist_not_exists : forall (X:Type) (P : X -> Prop),
   (forall x, P x) -> ~ (exists x, ~ P x).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (dist_exists_or)
+(** **** 练习： 2 stars，标准 (dist_exists_or)
 
     请证明存在量化对析取满足分配律。 *)
 
 Theorem dist_exists_or : forall (X:Type) (P Q : X -> Prop),
   (exists x, P x \/ Q x) <-> (exists x, P x) \/ (exists x, Q x).
 Proof.
-   (* FILL IN HERE *) Admitted.
+   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (leb_plus_exists) *)
+(** **** 练习： 3 stars，标准，可选 (leb_plus_exists) *)
 Theorem leb_plus_exists : forall n m, n <=? m = true -> exists x, m = n+x.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Theorem plus_exists_leb : forall n m, (exists x, m = n+x) -> n <=? m = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -782,14 +782,14 @@ Fixpoint In {A : Type} (x : A) (l : list A) : Prop :=
 
 Example In_example_1 : In 4 [1; 2; 3; 4; 5].
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   simpl. right. right. right. left. reflexivity.
 Qed.
 
 Example In_example_2 :
   forall n, In n [2; 4] -> Even n.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros n H. unfold Even. simpl in H.
   destruct H as [H | [H | []]].
   - rewrite <- H. exists 1. reflexivity.
@@ -824,7 +824,7 @@ Qed.
     在下一章中，我们会了解如何【归纳地】定义命题，
     这是一种与之不同的技巧，有着其独特的优势和限制。 *)
 
-(** **** Exercise: 2 stars, standard (In_map_iff) *)
+(** **** 练习： 2 stars，标准 (In_map_iff) *)
 Theorem In_map_iff :
   forall (A B : Type) (f : A -> B) (l : list A) (y : B),
          In y (map f l) <->
@@ -832,18 +832,18 @@ Theorem In_map_iff :
 Proof.
   intros A B f l y. split.
   - induction l as [|x l' IHl'].
-    (* FILL IN HERE *) Admitted.
+    (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (In_app_iff) *)
+(** **** 练习： 2 stars，标准 (In_app_iff) *)
 Theorem In_app_iff : forall A l l' (a:A),
   In a (l++l') <-> In a l \/ In a l'.
 Proof.
   intros A l. induction l as [|a' l' IH].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (All)
+(** **** 练习： 3 stars，标准，特别有用 (All)
 
     回忆一下，返回命题的函数，可以看作对其参数【性质】的定义。例如，若
     [P] 的类型为 [nat -> Prop]，那么 [P n] 就陈述了性质 [P] 对 [n] 成立。
@@ -853,24 +853,24 @@ Proof.
     （当然，你的定义【不应该】为了通过测试就把 [All_In] 的左边复述一遍。 ） *)
 
 Fixpoint All {T : Type} (P : T -> Prop) (l : list T) : Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem All_In :
   forall T (P : T -> Prop) (l : list T),
     (forall x, In x l -> P x) <->
     All P l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (combine_odd_even)
+(** **** 练习： 2 stars，标准，可选 (combine_odd_even)
 
     完成以下 [combine_odd_even] 函数的定义。它接受两个对数字成立的性质
     [Podd] 与 [Peven]，返回性质 [P] 使得当 [n] 为奇数时 [P n] 等价于 [Podd n]，
     否则等价于 [Peven n]。*)
 
 Definition combine_odd_even (Podd Peven : nat -> Prop) : nat -> Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 为了测试你的定义，请证明以下事实： *)
 
@@ -880,7 +880,7 @@ Theorem combine_odd_even_intro :
     (odd n = false -> Peven n) ->
     combine_odd_even Podd Peven n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem combine_odd_even_elim_odd :
   forall (Podd Peven : nat -> Prop) (n : nat),
@@ -888,7 +888,7 @@ Theorem combine_odd_even_elim_odd :
     odd n = true ->
     Podd n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem combine_odd_even_elim_even :
   forall (Podd Peven : nat -> Prop) (n : nat),
@@ -896,7 +896,7 @@ Theorem combine_odd_even_elim_even :
     odd n = false ->
     Peven n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1138,12 +1138,12 @@ Proof.
   - simpl. apply IHk'.
 Qed.
 
-(** **** Exercise: 3 stars, standard (even_double_conv) *)
+(** **** 练习： 3 stars，标准 (even_double_conv) *)
 Lemma even_double_conv : forall n, exists k,
   n = if even n then double k else S (double k).
 Proof.
   (* 提示，使用来自 [Induction.v] 的 [even_S] 引理。 *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 现在，主定理： *)
@@ -1257,7 +1257,7 @@ Example not_even_1001' : ~(Even 1001).
     但如果我们将其转换为关于布尔函数 [even] 的断言，就可以让 Rocq 替我们完成工作。 *)
 
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   rewrite <- even_bool_prop.
   unfold not.
   simpl.
@@ -1274,7 +1274,7 @@ Qed.
 Lemma plus_eqb_example : forall n m p : nat,
   n =? m = true -> n + p =? m + p = true.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   intros n m p H.
   rewrite eqb_eq in H.
   rewrite H.
@@ -1286,22 +1286,22 @@ Qed.
 
 (** 在后续章节中，能够在布尔世界和命题世界之间来回切换通常会很方便。 *)
 
-(** **** Exercise: 2 stars, standard (logical_connectives)
+(** **** 练习： 2 stars，标准 (logical_connectives)
 
     以下定理将本章中学习的命题联结词与对应的【布尔操作|Boolean Operation】关联起来。 *)
 
 Theorem andb_true_iff : forall b1 b2:bool,
   b1 && b2 = true <-> b1 = true /\ b2 = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem orb_true_iff : forall b1 b2,
   b1 || b2 = true <-> b1 = true \/ b2 = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (eqb_neq)
+(** **** 练习： 1 star，标准 (eqb_neq)
 
     以下定理是 [eqb_eq] 的另一种「【负向|Negative】」表述，
     它在某些情况下更加方便。（我们会在后续章节中看到示例。）
@@ -1310,10 +1310,10 @@ Proof.
 Theorem eqb_neq : forall x y : nat,
   x =? y = false <-> x <> y.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (eqb_list)
+(** **** 练习： 3 stars，标准 (eqb_list)
 
     给定测试类型 [A] 中元素相等性的【布尔运算符|Boolean Operator】[eqb]，
     可以定义 [eqb_list] 来测试 [A] 中元素构成的列表是否相等。
@@ -1322,18 +1322,18 @@ Proof.
 
 Fixpoint eqb_list {A : Type} (eqb : A -> A -> bool)
                   (l1 l2 : list A) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem eqb_list_true_iff :
   forall A (eqb : A -> A -> bool),
     (forall a1 a2, eqb a1 a2 = true <-> a1 = a2) ->
     forall l1 l2, eqb_list eqb l1 l2 = true <-> l1 = l2.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (All_forallb)
+(** **** 练习： 2 stars，标准，特别有用 (All_forallb)
 
     请证明下面的定理，它将 [Tactics] 一章练习 [forall_exists_challenge]
     中的 [forallb] 与上面定义的 [All] 性质关联起来。 *)
@@ -1341,17 +1341,17 @@ Proof.
 (** 请将你在 [Tactics] 中写的 [forallb] 定义复制到这里，
     这样此文件就可以被独立评分。 *)
 Fixpoint forallb {X : Type} (test : X -> bool) (l : list X) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem forallb_true_iff : forall X test (l : list X),
   forallb test l = true <-> All (fun x => test x = true) l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** （未评分思考题）函数 [forallb] 是否有某些重要性质没有被这个【规范|Specification】
     捕捉到？ *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -1447,7 +1447,7 @@ Qed.
     （如果你自己尝试，可能还会看到 [add_comm] 被列为一条假设，
     这取决于本地目录中的 [Tactics.v] 副本是否已经补全了 [add_comm] 的证明。） *)
 
-(** **** Exercise: 4 stars, standard (tr_rev_correct)
+(** **** 练习： 4 stars，标准 (tr_rev_correct)
 
     我们已有的列表反转函数 [rev] 的定义有一个问题：
     它在每一步都会调用一次 [app]。运行 [app] 所花的时间与列表大小
@@ -1474,7 +1474,7 @@ Definition tr_rev {X} (l : list X) : list X :=
 
 Theorem tr_rev_correct : forall X, @tr_rev X = @rev X.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1560,7 +1560,7 @@ Qed.
     允许自己从任意陈述中去掉双重否定等价于引入排中律。因此，只要我们不引入排中律，
     就无法在 Rocq 中编码此推理。 *)
 
-(** **** Exercise: 3 stars, standard (excluded_middle_irrefutable)
+(** **** 练习： 3 stars，标准 (excluded_middle_irrefutable)
 
     证明通用排中律公理与 Rocq 的一致性需要复杂的推理，而且并不能在 Rocq
     自身中进行。然而，以下定理蕴含了假设可判定性公理（即排中律的一个特例）
@@ -1575,10 +1575,10 @@ Qed.
 Theorem excluded_middle_irrefutable: forall (P : Prop),
   ~ ~ (P \/ ~ P).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (not_exists_dist)
+(** **** 练习： 3 stars，高级 (not_exists_dist)
 
     在经典逻辑中有这样一条定理，它断言以下两条命题是等价的：
 
@@ -1593,10 +1593,10 @@ Theorem not_exists_dist :
   forall (X:Type) (P : X -> Prop),
     ~ (exists x, ~ P x) -> (forall x, P x).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 5 stars, standard, optional (classical_axioms)
+(** **** 练习： 5 stars，标准，可选 (classical_axioms)
 
     对于喜欢挑战的读者，以下练习来自于 Bertot 与 Casteran 所著的
     Coq'Art 一书中第 123 页。以下四条陈述的每一条，加上 [excluded_middle]
@@ -1624,8 +1624,8 @@ Definition implies_to_or := forall P Q:Prop,
 Definition consequentia_mirabilis := forall P:Prop,
   (~P -> P) -> P.
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

@@ -154,7 +154,7 @@ Example test_step_1 :
 Proof.
   apply ST_P1. apply ST_PCC.  Qed.
 
-(** **** Exercise: 1 star, standard (test_step_2)
+(** **** 练习： 1 star，标准 (test_step_2)
 
     只有当左侧完成后，求和的右侧才能步进：如果 [t2] 能步进到 [t2']，
     那么 [P (C n) t2] 就步进到 [P (C n) t2']： *)
@@ -172,7 +172,7 @@ Example test_step_2 :
           (C 2)
           (C 4)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End SimpleArith1.
@@ -377,7 +377,7 @@ Inductive step : tm -> tm -> Prop :=
 
   where " t '-->' t' " := (step t t').
 
-(** **** Exercise: 3 stars, standard, especially useful (redo_determinism)
+(** **** 练习： 3 stars，标准，特别有用 (redo_determinism)
 
     作为对这一改动的健全性检查，让我们重新验证确定性。
     这里给出一个非形式化证明：
@@ -405,7 +405,7 @@ Inductive step : tm -> tm -> Prop :=
 Theorem step_deterministic :
   deterministic step.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -512,7 +512,7 @@ Qed.
 
 (** 实际上，我们很容易（错误地）写出使它们【不】重合的定义…… *)
 
-(** **** Exercise: 3 stars, standard, optional (value_not_same_as_normal_form1)
+(** **** 练习： 3 stars，标准，可选 (value_not_same_as_normal_form1)
 
     例如，我们可能把 [value] 定义成包含某些尚未归约完的项：
 
@@ -543,12 +543,12 @@ Inductive step : tm -> tm -> Prop :=
 Lemma value_not_same_as_normal_form :
   exists v, value v /\ ~ normal_form step v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 End Temp1.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (value_not_same_as_normal_form2)
+(** **** 练习： 2 stars，标准，可选 (value_not_same_as_normal_form2)
 
     或者，我们可能（再次错误地）定义 [step]，使被指定为值的东西
     还能继续归约。 *)
@@ -578,12 +578,12 @@ Inductive step : tm -> tm -> Prop :=
 Lemma value_not_same_as_normal_form :
   exists v, value v /\ ~ normal_form step v.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 End Temp2.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (value_not_same_as_normal_form3)
+(** **** 练习： 3 stars，标准，可选 (value_not_same_as_normal_form3)
 
     最后，我们可能定义 [value] 和 [step]，使得存在某个项
     不是值、却也无法在 [step] 关系中步进。
@@ -613,7 +613,7 @@ Inductive step : tm -> tm -> Prop :=
 Lemma value_not_same_as_normal_form :
   exists t, ~ value t /\ normal_form step t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 End Temp3.
 (** [] *)
@@ -648,7 +648,7 @@ Inductive step : tm -> tm -> Prop :=
 
   where " t '-->' t' " := (step t t').
 
-(** **** Exercise: 1 star, standard, optional (smallstep_bools)
+(** **** 练习： 1 star，标准，可选 (smallstep_bools)
 
     下列哪些命题是可证的？（这只是思考练习，但作为额外挑战，
     欢迎你在 Rocq 中证明你的答案。） *)
@@ -656,7 +656,7 @@ Inductive step : tm -> tm -> Prop :=
 Definition bool_step_prop1 :=
   fls --> fls.
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 Definition bool_step_prop2 :=
      test
@@ -666,7 +666,7 @@ Definition bool_step_prop2 :=
   -->
      tru.
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 Definition bool_step_prop3 :=
      test
@@ -679,13 +679,13 @@ Definition bool_step_prop3 :=
        (test tru tru tru)
        fls.
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_smallstep_bools : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (strong_progress_bool)
+(** **** 练习： 3 stars，标准，可选 (strong_progress_bool)
 
     正如我们为加法表达式证明了可进性定理，我们也可以为布尔表达式
     这样做。 *)
@@ -693,18 +693,18 @@ Definition manual_grade_for_smallstep_bools : option (nat*string) := None.
 Theorem strong_progress_bool : forall t,
   value t \/ (exists t', t --> t').
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (step_deterministic) *)
+(** **** 练习： 2 stars，标准，可选 (step_deterministic) *)
 Theorem step_deterministic : deterministic step.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Module Temp5.
 
-(** **** Exercise: 2 stars, standard (smallstep_bool_shortcut)
+(** **** 练习： 2 stars，标准 (smallstep_bool_shortcut)
 
     假设我们想给布尔表达式的步进关系加上【短路|Short Circuit】。
     我们希望它能识别条件的 [then] 与 [else] 分支何时是同一个值
@@ -732,7 +732,7 @@ Inductive step : tm -> tm -> Prop :=
   | ST_If : forall t1 t1' t2 t3,
       t1 --> t1' ->
       test t1 t2 t3 --> test t1' t2 t3
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 
   where " t '-->' t' " := (step t t').
 
@@ -747,10 +747,10 @@ Definition bool_step_prop4 :=
 Example bool_step_prop4_holds :
   bool_step_prop4.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (properties_of_altered_step)
+(** **** 练习： 3 stars，标准，可选 (properties_of_altered_step)
 
     可以证明，讲义中步进关系的确定性与强可进性定理对上面给出的
     [step] 定义同样成立。
@@ -762,21 +762,21 @@ Proof.
 
       可选：在 Rocq 中证明你的答案正确。 *)
 
-(* FILL IN HERE
+(* 在这里填写
    - 强可进性定理成立吗？写「是」或「否」，并用一句话简要解释
      你的答案。
 
      可选：在 Rocq 中证明你的答案正确。
 *)
 
-(* FILL IN HERE
+(* 在这里填写
    - 一般而言，如果我们从原步进关系中拿掉一个或多个构造子，
      是否有办法使强可进性失败？写「是」或「否」，并用一句话
      简要解释你的答案。
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_properties_of_altered_step : option (nat*string) := None.
 (** [] *)
 
@@ -915,23 +915,23 @@ Proof.
   apply multi_refl.
 Qed.
 
-(** **** Exercise: 1 star, standard, optional (test_multistep_2) *)
+(** **** 练习： 1 star，标准，可选 (test_multistep_2) *)
 Lemma test_multistep_2:
   C 3 -->* C 3.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (test_multistep_3) *)
+(** **** 练习： 1 star，标准，可选 (test_multistep_3) *)
 Lemma test_multistep_3:
       P (C 0) (C 3)
    -->*
       P (C 0) (C 3).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (test_multistep_4) *)
+(** **** 练习： 2 stars，标准 (test_multistep_4) *)
 Lemma test_multistep_4:
       P
         (C 0)
@@ -943,7 +943,7 @@ Lemma test_multistep_4:
         (C 0)
         (C (2 + (0 + 3))).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -962,7 +962,7 @@ Definition normal_form_of {X : Type} (R : relation X)  (t t' : X) :=
     换句话说，我们实际上可以把 [normal_form t t'] 读作
     「[t'] 是 [t] 的【那个】正规式」。 *)
 
-(** **** Exercise: 3 stars, standard, optional (normal_forms_unique) *)
+(** **** 练习： 3 stars，标准，可选 (normal_forms_unique) *)
 Theorem normal_forms_unique:
   deterministic (normal_form_of step).
 Proof.
@@ -971,7 +971,7 @@ Proof.
   intros x y1 y2 P1 P2.
   destruct P1 as [P11 P12].
   destruct P2 as [P21 P22].
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 实际上，对这个语言有更强的结论成立。
@@ -1000,13 +1000,13 @@ Proof.
     + apply IHmulti.
 Qed.
 
-(** **** Exercise: 2 stars, standard (multistep_congr_2) *)
+(** **** 练习： 2 stars，标准 (multistep_congr_2) *)
 Lemma multistep_congr_2 : forall v1 t2 t2',
      value v1 ->
      t2 -->* t2' ->
      P v1 t2 -->* P v1 t2'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 有了这些引理，主证明就是直接的归纳。
@@ -1078,7 +1078,7 @@ Qed.
 
     我们分别考虑两个蕴含方向。 *)
 
-(** **** Exercise: 3 stars, standard (eval__multistep) *)
+(** **** 练习： 3 stars，标准 (eval__multistep) *)
 Theorem eval__multistep : forall t n,
   t ==> n -> t -->* C n.
 
@@ -1110,31 +1110,31 @@ Theorem eval__multistep : forall t n,
     它是自反的、传递的，并包含 [-->]。 *)
 
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (eval__multistep_inf)
+(** **** 练习： 3 stars，高级，可选 (eval__multistep_inf)
 
     为 [eval__multistep] 写一个详细的非形式化证明版本。
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_eval__multistep_inf : option (nat*string) := None.
 (** [] *)
 
 (** 对另一个方向，我们需要一个引理，它在单步归约与大步求值之间
     建立联系。 *)
 
-(** **** Exercise: 3 stars, standard (step__eval) *)
+(** **** 练习： 3 stars，标准 (step__eval) *)
 Lemma step__eval : forall t t' n,
      t --> t' ->
      t' ==> n ->
      t  ==> n.
 Proof.
   intros t t' n Hs. generalize dependent n.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 小步归约蕴含大步求值这一事实现在容易证明。
@@ -1144,17 +1144,17 @@ Proof.
 
 (** 开始做证明之前，确保你理解了语句。 *)
 
-(** **** Exercise: 3 stars, standard (multistep__eval) *)
+(** **** 练习： 3 stars，标准 (multistep__eval) *)
 Theorem multistep__eval : forall t t',
   normal_form_of step t t' -> exists n, t' = C n /\ t ==> n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
 (** ** 附加练习 *)
 
-(** **** Exercise: 3 stars, standard, optional (interp_tm)
+(** **** 练习： 3 stars，标准，可选 (interp_tm)
 
     回想我们还把项的大步求值定义为函数 [evalF]。证明它与现有语义
     等价。（提示：我们刚证明了 [eval] 与 [multistep] 等价，
@@ -1164,7 +1164,7 @@ Proof.
 Theorem evalF_eval : forall t n,
   evalF t = n <-> t ==> n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们分别考虑了算术表达式与条件表达式。这个练习探讨二者
@@ -1213,19 +1213,19 @@ Inductive step : tm -> tm -> Prop :=
 
     请为合并后的语言形式化地证明或否证这两条性质。 *)
 
-(** **** Exercise: 3 stars, standard (combined_step_deterministic) *)
+(** **** 练习： 3 stars，标准 (combined_step_deterministic) *)
 Theorem combined_step_deterministic: (deterministic step) \/ ~ (deterministic step).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (combined_strong_progress) *)
+(** **** 练习： 3 stars，标准 (combined_strong_progress) *)
 Theorem combined_strong_progress :
   (forall t, value t \/ (exists t', t --> t'))
   \/ ~ (forall t, value t \/ (exists t', t --> t')).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End Combined.
@@ -1573,21 +1573,21 @@ Proof.
 
 (** 更一般地…… *)
 
-(** **** Exercise: 3 stars, standard, optional (par_body_n__Sn) *)
+(** **** 练习： 3 stars，标准，可选 (par_body_n__Sn) *)
 Lemma par_body_n__Sn : forall n st,
   st X = n /\ st Y = 0 ->
   par_loop / st -->* par_loop / (X !-> S n ; st).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (par_body_n) *)
+(** **** 练习： 3 stars，标准，可选 (par_body_n) *)
 Lemma par_body_n : forall n st,
   st X = 0 /\ st Y = 0 ->
   exists st',
     par_loop / st -->*  par_loop / st' /\ st' X = n /\ st' Y = 0.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** ……上面的循环可以在 [X] 为任意值时退出。 *)
@@ -1658,7 +1658,7 @@ Qed.
 
 Definition stack_multistep st := multi (stack_step st).
 
-(** **** Exercise: 3 stars, advanced (compiler_is_correct)
+(** **** 练习： 3 stars，高级 (compiler_is_correct)
 
     回想【《逻辑基础》】[Imp] 一章中给出的 [aexp] 的
     [compile] 定义。我们现在想证明 [s_compile] 相对于堆栈机是
@@ -1671,11 +1671,11 @@ Definition stack_multistep st := multi (stack_step st).
 (* ……把你的 s_compile 定义放在这里…… *)
 
 Definition compiler_is_correct_statement : Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem compiler_is_correct : compiler_is_correct_statement.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1755,15 +1755,15 @@ Qed.
 
    其中 [?e'] 是 eapply 「猜出」的变量。 *)
 
-(** **** Exercise: 1 star, standard (normalize_ex) *)
+(** **** 练习： 1 star，标准 (normalize_ex) *)
 Theorem normalize_ex : exists e',
   (P (C 3) (P (C 2) (C 1)))
   -->* e' /\ value e'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (normalize_ex')
+(** **** 练习： 1 star，标准，可选 (normalize_ex')
 
     作为对比，用 [apply] 而非 [eapply] 来证明它。 *)
 
@@ -1771,7 +1771,7 @@ Theorem normalize_ex' : exists e',
   (P (C 3) (P (C 2) (C 1)))
   -->* e' /\ value e'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

@@ -708,11 +708,11 @@ Lemma triple_conseq_frame : forall H2 H1 Q1 t H Q,
   Q1 \*+ H2 ===> Q ->
   triple t H Q.
 
-(** **** Exercise: 1 star, standard, especially useful (triple_conseq_frame)
+(** **** 练习： 1 star，标准，特别有用 (triple_conseq_frame)
 
     Prove the combined consequence-frame rule. *)
 
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -720,14 +720,14 @@ Proof using. (* FILL IN HERE *) Admitted.
     [\[P] \* H]. The variant rule [triple_hpure'], stated below, assumes instead
     a precondition with only the pure part, i.e., of the form [\[P]]. *)
 
-(** **** Exercise: 1 star, standard, optional (triple_hpure')
+(** **** 练习： 1 star，标准，可选 (triple_hpure')
 
     Prove that [triple_hpure'] is indeed a corollary of [triple_hpure]. *)
 
 Lemma triple_hpure' : forall t (P:Prop) Q,
   (P -> triple t \[] Q) ->
   triple t \[P] Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -846,14 +846,14 @@ Proof using.
   lets E: hempty_inv HP. subst. rewrite Fmap.union_empty_l. applys~ M.
 Qed.
 
-(** **** Exercise: 1 star, standard, especially useful (triple_hexists)
+(** **** 练习： 1 star，标准，特别有用 (triple_hexists)
 
     Prove [triple_hexists]. *)
 
 Lemma triple_hexists : forall t (A:Type) (J:A->hprop) Q,
   (forall (x:A), triple t (J x) Q) ->
   triple t (hexists J) Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -867,14 +867,14 @@ Proof using. (* FILL IN HERE *) Admitted.
     specific heap at hand during the evaluation of [t]. (An example use case
     will appear in a later chapter ([WPsem], lemma [wp_equiv_2]). *)
 
-(** **** Exercise: 1 star, standard, optional (triple_named_heap)
+(** **** 练习： 1 star，标准，可选 (triple_named_heap)
 
     Prove the reasoning rule [hoare_named_heap]. *)
 
 Lemma triple_named_heap : forall t H Q,
   (forall h, H h -> triple t (= h) Q) ->
   triple t H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -892,7 +892,7 @@ Module AlternativeExistentialRule.
     we show next, in the presence of the consequence rule, the two rules are
     equivalent. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_hexists2)
+(** **** 练习： 2 stars，标准，特别有用 (triple_hexists2)
 
     Using [triple_hexists] and [triple_conseq], as well as the tactic [xsimpl],
     prove that [triple_hexists2] is derivable. *)
@@ -900,11 +900,11 @@ Module AlternativeExistentialRule.
 Lemma triple_hexists2 : forall A (Hof:A->hprop) (Qof:A->val->hprop) t,
   (forall x, triple t (Hof x) (Qof x)) ->
   triple t (\exists x, Hof x) (fun v => \exists x, Qof x v).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (* [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (triple_hexists_of_triple_hexists2)
+(** **** 练习： 2 stars，标准，特别有用 (triple_hexists_of_triple_hexists2)
 
     Reciprocally, using [triple_hexists2] and [triple_conseq], as well as the
     tactic [xsimpl], prove that [triple_hexists] is derivable. Of course, you
@@ -913,7 +913,7 @@ Proof using. (* FILL IN HERE *) Admitted.
 Lemma triple_hexists_of_triple_hexists2 : forall t (A:Type) (Hof:A->hprop) Q,
   (forall x, triple t (Hof x) Q) ->
   triple t (\exists x, Hof x) Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (* [] *)
 
@@ -1106,7 +1106,7 @@ Inductive seval : heap->trm->(val->hprop)->Prop :=
       (forall s' t', step s t s' t' -> seval s' t' Q) ->
       seval s t Q.
 
-(** **** Exercise: 2 stars, standard, optional (seval_val_inv)
+(** **** 练习： 2 stars，标准，可选 (seval_val_inv)
 
     As a warm-up to get some familiary with [seval], prove the following
     inversion lemma, which asserts that, given a value [v], the property
@@ -1115,43 +1115,43 @@ Inductive seval : heap->trm->(val->hprop)->Prop :=
 Lemma seval_val_inv : forall s v Q,
   seval s v Q ->
   Q v s.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (** We begin with the three key properties of [seval]: termination, safety, and
     correctness. *)
 
-(** **** Exercise: 2 stars, standard, especially useful (seval_terminates)
+(** **** 练习： 2 stars，标准，特别有用 (seval_terminates)
 
     Prove that [seval] captures termination. *)
 
 Lemma seval_terminates : forall s t Q,
   seval s t Q ->
   terminates s t.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (seval_safe)
+(** **** 练习： 3 stars，标准，特别有用 (seval_safe)
 
     Prove that [seval] captures safety. *)
 
 Lemma seval_safe : forall s t Q,
   seval s t Q ->
   safe s t.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (seval_correct)
+(** **** 练习： 3 stars，标准，特别有用 (seval_correct)
 
     Prove that [seval] captures correctness. *)
 
 Lemma seval_correct : forall s t Q,
   seval s t Q ->
   correct s t Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1212,7 +1212,7 @@ Proof using.
   { introv R. invert R; try solve [intros; false].     introv -> -> -> -> -> R. inverts E. applys M. }
 Qed.
 
-(** **** Exercise: 5 stars, standard, especially useful (seval_seq)
+(** **** 练习： 5 stars，标准，特别有用 (seval_seq)
 
     Prove the big-step reasoning rule for sequence for [seval]. *)
 
@@ -1220,11 +1220,11 @@ Lemma seval_seq : forall s t1 t2 Q1 Q,
   seval s t1 Q1 ->
   (forall s1 v1, Q1 v1 s1 -> seval s1 t2 Q) ->
   seval s (trm_seq t1 t2) Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 5 stars, standard, optional (seval_let)
+(** **** 练习： 5 stars，标准，可选 (seval_let)
 
     The proof of [seval_let] is the same as that of [seval_seq]. We also present
     it as an exercise to avoid giving away the solution. *)
@@ -1233,7 +1233,7 @@ Lemma seval_let : forall s x t1 t2 Q1 Q,
   seval s t1 Q1 ->
   (forall s1 v1, Q1 v1 s1 -> seval s1 (subst x v1 t2) Q) ->
   seval s (trm_let x t1 t2) Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1453,7 +1453,7 @@ Definition hoare (t:trm) (H:hprop) (Q:val->hprop) : Prop :=
   forall (s:heap), H s ->
   exists (s':heap) (v:val), beval s t s' v /\ Q v s'.
 
-(** **** Exercise: 2 stars, standard, especially useful (hoare_conseq)
+(** **** 练习： 2 stars，标准，特别有用 (hoare_conseq)
 
     To gain familiarity with the [hoare] judgment, prove the consequence rule
     for Hoare triples. *)
@@ -1463,7 +1463,7 @@ Lemma hoare_conseq : forall t H Q H' Q',
   H ==> H' ->
   Q' ===> Q ->
   hoare t H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1479,14 +1479,14 @@ Definition btriple (t:trm) (H:hprop) (Q:val->hprop) : Prop :=
 (** This definition inherently satisfies the frame rule, as we show below. The
     proof essentially exploits the associativity of the star operator. *)
 
-(** **** Exercise: 3 stars, standard, especially useful (btriple_frame)
+(** **** 练习： 3 stars，标准，特别有用 (btriple_frame)
 
     Prove that [btriple t H Q] is a judgment satisfying the frame rule. *)
 
 Lemma btriple_frame : forall t H Q H',
   btriple t H Q ->
   btriple t (H \* H') (Q \*+ H').
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1540,7 +1540,7 @@ Parameter beval_let : forall s1 s2 s3 v1 v2 x t1 t2,
   beval s2 (subst x v1 t2) s3 v2 ->
   beval s1 (trm_let x t1 t2) s3 v2.
 
-(** **** Exercise: 3 stars, standard, especially useful (hoare_let)
+(** **** 练习： 3 stars，标准，特别有用 (hoare_let)
 
     Prove the reasoning rule for let-bindings w.r.t. Hoare triples. *)
 
@@ -1548,11 +1548,11 @@ Lemma hoare_let : forall x t1 t2 H Q Q1,
   hoare t1 H Q1 ->
   (forall v, hoare (subst x v t2) (Q1 v) Q) ->
   hoare (trm_let x t1 t2) H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (btriple_let)
+(** **** 练习： 3 stars，标准，特别有用 (btriple_let)
 
     Prove the reasoning rule for let-bindings w.r.t. Separation Logic triples
     defined using the baked-in frame rule. *)
@@ -1561,7 +1561,7 @@ Lemma btriple_let : forall x t1 t2 Q1 H Q,
   btriple t1 H Q1 ->
   (forall v1, btriple (subst x v1 t2) (Q1 v1) Q) ->
   btriple (trm_let x t1 t2) H Q.
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1580,4 +1580,4 @@ End BakedInFrame.
     technique has been employed successfully in numerous formalizations of
     Separation Logic. *)
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

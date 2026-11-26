@@ -302,7 +302,7 @@ Definition Gprog : funspecs := [ strlen_spec; strcpy_spec; strcmp_spec ].
 (* ################################################################# *)
 (** * [strlen] 函数的证明 *)
 
-(** **** Exercise: 2 stars, standard (body_strlen) *)
+(** **** 练习： 2 stars，标准 (body_strlen) *)
 Lemma body_strlen: semax_body Vprog Gprog f_strlen strlen_spec.
 Proof.
 start_function.
@@ -394,16 +394,16 @@ all:  auto.
 
 (** 现在来证明 [forward_loop] 的所有子目标。 *)
 * (* 证明前置条件蕴含循环不变式 *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 * (* 证明循环体保持不变式 *)
-(* FILL IN HERE *) admit.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) admit.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
 (** * [strcpy] 函数的证明 *)
 
-(** **** Exercise: 2 stars, standard (strcpy_then_clause)
+(** **** 练习： 2 stars，标准 (strcpy_then_clause)
 
     下一条引理（或其某种变体）在 [strcpy]
  函数的证明中会用到（在 _if_ 语句的 _then_ 子句中）。 *)
@@ -429,10 +429,10 @@ Check upd_Znth_app1.     (* 提示：这条引理会用到。 *)
 Check app_Znth2.         (* 提示：这条引理会用到。 *)
 Check Znth_0_cons.       (* 提示：这条引理会用到。 *)
 (* 其他有用的引理有 map_app、app_assoc *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (strcpy_else_clause) *)
+(** **** 练习： 2 stars，标准 (strcpy_else_clause) *)
 Lemma strcpy_else_clause: forall wsh dest n s i,
   Zlength s < n ->
   ~ In Byte.zero s ->
@@ -451,7 +451,7 @@ apply derives_refl'.
 f_equal.
 (** 这里有用的引理有：upd_Znth_app2、sublist_split、
 repeat_app'、app_Znth1、map_app、app_assoc、sublist_len_1。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -556,7 +556,7 @@ Qed.
 
    但若 a 比 b 严格更有定义，derives_refl' 就不合适。 *)
 
-(** **** Exercise: 3 stars, standard (body_strcpy) *)
+(** **** 练习： 3 stars，标准 (body_strcpy) *)
 Lemma body_strcpy: semax_body Vprog Gprog f_strcpy strcpy_spec.
 Proof.
 start_function.
@@ -573,17 +573,17 @@ forward_loop (EX i : Z,
         (map Vbyte (sublist 0 i s) ++ Zrepeat Vundef (n - i)) dest;
        data_at rsh (tarray tschar (Zlength s + 1)) (map Vbyte (s ++ [Byte.zero])) src)).
 + (* 证明前置条件蕴含循环不变式 *)
-(* FILL IN HERE *) admit.
+(* 在这里填写 *) admit.
 + (* 证明循环体
 
     这个证明的 [then] 子句里，你可能会遇到
   与 Lemma strcpy_then_clause 相似、却不完全相同的目标。
   那时不妨套用那道练习中的技术。
   else 子句同理，对应 strcpy_else_clause。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (example_call_strcpy)
+(** **** 练习： 3 stars，标准 (example_call_strcpy)
 
     证明一个调用 [strcpy] 的函数的正确性。
 
@@ -619,12 +619,12 @@ start_function.
 
  调用之后别忘了展开 [cstringn]。必须如此，
  因为紧接着我们要下标访问 [_buf] 数组。 *)
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, optional (body_strcmp) *)
+(** **** 练习： 4 stars，标准，可选 (body_strcmp) *)
 Lemma body_strcmp: semax_body Vprog Gprog f_strcmp strcmp_spec.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

@@ -539,4 +539,4 @@ idtac "---------- NatList.rev_injective ---------".
 Print Assumptions NatList.rev_injective.
 Abort.
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

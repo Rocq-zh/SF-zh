@@ -276,7 +276,7 @@ Proof.
     try (apply IHT1 in Hbeq; subst; auto).
  Qed.
 
-(** **** Exercise: 4 stars, standard (type_check_defn) *)
+(** **** 练习： 4 stars，标准 (type_check_defn) *)
 Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
   match t with
   | tm_var x =>
@@ -328,9 +328,9 @@ Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
   (* 补全以下情况。 *)
 
   (* sums *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* 列表（[tm_lcase] 已给出） *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   | <{ case t0 of | nil => t1 | x21 :: x22 => t2 }> =>
       T0 <- type_check Gamma t0 ;;
       match T0 with
@@ -341,16 +341,16 @@ Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
       | _ => fail
       end
   (* unit *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* pairs *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* let *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* fix *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   | _ => None  (* ... and delete this line when you complete the exercise. *)
   end.
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_type_check_defn : option (nat*string) := None.
 (** [] *)
 
@@ -376,7 +376,7 @@ Ltac case_equality S T :=
   destruct (eqb_ty S T) eqn: Heqb;
   inversion H0; apply eqb_ty__eq in Heqb; subst; subst; eauto.
 
-(** **** Exercise: 2 stars, standard (ext_type_checking_sound) *)
+(** **** 练习： 2 stars，标准 (ext_type_checking_sound) *)
 Theorem type_checking_sound : forall Gamma t T,
   type_check Gamma t = Some T ->
   has_type Gamma t T.
@@ -414,9 +414,9 @@ Proof with eauto.
     case_equality T2 T3.
   (* 补全以下情况。 *)
   (* sums *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* 列表（[tm_lcase] 已给出） *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   - (* tlcase *)
     rename s into x31, s0 into x32.
     fully_invert_typecheck Gamma t1 T1 T11 T12.
@@ -425,17 +425,17 @@ Proof with eauto.
     invert_typecheck Gamma'2 t3 T3.
     case_equality T2 T3.
   (* unit *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* pairs *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* let *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* fix *)
-  (* FILL IN HERE *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *)
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (ext_type_checking_complete) *)
+(** **** 练习： 2 stars，标准 (ext_type_checking_complete) *)
 Theorem type_checking_complete : forall Gamma t T,
   has_type Gamma t T ->
   type_check Gamma t = Some T.
@@ -453,7 +453,7 @@ Proof.
     eauto.
     - destruct (Gamma _); [assumption| solve_by_invert].
   (* 上面的证明脚本足以作为参考解答。 *)
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End TypecheckerExtensions.
@@ -467,7 +467,7 @@ Module StepFunction.
 Import MoreStlc.
 Import STLCExtended.
 
-(** **** Exercise: 2 stars, standard, optional (valuef_defn) *)
+(** **** 练习： 2 stars，标准，可选 (valuef_defn) *)
 (* 我们必须先把 [value] 也重定义为一个函数。 *)
 Fixpoint valuef (t : tm) : bool :=
   match t with
@@ -478,10 +478,10 @@ Fixpoint valuef (t : tm) : bool :=
   | <{ succ _ }> | <{ pred _ }> | <{ _ * _ }> | <{ if0 _ then _ else _ }> => false
   (* 补全以下情况 *)
   (* sums *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   | _ => false  (* ... and delete this line when you complete the exercise. *)
   end.
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_valuef_defn : option (nat*string) := None.
 (** [] *)
 
@@ -490,7 +490,7 @@ Definition manual_grade_for_valuef_defn : option (nat*string) := None.
 Definition assert (b : bool) (a : option tm) : option tm :=
   if b then a else None.
 
-(** **** Exercise: 3 stars, standard, optional (stepf_defn) *)
+(** **** 练习： 3 stars，标准，可选 (stepf_defn) *)
 (* 作为 Rocq 函数的操作语义。 *)
 Fixpoint stepf (t : tm) : option tm :=
   match t with
@@ -542,9 +542,9 @@ Fixpoint stepf (t : tm) : option tm :=
     end
   (* 补全以下情况。 *)
   (* sums *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* 列表（[tm_lcase] 已给出） *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   | <{ case t0 of | nil => t1 | x21 :: x22 => t2 }> =>
     match stepf t0, t0 with
     | Some t0', _ => Some <{ case t0' of | nil => t1 | x21 :: x22 => t2 }>
@@ -556,16 +556,16 @@ Fixpoint stepf (t : tm) : option tm :=
     | None, _ => None
     end
   (* unit *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* pairs *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* let *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
   (* fix *)
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
    | _ => None  (* ... and delete this line when you complete the exercise. *)
   end.
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_stepf_defn : option (nat*string) := None.
 (** [] *)
 
@@ -573,21 +573,21 @@ Definition manual_grade_for_stepf_defn : option (nat*string) := None.
 
 (* 我们表明 [valuef] 对 [value] 可靠且完备。 *)
 
-(** **** Exercise: 2 stars, standard, optional (sound_valuef) *)
+(** **** 练习： 2 stars，标准，可选 (sound_valuef) *)
 (* [valuef] 对 [value] 可靠 *)
 Lemma sound_valuef : forall t,
     valuef t = true -> value t.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (complete_valuef) *)
+(** **** 练习： 2 stars，标准，可选 (complete_valuef) *)
 (* [valuef] 对 [value] 完备。
    This proof by induction is quite easily done by simplification. *)
 Lemma complete_valuef : forall t,
     value t -> valuef t = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* [stepf] 的可靠性：
@@ -623,7 +623,7 @@ Tactic Notation "auto_stepf" ident(H) :=
      直接组合。 *)
   (discriminate + (inversion H; subst; auto)).
 
-(** **** Exercise: 2 stars, standard, optional (sound_stepf) *)
+(** **** 练习： 2 stars，标准，可选 (sound_stepf) *)
 (* [stepf] 的可靠性。 *)
 Theorem sound_stepf : forall t t',
     stepf t = Some t'  ->  t --> t'.
@@ -632,29 +632,29 @@ Proof.
   induction t; simpl; intros t' H;
     auto_stepf H.
  (* 上面的证明脚本足以作为参考解答。 *)
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (value_stepf_nf) *)
+(** **** 练习： 2 stars，标准，可选 (value_stepf_nf) *)
 (* 现在为完备性，另一个引理会很有用：
    每个值都是 [stepf] 的正规式。 *)
 Lemma value_stepf_nf : forall t,
     value t -> stepf t = None.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (complete_stepf) *)
+(** **** 练习： 2 stars，标准，可选 (complete_stepf) *)
 (* [stepf] 的完备性。 *)
 Theorem complete_stepf : forall t t',
     t --> t'  ->  stepf t = Some t'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End StepFunction.
 
-(** **** Exercise: 5 stars, standard, optional (stlc_impl)
+(** **** 练习： 5 stars，标准，可选 (stlc_impl)
 
     以【《逻辑基础》】[ImpParser] 一章中描述的 Imp
     解析器为指南，为扩展 STLC 程序构建一个解析器。
@@ -664,8 +664,8 @@ End StepFunction.
 Module StlcImpl.
 Import StepFunction.
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 End StlcImpl.
 (** [] *)
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)

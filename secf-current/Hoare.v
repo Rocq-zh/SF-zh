@@ -85,7 +85,7 @@ Definition Assertion := state -> Prop.
 
     - [fun st => False] 对任何状态都不成立。 *)
 
-(** **** Exercise: 1 star, standard, optional (assertions)
+(** **** 练习： 1 star，标准，可选 (assertions)
 
     用中文（或你最喜欢的自然语言）重新表述下列断言。 *)
 
@@ -98,7 +98,7 @@ Definition assertion3 : Assertion :=
             ~ (((S (st Z)) * (S (st Z))) <= st X).
 Definition assertion4 : Assertion :=
   fun st => st Z = max (st X) (st Y).
-(* FILL IN HERE *)
+(* 在这里填写 *)
 End ExAssertions.
 (** [] *)
 
@@ -294,7 +294,7 @@ Notation "P <<->> Q" := (P ->> Q /\ Q ->> P)
       注意两个断言中的 [m] 指的是绑定在霍尔三元组之外的
       Rocq 变量 [m]。 *)
 
-(** **** Exercise: 1 star, standard, optional (triples)
+(** **** 练习： 1 star，标准，可选 (triples)
 
     用中文重新表述下列内容。
 
@@ -316,11 +316,11 @@ Notation "P <<->> Q" := (P ->> Q /\ Q ->> P)
           c
           {{(Z * Z) <= m /\ ~ (((S Z) * (S Z)) <= m)}}
 *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 1 star, standard, optional (valid_triples)
+(** **** 练习： 1 star，标准，可选 (valid_triples)
 
     下列霍尔三元组哪些是【成立】的，亦即 [P]、[c]、[Q] 之间
     声明的关系为真？
@@ -347,7 +347,7 @@ Notation "P <<->> Q" := (P ->> Q /\ Q ->> P)
         while X <> 0 do X := X + 1 end
       {{X = 100}}
 *)
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -371,7 +371,7 @@ Notation "{{ P }} c {{ Q }}" :=
      Q custom assn at level 99)
     : hoare_spec_scope.
 
-(** **** Exercise: 1 star, standard (hoare_post_true) *)
+(** **** 练习： 1 star，标准 (hoare_post_true) *)
 
 (** 证明：如果 [Q] 在每个状态下都成立，
     那么以 [Q] 为后置条件的任何三元组都成立。 *)
@@ -380,10 +380,10 @@ Theorem hoare_post_true : forall (P Q : Assertion) c,
   (forall st, Q st) ->
   {{P}} c {{Q}}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard, optional (hoare_pre_false) *)
+(** **** 练习： 1 star，标准，可选 (hoare_pre_false) *)
 
 (** 证明：如果 [P] 在任何状态下都不成立，
     那么以 [P] 为前置条件的任何三元组都成立。 *)
@@ -392,7 +392,7 @@ Theorem hoare_pre_false : forall (P Q : Assertion) c,
   (forall st, ~ (P st)) ->
   {{P}} c {{Q}}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -680,26 +680,26 @@ Proof.
     然后用 [apply hoare_asgn] 证明它们。
     如果你发现该策略不够用，请仔细检查你是否正确补全了三元组。 *)
 
-(** **** Exercise: 2 stars, standard, optional (hoare_asgn_examples1) *)
+(** **** 练习： 2 stars，标准，可选 (hoare_asgn_examples1) *)
 Example hoare_asgn_examples1 :
   exists P,
     {{ P }}
       X := 2 * X
     {{ X <= 10 }}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (hoare_asgn_examples2) *)
+(** **** 练习： 2 stars，标准，可选 (hoare_asgn_examples2) *)
 Example hoare_asgn_examples2 :
   exists P,
     {{ P }}
       X := 3
     {{ 0 <=  X /\ X <= 5 }}.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, especially useful (hoare_asgn_wrong) *)
+(** **** 练习： 2 stars，标准，特别有用 (hoare_asgn_wrong) *)
 
 (** 几乎所有人第一次看到赋值规则时都觉得它是反向的。
     如果它对你来说仍然令人困惑，
@@ -717,12 +717,12 @@ Proof. (* FILL IN HERE *) Admitted.
 Theorem hoare_asgn_wrong : exists a:aexp,
   ~ {{ True }} X := a {{ X = a }}.
 Proof.
-  (* FILL IN HERE *) Admitted.
-(* FILL IN HERE
+  (* 在这里填写 *) Admitted.
+(* 在这里填写
 
     [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (hoare_asgn_fwd)
+(** **** 练习： 3 stars，高级，可选 (hoare_asgn_fwd)
 
     通过使用一个【参数|Parameter】[m]（一个 Rocq 数）来记住 [X] 的原值，
     我们可以定义一条赋值的霍尔规则，
@@ -747,10 +747,10 @@ Theorem hoare_asgn_fwd :
   {{ $(fun st => (P (X !-> m ; st)
              /\ st X = aeval (X !-> m ; st) a)) }}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced, optional (hoare_asgn_fwd_exists)
+(** **** 练习： 2 stars，高级，可选 (hoare_asgn_fwd_exists)
 
     定义赋值正向规则的另一种方式是对被赋值变量的
     前一个值做存在量化。证明它是正确的。
@@ -769,7 +769,7 @@ Theorem hoare_asgn_fwd_exists :
   {{ $(fun st => exists m, P (X !-> m ; st) /\
                 st X = aeval (X !-> m ; st) a) }}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -857,7 +857,7 @@ Qed.
 Example hoare_asgn_example1 :
   {{True}} X := 1 {{X = 1}}.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   eapply hoare_consequence_pre.
   - apply hoare_asgn.
   - unfold "->>", assertion_sub, t_update; simpl.
@@ -878,7 +878,7 @@ Example assertion_sub_example2 :
     X := X + 1
   {{X < 5}}.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   eapply hoare_consequence_pre.
   - apply hoare_asgn.
   - unfold "->>", assertion_sub, t_update.
@@ -1087,7 +1087,7 @@ Qed.
     我们可能想知道的关于断言的一切，
     这里没有魔法！但它已经相当好了。 *)
 
-(** **** Exercise: 2 stars, standard (hoare_asgn_examples_2)
+(** **** 练习： 2 stars，标准 (hoare_asgn_examples_2)
 
     证明这些三元组。仿照上面的示例，
     尽量让你的证明脚本很好地自动化。 *)
@@ -1097,14 +1097,14 @@ Example assertion_sub_ex1' :
     X := 2 * X
   {{ X <= 10 }}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Example assertion_sub_ex2' :
   {{ 0 <= 3 /\ 3 <= 5 }}
     X := 3
   {{ 0 <= X /\ X <= 5 }}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1142,7 +1142,7 @@ Qed.
 *)
 (** 我们将在下一章更详细地回到装饰程序的想法。 *)
 
-(** **** Exercise: 2 stars, standard, especially useful (hoare_asgn_example4)
+(** **** 练习： 2 stars，标准，特别有用 (hoare_asgn_example4)
 
     把这个「装饰程序」翻译成形式化证明：
 
@@ -1167,10 +1167,10 @@ Example hoare_asgn_example4 :
   {{ X = 1 /\ Y = 2 }}.
 Proof.
   eapply hoare_seq with (Q := {{ X = 1 }}).
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (swap_exercise)
+(** **** 练习： 3 stars，标准 (swap_exercise)
 
     写一个交换 [X] 和 [Y] 的值的 Imp 程序 [c]，
     并表明它满足下列规约：
@@ -1188,17 +1188,17 @@ Proof.
        - 记住 [eapply] 是你的好朋友。)  *)
 
 Definition swap_program : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem swap_exercise :
   {{X <= Y}}
     swap_program
   {{Y <= X}}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (invalid_triple)
+(** **** 练习： 4 stars，高级 (invalid_triple)
 
     表明
 
@@ -1237,7 +1237,7 @@ Theorem invalid_triple : ~ forall (a : aexp) (n : nat),
 Proof.
   unfold valid_hoare_triple.
   intros H.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1413,7 +1413,7 @@ Ltac assertion_auto'' :=
   try rewrite -> leb_le in *;  (* for inequalities *)
   auto; try lia.
 
-(** **** Exercise: 2 stars, standard (if_minus_plus)
+(** **** 练习： 2 stars，标准 (if_minus_plus)
 
     用 [hoare_if] 证明下面的定理。
     不要使用 [unfold valid_hoare_triple]。
@@ -1427,7 +1427,7 @@ Theorem if_minus_plus :
     end
   {{Y = X + Z}}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
@@ -1474,7 +1474,7 @@ Notation "'while' x 'do' y 'end'" := (CWhile x y)
   (in custom com at level 89, x at level 99, y at level 99,
     format "'[v' 'while'  x  'do' '/  ' y '/' 'end' ']'") : com_scope.
 
-(** **** Exercise: 2 stars, standard, especially useful (if1_ceval) *)
+(** **** 练习： 2 stars，标准，特别有用 (if1_ceval) *)
 
 (** 给下面的关系 [ceval] 加入两条关于 [if1] 的新求值规则。
     让 [if] 的规则来指导你。 *)
@@ -1511,7 +1511,7 @@ Inductive ceval : com -> state -> state -> Prop :=
       st  =[ c ]=> st' ->
       st' =[ while b do c end ]=> st'' ->
       st  =[ while b do c end ]=> st''
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 where "st '=[' c ']=>' st'" := (ceval c st st').
 
@@ -1522,11 +1522,11 @@ Hint Constructors ceval : core.
 
 Example if1true_test :
   empty_st =[ if1 X = 0 then X := 1 end ]=> (X !-> 1).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example if1false_test :
   (X !-> 2) =[ if1 X = 0 then X := 1 end ]=> (X !-> 2).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1547,7 +1547,7 @@ Notation "{{ P }} c {{ Q }}" :=
     (at level 2, P custom assn at level 99, c custom com at level 99, Q custom assn at level 99)
     : hoare_spec_scope.
 
-(** **** Exercise: 2 stars, standard (hoare_if1) *)
+(** **** 练习： 2 stars，标准 (hoare_if1) *)
 
 (** 发明一条关于 [if1] 的霍尔逻辑证明规则。
     陈述并证明一个名为 [hoare_if1] 的定理来表明你的规则的成立性。
@@ -1563,7 +1563,7 @@ Notation "{{ P }} c {{ Q }}" :=
     例如，如果你想让 [e] 被解析为断言，
     就把它写成 [(e)%assertion]。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** 例如（[hoare_if1_good]），你的规则应当足够强，
     能表明下列霍尔三元组成立：
@@ -1574,7 +1574,7 @@ Notation "{{ P }} c {{ Q }}" :=
     end
   {{ X = Z }}
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_hoare_if1 : option (nat*string) := None.
 (** [] *)
 
@@ -1597,7 +1597,7 @@ Proof.
   auto.
 Qed.
 
-(** **** Exercise: 2 stars, standard (hoare_if1_good) *)
+(** **** 练习： 2 stars，标准 (hoare_if1_good) *)
 
 (** 用你的 [if1] 规则证明下列（成立的）霍尔三元组。
 
@@ -1617,7 +1617,7 @@ Lemma hoare_if1_good :
       X := X + Y
     end
   {{ X = Z }}.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 End If1.
@@ -1770,7 +1770,7 @@ Qed.
 (* ----------------------------------------------------------------- *)
 (** *** 练习：[REPEAT] *)
 
-(** **** Exercise: 4 stars, advanced, optional (hoare_repeat)
+(** **** 练习： 4 stars，高级，可选 (hoare_repeat)
 
     在这个练习中，我们将给命令语言加入一个新命令：
     [REPEAT] c [until] b [end]。
@@ -1846,7 +1846,7 @@ Inductive ceval : state -> com -> state -> Prop :=
       st  =[ c ]=> st' ->
       st' =[ while b do c end ]=> st'' ->
       st  =[ while b do c end ]=> st''
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 where "st '=[' c ']=>' st'" := (ceval st c st').
 
@@ -1873,14 +1873,14 @@ Definition ex1_repeat :=
 Theorem ex1_repeat_works :
   empty_st =[ ex1_repeat ]=> (Y !-> 1 ; X !-> 1).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 现在陈述并证明一个定理 [hoare_repeat]，
     表达 [repeat] 命令的一条合适的证明规则。
     以 [hoare_while] 为模型，
     试着让你的规则尽可能精确。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** 为拿到全部分数，请确保（非形式化地）
     你的规则能用来证明下列成立的霍尔三元组：
@@ -1895,7 +1895,7 @@ Proof.
 
 End RepeatExercise.
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_hoare_repeat : option (nat*string) := None.
 (** [] *)
 
@@ -2037,21 +2037,21 @@ Theorem hoare_consequence_pre : forall (P P' Q : Assertion) c,
   {{P}} c {{Q}}.
 Proof. eauto. Qed.
 
-(** **** Exercise: 3 stars, advanced (hoare_havoc) *)
+(** **** 练习： 3 stars，高级 (hoare_havoc) *)
 
 (** 通过定义 [havoc_pre] 来补全下面 [HAVOC] 命令的霍尔规则，
     并证明所得规则是正确的。 *)
 
 Definition havoc_pre (X : string) (Q : Assertion) (st : total_map nat) : Prop
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem hoare_havoc : forall (Q : Assertion) (X : string),
   {{ $(havoc_pre X Q) }} havoc X {{ Q }}.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (havoc_post)
+(** **** 练习： 3 stars，高级 (havoc_post)
 
     在不改变任何所给命令的情况下完成下列证明。
     如果你发现它无法完成，
@@ -2066,7 +2066,7 @@ Theorem havoc_post : forall (P : Assertion) (X : string),
 Proof.
   intros P X. eapply hoare_consequence_pre.
   - apply hoare_havoc.
-  - (* FILL IN HERE *) Admitted.
+  - (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -2075,7 +2075,7 @@ End Himp.
 (* ================================================================= *)
 (** ** 断言与假定 *)
 
-(** **** Exercise: 4 stars, standard (assert_vs_assume)
+(** **** 练习： 4 stars，标准 (assert_vs_assume)
 
     在这个练习中，我们将用两个命令 [assert] 和 [assume]
     扩展 IMP。这两个命令都是用来指明：
@@ -2206,7 +2206,7 @@ Notation "{{ P }} c {{ Q }}" :=
 Theorem assert_assume_differ : exists (P:Assertion) b (Q:Assertion),
        ({{P}} assume b {{Q}})
   /\ ~ ({{P}} assert b {{Q}}).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** 然后证明：任何 [assert] 的三元组
     在把 [assert] 换成 [assume] 时也成立。 *)
@@ -2215,7 +2215,7 @@ Theorem assert_implies_assume : forall P b Q,
      ({{P}} assert b {{Q}})
   -> ({{P}} assume b {{Q}}).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** 接下来，下面是适配到新语义的旧霍尔规则的证明。
     你不需要对这些做任何事。 *)
@@ -2337,7 +2337,7 @@ Qed.
     并用它们证明一个简单程序正确。
     把你的规则命名为 [hoare_assert] 和 [hoare_assume]。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
 (** 用你的规则证明下列三元组。 *)
 
@@ -2348,11 +2348,11 @@ Example assert_assume_example:
     assert (X = 2)
   {{True}}.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 End HoareAssertAssume.
 (** [] *)
 
 
 
-(* 2026-11-26 15:13 *)
+(* 2026-11-26 16:00 *)

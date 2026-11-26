@@ -184,29 +184,29 @@ Example example_test_ceval :
      = Some (2, 0, 4).
 Proof. reflexivity. Qed.
 
-(** **** Exercise: 1 star, standard, optional (pup_to_n)
+(** **** 练习： 1 star，标准，可选 (pup_to_n)
 
     编写一个 Imp 程序，把从 [1] 到 [X]（含端点，即 [1 + 2 + ... + X]）
    的数求和存入变量 [Y]。确保你的解答满足随后的测试。 *)
 
 Definition pup_to_n : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example pup_to_n_1 :
   test_ceval (X !-> 5) pup_to_n
   = Some (0, 15, 0).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (*
 Proof. reflexivity. Qed.
 *)
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (peven)
+(** **** 练习： 2 stars，标准，可选 (peven)
 
     编写一个 [Imp] 程序：当 [X] 为偶数时把 [Z] 置为 [0]，
     否则置为 [1]。用 [test_ceval] 测试你的程序。 *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -269,16 +269,16 @@ Proof.
           injection H1 as H2. rewrite <- H2.
           apply E_WhileFalse. apply Heqr. Qed.
 
-(** **** Exercise: 4 stars, advanced (ceval_step__ceval_inf)
+(** **** 练习： 4 stars，高级 (ceval_step__ceval_inf)
 
     按通常模板写出 [ceval_step__ceval] 的非形式化证明。
     （对归纳定义的值做分类讨论时，模板与归纳证明相同，
     只是没有归纳假设。）证明要把主要思想传达给人类读者，
     不要逐字转写形式化证明的步骤。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_ceval_step__ceval_inf : option (nat*string) := None.
 (** [] *)
 
@@ -326,7 +326,7 @@ induction i1 as [|i1']; intros i2 st st' c Hle Hceval.
       * (* i1'o = None *)
         discriminate Hceval.  Qed.
 
-(** **** Exercise: 3 stars, standard, especially useful (ceval__ceval_step)
+(** **** 练习： 3 stars，标准，特别有用 (ceval__ceval_step)
 
     请完成以下证明。你会在几处用到 [ceval_step_more]，
     以及关于 [<=] 和 [plus] 的一些基本事实。 *)
@@ -337,7 +337,7 @@ Theorem ceval__ceval_step: forall c st st',
 Proof.
   intros c st st' Hce.
   induction Hce.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Theorem ceval_and_ceval_step_coincide: forall c st st',
@@ -369,4 +369,4 @@ Proof.
   rewrite E1 in E2. inversion E2. reflexivity.
   lia. lia.  Qed.
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

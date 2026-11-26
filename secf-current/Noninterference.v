@@ -123,7 +123,7 @@ Print insecure_f. (* fun pi si : nat => (si + 1, pi + si * 2) *)
 
 Lemma interferent_insecure_f : ~noninterferent insecure_f.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   unfold noninterferent. simpl. intros contra.
   specialize (contra 42 3 7). simpl in contra. discriminate contra.
 Qed.
@@ -196,25 +196,25 @@ Qed.
     exercises, for which you are required to give constructive proofs,
     i.e. the use of classical axioms like excluded middle is not allowed. *)
 
-(** **** Exercise: 1 star, standard (prove_or_disprove_obvious_f1) *)
+(** **** 练习： 1 star，标准 (prove_or_disprove_obvious_f1) *)
 Definition obvious_f1 (pi si : nat) : nat*nat := (0,0).
 
 Lemma prove_or_disprove_obvious_f1 :
   noninterferent obvious_f1 \/ ~noninterferent obvious_f1.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (prove_or_disprove_obvious_f2) *)
+(** **** 练习： 1 star，标准 (prove_or_disprove_obvious_f2) *)
 Definition obvious_f2 (pi si : nat) : nat*nat := (pi+(2*si),(2*pi)+si).
 
 Lemma prove_or_disprove_obvious_f2 :
   noninterferent obvious_f2 \/ ~noninterferent obvious_f2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (prove_or_disprove_less_obvious_f4) *)
+(** **** 练习： 2 stars，标准 (prove_or_disprove_less_obvious_f4) *)
 
 Definition less_obvious_f4 (pi si : nat) : nat*nat :=
   (if si =? 0 then si * pi else pi, pi+si).
@@ -224,10 +224,10 @@ Definition less_obvious_f4 (pi si : nat) : nat*nat :=
 Lemma prove_or_disprove_less_obvious_f4 :
   noninterferent less_obvious_f4 \/ ~noninterferent less_obvious_f4.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (prove_or_disprove_less_obvious_f5) *)
+(** **** 练习： 2 stars，标准 (prove_or_disprove_less_obvious_f5) *)
 
 Definition less_obvious_f5 (pi si : nat) : nat*nat :=
   (if si =? 0 then si + pi else pi, pi+si).
@@ -237,10 +237,10 @@ Definition less_obvious_f5 (pi si : nat) : nat*nat :=
 Lemma prove_or_disprove_less_obvious_f5 :
   noninterferent less_obvious_f5 \/ ~noninterferent less_obvious_f5.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (prove_or_disprove_less_obvious_f6) *)
+(** **** 练习： 2 stars，标准 (prove_or_disprove_less_obvious_f6) *)
 
 Definition less_obvious_f6 (pi si : nat): nat*nat :=
   (if Nat.ltb si pi then 0 else pi, pi+si).
@@ -250,10 +250,10 @@ Definition less_obvious_f6 (pi si : nat): nat*nat :=
 Lemma prove_or_disprove_less_obvious_f6 :
   noninterferent less_obvious_f6 \/ ~noninterferent less_obvious_f6.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (prove_or_disprove_less_obvious_f7) *)
+(** **** 练习： 3 stars，标准，可选 (prove_or_disprove_less_obvious_f7) *)
 
 Definition less_obvious_f7 (pi si : nat): nat*nat :=
   if si + pi =? 0 then (si,pi) else (pi,si).
@@ -261,10 +261,10 @@ Definition less_obvious_f7 (pi si : nat): nat*nat :=
 Lemma prove_or_disprove_less_obvious_f7 :
   noninterferent less_obvious_f7 \/ ~noninterferent less_obvious_f7.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (noninterferent_diff_si_same) *)
+(** **** 练习： 2 stars，标准 (noninterferent_diff_si_same) *)
 
 (** Finally, consider the following alternative definition of
     noninterference, which requires the two secret inputs to be
@@ -281,7 +281,7 @@ Definition noninterferent_diff_si {PI SI PO SO : Type} (f:PI->SI->PO*SO) :=
 Lemma noninterferent_diff_si_same : forall (f:nat->nat->nat*nat),
   noninterferent_diff_si f <-> noninterferent f.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -426,27 +426,27 @@ Lemma sme_another_insecure_f : forall pi si,
 Proof. unfold sme, another_insecure_f.
   intros pi si. simpl. rewrite <- plus_n_O. reflexivity. Qed.
 
-(** **** Exercise: 1 star, standard (sme_another_insecure_f2) *)
+(** **** 练习： 1 star，标准 (sme_another_insecure_f2) *)
 Definition another_insecure_f2 (pi si : nat) : nat*nat :=
   (if si =? 0 then 2*pi else pi, pi+si).
 
 Lemma sme_another_insecure_f2 : forall pi si,
     sme 0 (another_insecure_f2) pi si = (2*pi, pi+si).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (sme_another_insecure_f3) *)
+(** **** 练习： 2 stars，标准 (sme_another_insecure_f3) *)
 Definition another_insecure_f3 (pi si : nat) : nat*nat :=
   (if si =? pi then si * pi else pi, pi+si).
 
 Lemma sme_another_insecure_f3 : forall pi si,
     sme 0 (another_insecure_f3) pi si = (pi, pi+si).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 1 star, standard (sme_correct_so)
+(** **** 练习： 1 star，标准 (sme_correct_so)
 
     While the public output of [sme] can be incorrect,
     the secret output of [sme] is obviously always correct: *)
@@ -455,7 +455,7 @@ Lemma sme_correct_so : forall PI SI PO SO : Type,
   forall f : PI -> SI -> PO*SO,
   forall pi si, snd (f pi si) = snd (sme some_si f pi si).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Beyond giving up on correctness for the public outputs of insecure functions,
@@ -646,7 +646,7 @@ Proof.
   repeat rewrite t_update_eq. reflexivity.
 Qed.
 
-(** **** Exercise: 2 stars, standard (noninterferent_tincX) *)
+(** **** 练习： 2 stars，标准 (noninterferent_tincX) *)
 
 (** Prove that the transformer incrementing [X] is
     noninterferent, using the [pub_equiv] hypothesis: *)
@@ -655,10 +655,10 @@ Definition tincX (s:state) : state := (X !-> s X + 1; s).
 
 Lemma noninterferent_tincX : noninterferent_state LXP tincX.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (noninterferent_tincY) *)
+(** **** 练习： 2 stars，标准 (noninterferent_tincY) *)
 
 (** Prove that the transformer incrementing [Y] is also noninterferent,
     since the value of the public variable [X] is unaffected: *)
@@ -667,7 +667,7 @@ Definition tincY (s:state) : state := (Y !-> s Y + 1; s).
 
 Lemma noninterferent_tincY : noninterferent_state LXP tincY.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** The transformer copying the secret in [Y] to public variable [X]
@@ -700,7 +700,7 @@ Qed.
     manageable. It's particularly useful when constructing concrete
     counterexamples where one needs to work with specific values. *)
 
-(** **** Exercise: 3 stars, standard (interferent_tXtimesYtoX)
+(** **** 练习： 3 stars，标准 (interferent_tXtimesYtoX)
 
     Prove that multiplying [X] and [Y] and storing the result in [X]
     is also insecure, since [Y] is secret: *)
@@ -709,7 +709,7 @@ Definition tXtimesYtoX (s:state) : state := (X !-> s X * s Y; s).
 
 Lemma interferent_tXtimesYtoX : ~noninterferent_state LXP tXtimesYtoX.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 
@@ -1024,7 +1024,7 @@ Proof.
   reflexivity.
 Qed.
 
-(** **** Exercise: 3 stars, standard (sme_state_tXplusYtoX) *)
+(** **** 练习： 3 stars，标准 (sme_state_tXplusYtoX) *)
 
 (** Show that applying [sme_state] to the following transformer turns
     it into identity. (Hint: It helps if, like in the proof above, one
@@ -1034,7 +1034,7 @@ Definition tXplusYtoX (s:state) : state := (X !-> s X + s Y; s).
 
 Lemma sme_state_tXplusYtoX : sme_state tXplusYtoX LXP = tid.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1195,7 +1195,7 @@ Proof.
   simpl. rewrite PEQUIV. reflexivity.
 Qed.
 
-(** **** Exercise: 2 stars, standard (noninterferent_secure_ex1) *)
+(** **** 练习： 2 stars，标准 (noninterferent_secure_ex1) *)
 Definition secure_ex1 :=
   <{ Y := Y - 1;
      X := 1 }>.
@@ -1203,10 +1203,10 @@ Definition secure_ex1 :=
 Lemma noninterferent_secure_ex1 :
   noninterferent_no_while LXP secure_ex1.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (noninterferent_secure_ex2) *)
+(** **** 练习： 3 stars，标准，可选 (noninterferent_secure_ex2) *)
 Definition secure_ex2 :=
   <{ if X = 0 then
        X := X + 5
@@ -1217,7 +1217,7 @@ Definition secure_ex2 :=
 Lemma noninterferent_secure_ex2 :
   noninterferent_no_while LXP secure_ex2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Now let's look at a couple of insecure commands: *)
@@ -1258,7 +1258,7 @@ Proof.
   discriminate Hc.
 Qed.
 
-(** **** Exercise: 2 stars, standard (interferent_insecure_com_explicit) *)
+(** **** 练习： 2 stars，标准 (interferent_insecure_com_explicit) *)
 Definition insecure_com_explicit :=
   <{ X := Y * X; (* <- bad explicit flow! *)
      Y := Y - 1 }>.
@@ -1266,7 +1266,7 @@ Definition insecure_com_explicit :=
 Lemma interferent_insecure_com_explicit :
   ~noninterferent_no_while LXP insecure_com_explicit.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Noninterference can be violated not only by explicit flows,
@@ -1311,7 +1311,7 @@ Proof.
   discriminate Hc.
 Qed.
 
-(** **** Exercise: 3 stars, standard (interferent_insecure_com_implicit) *)
+(** **** 练习： 3 stars，标准 (interferent_insecure_com_implicit) *)
 Definition insecure_com_implicit :=
   <{ if Y = 42 then
        X := X - 1 (* <- bad implicit flow! *)
@@ -1322,7 +1322,7 @@ Definition insecure_com_implicit :=
 Lemma interferent_insecure_com_implicit :
   ~noninterferent_no_while LXP insecure_com_implicit.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** We will return to explicit and implicit flows in the [StaticIFC] chapter. *)
@@ -1586,18 +1586,18 @@ Qed.
     new [noninterferent_com] definition to a couple other simple
     loop-free programs. *)
 
-(** **** Exercise: 2 stars, standard (noninterferent_incX) *)
+(** **** 练习： 2 stars，标准 (noninterferent_incX) *)
 Lemma noninterferent_incX :
   noninterferent_com LXP <{ X := X + 1 }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (interferent_YtoX_com) *)
+(** **** 练习： 2 stars，标准 (interferent_YtoX_com) *)
 Lemma interferent_YtoX_com :
   ~ noninterferent_com LXP <{ X := Y }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** The advantage of the new definition is that it also says
@@ -1710,7 +1710,7 @@ Proof.
   rewrite t_update_eq in contra. discriminate contra.
 Qed.
 
-(** **** Exercise: 2 stars, standard, optional (noninterferent_fact_in_coq_LXP)
+(** **** 练习： 2 stars，标准，可选 (noninterferent_fact_in_coq_LXP)
 
     As an exercise, we prove that [fact_in_coq] from [Imp] does
     not leak the initial value of [Y] or [Z] to [X]: *)
@@ -1765,10 +1765,10 @@ Qed.
 Lemma noninterferent_fact_in_coq_LXP :
   noninterferent_com LXP fact_in_coq.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard, optional (noninterferent_fact_in_coq_LZP)
+(** **** 练习： 2 stars，标准，可选 (noninterferent_fact_in_coq_LZP)
 
     The same [fact_in_coq] is _also_ noninterferent under the labeling
     [LZP], where [Z] is public and [X], [Y] are secret -- but for a very
@@ -1790,7 +1790,7 @@ Qed.
 Lemma noninterferent_fact_in_coq_LZP :
   noninterferent_com LZP fact_in_coq.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -1806,7 +1806,7 @@ Definition sme_com (L:label_map) (c:com) (s s':state) : Prop :=
     s =[ c ]=> ss /\
     merge_states ps ss L = s'.
 
-(** **** Exercise: 2 stars, standard (sme_com_YtoX)
+(** **** 练习： 2 stars，标准 (sme_com_YtoX)
 
     As a warm-up, here is a concrete computation showing how
     [sme_com] changes the behavior of a leaky program:
@@ -1820,7 +1820,7 @@ Definition sme_com (L:label_map) (c:com) (s s':state) : Prop :=
 Lemma sme_com_YtoX :
   sme_com LXP <{ X := Y }> (Y !-> 5) (X !-> 0; Y !-> 5).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** To state that [sme_com] is secure, we need to generalize our noninterference
@@ -1948,10 +1948,10 @@ Definition tsni_com_R (R:com->state->state->Prop) L c :=
     [noninterferent_com], you now have to _exhibit_ the second run and
     show it terminates (the [exists s2']). *)
 
-(** **** Exercise: 2 stars, standard (tsni_incX) *)
+(** **** 练习： 2 stars，标准 (tsni_incX) *)
 Lemma tsni_incX : tsni_com_R ceval LXP <{ X := X + 1 }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** We can prove that [termination_leak] doesn't satisfy TSNI: *)
@@ -2201,4 +2201,4 @@ Qed.
 
 End TSNICOUNTER.
 
-(* 2026-11-26 15:14 *)
+(* 2026-11-26 16:00 *)

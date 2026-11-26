@@ -614,7 +614,7 @@ Proof.
   discriminate.
 Qed.
 
-(** **** Exercise: 2 stars, standard (cct_insecure_store_is_not_cct_secure)
+(** **** 练习： 2 stars，标准 (cct_insecure_store_is_not_cct_secure)
 
     Show that also the following program is not CCT secure,
     despite the write going to a secret array. *)
@@ -624,7 +624,7 @@ Definition cct_insecure_store :=
 Example cct_insecure_store_is_not_cct_secure :
   ~ (cct_secure LXYZpub LAPpub cct_insecure_store).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1081,21 +1081,21 @@ Theorem cct_insecure_branch_ill_typed :
   ~(LXYZpub ;; LAPpub |-ct- cct_insecure_branch).
 Proof. apply cct_typechecker_complete. reflexivity. Qed.
 
-(** **** Exercise: 3 stars, standard (fixing_cct_insecure_branch)
+(** **** 练习： 3 stars，标准 (fixing_cct_insecure_branch)
 
     Fix this program: define a functionally equivalent program that does not
     branch on the secret, by instead assigning to [V] a constant-time
     conditional expression. *)
 
 Definition cct_fixed_branch : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** Show that your program is accepted by the type-checker: *)
 
 Lemma cct_fixed_branch_well_typed :
   cct_typechecker LXYZpub LAPpub cct_fixed_branch = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Security then follows for free from the soundness of the
     type-checker and our security theorem: *)
@@ -1115,7 +1115,7 @@ Lemma cct_fixed_branch_equiv : forall s m s' m' os,
   <(s, m)> =[ cct_insecure_branch ]=> <(s', m', os)> ->
   exists os', <(s, m)> =[ cct_fixed_branch ]=> <(s', m', os')>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Note that only the _combination_ of these two properties
     guarantees that your program is a correct fix, so you need both to
@@ -1133,7 +1133,7 @@ Proof.
 Qed.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced (fixing_cct_insecure_load)
+(** **** 练习： 4 stars，高级 (fixing_cct_insecure_load)
 
     Recall [cct_insecure_load], which loads from the public array [AP] at a
     _secret_ index [W], leaking the index via the [OALoad] observation: *)
@@ -1152,14 +1152,14 @@ Print cct_insecure_load. (* [[
     as temporaries holding the results of the array loads. *)
 
 Definition cct_fixed_load : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** Show that your program is accepted by the type-checker: *)
 
 Lemma cct_fixed_load_well_typed :
   cct_typechecker LXYZpub LAPpub cct_fixed_load = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Finally, prove that your program computes the same value for [V]
     as [cct_insecure_load], provided the array [AP] has indeed
@@ -1183,7 +1183,7 @@ Lemma cct_fixed_load_correct : forall s m a0 a1 s' os,
     <(s, m)> =[ cct_fixed_load ]=> <(s'', m, os')> /\
     s'' V = s' V.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Again, only the conjunction of the two properties above guarantees
     that your program is a correct fix to get you the points: *)
@@ -1209,7 +1209,7 @@ Qed.
     either vectorize the scan (using SIMD instructions) or avoid secret-indexed
     array accesses altogether (e.g. bitsliced or hardware AES). *)
 
-(** **** Exercise: 4 stars, advanced, optional (fixing_cct_insecure_store)
+(** **** 练习： 4 stars，高级，可选 (fixing_cct_insecure_store)
 
     Recall [cct_insecure_store], which stores to a _secret_ index [W] of the
     secret array [AS], leaking the index via the [OAStore] observation: *)
@@ -1230,14 +1230,14 @@ Print cct_insecure_store. (* [[
     secret variables [U] and [V] as temporaries. *)
 
 Definition cct_fixed_store : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** Show that your program is accepted by the type-checker: *)
 
 Lemma cct_fixed_store_well_typed :
   cct_typechecker LXYZpub LAPpub cct_fixed_store = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** Finally, prove that your program updates the array [AS] the same way
     as [cct_insecure_store], provided [AS] has exactly two elements. This
@@ -1256,7 +1256,7 @@ Lemma cct_fixed_store_correct : forall s m a0 a1 s' m' os,
     <(s, m)> =[ cct_fixed_store ]=> <(s'', m'', os')> /\
     m'' AS = m' AS.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Storing at a secret index comes up less often in cryptographic code. When it
@@ -1381,7 +1381,7 @@ Inductive cteval : com -> state -> mem -> state -> mem -> obs -> Prop :=
 
 Hint Constructors cteval : core.
 
-(** **** Exercise: 1 star, standard (cct_well_typed_div)
+(** **** 练习： 1 star，标准 (cct_well_typed_div)
 
     Add a new typing rule for division to [cct_well_typed] below.
     Your rule should prevent leaking secret division operands via observations. *)
@@ -1417,16 +1417,16 @@ Inductive cct_well_typed (L LA:label_map) : com -> Prop :=
       L |- e \in l ->
       can_flow l (LA a) = true ->
       L ;; LA |-ct- <{{ a[i] <- e }}>
-(* FILL IN HERE *)
+(* 在这里填写 *)
    (* <--- Add your new typing rule here *)
   where "L ;; LA '|-ct-' c" := (cct_well_typed L LA c).
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_cct_well_typed_div : option (nat*string) := None.
 (** [] *)
 
 Hint Constructors cct_well_typed : core.
 
-(** **** Exercise: 2 stars, standard (cct_well_typed_div_noninterferent)
+(** **** 练习： 2 stars，标准 (cct_well_typed_div_noninterferent)
 
     Extend the typing implies noninterference proof to the [div] case. *)
 
@@ -1475,7 +1475,7 @@ Proof.
       eapply pub_equiv_update_public; auto.
       repeat erewrite (noninterferent_exp Heq); auto.
     + eapply pub_equiv_update_secret; auto.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** We need to redefine [cct_secure] for our new command definition *)
@@ -1487,7 +1487,7 @@ Definition cct_secure L LA c :=
     <(s2, m2)> =[ c ]=> <(s2', m2', os2)> ->
     os1 = os2.
 
-(** **** Exercise: 2 stars, standard (cct_well_typed_div_secure)
+(** **** 练习： 2 stars，标准 (cct_well_typed_div_secure)
 
     Reprove CCT security of the type system. Hint: If this proof doesn't go
     through easily, you may need to go back and fix your div rule. *)
@@ -1517,7 +1517,7 @@ Proof.
   - eapply IHHeval1; eauto.
   - f_equal. f_equal. eapply noninterferent_exp; eassumption.
   - f_equal. f_equal. eapply noninterferent_exp; eassumption.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 End Div.
 
@@ -1768,7 +1768,7 @@ Hint Constructors spec_eval : core.
 
 (** As a warm-up we formalize some structural properties of our speculative semantics: *)
 
-(** **** Exercise: 1 star, standard (speculation_bit_monotonic) *)
+(** **** 练习： 1 star，标准 (speculation_bit_monotonic) *)
 
 (** As mentioned above, our speculative semantics is very high-level, and
     doesn't have to deal with detecting misspeculation and rolling back. So in
@@ -1780,7 +1780,7 @@ Lemma speculation_bit_monotonic :
   b = true ->
   b' = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** Conversely, misspeculation cannot start on its own: if an execution starts
@@ -1887,7 +1887,7 @@ Proof.
       * eapply Spec_AStore; assumption.
 Qed.
 
-(** **** Exercise: 1 star, standard (ct_well_typed_seq_spec_eval_ct_secure)
+(** **** 练习： 1 star，标准 (ct_well_typed_seq_spec_eval_ct_secure)
 
     Use this equivalence to transfer our earlier security theorem to the
     speculative semantics: CCT well-typed programs produce the same observations
@@ -1906,7 +1906,7 @@ Corollary ct_well_typed_seq_spec_eval_ct_secure :
   seq_spec_eval c s2 m2 s2' m2' os2 ->
   os1 = os2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -2113,7 +2113,7 @@ Proof. reflexivity. Qed.
     subsequent operations like [if X <= 5] only use the masked value [0]
     instead of the actual secret. *)
 
-(** **** Exercise: 2 stars, standard (sel_slh_store_then_load)
+(** **** 练习： 2 stars，标准 (sel_slh_store_then_load)
 
     Write down explicitly the program that the [sel_slh] transformation produces
     for the [spec_insecure_store_then_load] example. Note that this exercise is
@@ -2121,7 +2121,7 @@ Proof. reflexivity. Qed.
     program _explicitly_ in the style of the previous example above. *)
 
 Definition sel_slh_spec_insecure_store_then_load : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** Check your definition using the transformation; if your definition above is
     correct this can be proved by reflexivity: *)
@@ -2130,8 +2130,8 @@ Lemma sel_slh_spec_insecure_store_then_load_check :
   sel_slh LXYZpub spec_insecure_store_then_load
   = sel_slh_spec_insecure_store_then_load.
 Proof.
-  (* FILL IN HERE *) Admitted.
-(* Do not modify the following line: *)
+  (* 在这里填写 *) Admitted.
+(* 不要修改下面这行： *)
 Definition manual_grade_for_sel_slh_store_then_load : option (nat*string) := None.
 (** [] *)
 
@@ -3626,4 +3626,4 @@ Compute (match spec_eval_engine spec_insecure_prog_2
 
 End SpecCTInterpreter.
 
-(* 2026-11-26 15:14 *)
+(* 2026-11-26 16:00 *)

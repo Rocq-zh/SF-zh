@@ -58,7 +58,7 @@ Definition singleton (v: value) : multiset :=
 Definition union (a b : multiset) : multiset :=
   fun x => a x + b x.
 
-(** **** Exercise: 1 star, standard (union_assoc) *)
+(** **** 练习： 1 star，标准 (union_assoc) *)
 
 (** Prove that multiset union is associative.
 
@@ -72,21 +72,21 @@ Lemma union_assoc: forall a b c : multiset,
 Proof.
   intros.
   extensionality x.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (union_comm) *)
+(** **** 练习： 1 star，标准 (union_comm) *)
 
 (** Prove that multiset union is commutative. *)
 
 Lemma union_comm: forall a b : multiset,
    union a b = union b a.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (union_swap) *)
+(** **** 练习： 2 stars，标准 (union_swap) *)
 
 (** Prove that the multisets in a nested union can be swapped.
     You do not need [extensionality] if you use the previous
@@ -95,7 +95,7 @@ Proof.
 Lemma union_swap : forall a b c : multiset,
     union a (union b c) = union b (union a c).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -151,7 +151,7 @@ Definition is_a_sorting_algorithm' (f: list nat -> list nat) := forall al,
 (** The following series of exercises will take you through a
     verification of insertion sort using multisets. *)
 
-(** **** Exercise: 3 stars, standard (insert_contents) *)
+(** **** 练习： 3 stars，标准 (insert_contents) *)
 
 (** Prove that insertion sort's [insert] function produces the same
     contents as merely prepending the inserted element to the front of
@@ -163,11 +163,11 @@ Definition is_a_sorting_algorithm' (f: list nat -> list nat) := forall al,
 Lemma insert_contents: forall x l,
      contents (insert x l) = contents (x :: l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (sort_contents) *)
+(** **** 练习： 2 stars，标准 (sort_contents) *)
 
 (** Prove that insertion sort preserves contents. Proceed by
     induction.  Make use of [insert_contents]. *)
@@ -175,22 +175,22 @@ Proof.
 Theorem sort_contents: forall l,
     contents l = contents (sort l).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (insertion_sort_correct) *)
+(** **** 练习： 1 star，标准 (insertion_sort_correct) *)
 
 (** Finish the proof of correctness! *)
 
 Theorem insertion_sort_correct :
   is_a_sorting_algorithm' sort.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 1 star, standard (permutations_vs_multiset)
+(** **** 练习： 1 star，标准 (permutations_vs_multiset)
 
     Compare your proofs of [insert_perm, sort_perm] with your proofs
     of [insert_contents, sort_contents].  Which proofs are simpler?
@@ -206,7 +206,7 @@ Proof.
 
    Put an X in one box in each list. *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_permutations_vs_multiset : option (nat*string) := None.
 
 (** [] *)
@@ -232,7 +232,7 @@ Definition manual_grade_for_permutations_vs_multiset : option (nat*string) := No
 (* ================================================================= *)
 (** ** The Forward Direction *)
 
-(** **** Exercise: 3 stars, standard (perm_contents) *)
+(** **** 练习： 3 stars，标准 (perm_contents) *)
 
 (** The forward direction is the easier one. Proceed by induction on
     the evidence for [Permutation al bl]: *)
@@ -240,7 +240,7 @@ Definition manual_grade_for_permutations_vs_multiset : option (nat*string) := No
 Lemma perm_contents: forall al bl : list nat,
     Permutation al bl -> contents al = contents bl.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -253,30 +253,30 @@ Proof.
     [singleton], and [empty] must be explicitly unfolded to access
     their definitions. *)
 
-(** **** Exercise: 2 stars, advanced (contents_nil_inv) *)
+(** **** 练习： 2 stars，高级 (contents_nil_inv) *)
 Lemma contents_nil_inv : forall l, (forall x, 0 = contents l x) -> l = nil.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (contents_cons_inv) *)
+(** **** 练习： 3 stars，高级 (contents_cons_inv) *)
 Lemma contents_cons_inv : forall l x n,
     S n = contents l x ->
     exists l1 l2,
       l = l1 ++ x :: l2
       /\ contents (l1 ++ l2) x = n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, advanced (contents_insert_other) *)
+(** **** 练习： 2 stars，高级 (contents_insert_other) *)
 Lemma contents_insert_other : forall l1 l2 x y,
     y <> x -> contents (l1 ++ x :: l2) y = contents (l1 ++ l2) y.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced (contents_perm) *)
+(** **** 练习： 3 stars，高级 (contents_perm) *)
 Lemma contents_perm: forall al bl,
     contents al = contents bl -> Permutation al bl.
 Proof.
@@ -285,7 +285,7 @@ Proof.
   { rewrite H0. auto. }
   clear H0.
   generalize dependent bl.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -294,7 +294,7 @@ Proof.
 (** With both directions proved, we can establish the correspondence
     between multisets and permutations. *)
 
-(** **** Exercise: 1 star, standard (same_contents_iff_perm) *)
+(** **** 练习： 1 star，标准 (same_contents_iff_perm) *)
 
 (** Use [contents_perm] (even if you haven't proved it) and
     [perm_contents] to quickly prove the next theorem. *)
@@ -302,22 +302,22 @@ Proof.
 Theorem same_contents_iff_perm: forall al bl,
     contents al = contents bl <-> Permutation al bl.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (** Therefore the two specifications are equivalent. *)
 
-(** **** Exercise: 2 stars, standard (sort_specifications_equivalent) *)
+(** **** 练习： 2 stars，标准 (sort_specifications_equivalent) *)
 
 Theorem sort_specifications_equivalent: forall sort,
     is_a_sorting_algorithm sort <-> is_a_sorting_algorithm' sort.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (** That means we can verify sorting algorithms using either
     permutations or multisets, whichever we find more convenient. *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

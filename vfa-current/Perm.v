@@ -427,7 +427,7 @@ Print Permutation.
     confidence that we have the right specification, let's use it
     prove some properties that permutations ought to have. *)
 
-(** **** Exercise: 2 stars, standard (Permutation_properties)
+(** **** 练习： 2 stars，标准 (Permutation_properties)
 
     Think of some desirable properties of the [Permutation] relation
     and write them down informally in English, or a mix of Coq and
@@ -450,7 +450,7 @@ Search Permutation.  (* Browse through the results of this query! *)
     here:
 
 *)
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_Permutation_properties : option (nat*string) := None.
 (** [] *)
 
@@ -515,7 +515,7 @@ Qed.
     - Use [Permutation_app_head] to cancel an appended head.  You can
       also use [perm_skip] to cancel a single element. *)
 
-(** **** Exercise: 3 stars, standard (permut_example)
+(** **** 练习： 3 stars，标准 (permut_example)
 
     Use the permutation rules in the library to prove the following
     theorem.  The following [Check] commands are a hint about useful
@@ -534,10 +534,10 @@ Check app_comm_cons.
 Example permut_example: forall (a b: list nat),
   Permutation (5 :: 6 :: a ++ b) ((5 :: b) ++ (6 :: a ++ [])).
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (not_a_permutation)
+(** **** 练习： 2 stars，标准 (not_a_permutation)
 
     Prove that [[1;1]] is not a permutation of [[1;2]].
     Hints are given as [Check] commands. *)
@@ -548,7 +548,7 @@ Check Permutation_length_1_inv.
 Example not_a_permutation:
   ~ Permutation [1;1] [1;2].
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -560,7 +560,7 @@ Proof.
 Theorem maybe_swap_perm: forall al,
   Permutation al (maybe_swap al).
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   unfold maybe_swap.
   destruct al as [ | a [ | b al]].
   - apply perm_nil.
@@ -585,7 +585,7 @@ Theorem maybe_swap_correct: forall al,
 Proof.
   intros. split.
   - apply maybe_swap_perm.
-  - (* WORKED IN CLASS *)
+  - (* 已在课上完成 *)
     unfold maybe_swap.
     destruct al as [ | a [ | b al]]; simpl; auto.
     bdestruct (a >? b); simpl; lia.
@@ -602,7 +602,7 @@ Qed.
 
 Ltac inv H := inversion H; clear H; subst.
 
-(** **** Exercise: 3 stars, standard (Forall_perm) *)
+(** **** 练习： 3 stars，标准 (Forall_perm) *)
 
 (** [Forall] is Coq library's version of the [All] proposition defined
     in [Logic], but defined as an inductive proposition rather
@@ -614,7 +614,7 @@ Theorem Forall_perm: forall {A} (f: A -> Prop) al bl,
   Permutation al bl ->
   Forall f al -> Forall f bl.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -627,4 +627,4 @@ Proof.
     [maybe_swap_correct] will be applied (at a larger scale) in
     the next few chapters. *)
 
-(* 2026-11-26 15:12 *)
+(* 2026-11-26 15:59 *)

@@ -99,13 +99,13 @@ Arguments freelistrep n p : simpl never.
 
 Lemma freelistrep_local_prop: forall n p,
    freelistrep n p |--  !! (is_pointer_or_null p /\ (n=0<->p=nullval) /\ (n>0<->isptr p))%nat.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve freelistrep_local_prop : saturate_local.
 
 Lemma freelistrep_valid_pointer:
   forall n p,
    freelistrep n p |-- valid_pointer p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 #[export] Hint Resolve freelistrep_valid_pointer : valid_pointer.
 (** [] *)
 
@@ -135,17 +135,17 @@ Definition malloc_token_sz (sh: share) (n: Z) (p: val) : mpred :=
       /\ 0 <= n <= sizeof tcell)
  &&  memory_block Ews (sizeof tcell - n) (offset_val n p).
 
-(** **** Exercise: 2 stars, standard (malloc_token_properties) *)
+(** **** 练习： 2 stars，标准 (malloc_token_properties) *)
 Lemma malloc_token_sz_valid_pointer:
     forall (sh : share) (sz : Z)  (p : val),
             sz <= 0 ->
               malloc_token_sz sh sz p |-- valid_pointer p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Lemma  malloc_token_sz_local_facts :
    forall (sh : share) (sz : Z) (p : val),
      malloc_token_sz sh sz p |-- !! malloc_compatible sz p.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 接下来三行定义了一个不透明常量，
@@ -242,20 +242,20 @@ Definition M : MallocFreeAPD :=
   Definition MFVprog : varspecs. mk_varspecs stdlib2.prog. Defined.
   Definition MFGprog: funspecs := MF_imported_specs ++ MF_internal_specs.
 
-(** **** Exercise: 3 stars, standard (stdlib2_body_malloc) *)
+(** **** 练习： 3 stars，标准 (stdlib2_body_malloc) *)
 
 Lemma body_malloc: semax_body MFVprog MFGprog f_malloc (malloc_spec_sz M).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (stdlib2_body_free) *)
+(** **** 练习： 3 stars，标准 (stdlib2_body_free) *)
 Lemma body_free: semax_body MFVprog MFGprog f_free (free_spec_sz M).
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (stdlib2_body_exit) *)
+(** **** 练习： 2 stars，标准 (stdlib2_body_exit) *)
 Lemma body_exit: semax_body MFVprog MFGprog f_exit exit_spec.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -271,12 +271,12 @@ Check @Comp_MkInitPred.
   它说明：这些初始值恰当地表示了
   该抽象谓词的一个合适状态。 *)
 
-(** **** Exercise: 2 stars, standard (stdlib2_initialize) *)
+(** **** 练习： 2 stars，标准 (stdlib2_initialize) *)
 Lemma initialize: VSU_initializer prog MF_globals.
 Proof.
 InitGPred_tac.
 unfold MF_globals.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (* ================================================================= *)
 (** ** 定义 VSU 的组成部分
@@ -301,4 +301,4 @@ Qed.
 (* ================================================================= *)
 (** ** 下一章：[VSU_main2] *)
 
-(* 2026-11-26 15:15 *)
+(* 2026-11-26 16:01 *)

@@ -451,7 +451,7 @@ Definition val_quicksort : val :=
          'f 'p 'i2 'n2
        end }>.
 
-(** **** Exercise: 4 stars, standard, especially useful (triple_quicksort_safety)
+(** **** 练习： 4 stars，标准，特别有用 (triple_quicksort_safety)
 
     Prove that [quicksort] operates on the targeted array segment without
     interfering with the other cells of the array. This property is captured by
@@ -466,7 +466,7 @@ Lemma triple_quicksort_safety : forall p i n L,
     (fun _ => \exists L', \[length L' = length L] \* hseg L' p i).
 Proof using.
   introv Hn Hi. gen i L. induction_wf IH: (downto 0) n. intros.
- (* FILL IN HERE *) Admitted.
+ (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -696,7 +696,7 @@ Parameter triple_pivot : forall n p i L,
                /\ list_of_le x L1
                /\ list_of_gt x L2 ]).
 
-(** **** Exercise: 5 stars, standard, optional (triple_quicksort)
+(** **** 练习： 5 stars，标准，可选 (triple_quicksort)
 
     Prove that [quicksort] sorts the array segment targeted by its arguments.
     Hint: use [xapp triple_pivot]. *)
@@ -708,7 +708,7 @@ Lemma triple_quicksort : forall p i n L,
     (hseg (vals_int L) p i)
     (fun _ => \exists L', \[permut L L' /\ sorted L']
                           \* hseg (vals_int L') p i).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -728,7 +728,7 @@ Definition val_quicksort_full : val :=
 Parameter harray_eq : forall p L,
   harray L p = \exists n, \[n = length L] \* hheader n p \* hseg L p 0.
 
-(** **** Exercise: 2 stars, standard, optional (triple_quicksort_full)
+(** **** 练习： 2 stars，标准，可选 (triple_quicksort_full)
 
     Prove that [val_quicksort_full] sorts an array. Hint: use [xchange] and
     [xchange <-] on [harray_eq] to convert between [harray] and [hseg]. *)
@@ -738,7 +738,7 @@ Lemma triple_quicksort_full : forall p L,
     (harray (vals_int L) p)
     (fun _ => \exists L', \[permut L L' /\ sorted L']
               \* harray (vals_int L') p).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -854,7 +854,7 @@ Lemma hseg_cons : forall v p j L,
   hseg (v::L) p j = hcell v p j \* hseg L p (j+1).
 Proof using. intros. simpl. xsimpl*. Qed.
 
-(** **** Exercise: 3 stars, standard, especially useful (hseg_app)
+(** **** 练习： 3 stars，标准，特别有用 (hseg_app)
 
     Prove the splitting lemma for array segments. Hint: [rew_list] is helpful
     for simplifying list operations. Recall that [xsimpl] helps proving
@@ -863,7 +863,7 @@ Proof using. intros. simpl. xsimpl*. Qed.
 Lemma hseg_app : forall L1 L2 p j,
     hseg (L1 ++ L2) p j
   = hseg L1 p j \* hseg L2 p (j + length L1).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -903,7 +903,7 @@ Parameter harray_focus' : forall i L p,
 (** The focus lemmas are critically useful. Without them, we would need to
     repeat a number of tedious splitting and merging steps. *)
 
-(** **** Exercise: 4 stars, standard, especially useful (hseg_focus)
+(** **** 练习： 4 stars，标准，特别有用 (hseg_focus)
 
     Prove the following focus lemma for array _segments_. Hint: although a proof
     by induction is possible, a simpler proof can be achieved by exploiting
@@ -916,7 +916,7 @@ Lemma hseg_focus_relative : forall (k:nat) L p j,
   ==> let v := LibList.nth k L in
          hcell v p (j+k)
       \* (\forall w, hcell w p (j+k) \-* hseg (LibList.update k w L) p j).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -956,7 +956,7 @@ Qed.
 
 Arguments harray_focus : clear implicits.
 
-(** **** Exercise: 3 stars, standard, optional (harray_focus_read)
+(** **** 练习： 3 stars，标准，可选 (harray_focus_read)
 
     Prove that the "focus-read" lemma is a direct consequence of the general
     version of the focus lemma [harray_focus]. Hint: use
@@ -967,7 +967,7 @@ Lemma harray_focus_read : forall i L p,
       harray L p
   ==> let v := LibList.nth (abs i) L in
       hcell v p i \* (hcell v p i \-* harray L p).
-Proof using. (* FILL IN HERE *) Admitted.
+Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
@@ -1548,4 +1548,4 @@ Qed.
 
 End Pivot.
 
-(* 2026-11-26 15:10 *)
+(* 2026-11-26 15:58 *)

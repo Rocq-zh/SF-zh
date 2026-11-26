@@ -405,7 +405,7 @@ Admitted.
     若构造过程发散（即不终止），那只表示我们完全没能
     构造出证明，而非构造了一个坏证明。 *)
 
-(** **** Exercise: 3 stars, standard (optimize_0plus_b_sound)
+(** **** 练习： 3 stars，标准 (optimize_0plus_b_sound)
 
     由于 [optimize_0plus] 变换不改变 [aexp] 的值，
     可以把它应用到 [bexp] 中出现的所有 [aexp] 上，
@@ -414,25 +414,25 @@ Admitted.
     用我们刚见过的泛策略，使证明尽可能简短优雅。 *)
 
 Fixpoint optimize_0plus_b (b : bexp) : bexp
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Example optimize_0plus_b_test1:
   optimize_0plus_b (BNot (BGt (APlus (ANum 0) (ANum 4)) (ANum 8))) =
                    (BNot (BGt (ANum 4) (ANum 8))).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Example optimize_0plus_b_test2:
   optimize_0plus_b (BAnd (BLe (APlus (ANum 0) (ANum 4)) (ANum 5)) BTrue) =
                    (BAnd (BLe (ANum 4) (ANum 5)) BTrue).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. (* 在这里填写 *) Admitted.
 
 Theorem optimize_0plus_b_sound : forall b,
   beval (optimize_0plus_b b) = beval b.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard, optional (optimize)
+(** **** 练习： 4 stars，标准，可选 (optimize)
 
     【设计练习】：[optimize_0plus] 函数实现的优化，
     只是算术与布尔表达式上众多可能优化之一。
@@ -440,7 +440,7 @@ Proof.
     （你多半会发现从小处着手最容易：先加一个简单的优化及其正确性
     证明，再逐步增量到更有趣的东西。） *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
@@ -690,7 +690,7 @@ Inductive aevalR : aexp -> nat -> Prop :=
                          AMult e1 e2 ==> n1*n2
 *)
 
-(** **** Exercise: 1 star, standard, optional (beval_rules)
+(** **** 练习： 1 star，标准，可选 (beval_rules)
 
     这里再次给出 [beval] 函数的 Rocq 定义：
 
@@ -707,9 +707,9 @@ Inductive aevalR : aexp -> nat -> Prop :=
     end.
 
     请用推理规则记法写出布尔求值作为关系的相应定义。 *)
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_beval_rules : option (nat*string) := None.
 (** [] *)
 
@@ -758,7 +758,7 @@ Qed.
 Theorem aevalR_iff_aeval' : forall a n,
   (a ==> n) <-> aeval a = n.
 Proof.
-  (* WORKED IN CLASS *)
+  (* 已在课上完成 *)
   split.
   - (* -> *)
     intros H; induction H; subst; reflexivity.
@@ -768,20 +768,20 @@ Proof.
        try apply IHa1; try apply IHa2; reflexivity.
 Qed.
 
-(** **** Exercise: 3 stars, standard (bevalR)
+(** **** 练习： 3 stars，标准 (bevalR)
 
     用与 [aevalR] 相同的风格写出关系 [bevalR]，并证明它与 [beval] 等价。 *)
 
 Reserved Notation "e '==>b' b" (at level 90, left associativity).
 Inductive bevalR: bexp -> bool -> Prop :=
-(* FILL IN HERE *)
+(* 在这里填写 *)
 where "e '==>b' b" := (bevalR e b) : type_scope
 .
 
 Lemma bevalR_iff_beval : forall b bv,
   b ==>b bv <-> beval b = bv.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End AExp.
@@ -1416,7 +1416,7 @@ Proof.
     + apply E_Asgn. reflexivity.
 Qed.
 
-(** **** Exercise: 2 stars, standard (ceval_example2) *)
+(** **** 练习： 2 stars，标准 (ceval_example2) *)
 Example ceval_example2:
   empty_st =[
     X := 0;
@@ -1424,27 +1424,27 @@ Example ceval_example2:
     Z := 2
   ]=> (Z !-> 2 ; Y !-> 1 ; X !-> 0).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 Set Printing Implicit.
 Check @ceval_example2.
 
-(** **** Exercise: 3 stars, standard, optional (pup_to_n)
+(** **** 练习： 3 stars，标准，可选 (pup_to_n)
 
     写一个 Imp 程序，把从 [1] 到 [X] 的数（含端点：[1 + 2 + ... + X]）
     求和放入变量 [Y]。你的程序应像定理 [pup_to_2_ceval] 所示那样更新
     状态；你可以从它反推出应写的程序。该定理的证明会相当长。 *)
 
 Definition pup_to_n : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Theorem pup_to_2_ceval :
   (X !-> 2) =[
     pup_to_n
   ]=> (X !-> 0 ; Y !-> 3 ; X !-> 1 ; Y !-> 2 ; Y !-> 0 ; X !-> 2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -1510,17 +1510,17 @@ Proof.
   inversion Heval. subst. clear Heval. simpl.
   apply t_update_eq.  Qed.
 
-(** **** Exercise: 3 stars, standard, optional (XtimesYinZ_spec)
+(** **** 练习： 3 stars，标准，可选 (XtimesYinZ_spec)
 
     陈述并证明 [XtimesYinZ] 的一个规约。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_XtimesYinZ_spec : option (nat*string) := None.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, especially useful (loop_never_stops) *)
+(** **** 练习： 3 stars，标准，特别有用 (loop_never_stops) *)
 Theorem loop_never_stops : forall st st',
   ~(st =[ loop ]=> st').
 Proof.
@@ -1531,10 +1531,10 @@ Proof.
   (** 对所假定的表明 [loopdef] 终止的导出式做归纳。多数情形立即
       矛盾，因此可用 [discriminate] 一步解决。 *)
 
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (no_whiles_eqv)
+(** **** 练习： 3 stars，标准 (no_whiles_eqv)
 
     考虑下列函数： *)
 
@@ -1557,32 +1557,32 @@ Fixpoint no_whiles (c : com) : bool :=
     循环程序时可证。然后证明它与 [no_whiles] 等价。 *)
 
 Inductive no_whilesR: com -> Prop :=
- (* FILL IN HERE *)
+ (* 在这里填写 *)
 .
 
 Theorem no_whiles_eqv:
   forall c, no_whiles c = true <-> no_whilesR c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, standard (no_whiles_terminating)
+(** **** 练习： 4 stars，标准 (no_whiles_terminating)
 
     不含 while 循环的 Imp 程序总是终止。请陈述并证明说明这一点的
     定理 [no_whiles_terminating]。
 
     按你的喜好使用 [no_whiles] 或 [no_whilesR]。 *)
 
-(* FILL IN HERE *)
+(* 在这里填写 *)
 
-(* Do not modify the following line: *)
+(* 不要修改下面这行： *)
 Definition manual_grade_for_no_whiles_terminating : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
 (** * 附加练习 *)
 
-(** **** Exercise: 3 stars, standard (stack_compiler)
+(** **** 练习： 3 stars，标准 (stack_compiler)
 
     老式 HP 计算器、Forth 与 Postscript 之类的语言，
     以及 Java 虚拟机之类的抽象机，都用【栈|Stack】求值算术表达式。
@@ -1636,7 +1636,7 @@ Inductive sinstr : Type :=
 Fixpoint s_execute (st : state) (stack : list nat)
                    (prog : list sinstr)
                  : list nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 Check s_execute.
 
@@ -1644,29 +1644,29 @@ Example s_execute1 :
      s_execute empty_st []
        [SPush 5; SPush 3; SPush 1; SMinus]
    = [2; 5].
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 Example s_execute2 :
      s_execute (X !-> 3) [3;4]
        [SPush 4; SLoad X; SMult; SPlus]
    = [15; 4].
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 
 (** 接下来，写一个把 [aexp] 编译成栈机程序的函数。运行该程序的
     效果应与把表达式的值压栈相同。 *)
 
 Fixpoint s_compile (e : aexp) : list sinstr
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
 (** 定义 [s_compile] 之后，证明下列内容以检验它是否工作。 *)
 
 Example s_compile1 :
   s_compile <{ X - (2 * Y) }>
   = [SLoad X; SPush 2; SLoad Y; SMult; SMinus].
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (execute_app) *)
+(** **** 练习： 3 stars，标准 (execute_app) *)
 
 (** 执行可在下列意义下分解：执行栈程序 [p1 ++ p2] 等同于执行 [p1]，
     取得到的栈，再从该栈执行 [p2]。请证明这一事实。 *)
@@ -1674,11 +1674,11 @@ Example s_compile1 :
 Theorem execute_app : forall st p1 p2 stack,
   s_execute st stack (p1 ++ p2) = s_execute st (s_execute st stack p1) p2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard (stack_compiler_correct) *)
+(** **** 练习： 3 stars，标准 (stack_compiler_correct) *)
 
 (** 现在我们证明上一练习中实现的编译器的正确性。先证明下列引理。
     若变得困难，考虑你的 [s_execute] 或 [s_compile] 实现能否化简。 *)
@@ -1686,18 +1686,18 @@ Proof.
 Lemma s_compile_correct_aux : forall st e stack,
   s_execute st stack (s_compile e) = aeval st e :: stack.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** 主定理应是那条引理非常容易的推论。 *)
 
 Theorem s_compile_correct : forall (st : state) (e : aexp),
   s_execute st [] (s_compile e) = [ aeval st e ].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** **** Exercise: 3 stars, standard, optional (short_circuit)
+(** **** 练习： 3 stars，标准，可选 (short_circuit)
 
     多数现代语言对布尔 [and] 使用「短路」求值规则：求值 [BAnd b1 b2]
     时先求值 [b1]。若它求值为 [false]，则整个 [BAnd] 表达式立即
@@ -1710,12 +1710,12 @@ Proof.
     在求值可能发散的更大语言中，短路的 [BAnd]【不会】与原来等价，
     因为它会让更多程序终止。） *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
 Module BreakImp.
-(** **** Exercise: 4 stars, standard, optional (break_imp)
+(** **** 练习： 4 stars，标准，可选 (break_imp)
 
     C 与 Java 之类的命令式语言常包含 [break] 或类似语句来中断循环
     执行。本练习考虑如何给 Imp 加上 [break]。首先，我们需要用一个
@@ -1815,7 +1815,7 @@ Reserved Notation
 Inductive ceval : com -> state -> result -> state -> Prop :=
   | E_Skip : forall st,
       st =[ CSkip ]=> st / SContinue
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 
   where "st '=[' c ']=>' st' '/' s" := (ceval c st s st').
 
@@ -1825,56 +1825,56 @@ Theorem break_ignore : forall c st st' s,
      st =[ break; c ]=> st' / s ->
      st = st'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem while_continue : forall b c st st' s,
   st =[ while b do c end ]=> st' / s ->
   s = SContinue.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem while_stops_on_break : forall b c st st',
   beval st b = true ->
   st =[ c ]=> st' / SBreak ->
   st =[ while b do c end ]=> st' / SContinue.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem seq_continue : forall c1 c2 st st' st'',
   st =[ c1 ]=> st' / SContinue ->
   st' =[ c2 ]=> st'' / SContinue ->
   st =[ c1 ; c2 ]=> st'' / SContinue.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Theorem seq_stops_on_break : forall c1 c2 st st',
   st =[ c1 ]=> st' / SBreak ->
   st =[ c1 ; c2 ]=> st' / SBreak.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 3 stars, advanced, optional (while_break_true) *)
+(** **** 练习： 3 stars，高级，可选 (while_break_true) *)
 Theorem while_break_true : forall b c st st',
   st =[ while b do c end ]=> st' / SContinue ->
   beval st' b = true ->
   exists st'', st'' =[ c ]=> st' / SBreak.
 Proof.
-(* FILL IN HERE *) Admitted.
+(* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 4 stars, advanced, optional (ceval_deterministic) *)
+(** **** 练习： 4 stars，高级，可选 (ceval_deterministic) *)
 Theorem ceval_deterministic: forall (c:com) st st1 st2 s1 s2,
      st =[ c ]=> st1 / s1 ->
      st =[ c ]=> st2 / s2 ->
      st1 = st2 /\ s1 = s2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 (** [] *)
 End BreakImp.
 
-(** **** Exercise: 4 stars, standard, optional (add_for_loop)
+(** **** 练习： 4 stars，标准，可选 (add_for_loop)
 
     给命令语言加上 C 风格的 [for] 循环，更新 [ceval] 定义以给出
     [for] 循环的语义，并按需为 [for] 循环加情形，
@@ -1887,8 +1887,8 @@ End BreakImp.
     (d) 构成循环体的语句。
     （你不必为 [for] 循环发明具体 Notation，但若愿意也可以玩一玩。） *)
 
-(* FILL IN HERE
+(* 在这里填写
 
     [] *)
 
-(* 2026-11-26 15:06 *)
+(* 2026-11-26 15:54 *)

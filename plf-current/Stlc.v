@@ -473,7 +473,7 @@ where "'[' x ':=' s ']' t" := (subst x s t) (in custom stlc_tm).
     闭合项即像 [\x:Bool, x] 这样、为其提到的所有变量
     都包含绑定子的项。这样我们可以绕开这额外的复杂性；
     但在形式化更丰富的语言时必须处理它。 *)
-(** **** Exercise: 3 stars, standard (substi_correct)
+(** **** 练习： 3 stars，标准 (substi_correct)
 
     我们上面给出的定义使用 Rocq 的 [Fixpoint] 功能
     把替换定义为一个【函数】。假设相反，
@@ -485,7 +485,7 @@ where "'[' x ':=' s ']' t" := (subst x s t) (in custom stlc_tm).
 Inductive substi (s : tm) (x : string) : tm -> tm -> Prop :=
   | s_var1 :
       substi s x (tm_var x) s
-  (* FILL IN HERE *)
+  (* 在这里填写 *)
 .
 
 Hint Constructors substi : core.
@@ -493,7 +493,7 @@ Hint Constructors substi : core.
 Theorem substi_correct : forall s x t t',
   <{ [x:=s]t }> = t' <-> substi s x t t'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -684,7 +684,7 @@ Lemma step_example4' :
   <{idBB (notB true)}> -->* <{false}>.
 Proof. normalize.  Qed.
 
-(** **** Exercise: 2 stars, standard (step_example5)
+(** **** 练习： 2 stars，标准 (step_example5)
 
     试着在使用与不使用 [normalize] 两种情况下都做一遍。 *)
 
@@ -692,13 +692,13 @@ Lemma step_example5 :
        <{idBBBB idBB idB}>
   -->* idB.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 
 Lemma step_example5_with_normalize :
        <{idBBBB idBB idB}>
   -->* idB.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
@@ -849,7 +849,7 @@ Example typing_example_2 :
     Bool -> (Bool -> Bool) -> Bool }>.
 Proof. eauto 20. Qed.
 
-(** **** Exercise: 2 stars, standard, optional (typing_example_2_full)
+(** **** 练习： 2 stars，标准，可选 (typing_example_2_full)
 
     不使用 [auto]、[eauto] 或 [eapply]（或 [...]）
     证明同一结果。 *)
@@ -861,10 +861,10 @@ Example typing_example_2_full :
           (y (y x)) \in
     Bool -> (Bool -> Bool) -> Bool }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** **** Exercise: 2 stars, standard (typing_example_3)
+(** **** 练习： 2 stars，标准 (typing_example_3)
 
     形式化地证明下列定型导出式成立：
 
@@ -883,7 +883,7 @@ Example typing_example_3 :
                (y (x z)) \in
       T }>.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** 我们也可以表明某些项【不可】定型。例如，
@@ -912,7 +912,7 @@ Proof.
   discriminate H1.
 Qed.
 
-(** **** Exercise: 3 stars, standard, optional (typing_nonexample_3)
+(** **** 练习： 3 stars，标准，可选 (typing_nonexample_3)
 
     另一个反例：
 
@@ -925,9 +925,9 @@ Example typing_nonexample_3 :
       <{ empty |--
           \x:S, x x \in T }>).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* 在这里填写 *) Admitted.
 (** [] *)
 
 End STLC.
 
-(* 2026-11-26 15:07 *)
+(* 2026-11-26 15:55 *)
