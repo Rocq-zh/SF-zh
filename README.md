@@ -8,6 +8,6 @@ _[Software Foundations](https://softwarefoundations.cis.upenn.edu/)_ 中文版
 
 本书可供高年级本科生、研究生、科研工作者及具有同等学力的广大读者学习参考。阅读本书无需具备逻辑学、编程语言理论等背景知识，但一定的数学基础有助于理解书中内容。
 
-此处发布的译文为 alpha 版，错误纰漏在所难免，恳请广大读者以 issue 等形式批评指正。
+本书由 AI 辅助翻译，错漏之处在所难免，恳请广大读者以 issue 等形式批评指正。
 
 [**请勿公布习题解答！**](https://rocq-zh.github.io/SF-zh/lf-current/Preface.html#lab9)
