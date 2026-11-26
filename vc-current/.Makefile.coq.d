@@ -10,6 +10,10 @@ strlib.vo strlib.glob strlib.v.beautified strlib.required_vo: strlib.v /home/roc
 strlib.vos strlib.vok strlib.required_vos: strlib.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 hash.vo hash.glob hash.v.beautified hash.required_vo: hash.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 hash.vos hash.vok hash.required_vos: hash.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+object.vo object.glob object.v.beautified object.required_vo: object.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+object.vos object.vok object.required_vos: object.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+nonexpansive.vo nonexpansive.glob nonexpansive.v.beautified nonexpansive.required_vo: nonexpansive.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+nonexpansive.vos nonexpansive.vok nonexpansive.required_vos: nonexpansive.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 hints.vo hints.glob hints.v.beautified hints.required_vo: hints.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 hints.vos hints.vok hints.required_vos: hints.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 stdlib.vo stdlib.glob stdlib.v.beautified stdlib.required_vo: stdlib.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
@@ -42,6 +46,8 @@ Hashfun.vo Hashfun.glob Hashfun.v.beautified Hashfun.required_vo: Hashfun.v /hom
 Hashfun.vos Hashfun.vok Hashfun.required_vos: Hashfun.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Verif_hash.vo Verif_hash.glob Verif_hash.v.beautified Verif_hash.required_vo: Verif_hash.v Hashfun.vo Preface.vo hash.vo hints.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Verif_hash.vos Verif_hash.vok Verif_hash.required_vos: Verif_hash.v Hashfun.vos Preface.vos hash.vos hints.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+Verif_object.vo Verif_object.glob Verif_object.v.beautified Verif_object.required_vo: Verif_object.v Preface.vo nonexpansive.vo object.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+Verif_object.vos Verif_object.vok Verif_object.required_vos: Verif_object.v Preface.vos nonexpansive.vos object.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 VSU_intro.vo VSU_intro.glob VSU_intro.v.beautified VSU_intro.required_vo: VSU_intro.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 VSU_intro.vos VSU_intro.vok VSU_intro.required_vos: VSU_intro.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Spec_stack.vo Spec_stack.glob Spec_stack.v.beautified Spec_stack.required_vo: Spec_stack.v Spec_stdlib.vo stack2.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker

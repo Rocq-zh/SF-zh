@@ -1580,4 +1580,4 @@ End BakedInFrame.
     technique has been employed successfully in numerous formalizations of
     Separation Logic. *)
 
-(* 2026-06-19 18:16 *)
+(* 2026-11-26 07:22 *)

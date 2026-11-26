@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Spec_stdlib: Specification of external malloc, free, exit functions</title>
+<title>Spec_stdlib: 外部 malloc、free、exit 函数的规约</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -30,14 +30,14 @@
 
 <div id="main">
 
-<h1 class="libtitle">Spec_stdlib<span class="subtitle">Specification of external malloc, free, exit functions</span></h1>
+<h1 class="libtitle">Spec_stdlib<span class="subtitle">外部 malloc、free、exit 函数的规约</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
-<a id="lab178"></a><h1 class="section">Abstract Predicate Definition</h1>
+<a id="lab214"></a><h1 class="section">抽象谓词声明</h1>
 
 </div>
 <div class="code">
@@ -48,43 +48,48 @@
 </div>
 
 <div class="doc">
-In the first view chapters of this volume (<a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>,
-  <a href="Verif_triang.html"><span class="inlineref">Verif_triang</span></a>, etc.) we demonstrated all-in-one-file C programs,
-  and we used a form of <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> with the type, 
+在本卷前面几章（<a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>、
+  <a href="Verif_triang.html"><span class="inlineref">Verif_triang</span></a> 等）中，我们演示的都是单文件 C 程序。
+  所用 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 的类型为 
 </div>
 <div class="code">
 
-<span class="id" title="keyword">Require</span> <span class="id" title="library">VST.floyd.library</span>. <span class="comment">(*&nbsp;Only&nbsp;needed&nbsp;for&nbsp;the&nbsp;next&nbsp;line&nbsp;*)</span><br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="library">VST.floyd.library</span>. <span class="comment">(*&nbsp;仅为下一行所需&nbsp;*)</span><br/>
 <span class="id" title="keyword">About</span> <span class="id" title="axiom">VST.floyd.library.malloc_token</span>.<br/>
 <span class="comment">(*&nbsp;&nbsp;library.malloc_token&nbsp;:&nbsp;compspecs&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;share&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;type&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;val&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;mpred<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;Arguments&nbsp;library.malloc_token&nbsp;{cs}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-That is, <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> takes an implicit compspecs argument,
-   and the interpretation of the <span class="inlinecode"><span class="id" title="keyword">type</span></span> argument depends on the
-   compspecs.  Basically, the <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> needs to know how many
-   bytes the malloc'd record is, so it needs the compspecs in order
-   to interpret the type.
-       But now we are doing <i>modular</i> C programming, in which each .c file
-   can have its own struct and union types -- that is, its own compspecs.
-   Our <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> with a compspecs parameter cannot assume that
-   every module will have the same compspecs.  For modular programming,
-   we'll start with a more primitive form,  <span class="inlinecode"><span class="id" title="var">malloc_token_sz</span></span>, that just 
-   depends on the <i>size</i> of the object, of type <span class="inlinecode"><span class="id" title="var">Z</span></span>.  No compspecs required.
-      Later in this file, we show how to recover the type-based
-   <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> <i>within</i> each module.
+<span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 接受一个隐式的 compspecs 参数，
+   <span class="inlinecode"><span class="id" title="keyword">type</span></span> 参数的解释依赖于 compspecs。
+   基本上，<span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 需要知道
+   malloc 出来的记录有多少字节，
+   因此它需要 compspecs 来解释该类型。
 
 <div class="paragraph"> </div>
 
-   In the memory-manager APD we have two abstract predicates, <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span>
-   and <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>.  The predicate <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> represents the state
-   of the memory manager's free list.  That is, when you call <span class="inlinecode"><span class="id" title="var">free</span>(<span class="id" title="var">p</span>)</span>
-    you might imagine that the memory-block at address p gets
-    added back into a free list (or some other data structure), and
-    when you call <span class="inlinecode"><span class="id" title="var">malloc</span>(<span class="id" title="var">n</span>)</span> then it takes a block from the free list.
-    Since the internal representation of the free list is private to
-     this module (<span class="inlinecode"><span class="id" title="var">stdlib</span></span>), it's an abstract predicate.
+   但现在我们在做_模块化_ C 编程：
+   每个 .c 文件都可以有自己的结构体与联合类型，
+   也就是自己的 compspecs。
+   带 compspecs 参数的 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>
+   不能假定所有模块都有相同的 compspecs。
+   模块化编程要从一种更原始的形式开始，
+   即 <span class="inlinecode"><span class="id" title="var">malloc_token_sz</span></span>。它只依赖对象的_大小_，
+   类型为 <span class="inlinecode"><span class="id" title="var">Z</span></span>，不需要 compspecs。
+   本文件后面会展示如何在每个模块_之内_
+   恢复基于类型的 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>。
+
+<div class="paragraph"> </div>
+
+   内存管理器 APD 中有两个抽象谓词：
+   <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> 与 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>。
+   <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> 表示内存管理器空闲链表的状态。
+   调用 <span class="inlinecode"><span class="id" title="var">free</span>(<span class="id" title="var">p</span>)</span> 时，可以把地址 p 处的内存块
+   想象成加回了空闲链表（或其他某种数据结构）；
+   调用 <span class="inlinecode"><span class="id" title="var">malloc</span>(<span class="id" title="var">n</span>)</span> 时，则从空闲链表取出一个块。
+   空闲链表的内部表示是本模块（<span class="inlinecode"><span class="id" title="var">stdlib</span></span>）私有的，
+   因此它是一个抽象谓词。
 
 <div class="paragraph"> </div>
 
@@ -95,9 +100,9 @@ That is, <span class="inlinecode"><span class="id" title="var">malloc_token</spa
 <span class="id" title="keyword">Record</span> <a id="MallocFreeAPD" class="idref" href="#MallocFreeAPD"><span class="id" title="record">MallocFreeAPD</span></a> := {<br/>
 &nbsp;&nbsp;&nbsp;<a id="mem_mgr" class="idref" href="#mem_mgr"><span class="id" title="projection">mem_mgr</span></a>: <span class="id" title="definition">globals</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="definition">mpred</span>;<br/>
 &nbsp;&nbsp;&nbsp;<a id="malloc_token_sz" class="idref" href="#malloc_token_sz"><span class="id" title="projection">malloc_token_sz</span></a>: <span class="id" title="definition">share</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="inductive">val</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="definition">mpred</span>;<br/>
-&nbsp;&nbsp;&nbsp;<a id="malloc_token_sz_valid_pointer" class="idref" href="#malloc_token_sz_valid_pointer"><span class="id" title="projection">malloc_token_sz_valid_pointer</span></a>: <span class="id" title="keyword">∀</span> <a id="sh:4" class="idref" href="#sh:4"><span class="id" title="binder">sh</span></a> <a id="sz:5" class="idref" href="#sz:5"><span class="id" title="binder">sz</span></a> <a id="p:6" class="idref" href="#p:6"><span class="id" title="binder">p</span></a>, <br/>
+&nbsp;&nbsp;&nbsp;<a id="malloc_token_sz_valid_pointer" class="idref" href="#malloc_token_sz_valid_pointer"><span class="id" title="projection">malloc_token_sz_valid_pointer</span></a>: <span class="id" title="keyword">∀</span> <a id="sh:4" class="idref" href="#sh:4"><span class="id" title="binder">sh</span></a> <a id="sz:5" class="idref" href="#sz:5"><span class="id" title="binder">sz</span></a> <a id="p:6" class="idref" href="#p:6"><span class="id" title="binder">p</span></a>,<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Spec_stdlib.html#sz:5"><span class="id" title="variable">sz</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#306329b0eca7a2b86c198702f594ad8e"><span class="id" title="notation">≤</span></a> 0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Spec_stdlib.html#malloc_token_sz:3"><span class="id" title="method">malloc_token_sz</span></a> <a class="idref" href="Spec_stdlib.html#sh:4"><span class="id" title="variable">sh</span></a> <a class="idref" href="Spec_stdlib.html#sz:5"><span class="id" title="variable">sz</span></a> <a class="idref" href="Spec_stdlib.html#p:6"><span class="id" title="variable">p</span></a> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span> <span class="id" title="definition">valid_pointer</span> <a class="idref" href="Spec_stdlib.html#p:6"><span class="id" title="variable">p</span></a>;<br/>
-&nbsp;&nbsp;&nbsp;<a id="malloc_token_sz_local_facts" class="idref" href="#malloc_token_sz_local_facts"><span class="id" title="projection">malloc_token_sz_local_facts</span></a>:  <span class="id" title="keyword">∀</span> <a id="sh:8" class="idref" href="#sh:8"><span class="id" title="binder">sh</span></a> <a id="sz:9" class="idref" href="#sz:9"><span class="id" title="binder">sz</span></a> <a id="p:10" class="idref" href="#p:10"><span class="id" title="binder">p</span></a>, <br/>
+&nbsp;&nbsp;&nbsp;<a id="malloc_token_sz_local_facts" class="idref" href="#malloc_token_sz_local_facts"><span class="id" title="projection">malloc_token_sz_local_facts</span></a>:  <span class="id" title="keyword">∀</span> <a id="sh:8" class="idref" href="#sh:8"><span class="id" title="binder">sh</span></a> <a id="sz:9" class="idref" href="#sz:9"><span class="id" title="binder">sz</span></a> <a id="p:10" class="idref" href="#p:10"><span class="id" title="binder">p</span></a>,<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Spec_stdlib.html#malloc_token_sz:3"><span class="id" title="method">malloc_token_sz</span></a> <a class="idref" href="Spec_stdlib.html#sh:8"><span class="id" title="variable">sh</span></a> <a class="idref" href="Spec_stdlib.html#sz:9"><span class="id" title="variable">sz</span></a> <a class="idref" href="Spec_stdlib.html#p:10"><span class="id" title="variable">p</span></a> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span> <span class="id" title="notation">!!</span> <span class="id" title="definition">malloc_compatible</span> <a class="idref" href="Spec_stdlib.html#sz:9"><span class="id" title="variable">sz</span></a> <a class="idref" href="Spec_stdlib.html#p:10"><span class="id" title="variable">p</span></a><br/>
 }.<br/><hr class='doublespaceincode'/>
 #[<span class="id" title="var">export</span>] <span class="id" title="keyword">Hint</span> <span class="id" title="keyword">Resolve</span> <span class="id" title="var">malloc_token_sz_valid_pointer</span> : <span class="id" title="var">valid_pointer</span>.<br/>
@@ -105,11 +110,11 @@ That is, <span class="inlinecode"><span class="id" title="var">malloc_token</spa
 </div>
 
 <div class="doc">
-<a id="lab179"></a><h1 class="section">Abstract Specification Interface</h1>
+<a id="lab215"></a><h1 class="section">抽象规约接口</h1>
 
 <div class="paragraph"> </div>
 
- As usual, build a Section to parameterize the interface by the APD: 
+ 与通常一样，用一个 Section 让接口带上 APD 参数： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Section</span> <a id="MallocFreeASI" class="idref" href="#MallocFreeASI"><span class="id" title="section">MallocFreeASI</span></a>.<br/>
@@ -117,11 +122,12 @@ That is, <span class="inlinecode"><span class="id" title="var">malloc_token</spa
 </div>
 
 <div class="doc">
-Specification of <span class="inlinecode"><span class="id" title="var">malloc</span></span> has the same issue with <span class="inlinecode"><span class="id" title="var">compspecs</span></span> that we
-  discussed above for <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>:  That is, we need the ASI to be 
-  independent of any particular module's struct/union declarations.
-  So we will define <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> which is a size-based, not type-based,
-  specification. 
+<span class="inlinecode"><span class="id" title="var">malloc</span></span> 的规约与上面 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 的
+  <span class="inlinecode"><span class="id" title="var">compspecs</span></span> 问题相同：
+  ASI 必须独立于任何特定模块的
+  结构体/联合声明。
+  因此我们定义 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>，
+  它是基于大小而非基于类型的规约。 
 </div>
 <div class="code">
 
@@ -154,8 +160,8 @@ Specification of <span class="inlinecode"><span class="id" title="var">malloc</s
 </div>
 
 <div class="doc">
- Of course the <span class="inlinecode"><span class="id" title="var">exit</span></span> system call is not really part of the malloc/free 
-   library, but this is a convenient place to put its specification. 
+当然，<span class="inlinecode"><span class="id" title="var">exit</span></span> 系统调用并不真正属于 malloc/free
+   库，但这里是放置其规约的方便之处。 
 </div>
 <div class="code">
 
@@ -169,8 +175,8 @@ Specification of <span class="inlinecode"><span class="id" title="var">malloc</s
 </div>
 
 <div class="doc">
-And now we can construct the ASI, which (as usual) is just a list
-  of (APD-parameterized) funspecs. 
+现在可以构造 ASI 了。与通常一样，
+   它只是（由 APD 参数化的）函数规约的列表。 
 </div>
 <div class="code">
 
@@ -179,28 +185,28 @@ And now we can construct the ASI, which (as usual) is just a list
 </div>
 
 <div class="doc">
-<a id="lab180"></a><h1 class="section">Type-based specification of malloc and free</h1>
+<a id="lab216"></a><h1 class="section">基于类型的 malloc 与 free 规约</h1>
 
 <div class="paragraph"> </div>
 
- Of course, it is much easer for the user to use a funspec for
-  malloc whose postcondition has a <span class="inlinecode"><span class="id" title="var">data_at_</span></span> of the right type.
-  So here we will define an alternate <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> and <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>
-  that uses compspecs and types. 
+ 当然，对用户来说，更方便的是这样一种 malloc 函数规约：
+  其后置条件中带有正确类型的 <span class="inlinecode"><span class="id" title="var">data_at_</span></span>。
+  因此这里我们定义另一种 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 与 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>，
+  它们使用 compspecs 与类型。 
 </div>
 <div class="code">
 
-<span class="id" title="keyword">Definition</span> <a id="malloc_token" class="idref" href="#malloc_token"><span class="id" title="definition">malloc_token</span></a> {<a id="cs:27" class="idref" href="#cs:27"><span class="id" title="binder">cs</span></a>: <span class="id" title="class">compspecs</span>} (<a id="M:28" class="idref" href="#M:28"><span class="id" title="binder">M</span></a>:<a class="idref" href="Spec_stdlib.html#MallocFreeAPD"><span class="id" title="record">MallocFreeAPD</span></a>) <a id="sh:29" class="idref" href="#sh:29"><span class="id" title="binder">sh</span></a> <a id="t:30" class="idref" href="#t:30"><span class="id" title="binder">t</span></a> <a id="v:31" class="idref" href="#v:31"><span class="id" title="binder">v</span></a> := <br/>
-&nbsp;&nbsp;&nbsp;<span class="id" title="notation">!!</span> <span class="id" title="definition">field_compatible</span> <a class="idref" href="Spec_stdlib.html#t:30"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a> <a class="idref" href="Spec_stdlib.html#v:31"><span class="id" title="variable">v</span></a> <span class="id" title="notation">&amp;&amp;</span> <br/>
+<span class="id" title="keyword">Definition</span> <a id="malloc_token" class="idref" href="#malloc_token"><span class="id" title="definition">malloc_token</span></a> {<a id="cs:27" class="idref" href="#cs:27"><span class="id" title="binder">cs</span></a>: <span class="id" title="class">compspecs</span>} (<a id="M:28" class="idref" href="#M:28"><span class="id" title="binder">M</span></a>:<a class="idref" href="Spec_stdlib.html#MallocFreeAPD"><span class="id" title="record">MallocFreeAPD</span></a>) <a id="sh:29" class="idref" href="#sh:29"><span class="id" title="binder">sh</span></a> <a id="t:30" class="idref" href="#t:30"><span class="id" title="binder">t</span></a> <a id="v:31" class="idref" href="#v:31"><span class="id" title="binder">v</span></a> :=<br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="notation">!!</span> <span class="id" title="definition">field_compatible</span> <a class="idref" href="Spec_stdlib.html#t:30"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a> <a class="idref" href="Spec_stdlib.html#v:31"><span class="id" title="variable">v</span></a> <span class="id" title="notation">&amp;&amp;</span><br/>
 &nbsp;&nbsp;&nbsp;<a class="idref" href="Spec_stdlib.html#malloc_token_sz"><span class="id" title="projection">malloc_token_sz</span></a> <a class="idref" href="Spec_stdlib.html#M:28"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stdlib.html#sh:29"><span class="id" title="variable">sh</span></a> (<span class="id" title="definition">sizeof</span> <a class="idref" href="Spec_stdlib.html#t:30"><span class="id" title="variable">t</span></a>) <a class="idref" href="Spec_stdlib.html#v:31"><span class="id" title="variable">v</span></a>.<br/><hr class='doublespaceincode'/>
-<span class="id" title="keyword">Lemma</span> <a id="malloc_token_valid_pointer" class="idref" href="#malloc_token_valid_pointer"><span class="id" title="lemma">malloc_token_valid_pointer</span></a>: <span class="id" title="keyword">∀</span> {<a id="cs:32" class="idref" href="#cs:32"><span class="id" title="binder">cs</span></a>: <span class="id" title="class">compspecs</span>} <a id="M:33" class="idref" href="#M:33"><span class="id" title="binder">M</span></a> <a id="sh:34" class="idref" href="#sh:34"><span class="id" title="binder">sh</span></a> <a id="t:35" class="idref" href="#t:35"><span class="id" title="binder">t</span></a> <a id="p:36" class="idref" href="#p:36"><span class="id" title="binder">p</span></a>, <br/>
+<span class="id" title="keyword">Lemma</span> <a id="malloc_token_valid_pointer" class="idref" href="#malloc_token_valid_pointer"><span class="id" title="lemma">malloc_token_valid_pointer</span></a>: <span class="id" title="keyword">∀</span> {<a id="cs:32" class="idref" href="#cs:32"><span class="id" title="binder">cs</span></a>: <span class="id" title="class">compspecs</span>} <a id="M:33" class="idref" href="#M:33"><span class="id" title="binder">M</span></a> <a id="sh:34" class="idref" href="#sh:34"><span class="id" title="binder">sh</span></a> <a id="t:35" class="idref" href="#t:35"><span class="id" title="binder">t</span></a> <a id="p:36" class="idref" href="#p:36"><span class="id" title="binder">p</span></a>,<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="definition">sizeof</span> <a class="idref" href="Spec_stdlib.html#t:35"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#306329b0eca7a2b86c198702f594ad8e"><span class="id" title="notation">≤</span></a> 0 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Spec_stdlib.html#malloc_token"><span class="id" title="definition">malloc_token</span></a> <a class="idref" href="Spec_stdlib.html#M:33"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stdlib.html#sh:34"><span class="id" title="variable">sh</span></a> <a class="idref" href="Spec_stdlib.html#t:35"><span class="id" title="variable">t</span></a> <a class="idref" href="Spec_stdlib.html#p:36"><span class="id" title="variable">p</span></a> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span> <span class="id" title="definition">valid_pointer</span> <a class="idref" href="Spec_stdlib.html#p:36"><span class="id" title="variable">p</span></a>.<br/>
 <span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">intros</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Spec_stdlib.html#malloc_token"><span class="id" title="definition">malloc_token</span></a>.<br/>
 &nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="method">andp_left2</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="Spec_stdlib.html#malloc_token_sz_valid_pointer"><span class="id" title="projection">malloc_token_sz_valid_pointer</span></a>; <span class="id" title="tactic">auto</span>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Ltac</span> <span class="id" title="var">malloc_token_data_at_valid_pointer</span> :=<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;If&nbsp;the&nbsp;size&nbsp;of&nbsp;t&nbsp;is&nbsp;unknown,&nbsp;can&nbsp;still&nbsp;prove&nbsp;valid&nbsp;pointer<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;from&nbsp;(malloc_token&nbsp;sh&nbsp;t&nbsp;p&nbsp;*&nbsp;...&nbsp;*&nbsp;data_at<span class="inlinecode"><span class="id" title="var">_</span></span>&nbsp;sh&nbsp;t&nbsp;p)&nbsp;&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;即使&nbsp;t&nbsp;的大小未知，仍可从<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(malloc_token&nbsp;sh&nbsp;t&nbsp;p&nbsp;*&nbsp;...&nbsp;*&nbsp;data_at<span class="inlinecode"><span class="id" title="var">_</span></span>&nbsp;sh&nbsp;t&nbsp;p)&nbsp;证明有效指针&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span> &#x22A2; ?<span class="id" title="var">A</span> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span> <span class="id" title="definition">valid_pointer</span> ?<span class="id" title="var">p</span> ⇒<br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <span class="id" title="var">A</span> <span class="id" title="keyword">with</span><br/>
 &nbsp;&nbsp;&nbsp;| <span class="id" title="keyword">context</span> [<a class="idref" href="Spec_stdlib.html#malloc_token"><span class="id" title="definition">malloc_token</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ?<span class="id" title="var">t</span> <span class="id" title="var">p</span>] ⇒<br/>
@@ -260,26 +266,28 @@ And now we can construct the ASI, which (as usual) is just a list
 </div>
 
 <div class="doc">
-<a id="lab181"></a><h2 class="section">How to use the type-based <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span></h2>
+<a id="lab217"></a><h2 class="section">如何使用基于类型的 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span></h2>
 
 <div class="paragraph"> </div>
 
- Both <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> and <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> are specifications of the 
-  same malloc function, so any given program (.c file) can be verified
-  using either of the specs.  However, since the ASI provides
-  <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>, then in order to use <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> in the verification
-  of the client, one must do <span class="inlinecode"><span class="id" title="var">forward_call</span></span> with the (optional)
-  <span class="inlinecode"><span class="id" title="var">funspec_sub</span></span> argument.
+ <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> 与 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>
+  是同一个 malloc 函数的两种规约，
+  任何给定程序（.c 文件）
+  都可以用其中之一来验证。
+  然而 ASI 提供的是 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>。
+  想在客户端验证中使用 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>，
+  就要在 <span class="inlinecode"><span class="id" title="var">forward_call</span></span> 中传入（可选的）
+  <span class="inlinecode"><span class="id" title="var">funspec_sub</span></span> 参数。
 
 <div class="paragraph"> </div>
 
-   Here we prove that (for any compspecs), 
-    <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> implies <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>. 
+   这里我们证明：对任何 compspecs，
+    <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> 都蕴含 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Lemma</span> <a id="malloc_spec_sub" class="idref" href="#malloc_spec_sub"><span class="id" title="lemma">malloc_spec_sub</span></a>:<br/>
-&nbsp;<span class="id" title="keyword">∀</span>  (<a id="M:55" class="idref" href="#M:55"><span class="id" title="binder">M</span></a>:<a class="idref" href="Spec_stdlib.html#MallocFreeAPD"><span class="id" title="record">MallocFreeAPD</span></a>) {<a id="cs:56" class="idref" href="#cs:56"><span class="id" title="binder">cs</span></a>: <span class="id" title="class">compspecs</span>} (<a id="t:57" class="idref" href="#t:57"><span class="id" title="binder">t</span></a>: <span class="id" title="inductive">type</span>), <br/>
+&nbsp;<span class="id" title="keyword">∀</span>  (<a id="M:55" class="idref" href="#M:55"><span class="id" title="binder">M</span></a>:<a class="idref" href="Spec_stdlib.html#MallocFreeAPD"><span class="id" title="record">MallocFreeAPD</span></a>) {<a id="cs:56" class="idref" href="#cs:56"><span class="id" title="binder">cs</span></a>: <span class="id" title="class">compspecs</span>} (<a id="t:57" class="idref" href="#t:57"><span class="id" title="binder">t</span></a>: <span class="id" title="inductive">type</span>),<br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="definition">funspec_sub</span> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> (<a class="idref" href="Spec_stdlib.html#malloc_spec_sz"><span class="id" title="definition">malloc_spec_sz</span></a> <a class="idref" href="Spec_stdlib.html#M:55"><span class="id" title="variable">M</span></a>)) (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> (<a class="idref" href="Spec_stdlib.html#malloc_spec"><span class="id" title="definition">malloc_spec</span></a> <a class="idref" href="Spec_stdlib.html#M:55"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stdlib.html#t:57"><span class="id" title="variable">t</span></a>)).<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="var">do_funspec_sub</span>. <span class="id" title="tactic">rename</span> <span class="id" title="var">w</span> <span class="id" title="var">into</span> <span class="id" title="var">gv</span>. <span class="id" title="tactic">clear</span> <span class="id" title="var">H</span>.<br/>
@@ -295,7 +303,7 @@ And now we can construct the ASI, which (as usual) is just a list
 &nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <span class="id" title="lemma">memory_block_data_at_</span>; <span class="id" title="tactic">auto</span>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Lemma</span> <a id="free_spec_sub" class="idref" href="#free_spec_sub"><span class="id" title="lemma">free_spec_sub</span></a>:<br/>
-&nbsp;<span class="id" title="keyword">∀</span> (<a id="M:58" class="idref" href="#M:58"><span class="id" title="binder">M</span></a>:<a class="idref" href="Spec_stdlib.html#MallocFreeAPD"><span class="id" title="record">MallocFreeAPD</span></a>) {<a id="cs:59" class="idref" href="#cs:59"><span class="id" title="binder">cs</span></a>: <span class="id" title="class">compspecs</span>} (<a id="t:60" class="idref" href="#t:60"><span class="id" title="binder">t</span></a>: <span class="id" title="inductive">type</span>), <br/>
+&nbsp;<span class="id" title="keyword">∀</span> (<a id="M:58" class="idref" href="#M:58"><span class="id" title="binder">M</span></a>:<a class="idref" href="Spec_stdlib.html#MallocFreeAPD"><span class="id" title="record">MallocFreeAPD</span></a>) {<a id="cs:59" class="idref" href="#cs:59"><span class="id" title="binder">cs</span></a>: <span class="id" title="class">compspecs</span>} (<a id="t:60" class="idref" href="#t:60"><span class="id" title="binder">t</span></a>: <span class="id" title="inductive">type</span>),<br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="definition">funspec_sub</span> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> (<a class="idref" href="Spec_stdlib.html#free_spec_sz"><span class="id" title="definition">free_spec_sz</span></a> <a class="idref" href="Spec_stdlib.html#M:58"><span class="id" title="variable">M</span></a>)) (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> (<a class="idref" href="Spec_stdlib.html#free_spec"><span class="id" title="definition">free_spec</span></a> <a class="idref" href="Spec_stdlib.html#M:58"><span class="id" title="variable">M</span></a> <a class="idref" href="Spec_stdlib.html#t:60"><span class="id" title="variable">t</span></a>)).<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="var">do_funspec_sub</span>. <span class="id" title="tactic">destruct</span> <span class="id" title="var">w</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">p</span> <span class="id" title="var">gv</span>]. <span class="id" title="tactic">clear</span> <span class="id" title="var">H</span>.<br/>
@@ -307,8 +315,8 @@ And now we can construct the ASI, which (as usual) is just a list
 </div>
 
 <div class="doc">
-Now, the pattern for using <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> will be as shown in
-  <a href="VSU_stack.html"><span class="inlineref">VSU_stack</span></a>, like this:
+使用 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> 的模式
+  如 <a href="VSU_stack.html"><span class="inlineref">VSU_stack</span></a> 所示，像这样：
 
 <div class="paragraph"> </div>
 
@@ -320,26 +328,28 @@ Now, the pattern for using <span class="inlinecode"><span class="id" title="var"
 
 <div class="paragraph"> </div>
 
-   It works like this:  <span class="inlinecode"><span class="id" title="var">t</span></span> (or, for example, <span class="inlinecode"><span class="id" title="var">Tstruct</span></span> <span class="inlinecode"><span class="id" title="var">_cons</span></span> <span class="inlinecode"><span class="id" title="var">noattr</span></span>) is
-   any type of the client's choosing, interpreted using the client's own
-   compspecs.  <span class="inlinecode"><span class="id" title="var">forward_call</span></span> looks up <span class="inlinecode"><span class="id" title="var">malloc</span></span> in the imported
-   ASIs (that is, in the Gprog), and finds <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> as its 
-   specification.   Then it uses the <span class="inlinecode"><span class="id" title="var">funspec_sub</span></span> proof to adapt
-   the spec into <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode">{<span class="id" title="var">cs</span>}</span> <span class="inlinecode"><span class="id" title="var">t</span></span>, where the <span class="inlinecode"><span class="id" title="var">cs</span></span> argument is
-   instantiated using the <i>client's</i>  compspecs, as desired.
+   其中 <span class="inlinecode"><span class="id" title="var">t</span></span>（或如 <span class="inlinecode"><span class="id" title="var">Tstruct</span></span> <span class="inlinecode"><span class="id" title="var">_cons</span></span> <span class="inlinecode"><span class="id" title="var">noattr</span></span>）
+   是客户端任选的类型，
+   由客户端自己的 compspecs 解释。
+   <span class="inlinecode"><span class="id" title="var">forward_call</span></span> 在导入的 ASI（即 Gprog）中
+   查找 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，找到的规约是 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>。
+   接着它用 <span class="inlinecode"><span class="id" title="var">funspec_sub</span></span> 证明，
+   把该规约调整为 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode">{<span class="id" title="var">cs</span>}</span> <span class="inlinecode"><span class="id" title="var">t</span></span>，
+   其中 <span class="inlinecode"><span class="id" title="var">cs</span></span> 参数按需用_客户端的_
+   compspecs 实例化。
 
 <div class="paragraph"> </div>
 
-   And similarly for <span class="inlinecode"><span class="id" title="var">free</span></span>.
+   <span class="inlinecode"><span class="id" title="var">free</span></span> 同理。
 
 <div class="paragraph"> </div>
 
-<a id="lab182"></a><h2 class="section">Next Chapter: <a href="VSU_stack.html"><span class="inlineref">VSU_stack</span></a></h2>
+<a id="lab218"></a><h2 class="section">下一章：<a href="VSU_stack.html"><span class="inlineref">VSU_stack</span></a></h2>
 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-06-19&nbsp;18:20&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-11-26&nbsp;07:25&nbsp;*)</span><br/>
 </div>
 </div>
 

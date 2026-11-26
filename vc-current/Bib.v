@@ -1,16 +1,20 @@
-(** * Bib: Bibliography *)
+(** * Bib: 参考文献 *)
 
 (* ################################################################# *)
-(** * Resources cited in this volume *)
+(** * 本卷引用的资源 *)
 
 (**
+[Appel 2015a] Verifiable C: Applying the Verified Software Toolchain to C programs,
+ by Andrew W. Appel, Lennart Beringer, Qinxiang Cao, and Josiah Dodds, 2015.
+  {https://github.com/PrincetonUniversity/VST/blob/master/doc/VC.pdf}
 
 [Appel 2014] Program Logics for Certified Compilers,
  by Andrew W. Appel with Robert Dockins, Aquinas Hobor, Lennart Beringer,
  Josiah Dodds, Gordon Stewart, Sandrine Blazy, and Xavier Leroy.
  Cambridge University Press, 2014.
++ {https://www.cs.princeton.edu/~appel/papers/plcc.pdf}
 
-[Appel 2015]  Verification of a Cryptographic Primitive: SHA-256,
+[Appel 2015b]  Verification of a Cryptographic Primitive: SHA-256,
  by Andrew W. Appel, ACM Transactions on Programming Languages and
  Systems 37(2) 7:1-7:31, April 2015.
  {https://www.cs.princeton.edu/~appel/papers/verif-sha-2.pdf}
@@ -89,4 +93,4 @@
 
 *)
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

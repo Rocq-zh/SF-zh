@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>ImpParser: Lexing and Parsing in Rocq</title>
+<title>ImpParser: Rocq 中的词法分析与语法分析</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,30 +31,23 @@
 
 <div id="main">
 
-<h1 class="libtitle">ImpParser<span class="subtitle">Lexing and Parsing in Rocq</span></h1>
+<h1 class="libtitle">ImpParser<span class="subtitle">Rocq 中的词法分析与语法分析</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- The development of the Imp language in <span class="inlinecode"><span class="id" title="var">Imp.v</span></span> completely ignores
-    issues of concrete syntax -- how an ascii string that a programmer
-    might write gets translated into abstract syntax trees defined by
-    the datatypes <span class="inlinecode"><span class="id" title="var">aexp</span></span>, <span class="inlinecode"><span class="id" title="var">bexp</span></span>, and <span class="inlinecode"><span class="id" title="var">com</span></span>.  In this chapter, we
-    illustrate how the rest of the story can be filled in by building
-    a simple lexical analyzer and parser using Rocq's functional
-    programming facilities. 
+ <span class="inlinecode"><span class="id" title="var">Imp.v</span></span> 展开 Imp 语言时，完全略去了具体语法问题：
+    程序员写下的 ASCII 字符串，如何翻译成由 <span class="inlinecode"><span class="id" title="var">aexp</span></span>、<span class="inlinecode"><span class="id" title="var">bexp</span></span> 与 <span class="inlinecode"><span class="id" title="var">com</span></span>
+    定义的抽象语法树。本章用 Rocq 的函数式编程设施，构造一个简单的
+    词法分析器与解析器，补上故事的其余部分。 
 <div class="paragraph"> </div>
 
- It is not important to understand all the details here (and
-    accordingly, the explanations are fairly terse and there are no
-    exercises).  The main point is simply to demonstrate that it can
-    be done.  You are invited to look through the code -- most of it
-    is not very complicated, though the parser relies on some
-    "monadic" programming idioms that may require a little work to
-    make out -- but most readers will probably want to just skim down
-    to the Examples section at the very end to get the punchline. 
+ 并不需要理解这里的全部细节（因此解释相当简短，也没有练习）。
+    要点只是表明这件事做得到。代码可以浏览：大部分并不太复杂。
+    解析器依赖一些需要稍加辨认的「单子式」编程习语。
+    多数读者大概只想略读到末尾的 Examples 一节，抓住要点即可。 
 </div>
 <div class="code">
 
@@ -70,22 +63,22 @@
 </div>
 
 <div class="doc">
-<a id="lab440"></a><h1 class="section">Internals</h1>
+<a id="lab485"></a><h1 class="section">内部机制</h1>
 
 </div>
 
 <div class="doc">
-<a id="lab441"></a><h2 class="section">Lexical Analysis</h2>
+<a id="lab486"></a><h2 class="section">词法分析</h2>
 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Definition</span> <a id="isWhite" class="idref" href="#isWhite"><span class="id" title="definition">isWhite</span></a> (<a id="c:1" class="idref" href="#c:1"><span class="id" title="binder">c</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.Ascii.html#ascii"><span class="id" title="inductive">ascii</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> :=<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">let</span> <a id="n:2" class="idref" href="#n:2"><span class="id" title="binder">n</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.Ascii.html#nat_of_ascii"><span class="id" title="definition">nat_of_ascii</span></a> <a class="idref" href="ImpParser.html#c:1"><span class="id" title="variable">c</span></a> <span class="id" title="keyword">in</span><br/>
-&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="ImpParser.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 32)   <span class="comment">(*&nbsp;space&nbsp;*)</span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="ImpParser.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 9))   <span class="comment">(*&nbsp;tab&nbsp;*)</span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="ImpParser.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 10)   <span class="comment">(*&nbsp;linefeed&nbsp;*)</span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="ImpParser.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 13)). <span class="comment">(*&nbsp;Carriage&nbsp;return.&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="ImpParser.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 32)   <span class="comment">(*&nbsp;空格&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="ImpParser.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 9))   <span class="comment">(*&nbsp;制表符&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="ImpParser.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 10)   <span class="comment">(*&nbsp;换行&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="ImpParser.html#n:2"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 13)). <span class="comment">(*&nbsp;回车。&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Notation</span> <a id="0f31f5c1c6b6a21a3a187247222bc9e<sub>4</sub>" class="idref" href="#0f31f5c1c6b6a21a3a187247222bc9e<sub>4</sub>"><span class="id" title="notation">&quot;</span></a>x '&lt;=?' y" := (<span class="id" title="var">x</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Nat.html#0f31f5c1c6b6a21a3a187247222bc9e<sub>4</sub>"><span class="id" title="notation">&lt;=?</span></a> <span class="id" title="var">y</span>)<br/>
 &nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 70, <span class="id" title="keyword">no</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">nat_scope</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Definition</span> <a id="isLowerAlpha" class="idref" href="#isLowerAlpha"><span class="id" title="definition">isLowerAlpha</span></a> (<a id="c:3" class="idref" href="#c:3"><span class="id" title="binder">c</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.Ascii.html#ascii"><span class="id" title="inductive">ascii</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> :=<br/>
@@ -153,15 +146,15 @@
 </div>
 
 <div class="doc">
-<a id="lab442"></a><h2 class="section">Parsing</h2>
+<a id="lab487"></a><h2 class="section">解析</h2>
 
 <div class="paragraph"> </div>
 
-<a id="lab443"></a><h3 class="section">Options With Errors</h3>
+<a id="lab488"></a><h3 class="section">带错误信息的 option</h3>
 
 <div class="paragraph"> </div>
 
- An <span class="inlinecode"><span class="id" title="var">option</span></span> type with error messages: 
+ 一个带错误信息的 <span class="inlinecode"><span class="id" title="var">option</span></span> 类型： 
 </div>
 <div class="code">
 
@@ -173,8 +166,7 @@
 </div>
 
 <div class="doc">
-Some syntactic sugar to make writing nested match-expressions on
-    optionE more convenient. 
+一点语法糖，让对 optionE 编写嵌套的 match 表达式更方便。 
 </div>
 <div class="code">
 
@@ -196,7 +188,7 @@ Some syntactic sugar to make writing nested match-expressions on
 </div>
 
 <div class="doc">
-<a id="lab444"></a><h3 class="section">Generic Combinators for Building Parsers</h3>
+<a id="lab489"></a><h3 class="section">用于构造解析器的通用组合子</h3>
 
 </div>
 <div class="code">
@@ -216,7 +208,7 @@ Some syntactic sugar to make writing nested match-expressions on
 </div>
 
 <div class="doc">
-A (step-indexed) parser that expects zero or more <span class="inlinecode"><span class="id" title="var">p</span></span>s: 
+一个（按步数索引的）解析器，期望零个或多个 <span class="inlinecode"><span class="id" title="var">p</span></span>： 
 </div>
 <div class="code">
 
@@ -225,7 +217,7 @@ A (step-indexed) parser that expects zero or more <span class="inlinecode"><span
 </div>
 
 <div class="doc">
-A parser that expects a given token, followed by <span class="inlinecode"><span class="id" title="var">p</span></span>: 
+一个期望给定记号、后接 <span class="inlinecode"><span class="id" title="var">p</span></span> 的解析器： 
 </div>
 <div class="code">
 
@@ -242,7 +234,7 @@ A parser that expects a given token, followed by <span class="inlinecode"><span 
 </div>
 
 <div class="doc">
-A parser that expects a particular token: 
+一个期望特定记号的解析器： 
 </div>
 <div class="code">
 
@@ -251,11 +243,11 @@ A parser that expects a particular token:
 </div>
 
 <div class="doc">
-<a id="lab445"></a><h3 class="section">A Recursive-Descent Parser for Imp</h3>
+<a id="lab490"></a><h3 class="section">Imp 的递归下降解析器</h3>
 
 <div class="paragraph"> </div>
 
- Identifiers: 
+ 标识符： 
 </div>
 <div class="code">
 
@@ -272,7 +264,7 @@ A parser that expects a particular token:
 </div>
 
 <div class="doc">
-Numbers: 
+数字： 
 </div>
 <div class="code">
 
@@ -295,7 +287,7 @@ Numbers:
 </div>
 
 <div class="doc">
-Parse arithmetic expressions 
+解析算术表达式 
 </div>
 <div class="code">
 
@@ -342,7 +334,7 @@ Parse arithmetic expressions
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="ImpParser.html#c2b4d6f0daa4552d70137fd9d8530127"><span class="id" title="notation">'</span></a> <a id="pat:93" class="idref" href="#pat:93"><span class="id" title="binder">(</span></a><a id="e:92" class="idref" href="#e:92"><span class="id" title="binder"><span id="pat:93" class="id">e</span></span></a><a id="pat:93" class="idref" href="#pat:93"><span class="id" title="binder">,</span></a> <a id="rest':91" class="idref" href="#rest':91"><span class="id" title="binder"><span id="pat:93" class="id">rest'</span></span></a><a id="pat:93" class="idref" href="#pat:93"><span class="id" title="binder">)</span></a> <a class="idref" href="ImpParser.html#c2b4d6f0daa4552d70137fd9d8530127"><span class="id" title="notation">&lt;-</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="ImpParser.html#firstExpect"><span class="id" title="definition">firstExpect</span></a> "-"<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="ImpParser.html#parseProductExp:64"><span class="id" title="definition">parseProductExp</span></a> <span class="id" title="var">steps'</span>) <a class="idref" href="ImpParser.html#xs:90"><span class="id" title="variable">xs</span></a> <a class="idref" href="ImpParser.html#c2b4d6f0daa4552d70137fd9d8530127"><span class="id" title="notation">;;</span></a><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="ImpParser.html#SomeE"><span class="id" title="constructor">SomeE</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="Imp.html#:::'false'"><span class="id" title="notation">false</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <a class="idref" href="ImpParser.html#e:92"><span class="id" title="variable">e</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">),</span></a> <a class="idref" href="ImpParser.html#rest':91"><span class="id" title="variable">rest'</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="ImpParser.html#SomeE"><span class="id" title="constructor">SomeE</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="Imp.html#:::'false'"><span class="id" title="notation">false</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <a class="idref" href="ImpParser.html#e:92"><span class="id" title="variable">e</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">),</span></a> <a class="idref" href="ImpParser.html#rest':91"><span class="id" title="variable">rest'</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">steps'</span> <a class="idref" href="ImpParser.html#rest:87"><span class="id" title="variable">rest</span></a> <a class="idref" href="ImpParser.html#c2b4d6f0daa4552d70137fd9d8530127"><span class="id" title="notation">;;</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="ImpParser.html#SomeE"><span class="id" title="constructor">SomeE</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#fold_left"><span class="id" title="definition">fold_left</span></a> (<span class="id" title="keyword">fun</span> <a id="e<sub>0</sub>:100" class="idref" href="#e<sub>0</sub>:100"><span class="id" title="binder">e<sub>0</sub></span></a> <a id="term:101" class="idref" href="#term:101"><span class="id" title="binder">term</span></a> ⇒<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="ImpParser.html#term:101"><span class="id" title="variable">term</span></a> <span class="id" title="keyword">with</span><br/>
@@ -356,7 +348,7 @@ Parse arithmetic expressions
 </div>
 
 <div class="doc">
-Parsing boolean expressions: 
+解析布尔表达式： 
 </div>
 <div class="code">
 
@@ -424,7 +416,7 @@ Eval&nbsp;compute&nbsp;in<br/>
 </div>
 
 <div class="doc">
-Parsing commands: 
+解析命令： 
 </div>
 <div class="code">
 
@@ -490,7 +482,7 @@ Parsing commands:
 </div>
 
 <div class="doc">
-<a id="lab446"></a><h1 class="section">Examples</h1>
+<a id="lab491"></a><h1 class="section">示例</h1>
 
 </div>
 <div class="code">
@@ -539,7 +531,7 @@ Parsing commands:
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Imp.html#:com:com_scope:'while'_x_'do'_x_'end'"><span class="id" title="notation">end</span></a><a class="idref" href="Imp.html#313afe74ec81f2da17d8e7bca3b042e<sub>7</sub>"><span class="id" title="notation">;</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"x" <a class="idref" href="Imp.html#91e9aa710642047a93142bdf557f1a1b"><span class="id" title="notation">:=</span></a> "z" <a class="idref" href="Imp.html#23430cd9e427d30c054d4f029e39cb7f"><span class="id" title="notation">}&gt;</span></a>.<br/>
 <span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">cbv</span>. <span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;2026-06-19&nbsp;18:13&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-11-26&nbsp;07:18&nbsp;*)</span><br/>
 </div>
 </div>
 

@@ -1,30 +1,26 @@
-(** * UseAuto: Theory and Practice of Automation in Rocq Proofs *)
-(* Chapter written and maintained by Arthur Chargueraud *)
+(** * UseAuto：Rocq 证明中自动化的理论与实践 *)
+(* 本章由 Arthur Chargueraud 编写并维护 *)
 
-(** In a machine-checked proof, every single detail has to be
-    justified.  This can result in huge proof scripts. Fortunately,
-    Rocq comes with a proof-search mechanism and with several decision
-    procedures that enable the system to automatically synthesize
-    simple pieces of proof. Automation is very powerful when set up
-    appropriately. The purpose of this chapter is to explain the
-    basics of how automation works in Rocq.
+(** 在机器检验的证明中，每个细节都必须得到论证，
+    这可能导致庞大的证明脚本。幸运的是，Rocq 带有
+    【证明搜索|Proof Search】机制和若干【判定过程|Decision Procedure】，
+    使系统能自动合成简单的证明片段。
+    【自动化|Automation】设置得当时威力巨大。
+    本章的目的在于解释 Rocq 中自动化工作的基本原理。
 
-    The chapter is organized in two parts. The first part focuses on a
-    general mechanism called "proof search." In short, proof search
-    consists in naively trying to apply lemmas and assumptions in all
-    possible ways. The second part describes "decision procedures",
-    which are tactics that are very good at solving proof obligations
-    that fall in some particular fragments of the logic of Rocq.
+    本章分为两部分。第一部分聚焦一个叫「证明搜索」的一般机制。
+    简言之，证明搜索就是朴素地尝试以所有可能的方式
+    应用【引理|Lemma】与假设。第二部分描述「判定过程」，
+    即非常擅长解决落在 Rocq 逻辑某些特定片段中的
+    证明义务的策略。
 
-    Many of the examples used in this chapter consist of small lemmas
-    that have been made up to illustrate particular aspects of automation.
-    These examples are completely independent from the rest of the Software
-    Foundations course. This chapter also contains some bigger examples
-    which are used to explain how to use automation in realistic proofs.
-    These examples are taken from other chapters of the course (mostly
-    from STLC), and the proofs that we present make use of the tactics
-    from the library [LibTactics.v], which is presented in the chapter
-    [UseTactics]. *)
+    本章使用的许多示例是为了说明自动化特定方面而编造的小引理。
+    这些示例与《软件基础》课程的其余部分完全独立。
+    本章还含有一些较大的示例，用来解释
+    如何在真实证明中使用自动化。
+    这些示例取自课程的其他章节（大多来自 STLC），
+    我们所展示的证明使用了 [LibTactics.v] 库中的策略，
+    该库在 [UseTactics] 一章中介绍。 *)
 
 From Stdlib Require Import Arith.
 
@@ -39,73 +35,72 @@ From Stdlib Require Import List.
 
 
 (* ################################################################# *)
-(** * Basic Features of Proof Search *)
+(** * 证明搜索的基本特性 *)
 
-(** The idea of proof search is to replace a sequence of tactics
-    applying lemmas and assumptions with a call to a single tactic,
-    for example [auto]. This form of proof automation saves a lot of
-    effort. It typically leads to much shorter proof scripts, and to
-    scripts that are typically more robust to change.  If one makes a
-    little change to a definition, a proof that exploits automation
-    probably won't need to be modified at all. Of course, using too
-    much automation is a bad idea.  When a proof script no longer
-    records the main arguments of a proof, it becomes difficult to fix
-    it when it gets broken after a change in a definition. Overall, a
-    reasonable use of automation is generally a big win, as it saves a
-    lot of time both in building proof scripts and in subsequently
-    maintaining those proof scripts. *)
-
-(* ================================================================= *)
-(** ** Strength of Proof Search *)
-
-(** We are going to study four proof-search tactics: [auto], [eauto],
-    [iauto] and [jauto]. The tactics [auto] and [eauto] are builtin
-    in Rocq. The tactic [iauto] is a shorthand for the builtin tactic
-    [try solve [intuition eauto]]. The tactic [jauto] is defined in
-    the library [LibTactics], and simply performs some preprocessing
-    of the goal before calling [eauto]. The goal of this chapter is
-    to explain the general principles of proof search and to give
-    rule of thumbs for guessing which of the four tactics mentioned
-    above is best suited for solving a given goal.
-
-    Proof search is a compromise between efficiency and
-    expressiveness, that is, a tradeoff between how complex goals the
-    tactic can solve and how much time the tactic requires for
-    terminating. The tactic [auto] builds proofs only by using the
-    basic tactics [reflexivity], [assumption], and [apply]. The tactic
-    [eauto] can also exploit [eapply]. The tactic [jauto] extends
-    [eauto] by being able to open conjunctions and existentials that
-    occur in the context.  The tactic [iauto] is able to deal with
-    conjunctions, disjunctions, and negation in a quite clever way;
-    however it is not able to open existentials from the context.
-    Also, [iauto] usually becomes very slow when the goal involves
-    several disjunctions.
-
-    Note that proof search tactics never perform any rewriting
-    step (tactics [rewrite], [subst]), nor any case analysis on an
-    arbitrary data structure or property (tactics [destruct] and
-    [inversion]), nor any proof by induction (tactic [induction]). So,
-    proof search is really intended to automate the final steps from
-    the various branches of a proof. It is not able to discover the
-    overall structure of a proof. *)
+(** 证明搜索的思路是把一串应用引理与假设的策略
+    换成对单个策略的调用，例如 [auto]。
+    这种形式的证明自动化省去了大量精力。
+    它通常让证明脚本短得多，也更能经受改动。
+    若对某个定义做一点小改动，
+    利用了自动化的证明很可能完全无需修改。
+    当然，使用过多自动化是坏主意。
+    当证明脚本不再记录证明的主要论证时，
+    定义改动导致它损坏后就难以修复。
+    总体而言，合理使用自动化通常收益很大，
+    因为它在构建证明脚本以及随后维护这些脚本上
+    都节省大量时间。 *)
 
 (* ================================================================= *)
-(** ** Basics *)
+(** ** 证明搜索的威力 *)
 
-(** The tactic [auto] is able to solve a goal that can be proved
-    using a sequence of [intros], [apply], [assumption], and [reflexivity].
-    Two examples follow. The first one shows the ability for
-    [auto] to call [reflexivity] at any time. In fact, calling
-    [reflexivity] is always the first thing that [auto] tries to do. *)
+(** 我们将研究四种证明搜索策略：[auto]、[eauto]、
+    [iauto] 与 [jauto]。[auto] 与 [eauto] 是 Rocq 内建的。
+    策略 [iauto] 是内建策略 [try solve [intuition eauto]] 的简写。
+    策略 [jauto] 定义于库 [LibTactics] 中，
+    它只是在调用 [eauto] 之前对目标做若干预处理。
+    本章的目标是解释证明搜索的一般原理，
+    并给出【经验法则|Rule of Thumb】，用以判断
+    上面提到的四种策略中哪一种最适合解决给定目标。
+
+    证明搜索是效率与表达力之间的折衷，
+    即策略能解出的目标有多复杂
+    与策略终止所需时间多少之间的权衡。
+    策略 [auto] 只使用基本策略 [reflexivity]、
+    [assumption] 与 [apply] 来构造证明。
+    策略 [eauto] 还能利用 [eapply]。
+    策略 [jauto] 扩展了 [eauto]，
+    能打开语境中出现的【合取|Conjunction】
+    与【存在量化|Existential Quantification】。
+    策略 [iauto] 能相当聪明地处理合取、
+    【析取|Disjunction】与【否定|Negation】；
+    然而它无法从语境中打开存在量化。
+    另外，当目标含有多个析取时，
+    [iauto] 通常会变得很慢。
+
+    注意，证明搜索策略从不执行任何【改写|Rewrite】步骤
+    （策略 [rewrite]、[subst]），
+    也不对任意数据结构或性质做任何
+    【分类讨论|Case Analysis】（策略 [destruct] 与 [inversion]），
+    也不做任何【归纳|Induction】证明（策略 [induction]）。
+    所以，证明搜索其实是用来自动化证明各分支的最后几步的。
+    它无法发现证明的整体结构。 *)
+
+(* ================================================================= *)
+(** ** 基础 *)
+
+(** 策略 [auto] 能解出可用一串 [intros]、[apply]、
+    [assumption] 与 [reflexivity] 证明的目标。
+    下面是两个示例。第一个显示 [auto]
+    能在任何时候调用 [reflexivity]。
+    事实上，调用 [reflexivity] 总是 [auto] 首先尝试做的事。 *)
 
 Lemma solving_by_reflexivity :
   2 + 3 = 5.
 Proof. auto. Qed.
 
-(** The second example illustrates a proof where a sequence of
-    two calls to [apply] are needed. The goal is to prove that
-    if [Q n] implies [P n] for any [n] and if [Q n] holds for any [n],
-    then [P 2] holds. *)
+(** 第二个示例演示一个需要连续两次调用 [apply] 的证明。
+    目标是证明：若对任意 [n] 有 [Q n] 蕴含 [P n]，
+    且对任意 [n] 有 [Q n] 成立，则 [P 2] 成立。 *)
 
 Lemma solving_by_apply : forall (P Q : nat->Prop),
   (forall n, Q n -> P n) ->
@@ -113,35 +108,33 @@ Lemma solving_by_apply : forall (P Q : nat->Prop),
   P 2.
 Proof. auto. (* [info_auto] *) Qed.
 
-(** If we are interested to see which proof [auto] came up with,
-    one possibility is to look at the generated proof-term,
-    using the command:
+(** 若我们想看 [auto] 得出了什么样的证明，
+    可用下面的命令查看生成的【证明项|Proof Term】：
 
        [Print solving_by_apply.]
 
-   The proof term is:
+   证明项是：
 
    [fun (P Q : nat -> Prop) (H : forall n : nat, Q n -> P n) (H0 : forall n : nat, Q n)
      => H 2 (H0 2)]
 
-   This essentially means that [auto] applied the hypothesis [H]
-   (the first one), and then applied the hypothesis [H0] (the
-   second one).
+   这实质上意味着 [auto] 应用了假设 [H]（第一个），
+   然后应用了假设 [H0]（第二个）。
 
-   A more practical approach is to invoke the tactic [info_auto], which
-   reveals the proof script that [auto] used to complete the proof. *)
+   更实用的办法是调用策略 [info_auto]，
+   它会显示 [auto] 用来完成证明的证明脚本。 *)
 
-(** The tactic [auto] can invoke [apply] but not [eapply]. So, [auto]
-    cannot exploit lemmas whose instantiation cannot be directly
-    deduced from the proof goal. To exploit such lemmas, one needs to
-    invoke the tactic [eauto], which is able to call [eapply].
+(** 策略 [auto] 能调用 [apply] 但不能调用 [eapply]。
+    所以，[auto] 无法利用那些【实例化|Instantiation】不能从证明目标
+    直接推导出的引理。要利用这样的引理，
+    需要调用策略 [eauto]，它能调用 [eapply]。
 
-    In the following example, the first hypothesis asserts that [P n]
-    is true when [Q m] is true for some [m], and the goal is to prove
-    that [Q 1] implies [P 2].  This implication follows directly from
-    the hypothesis by instantiating [m] as the value [1].  The
-    following proof script shows that [eauto] successfully solves the
-    goal, whereas [auto] is not able to do so. *)
+    在下面的示例中，第一个假设断言：对某个 [m]，
+    当 [Q m] 为真时 [P n] 为真；
+    而目标是证明 [Q 1] 蕴含 [P 2]。
+    这一蕴含可由假设直接得到，只需把 [m] 实例化为值 [1]。
+    下面的证明脚本显示 [eauto] 能成功解出目标，
+    而 [auto] 则做不到。 *)
 
 Lemma solving_by_eapply : forall (P Q : nat->Prop),
   (forall n m, Q m -> P n) ->
@@ -151,17 +144,18 @@ Proof. auto. eauto. Qed.
 
 
 (* ================================================================= *)
-(** ** Conjunctions *)
+(** ** 合取 *)
 
-(** So far, we've seen that [eauto] is stronger than [auto] in the
-    sense that it can deal with [eapply]. In the same way, we are going
-    to see how [jauto] and [iauto] are stronger than [auto] and [eauto]
-    in the sense that they provide better support for conjunctions. *)
+(** 到目前为止，我们看到 [eauto] 比 [auto] 强，
+    体现在它能处理 [eapply]。
+    同样地，我们将看到 [jauto] 与 [iauto]
+    比 [auto] 与 [eauto] 强在哪里，
+    即它们对合取提供更好的支持。 *)
 
-(** The tactics [auto] and [eauto] can prove a goal of the form
-    [F /\ F'], where [F] and [F'] are two propositions, as soon as
-    both [F] and [F'] can be proved in the current context.
-    An example follows. *)
+(** 策略 [auto] 与 [eauto] 能证明形如 [F /\ F'] 的目标，
+    其中 [F] 与 [F'] 是两个命题，
+    只要当前语境中 [F] 与 [F'] 都可证即可。
+    下面是一例。 *)
 
 Lemma solving_conj_goal : forall (P : nat->Prop) (F : Prop),
   (forall n, P n) ->
@@ -169,86 +163,83 @@ Lemma solving_conj_goal : forall (P : nat->Prop) (F : Prop),
   F /\ P 2.
 Proof. auto. Qed.
 
-(** However, when an assumption is a conjunction, [auto] and [eauto]
-    are not able to exploit this conjunction. It can be quite
-    surprising at first that [eauto] can prove very complex goals but
-    that it fails to prove that [F /\ F'] implies [F]. The tactics
-    [iauto] and [jauto] are able to decompose conjunctions from the context.
-    Here is an example. *)
+(** 然而，当一条假设是合取时，
+    [auto] 与 [eauto] 无法利用这个合取。
+    [eauto] 能证明非常复杂的目标，
+    却无法证明 [F /\ F'] 蕴含 [F]，
+    这一点起初可能相当令人惊讶。
+    策略 [iauto] 与 [jauto] 能分解语境中的合取。
+    下面是一例。 *)
 
 Lemma solving_conj_hyp : forall (F F' : Prop),
   F /\ F' ->
   F.
-Proof. auto. eauto. jauto. (* or [iauto] *) Qed.
+Proof. auto. eauto. jauto. (* 或 [iauto] *) Qed.
 
-(** The tactic [jauto] is implemented by first calling a
-    pre-processing tactic called [jauto_set], and then calling
-    [eauto]. So, to understand how [jauto] works, one can directly
-    call the tactic [jauto_set]. *)
+(** 策略 [jauto] 的实现是先调用一个叫 [jauto_set]
+    的预处理策略，再调用 [eauto]。
+    所以，要理解 [jauto] 如何工作，
+    可以直接调用策略 [jauto_set]。 *)
 
 Lemma solving_conj_hyp' : forall (F F' : Prop),
   F /\ F' ->
   F.
 Proof. intros. jauto_set. eauto. Qed.
 
-(** Next is a more involved goal that can be solved by [iauto] and
-    [jauto]. *)
+(** 接下来是一个更复杂、可由 [iauto] 与 [jauto] 解出的目标。 *)
 
 Lemma solving_conj_more : forall (P Q R : nat->Prop) (F : Prop),
   (F /\ (forall n m, (Q m /\ R n) -> P n)) ->
   (F -> R 2) ->
   Q 1 ->
   P 2 /\ F.
-Proof. jauto. (* or [iauto] *) Qed.
+Proof. jauto. (* 或 [iauto] *) Qed.
 
-(** The strategy of [iauto] and [jauto] is to run a global analysis of
-    the top-level conjunctions, and then call [eauto].  For this
-    reason, those tactics are not good at dealing with conjunctions
-    that occur as the conclusion of some universally quantified
-    hypothesis. The following example illustrates a general weakness
-    of Rocq proof search mechanisms. *)
+(** [iauto] 与 [jauto] 的策略是先对顶层合取
+    做全局分析，然后调用 [eauto]。
+    因此，这两个策略不擅长处理
+    作为某条全称量化假设之结论出现的合取。
+    下面的示例说明了 Rocq 证明搜索机制的一个普遍弱点。 *)
 
 Lemma solving_conj_hyp_forall : forall (P Q : nat->Prop),
   (forall n, P n /\ Q n) ->
   P 2.
 Proof.
   auto. eauto. iauto. jauto.
-  (* Nothing works, so we have to do some of the work by hand *)
+  (* 都不行，所以我们得手工做一部分工作 *)
   intros. destruct (H 2). auto.
 Qed.
 
-(** This situation is slightly disappointing, since automation is
-    able to prove the following goal, which is very similar. The
-    only difference is that the universal quantification has been
-    distributed over the conjunction. *)
+(** 这种情形略显遗憾，因为自动化能证明下面这个
+    非常相似的目标。唯一的区别是
+全称量化被分配进了合取之中。 *)
 
 Lemma solved_by_jauto : forall (P Q : nat->Prop) (F : Prop),
   (forall n, P n) /\ (forall n, Q n) ->
   P 2.
-Proof. jauto. (* or [iauto] *) Qed.
+Proof. jauto. (* 或 [iauto] *) Qed.
 
 (* ================================================================= *)
-(** ** Disjunctions *)
+(** ** 析取 *)
 
-(** The tactics [auto] and [eauto] can handle disjunctions that
-    occur in the goal. *)
+(** 策略 [auto] 与 [eauto] 能处理出现在目标中的析取。 *)
 
 Lemma solving_disj_goal : forall (F F' : Prop),
   F ->
   F \/ F'.
 Proof. auto. Qed.
 
-(** However, only [iauto] is able to automate reasoning on the
-    disjunctions that appear in the context. For example, [iauto] can
-    prove that [F \/ F'] entails [F' \/ F]. *)
+(** 然而，只有 [iauto] 能自动处理
+    出现在语境中的析取上的推理。
+    例如，[iauto] 能证明 [F \/ F'] 蕴含 [F' \/ F]。 *)
 
 Lemma solving_disj_hyp : forall (F F' : Prop),
   F \/ F' ->
   F' \/ F.
 Proof. auto. eauto. jauto. iauto. Qed.
 
-(** More generally, [iauto] can deal with complex combinations of
-    conjunctions, disjunctions, and negations. Here is an example. *)
+(** 更一般地，[iauto] 能处理合取、析取与否定的复杂组合。
+    下面是一例。 *)
 
 Lemma solving_tauto : forall (F1 F2 F3 : Prop),
   ((~F1 /\ F3) \/ (F2 /\ ~F3)) ->
@@ -257,56 +248,58 @@ Lemma solving_tauto : forall (F1 F2 F3 : Prop),
   ~F2.
 Proof. iauto. Qed.
 
-(** However, the ability of [iauto] to automatically perform a case
-    analysis on disjunctions comes with a downside: [iauto] may be
-    very slow. If the context involves several hypotheses with
-    disjunctions, [iauto] typically generates an exponential number of
-    subgoals on which [eauto] is called. One major advantage of [jauto]
-    compared with [iauto] is that it never spends time performing this
-    kind of case analyses. *)
+(** 然而，[iauto] 能自动对析取做分类讨论这一能力
+    也有其坏处：[iauto] 可能非常慢。
+    若语境含有若干带析取的假设，
+    [iauto] 通常会产生指数数量的【子目标|Subgoal】，
+    并在每个子目标上调用 [eauto]。
+    [jauto] 相比 [iauto] 的一大优势是
+    它从不花费时间做这类分类讨论。 *)
 
 (* ================================================================= *)
-(** ** Existentials *)
+(** ** 存在量化 *)
 
-(** The tactics [eauto], [iauto], and [jauto] can prove goals whose
-    conclusion is an existential. For example, if the goal is [exists
-    x, f x], the tactic [eauto] introduces an existential variable,
-    say [?25], in place of [x]. The remaining goal is [f ?25], and
-    [eauto] tries to solve this goal, allowing itself to instantiate
-    [?25] with any appropriate value. For example, if an assumption
-    [f 2] is available, then the variable [?25] gets instantiated with
-    [2] and the goal is solved, as shown below. *)
+(** 策略 [eauto]、[iauto] 与 [jauto]
+    能证明结论为存在量化的目标。
+    例如，若目标是 [exists x, f x]，
+    策略 [eauto] 会引入一个【存在性变量|Existential Variable】
+    （比如 [?25]）来代替 [x]。
+    剩下的目标是 [f ?25]，
+    [eauto] 会尝试解出这个目标，
+    允许自己把 [?25] 实例化为任何合适的值。
+    例如，若已有假设 [f 2]，
+    则变量 [?25] 被实例化为 [2]，目标得解，如下所示。 *)
 
 Lemma solving_exists_goal : forall (f : nat->Prop),
   f 2 ->
   exists x, f x.
 Proof.
-  auto. (* observe that [auto] does not deal with existentials, *)
-  eauto. (* whereas [eauto], [iauto] and [jauto] solve the goal *)
+  auto. (* 注意 [auto] 不处理存在量化， *)
+  eauto. (* 而 [eauto]、[iauto] 与 [jauto] 能解出目标 *)
 Qed.
 
-(** A major strength of [jauto] over the other proof search tactics is
-    that it is able to exploit the existentially-quantified
-    hypotheses, i.e., those of the form [exists x, P]. *)
+(** [jauto] 相比其他证明搜索策略的一大优势是
+    它能利用存在量化的假设，
+    即形如 [exists x, P] 的假设。 *)
 
 Lemma solving_exists_hyp : forall (f g : nat->Prop),
   (forall x, f x -> g x) ->
   (exists a, f a) ->
   (exists a, g a).
 Proof.
-  auto. eauto. iauto. (* All of these tactics fail, *)
-  jauto.              (* whereas [jauto] succeeds. *)
-  (* For the details, run [intros. jauto_set. eauto] *)
+  auto. eauto. iauto. (* 这些策略全部失败， *)
+  jauto.              (* 而 [jauto] 成功。 *)
+  (* 细节可运行 [intros. jauto_set. eauto] *)
 Qed.
 
 (* ================================================================= *)
-(** ** Negation *)
+(** ** 否定 *)
 
-(** The tactics [auto] and [eauto] suffer from some limitations with
-    respect to the manipulation of negations, mostly related to the
-    fact that negation, written [~ P], is defined as [P -> False] but
-    that the unfolding of this definition is not performed
-    automatically. Consider the following example. *)
+(** 策略 [auto] 与 [eauto] 在处理否定方面存在一些局限，
+    主要与下面的事实有关：否定写作 [~ P]，
+    定义为 [P -> False]，
+    而这个定义的展开不会自动进行。
+    考虑下面的示例。 *)
 
 Lemma negation_study_1 : forall (P : nat->Prop),
   P 0 ->
@@ -314,64 +307,64 @@ Lemma negation_study_1 : forall (P : nat->Prop),
   False.
 Proof.
   intros P H0 HX.
-  eauto. (* It fails to see that [HX] applies *)
+  eauto. (* 它看不出 [HX] 可用 *)
   unfold not in *. eauto.
 Qed.
 
-(** For this reason, the tactics [iauto] and [jauto] systematically
-    invoke [unfold not in *] as part of their pre-processing. So,
-    they are able to solve the previous goal right away. *)
+(** 因此，策略 [iauto] 与 [jauto]
+    在预处理中会系统地调用 [unfold not in *]。
+    所以，它们能立刻解出前面的目标。 *)
 
 Lemma negation_study_2 : forall (P : nat->Prop),
   P 0 ->
   (forall x, ~ P x) ->
   False.
-Proof. jauto. (* or [iauto] *) Qed.
+Proof. jauto. (* 或 [iauto] *) Qed.
 
-(** We will come back later on to the behavior of proof search with
-    respect to the unfolding of definitions. *)
+(** 后面我们还会回到证明搜索
+    对定义展开的行为这一话题。 *)
 
 (* ================================================================= *)
-(** ** Equalities *)
+(** ** 等式 *)
 
-(** Rocq's proof-search feature is not good at exploiting equalities.
-    It can do very basic operations, like exploiting reflexivity
-    and symmetry, but that's about it. Here is a simple example
-    that [auto] can solve, by first calling [symmetry] and then
-    applying the hypothesis. *)
+(** Rocq 的证明搜索特性不擅长利用等式。
+    它能做非常基本的操作，
+    比如利用【自反性|Reflexivity】与【对称性|Symmetry】，
+    但也仅止于此。下面是一个 [auto] 能解出的简单示例，
+    它先调用 [symmetry]，然后应用假设。 *)
 
 Lemma equality_by_auto : forall (f g : nat->Prop),
   (forall x, f x = g x) ->
   g 2 = f 2.
 Proof. auto. Qed.
 
-(** To automate more advanced reasoning on equalities, one should
-    rather try to use the tactic [congruence], which is presented at
-    the end of this chapter in the "Decision Procedures" section. *)
+(** 要自动化更高级的等式推理，
+    应当转而使用策略 [congruence]，
+    它在本章末尾的「判定过程」一节中介绍。 *)
 
 (* ################################################################# *)
-(** * How Proof Search Works *)
+(** * 证明搜索如何工作 *)
 
 (* ================================================================= *)
-(** ** Search Depth *)
+(** ** 搜索深度 *)
 
-(** The tactic [auto] works as follows.  It first tries to call
-    [reflexivity] and [assumption]. If one of these calls solves the
-    goal, the job is done. Otherwise [auto] tries to apply the most
-    recently introduced assumption that can be applied to the goal
-    without producing an error. This application produces
-    subgoals. There are two possible cases. If the sugboals produced
-    can be solved by a recursive call to [auto], then the job is done.
-    Otherwise, if this application produces at least one subgoal that
-    [auto] cannot solve, then [auto] starts over by trying to apply
-    the second most recently introduced assumption. It continues in a
-    similar fashion until it finds a proof or until no assumption
-    remains to be tried.
+(** 策略 [auto] 按如下方式工作。
+    它先尝试调用 [reflexivity] 与 [assumption]。
+    若其中某个调用解出了目标，任务即告完成。
+    否则，[auto] 尝试应用最近引入的、
+    能应用于目标而不产生错误的那条假设。
+    这一应用会产生子目标。
+    有两种可能的情形。
+    若所产生的子目标能由对 [auto] 的递归调用解出，任务即告完成。
+    否则，若这一应用产生了至少一个 [auto] 无法解出的子目标，
+    则 [auto] 重新开始，尝试应用第二近引入的假设。
+    它以类似方式继续下去，
+    直到找到证明或没有剩下的假设可供尝试。
 
-    It is very important to have a clear idea of the backtracking
-    process involved in the execution of the [auto] tactic; otherwise
-    its behavior can be quite puzzling. For example, [auto] is not
-    able to solve the following triviality. *)
+    清楚理解 [auto] 策略执行中涉及的
+    【回溯|Backtracking】过程极其重要；
+    否则它的行为可能相当令人费解。
+    例如，[auto] 无法解出下面这个平凡目标。 *)
 
 Lemma search_depth_0 :
   True /\ True /\ True /\ True /\ True /\ True.
@@ -379,38 +372,36 @@ Proof.
   auto.
 Abort.
 
-(** The reason [auto] fails to solve the goal is because there are
-    too many conjunctions. If there had been only five of them, [auto]
-    would have successfully solved the proof, but six is too many.
-    The tactic [auto] limits the number of lemmas and hypotheses
-    that can be applied in a proof, so as to ensure that the proof
-    search eventually terminates. By default, the maximal number
-    of steps is five. One can specify a different bound, writing
-    for example [auto 6] to search for a proof involving at most
-    six steps. For example, [auto 6] would solve the previous lemma.
-    (Similarly, one can invoke [eauto 6] or [intuition eauto 6].)
-    The argument [n] of [auto n] is called the "search depth."
-    The tactic [auto] is simply defined as a shorthand for [auto 5].
+(** [auto] 解不出这个目标的原因是合取太多。
+    若只有五个，[auto] 本会成功完成证明，但六个太多了。
+    策略 [auto] 限制证明中可应用的引理与假设的数量，
+    以确保证明搜索最终终止。
+    默认的最大步数是五。
+    可以指定不同的界限，例如写 [auto 6]
+    来搜索至多涉及六步的证明。
+    例如，[auto 6] 能解出前面的引理。
+    （同样，可以调用 [eauto 6] 或 [intuition eauto 6]。）
+    [auto n] 的参数 [n] 叫做【搜索深度|Search Depth】。
+    策略 [auto] 只是 [auto 5] 的简写。
 
-    The behavior of [auto n] can be summarized as follows. It first
-    tries to solve the goal using [reflexivity] and [assumption]. If
-    this fails, it tries to apply a hypothesis (or a lemma that has
-    been registered in the hint database), and this application
-    produces a number of sugoals. The tactic [auto (n-1)] is then
-    called on each of those subgoals. If all the subgoals are solved,
-    the job is completed, otherwise [auto n] tries to apply a
-    different hypothesis.
+    [auto n] 的行为可概括如下。
+    它先尝试用 [reflexivity] 与 [assumption] 解出目标。
+    若失败，它尝试应用一条假设
+    （或一条已注册进【提示数据库|Hint Database】的引理）。
+    这一应用会产生若干子目标。
+    随后对这些子目标中的每一个调用策略 [auto (n-1)]。
+    若所有子目标都被解出，任务即告完成；
+    否则 [auto n] 尝试应用另一条假设。
 
-    During the process, [auto n] calls [auto (n-1)], which in turn
-    might call [auto (n-2)], and so on. The tactic [auto 0] only
-    tries [reflexivity] and [assumption], and does not try to apply
-    any lemma. Overall, this means that when the maximal number of
-    steps allowed has been exceeded, the [auto] tactic stops searching
-    and backtracks to try and investigate other paths. *)
+    在此过程中，[auto n] 调用 [auto (n-1)]，
+    后者又可能调用 [auto (n-2)]，依此类推。
+    策略 [auto 0] 只尝试 [reflexivity] 与 [assumption]，
+    不尝试应用任何引理。
+    总的来说，这意味着当允许的最大步数已被超过时，
+    [auto] 策略停止搜索并回溯，以尝试探查其他路径。 *)
 
-(** The following lemma admits a unique proof that involves exactly
-    three steps. So, [auto n] proves this goal iff [n] is greater than
-    three. *)
+(** 下面的引理有且仅有一个恰好三步的证明。
+    所以，当且仅当 [n] 大于三时，[auto n] 能证明这个目标。 *)
 
 Lemma search_depth_1 : forall (P : nat->Prop),
   P 0 ->
@@ -418,114 +409,118 @@ Lemma search_depth_1 : forall (P : nat->Prop),
   (P 1 -> P 2) ->
   (P 2).
 Proof.
-  auto 0. (* does not find the proof *)
-  auto 1. (* does not find the proof *)
-  auto 2. (* does not find the proof *)
-  auto 3. (* finds the proof *)
-          (* more generally, [auto n] solves the goal if [n >= 3] *)
+  auto 0. (* 未找到证明 *)
+  auto 1. (* 未找到证明 *)
+  auto 2. (* 未找到证明 *)
+  auto 3. (* 找到证明 *)
+          (* 更一般地，若 [n >= 3] 则 [auto n] 能解出目标 *)
 Qed.
 
-(** We can generalize the example by introducing an assumption
-    asserting that [P k] is derivable from [P (k-1)] for all [k],
-    and keep the assumption [P 0]. The tactic [auto], which is the
-    same as [auto 5], is able to derive [P k] for all values of [k]
-    less than 5. For example, it can prove [P 4]. *)
+(** 我们可以推广这个示例：
+    引入一条假设，断言对所有 [k]，
+    [P k] 可由 [P (k-1)] 导出，
+    并保留假设 [P 0]。
+    策略 [auto]（即 [auto 5]）
+    能对所有小于 5 的 [k] 值导出 [P k]。
+    例如，它能证明 [P 4]。 *)
 
 Lemma search_depth_3 : forall (P : nat->Prop),
-  (* Hypothesis H1: *) (P 0) ->
-  (* Hypothesis H2: *) (forall k, P (k - 1) -> P k) ->
-  (* Goal:          *) (P 4).
+  (* 假设 H1：*) (P 0) ->
+  (* 假设 H2：*) (forall k, P (k - 1) -> P k) ->
+  (* 目标：    *) (P 4).
 Proof. auto. Qed.
 
-(** However, to prove [P 5], one needs to call at least [auto 6]. *)
+(** 然而，要证明 [P 5]，至少需要调用 [auto 6]。 *)
 
 Lemma search_depth_4 : forall (P : nat->Prop),
-  (* Hypothesis H1: *) (P 0) ->
-  (* Hypothesis H2: *) (forall k, P (k - 1) -> P k) ->
-  (* Goal:          *) (P 5).
+  (* 假设 H1：*) (P 0) ->
+  (* 假设 H2：*) (forall k, P (k - 1) -> P k) ->
+  (* 目标：    *) (P 5).
 Proof. auto. auto 6. Qed.
 
-(** Because [auto] looks for proofs at a limited depth, there are
-    cases where [auto] can prove a goal [F] and can prove a goal
-    [F'] but cannot prove [F /\ F']. In the following example,
-    [auto] can prove [P 4] but it is not able to prove [P 4 /\ P 4],
-    because the splitting of the conjunction consumes one proof step.
-    To prove the conjunction, one needs to increase the search depth,
-    using at least [auto 6]. *)
+(** 因为 [auto] 只在有限深度搜索证明，
+    所以存在这样的情况：
+    [auto] 能证明目标 [F]，也能证明目标 [F']，
+    却无法证明 [F /\ F']。
+    在下面的示例中，
+    [auto] 能证明 [P 4] 却无法证明 [P 4 /\ P 4]，
+    因为分解合取消耗了一个证明步。
+    要证明这个合取，需要加大搜索深度，
+    至少使用 [auto 6]。 *)
 
 Lemma search_depth_5 : forall (P : nat->Prop),
-  (* Hypothesis H1: *) (P 0) ->
-  (* Hypothesis H2: *) (forall k, P (k - 1) -> P k) ->
-  (* Goal:          *) (P 4 /\ P 4).
+  (* 假设 H1：*) (P 0) ->
+  (* 假设 H2：*) (forall k, P (k - 1) -> P k) ->
+  (* 目标：    *) (P 4 /\ P 4).
 Proof. auto. auto 6. Qed.
 
 (* ================================================================= *)
-(** ** Backtracking *)
+(** ** 回溯 *)
 
-(** In the previous section, we have considered proofs where
-    at each step there was a unique assumption that [auto]
-    could apply. In general, [auto] can have several choices
-    at every step. The strategy of [auto] consists of trying all
-    of the possibilities (using a depth-first search exploration).
+(** 在上一节中，我们考虑的证明里
+    每一步都只有一条 [auto] 能应用的假设。
+    一般而言，[auto] 在每一步都可能有多个选择。
+    [auto] 的策略是尝试所有可能
+    （用【深度优先搜索|Depth-First Search】进行探查）。
 
-    To illustrate how automation works, we are going to extend the
-    previous example with an additional assumption asserting that
-    [P k] is also derivable from [P (k + 1)]. Adding this hypothesis
-    offers a new possibility that [auto] could consider at every step.
+    为说明自动化如何工作，我们给前面的示例
+    再加上一条假设，断言 [P k] 也可由 [P (k + 1)] 导出。
+    添加这条假设为 [auto] 在每一步
+    提供了一个新的可考虑选项。
 
-    There exists a special commands, named [info_auto] and [info_eauto],
-    that one can use to see what tactics [auto] uses to solve a goal.
-    There also exists more verbose commands, named [debug auto] and
-    [debug eauto], that one can use for tracing all the steps that
-    considered during a proof-search. *)
+    有两条特殊命令 [info_auto] 与 [info_eauto]，
+    可用来查看 [auto] 用哪些策略解出目标。
+    还有更详细的命令 [debug auto] 与 [debug eauto]，
+    可用来跟踪证明搜索期间考虑过的所有步骤。 *)
 
 Lemma working_of_auto_1 : forall (P : nat->Prop),
-  (* Hypothesis H1: *) (P 0) ->
-  (* Hypothesis H2: *) (forall k, P (k - 1) -> P k) ->
-  (* Hypothesis H3: *) (forall k, P (k + 1) -> P k) ->
-  (* Goal:          *) (P 2).
-(* Uncomment "debug" in the following line to see the debug trace: *)
+  (* 假设 H1：*) (P 0) ->
+  (* 假设 H2：*) (forall k, P (k - 1) -> P k) ->
+  (* 假设 H3：*) (forall k, P (k + 1) -> P k) ->
+  (* 目标：    *) (P 2).
+(* 在下行去掉 "debug" 的注释即可查看调试跟踪：*)
 Proof. intros P H1 H2 H3. (* debug *) auto. Qed.
 
-(** The output message produced by [debug eauto] is as follows.
+(** [debug eauto] 产生的输出信息如下。
 
   1 depth=5
   1.1 depth=4 simple apply H2
   1.1.1 depth=3 simple apply H2
   1.1.1.1 depth=3 exact H1
 
-    The depth indicates the value of [n] with which [eauto n] is
-    called. The tactics shown in the message indicate that the first
-    thing that [eauto] has tried to do is to apply [H2]. The effect of
-    applying [H2] is to replace the goal [P 2] with the goal [P 1].
-    Then, again, [H2] has been applied, changing the goal [P 1] into
-    [P 0]. At that point, the goal was exactly the hypothesis [H1].
+    其中的深度表示调用 [eauto n] 时所用的 [n] 值。
+    信息中显示的策略表明，
+    [eauto] 首先尝试做的是应用 [H2]。
+    应用 [H2] 的效果是把目标 [P 2] 换成目标 [P 1]。
+    然后又应用了 [H2]，把目标 [P 1] 变为 [P 0]。
+    此时目标恰好就是假设 [H1]。
 
-    It seems that [eauto] was quite lucky there, as it never even
-    tried to use the hypothesis [H3] at any time. The reason is that
-    [auto] always tried to use the [H2] first. So, let's permute
-    the hypotheses [H2] and [H3] and see what happens. *)
+    [eauto] 似乎相当走运，
+    因为它任何时候甚至从未尝试使用假设 [H3]。
+    原因是 [auto] 总是先尝试使用 [H2]。
+    那么，我们交换假设 [H2] 与 [H3] 的顺序，看看会发生什么。 *)
 
 Lemma working_of_auto_2 : forall (P : nat->Prop),
-  (* Hypothesis H1: *) (P 0) ->
-  (* Hypothesis H3: *) (forall k, P (k + 1) -> P k) ->
-  (* Hypothesis H2: *) (forall k, P (k - 1) -> P k) ->
-  (* Goal:          *) (P 2).
+  (* 假设 H1：*) (P 0) ->
+  (* 假设 H3：*) (forall k, P (k + 1) -> P k) ->
+  (* 假设 H2：*) (forall k, P (k - 1) -> P k) ->
+  (* 目标：    *) (P 2).
 Proof. intros P H1 H3 H2. (* debug *) auto. Qed.
 
-(** This time, the output message suggests that the proof search
-    investigates many possibilities. If we print the proof term:
+(** 这一次，输出信息显示证明搜索
+    探查了许多可能性。若打印证明项：
 
       [Print working_of_auto_2.]
 
-    we observe that the proof term refers to [H3]. Thus the proof
-    is not the simplest one, since only [H2] and [H1] are needed.
+    我们会观察到证明项引用了 [H3]。
+    因此这个证明并非最简，
+    因为其实只需 [H2] 与 [H1]。
 
-    In turns out that the proof goes through the proof obligation [P 3],
-    even though it is not required to do so. The following tree drawing
-    describes all the goals that [eauto] has been going through.
+    事实证明，这个证明经过了证明义务 [P 3]，
+    尽管本无必要。
+    下面的树状图描述了 [eauto] 经过的所有目标。
 
-    |5||4||3||2||1||0| -- below, tabulation indicates the depth
+    |5||4||3||2||1||0| -- 下表表示深度
 
     [P 2]
     -> [P 3]
@@ -559,141 +554,146 @@ Proof. intros P H1 H3 H2. (* debug *) auto. Qed.
              -> [P 0]
                 -> !! Done !!
 
-    The first few lines read as follows. To prove [P 2], [eauto 5]
-    has first tried to apply [H3], producing the subgoal [P 3].
-    To solve it, [eauto 4] has tried again to apply [H3], producing
-    the goal [P 4]. Similarly, the search goes through [P 5], [P 6]
-    and [P 7]. When reaching [P 7], the tactic [eauto 0] is called
-    but as it is not allowed to try and apply any lemma, it fails.
-    So, we come back to the goal [P 6], and try this time to apply
-    hypothesis [H2], producing the subgoal [P 5]. Here again,
-    [eauto 0] fails to solve this goal.
+    开头几行读作如下。为证明 [P 2]，[eauto 5]
+    先尝试应用 [H3]，产生子目标 [P 3]。
+    为解出它，[eauto 4] 又尝试应用 [H3]，
+    产生目标 [P 4]。类似地，搜索经过 [P 5]、[P 6]
+    与 [P 7]。到达 [P 7] 时调用了策略 [eauto 0]，
+    但由于不被允许尝试应用任何引理，它失败了。
+    于是我们回到目标 [P 6]，
+    这次尝试应用假设 [H2]，产生子目标 [P 5]。
+    这里 [eauto 0] 又无法解出这个目标。
 
-    The process goes on and on, until backtracking to [P 3] and trying
-    to apply [H3] three times in a row, going through [P 2] and [P 1]
-    and [P 0]. This search tree explains why [eauto] came up with a
-    proof term starting with an application of [H3]. *)
+    这个过程一再继续，
+    直到回溯到 [P 3] 并连续三次应用 [H3]，
+    经过 [P 2]、[P 1] 与 [P 0]。
+    这棵搜索树解释了为什么 [eauto]
+    得出的证明项以应用 [H3] 开头。 *)
 
 (* ================================================================= *)
-(** ** Adding Hints *)
+(** ** 添加提示 *)
 
-(** By default, [auto] (and [eauto]) only tries to apply the
-    hypotheses that appear in the proof context. There are three
-    possibilities for telling [auto] to exploit a lemma that have
-    been proved previously: either add the lemma as a on-the-fly
-    hint with [auto using lemma]; or add the lemma as an assumption
-    just before calling [auto]; or add the lemma as a hint, so
-    that it can be used by every calls to [auto].
+(** 默认情况下，[auto]（与 [eauto]）
+    只尝试应用出现在证明语境中的假设。
+    要让 [auto] 利用先前已证的引理，
+    有三种可能：或用 [auto using lemma]
+    把引理作为临时提示加入；
+    或在调用 [auto] 之前
+    把引理作为假设加入；
+    或把引理作为提示加入，
+    使每次调用 [auto] 都能使用它。
 
-    The first and second possibilities are useful to have [auto] exploit a
-    lemma that only serves at this particular point. Note: to add a lemma
-    as an hypothesis, one can type [generalize mylemma; intro], or simply
-    [lets: mylemma], if using [LibTactics.v].
+    前两种可能适用于只在当前这个特殊点
+    需要 [auto] 利用的引理。
+    注：要把引理作为假设加入，
+    可以输入 [generalize mylemma; intro]，
+    或若使用 [LibTactics.v]，直接写 [lets: mylemma]。
 
-    The third possibility is useful for lemmas that need to be exploited
-    accross several lemmas. The syntax for adding a lemma as a hint is
-    [Hint Resolve mylemma]. For example: *)
+    第三种可能适用于需要在若干引理之间
+    反复利用的引理。
+    把引理加为提示的语法是 [Hint Resolve mylemma]。
+    例如：*)
 
 Lemma nat_le_refl : forall (x:nat), x <= x.
 Proof. apply le_n. Qed.
 
 Local Hint Resolve nat_le_refl : core.
 
-(** The standard library adds a few lemmas in the hint database.
-    For example, the [eq_sym] lemma, which characterizes symmetry of equality,
-    is registered in module [Rocq.Init.Logic] via the line
-    [Hint Immediate eq_sym not_eq_sym: core.]. There [Hint Immediate] is used
-    instead of [Hint Resolve] to limit the search depth after symmetry is
-    exploited. In practice, [auto] is able to prove a result such as the
-    following one. *)
+(** 标准库把若干引理加进了提示数据库。
+    例如，刻画等式对称性的引理 [eq_sym]
+    通过 [Hint Immediate eq_sym not_eq_sym: core.]
+    这一行注册于模块 [Rocq.Init.Logic]。
+    这里用 [Hint Immediate] 而非 [Hint Resolve]，
+    是为了在利用对称性之后限制搜索深度。
+    实践中，[auto] 能证明如下这样的结果。 *)
 
 Lemma solving_by_symmetry : forall n,
   n = 5 ->
   5 = n.
 Proof. info_auto. Qed.
 
-(** A convenient shorthand for adding all the constructors of an
-    inductive datatype as hints is the command [Hint Constructors
-    mydatatype].
+(** 把某个归纳数据类型的全部构造子
+    加为提示的便利简写是命令
+    [Hint Constructors mydatatype]。
 
-    Warning: some lemmas, such as transitivity results, should
-    not be added as hints as they would very badly affect the
-    performance of proof search. The description of this problem
-    and the presentation of a general work-around for transitivity
-    lemmas appear further on. *)
+    警告：某些引理，
+    例如传递性结果，
+    不应加为提示，
+    因为它们会极其严重地影响证明搜索的性能。
+    这一问题的描述以及针对传递性引理的
+    通用应对方法见后文。 *)
 
 (* ================================================================= *)
-(** ** Integration of Automation in Tactics *)
+(** ** 在策略中集成自动化 *)
 
-(** The library "LibTactics" introduces a convenient feature for
-    invoking automation after calling a tactic. In short, it suffices
-    to add the symbol star ([*]) to the name of a tactic. For example,
-    [apply* H] is equivalent to [apply H; auto_star], where [auto_star]
-    is a tactic that can be defined as needed.
+(** 库「LibTactics」引入了一个便利特性，
+    可在调用某策略之后调用自动化。
+    简言之，只需在策略名后加上星号（[*]）。
+    例如，[apply* H] 等价于 [apply H; auto_star]，
+    其中 [auto_star] 是可按需定义的策略。
 
-    The definition of [auto_star], which determines the meaning of the
-    star symbol, can be modified whenever needed. Simply write:
+    决定星号含义的 [auto_star] 的定义
+    可随时修改。只需写：
 
        Ltac auto_star ::= a_new_definition.
 
-    Observe the use of [::=] instead of [:=], which indicates that the
-    tactic is being rebound to a new definition. So, the default
-    definition is as follows. *)
+    注意这里用 [::=] 而非 [:=]，
+    表示该策略被重新绑定到新定义。
+    默认定义如下。 *)
 
 Ltac auto_star ::= try solve [ jauto ].
 
-(** Nearly all standard Rocq tactics and all the tactics from
-    "LibTactics" can be called with a star symbol. For example, one
-    can invoke [subst*], [destruct* H], [inverts* H], [lets* I: H x],
-    [specializes* H x], and so on... There are two notable exceptions.
-    The tactic [auto*] is just another name for the tactic
-    [auto_star].  And the tactic [apply* H] calls [eapply H] (or the
-    more powerful [applys H] if needed), and then calls [auto_star].
-    Note that there is no [eapply* H] tactic, use [apply* H]
-    instead. *)
+(** 几乎所有标准 Rocq 策略以及「LibTactics」中的所有策略
+    都可以带星号调用。例如，可以调用 [subst*]、
+    [destruct* H]、[inverts* H]、[lets* I: H x]、
+    [specializes* H x] 等等……
+    有两个值得注意的例外。
+    策略 [auto*] 只是策略 [auto_star] 的另一个名字。
+    而策略 [apply* H] 调用 [eapply H]
+    （必要时用更强大的 [applys H]），
+    然后调用 [auto_star]。
+    注意没有 [eapply* H] 策略，请改用 [apply* H]。 *)
 
-(** In large developments, it can be convenient to use two degrees of
-    automation. Typically, one would use a fast tactic, like [auto],
-    and a slower but more powerful tactic, like [jauto]. To allow for
-    a smooth coexistence of the two form of automation, [LibTactics.v]
-    also defines a "tilde" version of tactics, like [apply~ H],
-    [destruct~ H], [subst~], [auto~] and so on. The meaning of the
-    tilde symbol is described by the [auto_tilde] tactic, whose
-    default implementation is [auto]. *)
+(** 在大型开发中，使用两档自动化会很方便。
+    典型做法是用一个快策略（如 [auto]）
+    和一个较慢但更强大的策略（如 [jauto]）。
+    为让这两档自动化平稳共存，
+    [LibTactics.v] 还定义了策略的「波浪号」版本，
+    如 [apply~ H]、[destruct~ H]、[subst~]、[auto~] 等等。
+    波浪号的含义由策略 [auto_tilde] 描述，
+    其默认实现是 [auto]。 *)
 
 Ltac auto_tilde ::= auto.
 
-(** In the examples that follow, only [auto_star] is needed. *)
+(** 接下来的示例只需要 [auto_star]。 *)
 
-(** An alternative, possibly more efficient version of auto_star is the
-    following:
+(** auto_star 的另一种可能更高效的版本如下：
 
     Ltac auto_star ::= try solve [ eassumption | auto | jauto ].
 
-    With the above definition, [auto_star] first tries to solve the
-    goal using the assumptions; if it fails, it tries using [auto],
-    and if this still fails, then it calls [jauto]. Even though
-    [jauto] is strictly stronger than [eassumption] and [auto], it
-    makes sense to call these tactics first, because, when the
-    succeed, they save a lot of time, and when they fail to prove
-    the goal, they fail very quickly..
+    按上述定义，[auto_star] 先尝试用假设解出目标；
+    若失败，则尝试用 [auto]；
+    若仍失败，则调用 [jauto]。
+    尽管 [jauto] 严格强于 [eassumption] 与 [auto]，
+    先调用这两个策略仍有意义，
+    因为它们成功时节省大量时间，
+    而它们无法证明目标时失败得也非常快。
 
 *)
 
 (* ################################################################# *)
-(** * Example Proofs using Automation *)
+(** * 使用自动化的示例证明 *)
 
-(** Let's see how to use proof search in practice on the main theorems
-    of the "Software Foundations" course, proving in particular
-    results such as determinism, preservation and progress. *)
+(** 我们来看如何在《软件基础》课程的主定理上
+    实践证明搜索，特别是证明【确定性|Determinism】、
+    【保持性|Preservation】与【进展性|Progress】之类的结果。 *)
 
 (* ================================================================= *)
-(** ** Determinism *)
+(** ** 确定性 *)
 
 Module DeterministicImp.
   Import Imp.
-(** Recall the original proof of the determinism lemma for the IMP
-    language, shown below. *)
+(** 回顾下面给出的 IMP 语言确定性引理的原始证明。 *)
 
 Theorem ceval_deterministic: forall c st st1 st2,
   st =[ c ]=> st1 ->
@@ -707,36 +707,36 @@ Proof.
   - (* E_Asgn *) reflexivity.
   - (* E_Seq *)
     assert (st' = st'0) as EQ1.
-    { (* Proof of assertion *) apply IHE1_1; assumption. }
+    { (* 断言的证明 *) apply IHE1_1; assumption. }
     subst st'0.
     apply IHE1_2. assumption.
   (* E_IfTrue *)
-  - (* b1 reduces to true *)
+  - (* b1 求值为真 *)
     apply IHE1. assumption.
-  - (* b1 reduces to false (contradiction) *)
+  - (* b1 求值为假（矛盾） *)
     rewrite H in H5. inversion H5.
   (* E_IfFalse *)
-  - (* b1 reduces to true (contradiction) *)
+  - (* b1 求值为真（矛盾） *)
     rewrite H in H5. inversion H5.
-  - (* b1 reduces to false *)
+  - (* b1 求值为假 *)
       apply IHE1. assumption.
   (* E_WhileFalse *)
-  - (* b1 reduces to true *)
+  - (* b1 求值为真 *)
     reflexivity.
-  - (* b1 reduces to false (contradiction) *)
+  - (* b1 求值为假（矛盾） *)
     rewrite H in H2. inversion H2.
   (* E_WhileTrue *)
-  - (* b1 reduces to true (contradiction) *)
+  - (* b1 求值为真（矛盾） *)
     rewrite H in H4. inversion H4.
-  - (* b1 reduces to false *)
+  - (* b1 求值为假 *)
     assert (st' = st'0) as EQ1.
-    { (* Proof of assertion *) apply IHE1_1; assumption. }
+    { (* 断言的证明 *) apply IHE1_1; assumption. }
     subst st'0.
     apply IHE1_2. assumption.
 Qed.
 
-(** Exercise: rewrite this proof using [auto] whenever possible.
-    (The solution uses [auto] 9 times.) *)
+(** 习题：尽可能用 [auto] 改写这个证明。
+    （解法用了 9 次 [auto]。） *)
 
 Theorem ceval_deterministic': forall c st st1 st2,
   st =[ c ]=> st1 ->
@@ -746,19 +746,19 @@ Proof.
   (* FILL IN HERE *) admit.
 Admitted.
 
-(** In fact, using automation is not just a matter of calling [auto]
-    in place of one or two other tactics. Using automation is about
-    rethinking the organization of sequences of tactics so as to
-    minimize the effort involved in writing and maintaining the proof.
-    This process is eased by the use of the tactics from
-    [LibTactics.v].  So, before trying to optimize the way automation
-    is used, let's first rewrite the proof of determinism:
-      - use [introv H] instead of [intros x H],
-      - use [gen x] instead of [generalize dependent x],
-      - use [inverts H] instead of [inversion H; subst],
-      - use [tryfalse] to handle contradictions, and get rid of
-        the cases where [beval st b1 = true] and [beval st b1 = false]
-        both appear in the context. *)
+(** 事实上，使用自动化不只是
+    用 [auto] 代替一两个别的策略那么简单。
+    使用自动化意味着重新思考策略序列的组织方式，
+    以尽量减少编写和维护证明的工作量。
+    使用 [LibTactics.v] 中的策略能让这一过程更轻松。
+    所以，在设法优化自动化的用法之前，
+    我们先改写确定性的证明：
+      - 用 [introv H] 代替 [intros x H]；
+      - 用 [gen x] 代替 [generalize dependent x]；
+      - 用 [inverts H] 代替 [inversion H; subst]；
+      - 用 [tryfalse] 处理矛盾，并去掉那些
+        使 [beval st b1 = true] 与 [beval st b1 = false]
+        同时出现在语境中的情形。 *)
 
 Theorem ceval_deterministic'': forall c st st1 st2,
   st =[ c ]=> st1 ->
@@ -776,53 +776,54 @@ Proof.
   - assert (st' = st'0). auto. subst. auto.
 Qed.
 
-(** To obtain a nice clean proof script, we have to remove the calls
-    [assert (st' = st'0)]. Such a tactic call is not nice
-    because it refers to some variables whose name has been
-    automatically generated. This kind of tactics tend to be very
-    brittle.  The tactic [assert (st' = st'0)] is used to assert the
-    conclusion that we want to derive from the induction
-    hypothesis. So, rather than stating this conclusion explicitly, we
-    are going to ask Rocq to instantiate the induction hypothesis,
-    using automation to figure out how to instantiate it. The tactic
-    [forwards], described in [LibTactics.v] precisely helps with
-    instantiating a fact. So, let's see how it works out on our
-    example. *)
+(** 要得到漂亮干净的证明脚本，
+    必须去掉 [assert (st' = st'0)] 这样的调用。
+    这类策略调用不好。它引用了名字自动生成的某些变量，
+    因而往往非常脆弱。
+    策略 [assert (st' = st'0)]
+    用来断言我们想从归纳假设导出的结论。
+    所以，与其显式陈述这个结论，
+    我们打算让 Rocq 去实例化归纳假设，
+    并用自动化弄清如何实例化。
+    [LibTactics.v] 中描述的策略 [forwards]
+    正是为实例化事实提供帮助的。
+    那么，看看它在我们的示例中表现如何。 *)
 
 Theorem ceval_deterministic''': forall c st st1 st2,
   st =[ c ]=> st1 ->
   st =[ c ]=> st2 ->
   st1 = st2.
 Proof.
-  (* Let's replay the proof up to the [assert] tactic. *)
+  (* 我们重放到 [assert] 策略为止。 *)
   introv E1 E2. gen st2.
   induction E1; intros; inverts E2; tryfalse.
   - auto.
   - auto.
-  (* We duplicate the goal for comparing different proofs. *)
+  (* 我们复制目标以便比较不同的证明。 *)
   - dup 4.
 
-  (* The old proof: *)
+  (* 旧证明：*)
   + assert (st' = st'0). apply IHE1_1. apply H1.
-    (* produces [H: st' = st'0]. *) skip.
+    (* 产生 [H: st' = st'0]。*) skip.
 
-  (* The new proof, without automation: *)
+  (* 新证明，不带自动化：*)
   + forwards: IHE1_1. apply H1.
-    (* produces [H: st' = st'0]. *) skip.
+    (* 产生 [H: st' = st'0]。*) skip.
 
-  (* The new proof, with automation: *)
+  (* 新证明，带自动化：*)
   + forwards: IHE1_1. eauto.
-    (* produces [H: st' = st'0]. *) skip.
+    (* 产生 [H: st' = st'0]。*) skip.
 
-  (* The new proof, with integrated automation: *)
+  (* 新证明，带集成的自动化：*)
   + forwards*: IHE1_1.
-    (* produces [H: st' = st'0]. *) skip.
+    (* 产生 [H: st' = st'0]。*) skip.
 
 Abort.
 
-(** To polish the proof script, it remains to factorize the calls
-    to [auto], using the star symbol. The proof of determinism can then
-    be rewritten in just 4 lines, including no more than 10 tactics. *)
+(** 要润色证明脚本，还剩下用星号
+    把对 [auto] 的调用统一起来这一步。
+    于是确定性的证明可以改写成仅仅 4 行，
+    共不超过 10 个策略。 *)
 
 Theorem ceval_deterministic'''': forall c st st1 st2,
   st =[ c ]=> st1  ->
@@ -838,10 +839,10 @@ Qed.
 End DeterministicImp.
 
 (* ================================================================= *)
-(** ** Preservation for STLC *)
+(** ** STLC 的保持性 *)
 
-(** To investigate how to automate the proof of the lemma [preservation],
-    let us first import the definitions required to state that lemma. *)
+(** 为探查如何自动化 [preservation] 引理的证明，
+    我们先导入陈述该引理所需的定义。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From PLF Require StlcProp.
@@ -851,9 +852,8 @@ Import StlcProp.
 Import STLC.
 Import STLCProp.
 
-(** Consider the proof of perservation of STLC, shown below.
-    This proof already uses [eauto] through the triple-dot
-    mechanism. *)
+(** 考虑下面给出的 STLC 保持性的证明。
+    这个证明已经通过三点机制用上了 [eauto]。 *)
 
 Theorem preservation : forall t t' T,
   <{ empty |-- t \in T }> ->
@@ -867,18 +867,16 @@ Proof with eauto.
        try solve [inversion HE; subst; auto].
   - (* T_App *)
     inversion HE; subst...
-    (* Most of the cases are immediate by induction,
-       and [eauto] takes care of them *)
+    (* 大多数情形由归纳立即得到，[eauto] 会处理它们 *)
     + (* ST_AppAbs *)
       apply substitution_preserves_typing with T2...
       inversion HT1...
 Qed.
 
-(** Exercise: rewrite this proof using tactics from [LibTactics]
-    and calling automation using the star symbol rather than the
-    triple-dot notation. More precisely, make use of the tactics
-    [inverts*] and [applys*] to call [auto*] after a call to
-    [inverts] or to [applys]. *)
+(** 习题：用 [LibTactics] 的策略改写这个证明，
+    并用星号记法而非三点记法调用自动化。
+    更准确地说，使用策略 [inverts*] 与 [applys*]，
+    以便在调用 [inverts] 或 [applys] 之后调用 [auto*]。 *)
 
 Theorem preservation' : forall t t' T,
   <{ empty |-- t \in T }>  ->
@@ -889,9 +887,9 @@ Proof.
 Admitted.
 
 (* ================================================================= *)
-(** ** Progress for STLC *)
+(** ** STLC 的进展性 *)
 
-(** Consider the proof of the progress theorem. *)
+(** 考虑进展定理的证明。 *)
 
 Theorem progress : forall t T,
   <{ empty |-- t \in T }> ->
@@ -900,41 +898,39 @@ Proof with eauto.
   intros t T Ht.
   remember empty as Gamma.
   induction Ht; subst Gamma; auto.
-  (* auto solves all three cases in which t is a value *)
+  (* auto 解出 t 为值的全部三种情形 *)
   - (* T_Var *)
-    (* contradictory: variables cannot be typed in an
-       empty context *)
+    (* 矛盾：变量不能在空语境中定型 *)
     discriminate H.
 
   - (* T_App *)
-    (* [t] = [t1 t2].  Proceed by cases on whether [t1] is a
-       value or steps... *)
+    (* [t] = [t1 t2]。按 [t1] 是值还是能步进分情形讨论…… *)
     right. destruct IHHt1...
-    + (* t1 is a value *)
+    + (* t1 是值 *)
       destruct IHHt2...
-      * (* t2 is also a value *)
+      * (* t2 也是值 *)
         eapply canonical_forms_fun in Ht1; [|assumption].
         destruct Ht1 as [x [t0 H1]]. subst.
         exists (<{ [x:=t2]t0 }>)...
-      * (* t2 steps *)
+      * (* t2 能步进 *)
         destruct H0 as [t2' Hstp]. exists (<{t1 t2'}>)...
 
-    + (* t1 steps *)
+    + (* t1 能步进 *)
       destruct H as [t1' Hstp]. exists (<{t1' t2}>)...
 
   - (* T_If *)
     right. destruct IHHt1...
 
-    + (* t1 is a value *)
+    + (* t1 是值 *)
       destruct (canonical_forms_bool t1); subst; eauto.
 
-    + (* t1 also steps *)
+    + (* t1 也能步进 *)
       destruct H as [t1' Hstp]. exists <{if t1' then t2 else t3}>...
 Qed.
 
-(** Exercise: optimize the above proof.
-    Hint: make use of [destruct*] and [inverts*].
-    The solution fits on 10 short lines. *)
+(** 习题：优化上面的证明。
+    提示：使用 [destruct*] 与 [inverts*]。
+    解法只需 10 个短行。 *)
 
 Theorem progress' : forall t T,
   <{ empty |-- t \in T }> ->
@@ -946,14 +942,14 @@ Admitted.
 End PreservationProgressStlc.
 
 (* ================================================================= *)
-(** ** BigStep and SmallStep *)
+(** ** 大步与小步 *)
 
 From PLF Require Import Smallstep.
 From Stdlib Require Import Program.
 Module Semantics.
 
-(** Consider the proof relating a small-step reduction judgment
-    to a big-step reduction judgment. *)
+(** 考虑把小步归约判断
+    与大步归约判断联系起来的证明。 *)
 
 Theorem multistep__eval : forall t v,
   normal_form_of step t v -> exists n, v = C n /\ t ==> n.
@@ -970,15 +966,14 @@ Proof.
     eapply step__eval. eassumption. apply IHHs. reflexivity.
 Qed.
 
-(** Our goal is to optimize the above proof. It is generally
-    easier to isolate inductions into separate lemmas. So,
-    we are going to first prove an intermediate result
-    that consists of the judgment over which the induction
-    is being performed. *)
+(** 我们的目标是优化上面的证明。
+    通常把归纳孤立成单独的引理会更容易。
+    所以，我们先证明一个中间结果，
+    它由归纳所施加的那个判断构成。 *)
 
-(** Exercise: prove the following result, using tactics
-    [introv], [induction] and [subst], and [apply*].
-    The solution fits on 3 short lines. *)
+(** 习题：使用策略 [introv]、[induction] 与 [subst]
+    以及 [apply*] 证明下面的结果。
+    解法只需 3 个短行。 *)
 
 Theorem multistep_eval_ind : forall t v,
   t -->* v -> forall n, C n = v -> t ==> n.
@@ -986,10 +981,9 @@ Proof.
   (* FILL IN HERE *) admit.
 Admitted.
 
-(** Exercise: using the lemma above, simplify the proof of
-    the result [multistep__eval]. You should use the tactics
-    [introv], [inverts], [split*] and [apply*].
-    The solution fits on 2 lines. *)
+(** 习题：用上面的引理简化结果 [multistep__eval] 的证明。
+    你应当使用策略 [introv]、[inverts]、[split*] 与 [apply*]。
+    解法只需 2 行。 *)
 
 Theorem multistep__eval' : forall t v,
   normal_form_of step t v -> exists n, v = C n /\ t ==> n.
@@ -997,20 +991,19 @@ Proof.
   (* FILL IN HERE *) admit.
 Admitted.
 
-(** If we try to combine the two proofs into a single one,
-    we will likely fail, because of a limitation of the
-    [induction] tactic. Indeed, this tactic loses
-    information when applied to a property whose arguments
-    are not reduced to variables, such as [t -->* (C n)].
-    You will thus need to use the more powerful tactic called
-    [dependent induction]. (This tactic is available only after
-    importing the [Program] library, as we did above.) *)
+(** 若我们试图把两个证明合成一个，很可能会失败，
+    因为 [induction] 策略有局限。
+    确实，当它作用于实参未归约为变量的性质时
+    （如 [t -->* (C n)]），会丢失信息。
+    于是你需要使用更强大的策略
+    [dependent induction]。
+    （该策略只有在导入 [Program] 库之后才可用，
+    我们已在上面这样做了。） *)
 
-(** Exercise: prove the lemma [multistep__eval] without invoking
-    the lemma [multistep_eval_ind], that is, by inlining the proof
-    by induction involved in [multistep_eval_ind], using the
-    tactic [dependent induction] instead of [induction].
-    The solution fits on 6 lines. *)
+(** 习题：不调用引理 [multistep__eval] 来证明它，
+    即通过内联 [multistep_eval_ind] 中涉及的归纳证明，
+    并用策略 [dependent induction] 代替 [induction]。
+    解法只需 6 行。 *)
 
 Theorem multistep__eval'' : forall t v,
   normal_form_of step t v -> exists n, v = C n /\ t ==> n.
@@ -1021,7 +1014,7 @@ Admitted.
 End Semantics.
 
 (* ================================================================= *)
-(** ** Preservation for STLCRef *)
+(** ** STLCRef 的保持性 *)
 
 From Stdlib Require Import Lia.
 From PLF Require Import References.
@@ -1030,11 +1023,10 @@ Module PreservationProgressReferences.
 Import STLCRef.
 Hint Resolve store_weakening extends_refl : core.
 
-(** The proof of preservation for [STLCRef] can be found in chapter
-    [References].  The optimized proof script is more than twice
-    shorter.  The following material explains how to build the
-    optimized proof script.  The resulting optimized proof script for
-    the preservation theorem appears afterwards. *)
+(** [STLCRef] 的保持性证明见 [References] 一章。
+    优化后的证明脚本短了一半以上。
+    下面的材料解释如何构造这个优化的证明脚本。
+    保持性定理的最终优化证明脚本见其后。 *)
 
 Theorem preservation : forall ST t t' T st st',
   <{ empty / ST |-- t \in T }> ->
@@ -1045,65 +1037,62 @@ Theorem preservation : forall ST t t' T st st',
      <{ empty / ST' |-- t' \in T }> /\
      store_well_typed ST' st'.
 Proof.
-  (* old: [Proof with eauto using store_weakening, extends_refl.]
-     new: [Proof.], and the two lemmas are registered as hints
-     before the proof of the lemma, possibly inside a section in
-     order to restrict the scope of the hints. *)
+  (* 原来：[Proof with eauto using store_weakening, extends_refl.]
+     现在：[Proof.]，而两条引理在引理证明之前注册为提示，
+     可以放在某个节（section）内以限制提示的作用域。 *)
 
   remember empty as Gamma.
   introv Ht. gen t'.
   induction Ht; introv HST Hstep;
 
-  (* old: [subst; try solve_by_invert; inversion Hstep; subst;
-           try (eauto using store_weakening, extends_refl)]
-     new: [subst Gamma; inverts Hstep; eauto.]
-     We want to be more precise on what exactly we substitute,
-     and we do not want to call [try solve_by_invert] which
-     is way too slow. *)
+  (* 原来：[subst; try solve_by_invert; inversion Hstep; subst;
+            try (eauto using store_weakening, extends_refl)]
+     现在：[subst Gamma; inverts Hstep; eauto.]
+     我们想更精确地指明到底替换什么，
+     而且不想调用慢得离谱的 [try solve_by_invert]。 *)
    subst Gamma; inverts Hstep; eauto.
 
   (* T_App *)
   - (* ST_AppAbs *)
-  (* old:
+  (* 原来：
       exists ST.
       inversion Ht1; subst.
       split; try split... eapply substitution_preserves_typing... *)
-  (* new: we use [inverts] in place of [inversion] and [splits] to
-     split the conjunction, and [applys*] in place of [eapply...] *)
+  (* 现在：我们用 [inverts] 代替 [inversion]，
+     用 [splits] 分解合取，
+     用 [applys*] 代替 [eapply...] *)
   exists ST. inverts Ht1. splits*. applys* substitution_preserves_typing.
 
   - (* ST_App1 *)
-  (* old:
+  (* 原来：
       eapply IHHt1 in H0...
       destruct H0 as [ST' [Hext [Hty Hsty]]].
       exists ST'... *)
-  (* new: The tactic [eapply IHHt1 in H0...] applies [IHHt1] to [H0].
-     But [H0] is only thing that [IHHt1] could be applied to, so
-     there [eauto] can figure this out on its own. The tactic
-     [forwards] is used to instantiate all the arguments of [IHHt1],
-     producing existential variables and subgoals when needed. *)
+  (* 现在：策略 [eapply IHHt1 in H0...] 把 [IHHt1] 应用到 [H0]。
+     但 [IHHt1] 唯一能应用的对象就是 [H0]，
+     所以 [eauto] 自己就能想明白这一点。
+     策略 [forwards] 用来实例化 [IHHt1] 的全部实参，
+     必要时产生存在性变量与子目标。 *)
   forwards: IHHt1. eauto. eauto. eauto.
-  (* At this point, we need to decompose the hypothesis [H] that has
-     just been created by [forwards]. This is done by the first part
-     of the preprocessing phase of [jauto]. *)
+  (* 此时我们需要分解 [forwards] 刚创建的假设 [H]。
+     这由 [jauto] 预处理阶段的第一部分完成。 *)
   jauto_set_hyps; intros.
-  (* It remains to decompose the goal, which is done by the second
-     part of the preprocessing phase of [jauto]. *)
+  (* 还剩下分解目标，这由 [jauto] 预处理阶段的第二部分完成。 *)
   jauto_set_goal; intros.
-  (* All the subgoals produced can then be solved by [eauto]. *)
+  (* 由此产生的所有子目标都能被 [eauto] 解出。 *)
   eauto. eauto. eauto.
 
   - (* ST_App2 *)
-  (* old:
+  (* 原来：
       eapply IHHt2 in H5...
       destruct H5 as [ST' [Hext [Hty Hsty]]].
       exists ST'... *)
-  (* new: this time, we need to call [forwards] on [IHHt2],
-     and we call [jauto] right away, by writing [forwards*],
-     proving the goal in a single tactic! *)
+  (* 现在：这次我们需要对 [IHHt2] 调用 [forwards]，
+     并通过写 [forwards*] 立刻调用 [jauto]，
+     用单个策略完成证明！ *)
   forwards*: IHHt2.
 
-  (* The same trick works for many of the other subgoals. *)
+  (* 同样的技巧对许多其他子目标也有效。 *)
   - forwards*: IHHt.
   - forwards*: IHHt.
   - forwards*: IHHt1.
@@ -1112,7 +1101,7 @@ Proof.
 
   - (* T_Ref *)
   + (* ST_RefValue *)
-    (* old:
+    (* 原来：
         exists (ST ++ T1::nil).
         inversion HST; subst.
         split.
@@ -1125,82 +1114,82 @@ Proof.
           unfold store_Tlookup. rewrite <- H. rewrite nth_eq_last.
           reflexivity. }
         apply store_well_typed_app; assumption. *)
-    (* new: In this proof case, we need to perform an inversion
-       without removing the hypothesis. The tactic [inverts keep]
-       serves exactly this purpose. *)
+    (* 现在：在这个证明情形中，我们需要做反演
+       却不移除假设。策略 [inverts keep] 正是为此服务。 *)
     exists (ST ++ T1::nil). inverts keep HST. splits.
-    (* The proof of the first subgoal needs no change *)
+    (* 第一个子目标的证明无需改动 *)
       apply extends_app.
-    (* For the second subgoal, we use the tactic [applys_eq] to avoid
-       a manual [replace] before [T_loc] can be applied. *)
+    (* 对第二个子目标，我们用策略 [applys_eq]，
+       以避免在应用 [T_loc] 之前手动 [replace]。 *)
       applys_eq T_Loc.
-    (* The next proof case is hard to polish because it relies on the
-       lemma [app_nth2] whose statement is not automation-friendly.
-       We'll come back to this proof case further on. *)
+    (* 下一个证明情形很难润色，因为它依赖引理 [app_nth2]，
+       而该引理的陈述对自动化不友好。
+       我们后面会回到这个证明情形。 *)
         unfold store_Tlookup. rewrite <- H. rewrite* app_nth2.
-    (* Last, we replace [apply ..; assumption] with [apply* ..] *)
+    (* 最后，我们把 [apply ..; assumption] 换成 [apply* ..] *)
         rewrite Nat.sub_diag. simpl. reflexivity.
-    (* To justify the inequality, there is no need to call [rewrite <- H],
-       because the tactic [lia] is able to exploit [H] on its own.
-       So, only the rewriting of [length_app] and the call to the
-       tactic [lia] remain, with a call to [simpl] to unfold the
-       definition of [app]. *)
+    (* 为论证这个不等式，无需调用 [rewrite <- H]，
+       因为策略 [lia] 自己就能利用 [H]。
+       于是只剩下 [length_app] 的改写和对策略 [lia] 的调用，
+       外加一次 [simpl] 调用以展开 [app] 的定义。 *)
         rewrite length_app. simpl. lia.
       apply* store_well_typed_app.
   - forwards*: IHHt.
 
   - (* T_Deref *)
   + (* ST_DerefLoc *)
-  (* old:
+  (* 原来：
       exists ST. split; try split...
       destruct HST as [_ Hsty].
       replace T1 with (store_Tlookup l ST).
       apply Hsty...
       inversion Ht; subst... *)
-  (* new: we start by calling [exists ST] and [splits*]. *)
+  (* 现在：我们先调用 [exists ST] 与 [splits*]。 *)
   exists ST. splits*.
-  (* new: we replace [destruct HST as [_ Hsty]] by the following *)
+  (* 现在：我们用下面这段代替 [destruct HST as [_ Hsty]]。 *)
   lets [_ Hsty]: HST.
-  (* new: then we use the tactic [applys_eq] to avoid the need to
-     perform a manual [replace] before applying [Hsty]. *)
+  (* 现在：然后我们用策略 [applys_eq]，
+     以避免在应用 [Hsty] 之前手动 [replace]。 *)
   applys_eq* Hsty.
-  (* new: we then can call [inverts] in place of [inversion;subst] *)
+  (* 现在：随后我们可以用 [inverts] 代替 [inversion;subst] *)
   inverts* Ht.
 
   - forwards*: IHHt.
 
   - (* T_Assign *)
   + (* ST_Assign *)
-  (* old:
+  (* 原来：
       exists ST. split; try split...
       eapply assign_pres_store_typing...
       inversion Ht1; subst... *)
-  (* new: simply using nicer tactics *)
+  (* 现在：只是用了更漂亮的策略 *)
   exists ST. splits*. applys* assign_pres_store_typing. inverts* Ht1.
 
   - forwards*: IHHt1.
   - forwards*: IHHt2.
 Qed.
 
-(** Let's come back to the proof case that was hard to optimize.
-    The difficulty comes from the statement of [nth_eq_last], which
-    takes the form [nth (length l) (l ++ x::nil) d = x]. This lemma is
-    hard to exploit because its first argument, [length l], mentions
-    a list [l] that has to be exactly the same as the [l] occurring in
-    [l ++ x::nil]. In practice, the first argument is often a natural
-    number [n] that is provably equal to [length l] yet that is not
-    syntactically equal to [length l]. There is a simple fix for
-    making [nth_eq_last] easy to apply: introduce the intermediate
-    variable [n] explicitly, so that the goal becomes
-    [nth n (l ++ x::nil) d = x], with a premise asserting [n = length l]. *)
+(** 我们回到那个难以优化的证明情形。
+    难点来自 [nth_eq_last] 的陈述，
+    它形如 [nth (length l) (l ++ x::nil) d = x]。
+    这条引理难以利用。它的第一个实参 [length l]
+    涉及一个列表 [l]，该 [l] 必须与 [l ++ x::nil]
+    中出现的 [l] 完全相同。
+    实践中，第一个实参往往是一个自然数 [n]，
+    它可证等于 [length l]，
+    却并非语法上等于 [length l]。
+    让 [nth_eq_last] 易于应用有一个简单的办法：
+    显式引入中间变量 [n]，
+    使目标变成 [nth n (l ++ x::nil) d = x]，
+    并带有一条断言 [n = length l] 的前提。 *)
 
 Lemma nth_eq_last' : forall (A : Type) (l : list A) (x d : A) (n : nat),
   n = length l -> nth n (l ++ x::nil) d = x.
 Proof. intros. subst. apply nth_eq_last. Qed.
 
-(** The proof case for [ref] from the preservation theorem then
-    becomes much easier to prove, because [rewrite nth_eq_last']
-    now succeeds. *)
+(** 于是保持性定理中 [ref] 的证明情形
+    就变得容易证明多了，
+    因为 [rewrite nth_eq_last'] 现在能成功。 *)
 
 Lemma preservation_ref : forall (st:store) (ST : store_ty) T1,
   length ST = length st ->
@@ -1208,14 +1197,14 @@ Lemma preservation_ref : forall (st:store) (ST : store_ty) T1,
 Proof.
   intros. dup.
 
-  (* A first proof, with an explicit [unfold] *)
+  (* 第一个证明，带显式的 [unfold] *)
   unfold store_Tlookup. rewrite* nth_eq_last'.
 
-  (* A second proof, with a call to [fequal] *)
+  (* 第二个证明，调用 [fequal] *)
   fequal. symmetry. apply* nth_eq_last'.
 Qed.
 
-(** The optimized proof of preservation is summarized next. *)
+(** 保持性的优化证明总结如下。 *)
 
 Theorem preservation' : forall ST t t' T st st',
   <{ empty / ST |-- t \in T }> ->
@@ -1253,11 +1242,10 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Progress for STLCRef *)
+(** ** STLCRef 的进展性 *)
 
-(** The proof of progress for [STLCRef] can be found in chapter
-    [References]. The optimized proof script is, here again, about
-    half the length. *)
+(** [STLCRef] 的进展性证明见 [References] 一章。
+    这里的优化证明脚本同样只有大约一半长。 *)
 
 Theorem progress : forall ST t T st,
   <{ empty / ST |-- t \in T }> ->
@@ -1292,14 +1280,14 @@ Qed.
 End PreservationProgressReferences.
 
 (* ================================================================= *)
-(** ** Subtyping *)
+(** ** 子类型 *)
 
 From PLF Require Sub.
 Module SubtypingInversion.
 Import Sub.STLCSub.
 
-(** Consider the inversion lemma for typing judgment
-    of abstractions in a type system with subtyping. *)
+(** 考虑带子类型类型系统中
+    抽象的类型判断的反演引理。 *)
 Lemma abs_arrow : forall x S1 s2 T1 T2,
   <{ empty |-- \x:S1,s2 \in T1->T2 }> ->
      T1 <: S1
@@ -1313,11 +1301,11 @@ Proof with eauto.
   injection Heq as Heq; subst...
 Qed.
 
-(** Exercise: optimize the proof script, using
-    [introv], [lets] and [inverts*]. In particular,
-    you will find it useful to replace the pattern
-    [apply K in H. destruct H as I] with [lets I: K H].
-    The solution fits on 3 lines. *)
+(** 习题：用 [introv]、[lets] 与 [inverts*]
+    优化这个证明脚本。特别是，
+    你会发现把模式 [apply K in H. destruct H as I]
+    换成 [lets I: K H] 很有用。
+    解法只需 3 行。 *)
 
 Lemma abs_arrow' : forall x S1 s2 T1 T2,
   <{ empty |-- \x:S1,s2 \in T1->T2 }> ->
@@ -1330,36 +1318,38 @@ Admitted.
 End SubtypingInversion.
 
 (* ################################################################# *)
-(** * Advanced Topics in Proof Search *)
+(** * 证明搜索的高级主题 *)
 
 (* ================================================================= *)
-(** ** Stating Lemmas in the Right Way *)
+(** ** 正确地陈述引理 *)
 
-(** Due to its depth-first strategy, [eauto] can get exponentially
-    slower as the depth search increases, even when a short proof
-    exists. In general, to make proof search run reasonably fast, one
-    should avoid using a depth search greater than 5 or 6. Moreover,
-    one should try to minimize the number of applicable lemmas, and
-    usually put first the hypotheses whose proof usefully instantiates
-    the existential variables.
+(** 由于采用深度优先策略，[eauto]
+    即使存在短证明，也可能随搜索深度增加
+    而指数级变慢。
+    一般而言，要让证明搜索跑得合理地快，
+    应避免使用大于 5 或 6 的搜索深度。
+    此外，应尽量减少可应用引理的数量，
+    并通常把那些其证明能有用地实例化
+    存在性变量的假设放在前面。
 
-    In fact, the ability for [eauto] to solve certain goals actually
-    depends on the order in which the hypotheses are stated. This point
-    is illustrated through the following example, in which [P] is
-    a property of natural numbers. This property is such that
-    [P n] holds for any [n] as soon as [P m] holds for at least one [m]
-    different from zero. The goal is to prove that [P 2] implies [P 1].
-    When the hypothesis about [P] is stated in the form
-    [forall n m, P m -> m <> 0 -> P n], then [eauto] works. However, with
-    [forall n m, m <> 0 -> P m -> P n], the tactic [eauto] fails. *)
+    事实上，[eauto] 能否解出某些目标
+    实际上取决于假设陈述的顺序。
+    下面的示例说明了这一点，其中 [P] 是自然数的性质。
+    这个性质使得：只要 [P m] 对至少一个非零的 [m] 成立，
+    则对任意 [n] 都有 [P n] 成立。
+    目标是证明 [P 2] 蕴含 [P 1]。
+    当关于 [P] 的假设陈述为
+    [forall n m, P m -> m <> 0 -> P n] 时，[eauto] 有效。
+    然而，对于 [forall n m, m <> 0 -> P m -> P n]，
+    策略 [eauto] 失败。 *)
 
 Lemma order_matters_1 : forall (P : nat->Prop),
   (forall n m, P m -> m <> 0 -> P n) ->
   P 5 ->
   P 1.
 Proof.
-  eauto. (* Success *)
-  (* The proof: [intros P H K. eapply H. apply K. auto.] *)
+  eauto. (* 成功 *)
+  (* 证明：[intros P H K. eapply H. apply K. auto.] *)
 Qed.
 
 Lemma order_matters_2 : forall (P : nat->Prop),
@@ -1367,100 +1357,103 @@ Lemma order_matters_2 : forall (P : nat->Prop),
   P 5 ->
   P 1.
 Proof.
-  eauto. (* Failure *)
+  eauto. (* 失败 *)
 
-  (* To understand why, let us replay the previous proof *)
+  (* 为理解原因，我们重放前面的证明 *)
   intros P H K.
   eapply H.
-  (* The application of [eapply] has left two subgoals,
-     [?X <> 0] and [P ?X], where [?X] is an existential variable. *)
-  (* Solving the first subgoal is easy for [eauto]: it suffices
-     to instantiate [?X] as the value [1], which is the simplest
-     value that satisfies [?X <> 0]. *)
+  (* [eapply] 的应用留下了两个子目标，
+     [?X <> 0] 与 [P ?X]，其中 [?X] 是存在性变量。 *)
+  (* 对 [eauto] 来说解出第一个子目标很容易：
+     只需把 [?X] 实例化为值 [1]，
+     它是满足 [?X <> 0] 的最简单的值。 *)
   eauto.
-  (* But then the second goal becomes [P 1], which is where we
-     started from. So, [eauto] gets stuck at this point. *)
+  (* 但这样第二个目标就变成 [P 1]，正是我们的出发点。
+     所以 [eauto] 在这里卡住了。 *)
 Abort.
 
-(** It is very important to understand that the hypothesis [forall n
-    m, P m -> m <> 0 -> P n] is eauto-friendly, whereas [forall n m, m
-    <> 0 -> P m -> P n] really isn't.  Guessing a value of [m] for
-    which [P m] holds and then checking that [m <> 0] holds works well
-    because there are few values of [m] for which [P m] holds. So, it
-    is likely that [eauto] comes up with the right one. On the other
-    hand, guessing a value of [m] for which [m <> 0] and then checking
-    that [P m] holds does not work well, because there are many values
-    of [m] that satisfy [m <> 0] but not [P m]. *)
+(** 很重要的一点是理解：
+    假设 [forall n m, P m -> m <> 0 -> P n]
+    对 eauto 友好，
+    而 [forall n m, m <> 0 -> P m -> P n] 则完全不友好。
+    猜测一个使 [P m] 成立的 [m] 值，
+    再检查 [m <> 0] 成立，效果很好，
+    因为使 [P m] 成立的 [m] 值很少，
+    所以 [eauto] 很可能得出正确的那一个。
+    另一方面，猜测一个使 [m <> 0] 的 [m] 值，
+    再检查 [P m] 成立，效果就不好，
+    因为满足 [m <> 0] 却不满足 [P m] 的 [m] 值很多。 *)
 
 (* ================================================================= *)
-(** ** Unfolding of Definitions During Proof-Search *)
+(** ** 证明搜索期间的定义展开 *)
 
-(** The use of intermediate definitions is generally encouraged in a
-    formal development as it usually leads to more concise and more
-    readable statements. Yet, definitions can make it a little harder
-    to automate proofs. The problem is that it is not obvious for a
-    proof search mechanism to know when definitions need to be
-    unfolded. Note that a naive strategy that consists in unfolding
-    all definitions before calling proof search does not scale up to
-    large proofs, so we avoid it. This section introduces a few
-    techniques for avoiding to manually unfold definitions before
-    calling proof search. *)
+(** 在形式化开发中通常鼓励使用中间定义，
+    因为它们往往带来更简洁、更易读的陈述。
+    然而，定义会让证明的自动化稍难一些。
+    问题在于，证明搜索机制
+    并不显然知道何时需要展开定义。
+    注意，一种在调用证明搜索之前
+    展开所有定义的朴素策略无法扩展到大型证明，
+    所以我们避免它。
+    本节介绍若干技巧，
+    以避免在调用证明搜索之前手动展开定义。 *)
 
-(** To illustrate the treatment of definitions, let [P] be an abstract
-    property on natural numbers, and let [myFact] be a definition
-    denoting the proposition [P x] holds for any [x] less than or
-    equal to 3. *)
+(** 为说明定义的处理，
+    设 [P] 是自然数上的抽象性质，
+    设 [myFact] 是这样一个定义：
+    它表示命题 [P x] 对任何小于等于 3 的 [x] 成立。 *)
 
 Axiom P : nat -> Prop.
 
 Definition myFact := forall x, x <= 3 -> P x.
 
-(** Proving that [myFact] under the assumption that [P x] holds for
-    any [x] should be trivial. Yet, [auto] fails to prove it unless we
-    unfold the definition of [myFact] explicitly. *)
+(** 在假设 [P x] 对任何 [x] 成立的条件下
+    证明 [myFact] 应当是平凡的。
+    然而，除非我们显式展开 [myFact] 的定义，
+    否则 [auto] 无法证明它。 *)
 
 Lemma demo_hint_unfold_goal_1 :
   (forall x, P x) ->
   myFact.
 Proof.
-  auto.                (* Proof search doesn't know what to do, *)
-  unfold myFact. auto. (* unless we unfold the definition. *)
+  auto.                (* 证明搜索不知道该做什么， *)
+  unfold myFact. auto. (* 除非我们展开该定义。 *)
 Qed.
 
-(** To automate the unfolding of definitions that appear as proof
-    obligation, one can use the command [Hint Unfold myFact] to tell
-    Rocq that it should always try to unfold [myFact] when [myFact]
-    appears in the goal. *)
+(** 要自动化出现在证明义务中的定义的展开，
+    可以用命令 [Hint Unfold myFact] 告诉 Rocq：
+    当 [myFact] 出现在目标中时，
+    应当总是尝试展开 [myFact]。 *)
 
 Hint Unfold myFact : core.
 
-(** This time, automation is able to see through the definition
-    of [myFact]. *)
+(** 这一次，自动化能看穿 [myFact] 的定义。 *)
 
 Lemma demo_hint_unfold_goal_2 :
   (forall x, P x) ->
   myFact.
 Proof. auto. Qed.
 
-(** However, the [Hint Unfold] mechanism only works for unfolding
-    definitions that appear in the goal. In general, proof search does
-    not unfold definitions from the context. For example, assume we
-    want to prove that [P 3] holds under the assumption that [True ->
-    myFact]. *)
+(** 然而，[Hint Unfold] 机制
+    只对展开出现在目标中的定义有效。
+    一般而言，证明搜索不展开语境中的定义。
+    例如，假设我们想在假设 [True -> myFact] 下
+    证明 [P 3] 成立。 *)
 
 Lemma demo_hint_unfold_context_1 :
   (True -> myFact) ->
   P 3.
 Proof.
   intros.
-  auto.                      (* fails *)
-  unfold myFact in *. auto.  (* succeeds *)
+  auto.                      (* 失败 *)
+  unfold myFact in *. auto.  (* 成功 *)
 Qed.
 
-(** There is actually one exception to the previous rule: a constant
-    occurring in an hypothesis is automatically unfolded if the
-    hypothesis can be directly applied to the current goal. For example,
-    [auto] can prove [myFact -> P 3], as illustrated below. *)
+(** 前面的规则其实有一个例外：
+    若假设能直接应用于当前目标，
+    则假设中出现的常量会被自动展开。
+    例如，[auto] 能证明 [myFact -> P 3]，
+    如下所示。 *)
 
 Lemma demo_hint_unfold_context_2 :
   myFact ->
@@ -1468,49 +1461,49 @@ Lemma demo_hint_unfold_context_2 :
 Proof. auto. Qed.
 
 (* ================================================================= *)
-(** ** Automation for Proving Absurd Goals *)
+(** ** 证明荒谬目标的自动化 *)
 
-(** In this section, we'll see that lemmas concluding on a negation
-    are generally not useful as hints, and that lemmas whose
-    conclusion is [False] can be useful hints but having too many of
-    them makes proof search inefficient. We'll also see a practical
-    work-around to the efficiency issue. *)
+(** 本节我们将看到，
+    结论为否定的引理通常不适合作为提示；
+而结论为 [False] 的引理可以是有用的提示，
+    但这样的引理太多会让证明搜索低效。
+    我们还将看到针对这一效率问题的实用应对方法。 *)
 
-(** Consider the following lemma, which asserts that a number
-    less than or equal to 3 is not greater than 3. *)
+(** 考虑下面的引理，它断言小于等于 3 的数
+    不大于 3。 *)
 
 Parameter le_not_gt : forall x,
   (x <= 3) ->
   ~ (x > 3).
 
-(** Equivalently, one could state that a number greater than three is
-    not less than or equal to 3. *)
+(** 等价地，也可以说大于 3 的数
+    不小于等于 3。 *)
 
 Parameter gt_not_le : forall x,
   (x > 3) ->
   ~ (x <= 3).
 
-(** In fact, both statements are equivalent to a third one stating
-    that [x <= 3] and [x > 3] are contradictory, in the sense that
-    they imply [False]. *)
+(** 事实上，这两个陈述都等价于第三个陈述，
+    即 [x <= 3] 与 [x > 3] 是矛盾的，
+    意思是它们蕴含 [False]。 *)
 
 Parameter le_gt_false : forall x,
   (x <= 3) ->
   (x > 3) ->
   False.
 
-(** The following investigation aim at figuring out which of the three
-    statments is the most convenient with respect to proof
-    automation. The following material is enclosed inside a [Section],
-    so as to restrict the scope of the hints that we are adding. In
-    other words, after the end of the section, the hints added within
-    the section will no longer be active. *)
+(** 下面的考察旨在弄清三个陈述中
+    哪一个对证明自动化最方便。
+    下面的材料包在一个 [Section] 之中，
+    以限制我们所添加提示的作用域。
+    换言之，节结束之后，
+    节内添加的提示将不再活跃。 *)
 
 Section DemoAbsurd1.
 
-(** Let's try to add the first lemma, [le_not_gt], as hint,
-    and see whether we can prove that the proposition
-    [exists x, x <= 3 /\ x > 3] is absurd. *)
+(** 我们试着把第一条引理 [le_not_gt] 加为提示，
+    看能否证明命题 [exists x, x <= 3 /\ x > 3]
+    是荒谬的。 *)
 
 Hint Resolve le_not_gt : core.
 
@@ -1518,15 +1511,17 @@ Lemma demo_auto_absurd_1 :
   (exists x, x <= 3 /\ x > 3) ->
   False.
 Proof.
-  intros. jauto_set. (* decomposes the assumption *)
-  (* debug *) eauto. (* does not see that [le_not_gt] could apply *)
+  intros. jauto_set. (* 分解该假设 *)
+  (* debug *) eauto. (* 看不出 [le_not_gt] 可用 *)
   eapply le_not_gt. eauto. eauto.
 Qed.
 
-(** The lemma [gt_not_le] is symmetric to [le_not_gt], so it will not
-    be any better. The third lemma, [le_gt_false], is a more useful
-    hint, because it concludes on [False], so proof search will try to
-    apply it when the current goal is [False]. *)
+(** 引理 [gt_not_le] 与 [le_not_gt] 对称，
+    所以不会更好。
+    第三条引理 [le_gt_false] 是更有用的提示，
+    因为它的结论是 [False]，
+    所以当当前目标为 [False] 时，
+    证明搜索会尝试应用它。 *)
 
 Hint Resolve le_gt_false : core.
 
@@ -1536,34 +1531,37 @@ Lemma demo_auto_absurd_2 :
 Proof.
   dup.
 
-  (* detailed version: *)
+  (* 详细版本：*)
   intros. jauto_set. (* debug *) eauto.
 
-  (* short version: *)
+  (* 简短版本：*)
   jauto.
 Qed.
 
-(** In summary, a lemma of the form [H1 -> H2 -> False] is a much more
-    effective hint than [H1 -> ~ H2], even though the two statments
-    are equivalent up to the definition of the negation symbol [~]. *)
+(** 总之，形如 [H1 -> H2 -> False] 的引理
+    比 [H1 -> ~ H2] 有效得多，
+    尽管在否定符号 [~] 的定义之下
+    两个陈述是等价的。 *)
 
-(** That said, one should be careful with adding lemmas whose
-    conclusion is [False] as hint. The reason is that whenever
-    reaching the goal [False], the proof search mechanism will
-    potentially try to apply all the hints whose conclusion is [False]
-    before applying the appropriate one.  *)
+(** 话虽如此，把结论为 [False] 的引理
+    加为提示时应当小心。
+    原因是每当到达目标 [False] 时，
+    证明搜索机制在应用合适的那条提示之前，
+    可能会尝试所有结论为 [False] 的提示。 *)
 
 End DemoAbsurd1.
 
-(** Adding lemmas whose conclusion is [False] as hint can be, locally,
-    a very effective solution. However, this approach does not scale
-    up for global hints.  For most practical applications, it is
-    reasonable to give the name of the lemmas to be exploited for
-    deriving a contradiction. The tactic [false H], provided by
-    [LibTactics] serves that purpose: [false H] replaces the goal
-    with [False] and calls [eapply H]. Its behavior is described next.
-    Observe that any of the three statements [le_not_gt], [gt_not_le]
-    or [le_gt_false] can be used. *)
+(** 把结论为 [False] 的引理加为提示，
+    在局部可以是非常有效的办法。
+    然而，这一做法无法扩展到全局提示。
+    对大多数实际应用而言，
+    更合理的做法是给出
+    用于导出矛盾的引理的名字。
+    [LibTactics] 提供的策略 [false H] 正为此服务：
+    [false H] 把目标替换为 [False] 并调用 [eapply H]。
+    它的行为描述如下。
+    注意 [le_not_gt]、[gt_not_le] 与 [le_gt_false]
+    这三个陈述中的任何一个都可以使用。 *)
 
 Lemma demo_false : forall x,
   (x <= 3) ->
@@ -1572,46 +1570,47 @@ Lemma demo_false : forall x,
 Proof.
   intros. dup 4.
 
-  (* A failed proof: *)
+  (* 一个失败的证明：*)
   - false. eapply le_gt_false.
-    + auto. (* here, [auto] does not prove [?x <= 3] by using [H] but
-             by using the lemma [le_refl : forall x, x <= x]. *)
-    (* The second subgoal becomes [3 > 3], which is not provable. *)
+    + auto. (* 这里 [auto] 不是用 [H] 而是用引理
+             [le_refl : forall x, x <= x] 证明 [?x <= 3]。 *)
+    (* 第二个子目标变成 [3 > 3]，它不可证。 *)
     + skip.
 
-  (* A correct proof: *)
+  (* 一个正确的证明：*)
   - false. eapply le_gt_false.
-    + eauto. (* here, [eauto] uses [H], as expected, to prove [?x <= 3] *)
-    + eauto. (* so the second subgoal becomes [x > 3] *)
+    + eauto. (* 这里 [eauto] 如预期那样用 [H] 证明 [?x <= 3] *)
+    + eauto. (* 于是第二个子目标变成 [x > 3] *)
 
-  (* The same proof using [false]: *)
+  (* 用 [false] 的同一个证明：*)
   - false le_gt_false. eauto. eauto.
 
-  (* The lemmas [le_not_gt] and [gt_not_le] work as well *)
+  (* 引理 [le_not_gt] 与 [gt_not_le] 同样有效 *)
   - false le_not_gt. eauto. eauto.
 
 Abort.
 
-(** In the above example, [false le_gt_false; eauto] proves the goal,
-    but [false le_gt_false; auto] does not, because [auto] does not
-    correctly instantiate the existential variable. Note that [false*
-    le_gt_false] would not work either, because the star symbol tries
-    to call [auto] first. So, there are two possibilities for
-    completing the proof: either call [false le_gt_false; eauto], or
-    call [false* (le_gt_false 3)]. *)
+(** 在上面的示例中，[false le_gt_false; eauto] 能证明目标，
+    而 [false le_gt_false; auto] 不能，
+    因为 [auto] 无法正确实例化存在性变量。
+    注意 [false* le_gt_false] 也不行，
+    因为星号会先尝试调用 [auto]。
+    所以完成这个证明有两种办法：
+    或调用 [false le_gt_false; eauto]，
+    或调用 [false* (le_gt_false 3)]。 *)
 
 (* ================================================================= *)
-(** ** Automation for Transitivity Lemmas *)
+(** ** 传递性引理的自动化 *)
 
-(** Some lemmas should never be added as hints, because they would
-    very badly slow down proof search. The typical example is that of
-    transitivity results. This section describes the problem and
-    presents a general workaround.
+(** 有些引理绝不能加为提示，
+    因为它们会极其严重地拖慢证明搜索。
+    典型示例是传递性结果。
+    本节描述这个问题并给出通用的应对方法。
 
-    Consider a subtyping relation, written [subtype S T], that relates
-    two object [S] and [T] of type [typ]. Assume that this relation
-    has been proved reflexive and transitive. The corresponding lemmas
-    are named [subtype_refl] and [subtype_trans]. *)
+    考虑一个【子类型|Subtyping】关系，写作 [subtype S T]，
+    它关联类型 [typ] 的两个对象 [S] 与 [T]。
+    假定该关系已证为自反且传递的。
+    相应的引理叫 [subtype_refl] 与 [subtype_trans]。 *)
 
 Parameter typ : Type.
 
@@ -1623,65 +1622,70 @@ Parameter subtype_refl : forall T,
 Parameter subtype_trans : forall S T U,
   subtype S T -> subtype T U -> subtype S U.
 
-(** Adding reflexivity as hint is generally a good idea,
-    so let's add reflexivity of subtyping as hint. *)
+(** 把自反性加为提示通常是好主意，
+    所以我们把子类型的自反性加为提示。 *)
 
 Hint Resolve subtype_refl : core.
 
-(** Adding transitivity as hint is generally a bad idea.  To
-    understand why, let's add it as hint and see what happens.
-    Because we cannot remove hints once we've added them, we are going
-    to open a "Section," so as to restrict the scope of the
-    transitivity hint to that section. *)
+(** 把传递性加为提示通常是坏主意。
+    为理解原因，我们把它加为提示，看看会发生什么。
+    因为提示一旦加入就无法移除，
+    我们将打开一个「节」，
+    把传递性提示的作用域限制在该节内。 *)
 
 Section HintsTransitivity.
 
 Hint Resolve subtype_trans : core.
 
-(** Now, consider the goal [forall S T, subtype S T], which clearly has
-    no hope of being solved. Let's call [eauto] on this goal. *)
+(** 现在考虑目标 [forall S T, subtype S T]，
+    它显然无望被解出。我们对这个目标调用 [eauto]。 *)
 
 Lemma transitivity_bad_hint_1 : forall S T,
   subtype S T.
 Proof.
-  intros. (* debug *) eauto. (* Investigates 106 applications... *)
+  intros. (* debug *) eauto. (* 考察了 106 次应用…… *)
 Abort.
 
-(** Note that after closing the section, the hint [subtype_trans]
-    is no longer active. *)
+(** 注意，节关闭之后，
+    提示 [subtype_trans] 不再活跃。 *)
 
 End HintsTransitivity.
 
-(** In the previous example, the proof search has spent a lot of time
-    trying to apply transitivity and reflexivity in every possible
-    way.  Its process can be summarized as follows. The first goal is
-    [subtype S T]. Since reflexivity does not apply, [eauto] invokes
-    transitivity, which produces two subgoals, [subtype S ?X] and
-    [subtype ?X T]. Solving the first subgoal, [subtype S ?X], is
-    straightforward, it suffices to apply reflexivity. This unifies
-    [?X] with [S]. So, the second sugoal, [subtype ?X T],
-    becomes [subtype S T], which is exactly what we started from...
+(** 在前面的示例中，证明搜索花了大量时间
+    以各种可能的方式尝试应用传递性与自反性。
+    其过程可概括如下。
+    第一个目标是 [subtype S T]。
+    由于自反性用不上，[eauto] 调用传递性，
+    它产生两个子目标 [subtype S ?X] 与 [subtype ?X T]。
+    解出第一个子目标 [subtype S ?X] 很直接，
+    只需应用自反性。
+    这把 [?X] 归一为 [S]。
+    于是第二个子目标 [subtype ?X T]
+    变成 [subtype S T]，正是我们的出发点……
 
-    The problem with the transitivity lemma is that it is applicable
-    to any goal concluding on a subtyping relation. Because of this,
-    [eauto] keeps trying to apply it even though it most often doesn't
-    help to solve the goal. So, one should never add a transitivity
-    lemma as a hint for proof search. *)
+    传递性引理的问题在于，
+    它可应用于任何以子类型关系为结论的目标。
+    因此，[eauto] 会一直尝试应用它，
+    即使这样做对解出目标通常毫无帮助。
+    所以，绝不要把传递性引理
+    加为证明搜索的提示。 *)
 
-(** There is a general workaround for having automation to exploit
-    transitivity lemmas without giving up on efficiency. This workaround
-    relies on a powerful mechanism called "external hint." This
-    mechanism allows to manually describe the condition under which
-    a particular lemma should be tried out during proof search.
+(** 有一个通用的应对方法，
+    让自动化既能利用传递性引理又不牺牲效率。
+    这个方法依赖一个叫「外部提示」的强大机制。
+    该机制允许手动描述在证明搜索期间
+    何时应当尝试某条特定引理。
 
-    For the case of transitivity of subtyping, we are going to tell
-    Rocq to try and apply the transitivity lemma on a goal of the form
-    [subtype S U] only when the proof context already contains an
-    assumption either of the form [subtype S T] or of the form
-    [subtype T U]. In other words, we only apply the transitivity
-    lemma when there is some evidence that this application might
-    help.  To set up this "external hint," one has to write the
-    following. *)
+    对子类型传递性的情形，
+    我们要告诉 Rocq：
+    只有当证明语境已含有形如 [subtype S T]
+    或形如 [subtype T U] 的假设时，
+    才对形如 [subtype S U] 的目标
+    尝试应用传递性引理。
+    换言之，只有当有证据表明这次应用可能有帮助时，
+    我们才应用传递性引理。
+    要建立这个【外部提示|External Hint】，
+    必须写下面这样。 *)
 
 Hint Extern 1 (subtype ?S ?U) =>
   match goal with
@@ -1689,37 +1693,36 @@ Hint Extern 1 (subtype ?S ?U) =>
   | H: subtype ?T U |- _ => apply (@subtype_trans S T U)
   end : core.
 
-(** This hint declaration can be understood as follows.
-    - "Hint Extern" introduces the hint.
-    - The number "1" corresponds to a priority for proof search.
-      It doesn't matter so much what priority is used in practice.
-    - The pattern [subtype ?S ?U] describes the kind of goal on
-      which the pattern should apply. The question marks are used
-      to indicate that the variables [?S] and [?U] should be bound
-      to some value in the rest of the hint description.
-    - The construction [match goal with ... end] tries to recognize
-      patterns in the goal, or in the proof context, or both.
-    - The first pattern is [H: subtype S ?T |- _]. It indices that
-      the context should contain an hypothesis [H] of type
-      [subtype S ?T], where [S] has to be the same as in the goal,
-      and where [?T] can have any value.
-    - The symbol [|- _] at the end of [H: subtype S ?T |- _] indicates
-      that we do not impose further condition on how the proof
-      obligation has to look like.
-    - The branch [=> apply (@subtype_trans S T U)] that follows
-      indicates that if the goal has the form [subtype S U] and if
-      there exists an hypothesis of the form [subtype S T], then
-      we should try and apply transitivity lemma instantiated on
-      the arguments [S], [T] and [U]. (Note: the symbol [@] in front of
-      [subtype_trans] is only actually needed when the "Implicit Arguments"
-      feature is activated.)
-    - The other branch, which corresponds to an hypothesis of the form
-      [H: subtype ?T U] is symmetrical.
+(** 这个提示声明可按如下方式理解。
+    - 「Hint Extern」引入该提示。
+    - 数字「1」对应证明搜索的优先级。
+      实践中用什么优先级并不太要紧。
+    - 模式 [subtype ?S ?U] 描述该模式
+      应当作用于哪类目标。
+      问号用来表示变量 [?S] 与 [?U]
+      应当在提示描述的其余部分绑定到某个值。
+    - 构造 [match goal with ... end]
+      尝试在目标中、或在证明语境中、或两者之中识别模式。
+    - 第一个模式是 [H: subtype S ?T |- _]。
+      它表示语境中应当含有一条类型为 [subtype S ?T]
+      的假设 [H]。其中 [S] 必须与目标中的相同，
+      而 [?T] 可以是任何值。
+    - [H: subtype S ?T |- _] 末尾的符号 [|- _]
+      表示我们不对证明义务的外形施加更多条件。
+    - 其后跟着的分支 [=> apply (@subtype_trans S T U)]
+      表示：若目标形如 [subtype S U]，
+      并且存在形如 [subtype S T] 的假设，
+      则应当尝试应用在实参 [S]、[T] 与 [U]
+      上实例化的传递性引理。
+      （注：只有在启用「隐式参数」特性时，
+      [subtype_trans] 前面的 [@] 才真正需要。）
+    - 另一个分支对应形如 [H: subtype ?T U]
+      的假设，是对称的。
 
-    Note: the same external hint can be reused for any other transitive
-    relation, simply by renaming [subtype] into the name of that relation. *)
+    注：同一个外部提示可用于任何其他传递关系，
+    只需把 [subtype] 改名为那个关系的名字。 *)
 
-(** Let us see an example illustrating how the hint works. *)
+(** 下面看一个说明该提示如何工作的示例。 *)
 
 Lemma transitivity_workaround_1 : forall T1 T2 T3 T4,
   subtype T1 T2 ->
@@ -1727,46 +1730,45 @@ Lemma transitivity_workaround_1 : forall T1 T2 T3 T4,
   subtype T3 T4 ->
   subtype T1 T4.
 Proof.
-  intros. (* debug *) eauto. (* The trace shows the external hint being used *)
+  intros. (* debug *) eauto. (* 跟踪显示外部提示被使用 *)
 Qed.
 
-(** We may also check that the new external hint does not suffer from the
-    complexity blow up. *)
+(** 我们还可以检查新的外部提示
+    没有复杂度爆炸的问题。 *)
 
 Lemma transitivity_workaround_2 : forall S T,
   subtype S T.
 Proof.
-  intros. (* debug *) eauto. (* Investigates 0 applications *)
+  intros. (* debug *) eauto. (* 考察了 0 次应用 *)
 Abort.
 
 (* ################################################################# *)
-(** * Decision Procedures *)
+(** * 判定过程 *)
 
-(** A decision procedure is able to solve proof obligations whose
-    statement admits a particular form. This section describes three
-    useful decision procedures. The tactic [lia] handles goals
-    involving arithmetic and inequalities, but not general
-    multiplications.  The tactic [ring] handles goals involving
-    arithmetic, including multiplications, but does not support
-    inequalities. The tactic [congruence] is able to prove equalities
-    and inequalities by exploiting equalities available in the proof
-    context. *)
+(** 判定过程能解出陈述具有某种特定形式的证明义务。
+    本节描述三个有用的判定过程。
+    策略 [lia] 处理涉及算术与【不等式|Inequality】的目标，
+    但不处理一般乘法。
+    策略 [ring] 处理涉及算术（含乘法）的目标，
+    但不支持不等式。
+    策略 [congruence] 能利用证明语境中已有的等式
+    来证明等式与不等式。 *)
 
 (* ================================================================= *)
 (** ** Lia *)
 
-(** The tactic [lia] supports natural numbers (type [nat]) as well as
-    integers (type [Z], available by including the module [ZArith]).
-    It supports addition, substraction, equalities and inequalities.
-    Before using [lia], one needs to import the module [Lia],
-    as follows. *)
+(** 策略 [lia] 支持自然数（类型 [nat]）
+    以及整数（类型 [Z]，通过包含模块 [ZArith] 获得）。
+    它支持加法、减法、等式与不等式。
+    使用 [lia] 之前需要导入模块 [Lia]，如下。 *)
 
 From Stdlib Require Import Lia.
 
-(** Here is an example. Let [x] and [y] be two natural numbers
-    (they cannot be negative). Assume [y] is less than 4, assume
-    [x+x+1] is less than [y], and assume [x] is not zero. Then,
-    it must be the case that [x] is equal to one. *)
+(** 下面是一例。设 [x] 与 [y] 是两个自然数
+    （它们不能为负）。假定 [y] 小于 4，
+    假定 [x+x+1] 小于 [y]，
+    并假定 [x] 非零。
+    那么 [x] 必定等于 1。 *)
 
 Lemma lia_demo_1 : forall (x y : nat),
   (y <= 4) ->
@@ -1775,9 +1777,9 @@ Lemma lia_demo_1 : forall (x y : nat),
   (x = 1).
 Proof. intros. lia. Qed.
 
-(** Another example: if [z] is the mean of [x] and [y], and if the
-    difference between [x] and [y] is at most [4], then the difference
-    between [x] and [z] is at most 2. *)
+(** 另一个示例：若 [z] 是 [x] 与 [y] 的平均值，
+    且 [x] 与 [y] 之差至多为 [4]，
+    则 [x] 与 [z] 之差至多为 2。 *)
 
 Lemma lia_demo_2 : forall (x y z : nat),
   (x + y = z + z) ->
@@ -1785,10 +1787,10 @@ Lemma lia_demo_2 : forall (x y z : nat),
   (x - z <= 2).
 Proof. intros. lia. Qed.
 
-(** One can proof [False] using [lia] if the mathematical facts
-    from the context are contradictory. In the following example,
-    the constraints on the values [x] and [y] cannot be all
-    satisfied in the same time. *)
+(** 若语境中的数学事实相互矛盾，
+    就可以用 [lia] 证明 [False]。
+    在下面的示例中，
+    对值 [x] 与 [y] 的约束无法同时全部满足。 *)
 
 Lemma lia_demo_3 : forall (x y : nat),
   (x + 5 <= y) ->
@@ -1796,10 +1798,11 @@ Lemma lia_demo_3 : forall (x y : nat),
   False.
 Proof. intros. lia. Qed.
 
-(** Note: [lia] can prove a goal by contradiction only if its
-    conclusion reduces to [False]. The tactic [lia] always fails
-    when the conclusion is an arbitrary proposition [P], even though
-    [False] implies any proposition [P] (by [ex_falso_quodlibet]). *)
+(** 注：只有当 [lia] 目标的结论可归约为 [False] 时，
+    它才能用矛盾来证明目标。
+    当结论是任意命题 [P] 时，策略 [lia] 总是失败，
+    尽管 [False] 蕴含任何命题 [P]
+    （由 [ex_falso_quodlibet]）。 *)
 
 Lemma lia_demo_4 : forall (x y : nat) (P : Prop),
   (x + 5 <= y) ->
@@ -1807,25 +1810,23 @@ Lemma lia_demo_4 : forall (x y : nat) (P : Prop),
   P.
 Proof.
   intros.
-  (* The [lia] tactic can solve non arithmetic goals
-     provided there is a contradiction that it can derive
-     from arithmetic hypotheses *)
+  (* 策略 [lia] 能解出非算术目标，
+     只要它能从算术假设导出矛盾 *)
   lia.
 Qed.
 
 (* ================================================================= *)
 (** ** Ring *)
 
-(** Compared with [lia], the tactic [ring] adds support for
-    multiplications, however it gives up the ability to reason on
-    inequations. Moreover, it supports only integers (type [Z]) and
-    not natural numbers (type [nat]). Here is an example showing how
-    to use [ring]. *)
+(** 与 [lia] 相比，策略 [ring] 增加了对乘法的支持，
+    但它放弃了在不等式上推理的能力。
+    此外，它只支持整数（类型 [Z]）而不支持自然数（类型 [nat]）。
+    下面是一个展示如何使用 [ring] 的示例。 *)
 
 From Stdlib Require Import ZArith.
 Module RingDemo.
   Open Scope Z_scope.
-  (* Arithmetic symbols are now interpreted in [Z] *)
+  (* 算术符号现在按 [Z] 解释 *)
 
 Lemma ring_demo : forall (x y z : Z),
     x * (y + z) - z * 3 * x
@@ -1837,12 +1838,11 @@ End RingDemo.
 (* ================================================================= *)
 (** ** Congruence *)
 
-(** The tactic [congruence] is able to exploit equalities from the
-    proof context in order to automatically perform the rewriting
-    operations necessary to establish a goal. It is slightly more
-    powerful than the tactic [subst], which can only handle equalities
-    of the form [x = e] where [x] is a variable and [e] an
-    expression. *)
+(** 策略 [congruence] 能利用证明语境中的等式，
+    自动执行确立目标所需的改写操作。
+    它比策略 [subst] 略强，
+    后者只能处理形如 [x = e] 的等式，
+    其中 [x] 是变量，[e] 是表达式。 *)
 
 Lemma congruence_demo_1 :
    forall (f : nat->nat->nat) (g h : nat->nat) (x y z : nat),
@@ -1852,8 +1852,8 @@ Lemma congruence_demo_1 :
    f 2 (h z) = z.
 Proof. intros. congruence. Qed.
 
-(** Moreover, [congruence] is able to exploit universally quantified
-    equalities, for example [forall a, g a = h a]. *)
+(** 此外，[congruence] 能利用全称量化的等式，
+    例如 [forall a, g a = h a]。 *)
 
 Lemma congruence_demo_2 :
    forall (f : nat->nat->nat) (g h : nat->nat) (x y z : nat),
@@ -1863,16 +1863,16 @@ Lemma congruence_demo_2 :
    f 2 (h y) = z.
 Proof. congruence. Qed.
 
-(** Next is an example where [congruence] is very useful. *)
+(** 接下来是一个 [congruence] 非常有用的示例。 *)
 
 Lemma congruence_demo_4 : forall (f g : nat->nat),
   (forall a, f a = g a) ->
   f (g (g 2)) = g (f (f 2)).
 Proof. congruence. Qed.
 
-(** The tactic [congruence] is able to prove a contradiction if the
-    goal entails an equality that contradicts an inequality available
-    in the proof context. *)
+(** 若目标蕴含一条与证明语境中已有不等式
+    矛盾的等式，
+    策略 [congruence] 能证明矛盾。 *)
 
 Lemma congruence_demo_3 :
    forall (f g h : nat->nat) (x : nat),
@@ -1882,61 +1882,60 @@ Lemma congruence_demo_3 :
    False.
 Proof. congruence. Qed.
 
-(** One of the strengths of [congruence] is that it is a very fast
-    tactic. So, one should not hesitate to invoke it wherever it might
-    help. *)
+(** [congruence] 的优势之一是它是非常快的策略。
+    所以，凡它可能有帮助之处，
+    都应当毫不犹豫地调用它。 *)
 
 (* ################################################################# *)
-(** * Summary *)
+(** * 小结 *)
 
-(** Let us summarize the main automation tactics available.
+(** 我们总结一下可用的主要自动化策略。
 
-    - [auto] automatically applies [reflexivity], [assumption], and [apply].
+    - [auto] 自动应用 [reflexivity]、[assumption] 与 [apply]。
 
-    - [eauto] moreover tries [eapply], and in particular can instantiate
-      existentials in the conclusion.
+    - [eauto] 还会尝试 [eapply]，
+特别是能实例化结论中的存在量化。
 
-    - [info_auto], [info_eauto], [debug auto] and [debug eauto] can be used
-      to obtain details on the proof search process.
+    - [info_auto]、[info_eauto]、[debug auto] 与 [debug eauto]
+      可用来获取关于证明搜索过程的细节。
 
-    - [iauto] extends [eauto] with support for negation, conjunctions, and
-      disjunctions. However, its support for disjunction can make it
-      exponentially slow.
+    - [iauto] 为 [eauto] 增加了对否定、合取与析取的支持。
+      然而，它对析取的支持可能使其指数级变慢。
 
-    - [jauto] extends [eauto] with support for negation, conjunctions, and
-      existential at the head of hypothesis.
+    - [jauto] 为 [eauto] 增加了对否定、合取
+      以及假设开头的存在量化的支持。
 
-    - [congruence] helps reasoning about equalities and inequalities.
+    - [congruence] 有助于关于等式与不等式的推理。
 
-    - [lia] proves arithmetic goals with equalities and inequalities,
-      but it does not support multiplication.
+    - [lia] 证明带等式与不等式的算术目标，
+      但不支持乘法。
 
-    - [ring] proves arithmetic goals with multiplications, but does not
-      support inequalities.
+    - [ring] 证明带乘法的算术目标，
+      但不支持不等式。
 
-    In order to set up automation appropriately, keep in mind the following
-    rule of thumbs:
+    要恰当地建立自动化，请记住下面几条经验法则：
 
-    - automation is all about balance: not enough automation makes proofs
-      not very robust on change, whereas too much automation makes proofs
-      very hard to fix when they break.
+    - 自动化讲求平衡：自动化太少，
+      证明在改动之下就不够稳健；
+      自动化太多，证明损坏时就很难修复。
 
-    - if a lemma is not goal directed (i.e., some of its variables do not
-      occur in its conclusion), then the premises need to be ordered in
-      such a way that proving the first premises maximizes the chances of
-      correctly instantiating the variables that do not occur in the conclusion.
+    - 若一条引理不是目标导向的
+      （即它的某些变量不出现在其结论中），
+      则前提的排序应当使得：
+      证明第一个前提能最大化正确实例化
+      那些不出现在结论中的变量的机会。
 
-    - a lemma whose conclusion is [False] should only be added as a local
-      hint, i.e., as a hint within the current section.
+    - 结论为 [False] 的引理
+      只应作为局部提示加入，
+      即作为当前节内的提示。
 
-    - a transitivity lemma should never be considered as hint; if automation
-      of transitivity reasoning is really necessary, an [Extern Hint] needs
-      to be set up.
+    - 传递性引理绝不应考虑作为提示；
+      若传递性推理的自动化确有必要，
+      需要建立一个 [Extern Hint]。
 
-    - a definition usually needs to be accompanied with a [Hint Unfold].
+    - 定义通常需要配上 [Hint Unfold]。
 
-    Becoming a master in the black art of automation certainly requires
-    some investment, however this investment will pay off very quickly.
-*)
+    掌握自动化这门黑色艺术无疑需要一些投入，
+    但这笔投入会很快得到回报。 *)
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

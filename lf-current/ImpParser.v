@@ -1,21 +1,14 @@
-(** * ImpParser: Lexing and Parsing in Rocq *)
+(** * ImpParser: Rocq 中的词法分析与语法分析 *)
 
-(** The development of the Imp language in [Imp.v] completely ignores
-    issues of concrete syntax -- how an ascii string that a programmer
-    might write gets translated into abstract syntax trees defined by
-    the datatypes [aexp], [bexp], and [com].  In this chapter, we
-    illustrate how the rest of the story can be filled in by building
-    a simple lexical analyzer and parser using Rocq's functional
-    programming facilities. *)
+(** [Imp.v] 展开 Imp 语言时，完全略去了具体语法问题：
+    程序员写下的 ASCII 字符串，如何翻译成由 [aexp]、[bexp] 与 [com]
+    定义的抽象语法树。本章用 Rocq 的函数式编程设施，构造一个简单的
+    词法分析器与解析器，补上故事的其余部分。 *)
 
-(** It is not important to understand all the details here (and
-    accordingly, the explanations are fairly terse and there are no
-    exercises).  The main point is simply to demonstrate that it can
-    be done.  You are invited to look through the code -- most of it
-    is not very complicated, though the parser relies on some
-    "monadic" programming idioms that may require a little work to
-    make out -- but most readers will probably want to just skim down
-    to the Examples section at the very end to get the punchline. *)
+(** 并不需要理解这里的全部细节（因此解释相当简短，也没有练习）。
+    要点只是表明这件事做得到。代码可以浏览：大部分并不太复杂。
+    解析器依赖一些需要稍加辨认的「单子式」编程习语。
+    多数读者大概只想略读到末尾的 Examples 一节，抓住要点即可。 *)
 
 Set Warnings "-notation-overridden,-notation-incompatible-prefix".
 From Stdlib Require Import Strings.String.
@@ -28,17 +21,17 @@ From LF Require Import Maps Imp.
 Local Open Scope com_scope.
 
 (* ################################################################# *)
-(** * Internals *)
+(** * 内部机制 *)
 
 (* ================================================================= *)
-(** ** Lexical Analysis *)
+(** ** 词法分析 *)
 
 Definition isWhite (c : ascii) : bool :=
   let n := nat_of_ascii c in
-  orb (orb (n =? 32)   (* space *)
-           (n =? 9))   (* tab *)
-      (orb (n =? 10)   (* linefeed *)
-           (n =? 13)). (* Carriage return. *)
+  orb (orb (n =? 32)   (* 空格 *)
+           (n =? 9))   (* 制表符 *)
+      (orb (n =? 10)   (* 换行 *)
+           (n =? 13)). (* 回车。 *)
 
 Notation "x '<=?' y" := (x <=? y)
   (at level 70, no associativity) : nat_scope.
@@ -114,12 +107,12 @@ Example tokenize_ex1 :
 Proof. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Parsing *)
+(** ** 解析 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Options With Errors *)
+(** *** 带错误信息的 option *)
 
-(** An [option] type with error messages: *)
+(** 一个带错误信息的 [option] 类型： *)
 
 Inductive optionE (X:Type) : Type :=
   | SomeE (x : X)
@@ -128,8 +121,7 @@ Inductive optionE (X:Type) : Type :=
 Arguments SomeE {X}.
 Arguments NoneE {X}.
 
-(** Some syntactic sugar to make writing nested match-expressions on
-    optionE more convenient. *)
+(** 一点语法糖，让对 optionE 编写嵌套的 match 表达式更方便。 *)
 
 Notation "' p <- e1 ;; e2"
    := (match e1 with
@@ -149,7 +141,7 @@ Notation "'TRY' e1 'OR' e2"
     at level 60, e1 at next level, e2 at next level).
 
 (* ----------------------------------------------------------------- *)
-(** *** Generic Combinators for Building Parsers *)
+(** *** 用于构造解析器的通用组合子 *)
 
 Open Scope string_scope.
 
@@ -166,12 +158,12 @@ Fixpoint many_helper {T} (p : parser T) acc steps xs :=
       many_helper p (t :: acc) steps' xs'
   end.
 
-(** A (step-indexed) parser that expects zero or more [p]s: *)
+(** 一个（按步数索引的）解析器，期望零个或多个 [p]： *)
 
 Definition many {T} (p : parser T) (steps : nat) : parser (list T) :=
   many_helper p [] steps.
 
-(** A parser that expects a given token, followed by [p]: *)
+(** 一个期望给定记号、后接 [p] 的解析器： *)
 
 Definition firstExpect {T} (t : token) (p : parser T)
                      : parser T :=
@@ -184,15 +176,15 @@ Definition firstExpect {T} (t : token) (p : parser T)
               NoneE ("expected '" ++ t ++ "'.")
             end.
 
-(** A parser that expects a particular token: *)
+(** 一个期望特定记号的解析器： *)
 
 Definition expect (t : token) : parser unit :=
   firstExpect t (fun xs => SomeE (tt, xs)).
 
 (* ----------------------------------------------------------------- *)
-(** *** A Recursive-Descent Parser for Imp *)
+(** *** Imp 的递归下降解析器 *)
 
-(** Identifiers: *)
+(** 标识符： *)
 
 Definition parseIdentifier (xs : list token)
                          : optionE (string * list token) :=
@@ -205,7 +197,7 @@ match xs with
       NoneE ("Illegal identifier:'" ++ x ++ "'")
 end.
 
-(** Numbers: *)
+(** 数字： *)
 
 Definition parseNumber (xs : list token)
                      : optionE (nat * list token) :=
@@ -224,7 +216,7 @@ match xs with
       NoneE "Expected number"
 end.
 
-(** Parse arithmetic expressions *)
+(** 解析算术表达式 *)
 
 Fixpoint parsePrimaryExp (steps:nat)
                          (xs : list token)
@@ -269,7 +261,7 @@ with parseSumExp (steps:nat) (xs : list token)  :=
                 ' (e, rest') <-
                     firstExpect "-"
                                 (parseProductExp steps') xs ;;
-                SomeE ( (false, e), rest'))
+                    SomeE ( (false, e), rest'))
         steps' rest ;;
       SomeE (fold_left (fun e0 term =>
                           match term with
@@ -282,7 +274,7 @@ with parseSumExp (steps:nat) (xs : list token)  :=
 
 Definition parseAExp := parseSumExp.
 
-(** Parsing boolean expressions: *)
+(** 解析布尔表达式： *)
 
 Fixpoint parseAtomicExp (steps:nat)
                         (xs : list token)  :=
@@ -350,7 +342,7 @@ Eval compute in
   testParsing parseConjunctionExp "~(x=x&&x*x<=(x*x)*x)&&x=x".
 *)
 
-(** Parsing commands: *)
+(** 解析命令： *)
 
 Fixpoint parseSimpleCommand (steps:nat)
                             (xs : list token) :=
@@ -415,7 +407,7 @@ Definition parse (str : string) : optionE com :=
   end.
 
 (* ################################################################# *)
-(** * Examples *)
+(** * 示例 *)
 
 Example eg1 : parse "
   if x = y + 1 + 2 - y * 6 + 3 then
@@ -463,4 +455,4 @@ Example eg2 : parse "
       "x" := "z" }>.
 Proof. cbv. reflexivity. Qed.
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

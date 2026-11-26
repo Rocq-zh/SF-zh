@@ -1,14 +1,14 @@
-(** * Types: Type Systems *)
+(** * Types: 类型系统 *)
 
-(** Our next major topic is _type systems_ -- static program
-    analyses that classify expressions according to the "shapes" of
-    their results.  We'll begin with a typed version of the simplest
-    imaginable language, to introduce the basic ideas of types and
-    typing rules and the fundamental theorems about type systems:
-    _type preservation_ and _progress_. In chapter [Stlc] we'll move
-    on to the _simply typed lambda-calculus_, which lives at the core
-    of every modern functional programming language (including
-    Rocq!). *)
+(** 我们下一个主要话题是【类型系统|Type System】，
+     即按照表达式结果的「形状」给表达式分类的静态程序分析。
+     我们先从能想象得到的最简单语言的有类型版本开始。
+     由此介绍类型与【定型规则|Typing Rule】的基本概念，
+     再给出类型系统的两条基本定理：
+     【保型性|Preservation】与【可进性|Progress】。
+     在 [Stlc] 一章中，我们将转向
+     【简单类型 Lambda-演算|Simply Typed Lambda-Calculus】，
+     它是每个现代函数式编程语言的核心（包括 Rocq！）。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From Stdlib Require Import Arith.
@@ -19,23 +19,20 @@ Set Default Goal Selector "!".
 Hint Constructors multi : core.
 
 (* ################################################################# *)
-(** * Typed Arithmetic Expressions *)
+(** * 有类型算术表达式 *)
 
-(** To motivate the discussion of type systems, let's begin as
-    usual with a tiny toy language.  We want it to have the potential
-    for programs to go wrong because of runtime type errors, so we
-    need something a tiny bit more complex than the language of
-    constants and addition that we used in chapter [Smallstep]: a
-    single kind of data (e.g., numbers) is too simple, but just two
-    kinds (numbers and booleans) gives us enough material to tell an
-    interesting story.
+(** 作为对类型系统讨论的引入，让我们像往常一样从一个微型
+     玩具语言开始。我们希望程序有可能因运行时类型错误而出错。
+     为此，语言要比 [Smallstep] 一章中的常量与加法语言
+     稍微复杂一点。只有一种数据（例如数字）太简单；
+     有两种（数字和布尔值）就足以讲出一个有趣的故事。
 
-    The language definition is completely routine. *)
+     语言的定义完全是例行公事。 *)
 
 (* ================================================================= *)
-(** ** Syntax *)
+(** ** 语法 *)
 
-(** Here is the syntax, informally:
+(** 非形式化的语法如下：
 
     t ::= true
         | false
@@ -45,7 +42,7 @@ Hint Constructors multi : core.
         | pred t
         | iszero t
 *)
-(** And here it is formally: *)
+(** 形式化的如下： *)
 Module TM.
 
 Inductive tm : Type :=
@@ -76,7 +73,7 @@ Notation "'if' c 'then' t 'else' e" := (ite c t e)
                   t custom tm at level 80, e custom tm at level 80): tm_scope.
 Local Open Scope tm_scope.
 
-(** _Values_ are [true], [false], and numeric values... *)
+(** 【值|Value】是 [true]、[false] 和数值…… *)
 Inductive bvalue : tm -> Prop :=
   | bv_true : bvalue <{ true }>
   | bv_false : bvalue <{ false }>.
@@ -91,9 +88,9 @@ Hint Constructors bvalue nvalue : core.
 Hint Unfold value : core.
 
 (* ================================================================= *)
-(** ** Operational Semantics *)
+(** ** 操作语义 *)
 
-(** Here is the single-step relation, first informally...
+(** 单步关系如下，先非形式化……
 
                    -------------------------------                   (ST_IfTrue)
                    if true then t1 else t2 --> t1
@@ -132,7 +129,7 @@ Hint Unfold value : core.
                        iszero t1 --> iszero t1'
 *)
 
-(** ... and then formally: *)
+(** ……然后形式化： *)
 
 Reserved Notation "t '-->' t'" (at level 40).
 
@@ -168,29 +165,27 @@ where "t '-->' t'" := (step t t').
 
 Hint Constructors step : core.
 
-(** The [nvalue] conditions in [ST_PredSucc] and [ST_IszeroSucc] are
-    needed for determinism (will be proved in an optional exercise below). *)
+(** [ST_PredSucc] 与 [ST_IszeroSucc] 中的 [nvalue] 条件
+     对确定性是必需的（将在下面一个可选练习中证明）。 *)
 
-(** Notice that the [step] relation doesn't care about whether the
-    expression being stepped makes global sense -- it just checks that
-    the operation in the _next_ reduction step is being applied to the
-    right kinds of operands.  For example, the term [succ true] cannot
-    take a step, but the almost as obviously nonsensical term
+(** 注意 [step] 关系并不关心被步进的表达式在全局上
+     是否有意义。它只检查_下一步_归约中的操作是否作用于
+     正确种类的操作数。
+     例如，项 [succ true] 无法步进，但这个几乎同样明显无意义的项
 
        succ (if true then true else true)
 
-    can take a step (once, before becoming stuck). *)
+     却可以步进（一次，然后卡住）。 *)
 
 (* ================================================================= *)
-(** ** Normal Forms and Values *)
+(** ** 正规形与值 *)
 
-(** The first interesting thing to notice about this [step] relation
-    is that the strong progress theorem from the [Smallstep]
-    chapter fails here.  That is, there are terms that are normal
-    forms (they can't take a step) but not values (they are not
-    included in our definition of possible "results of reduction").
+(** 关于这个 [step] 关系，首先要注意：
+     [Smallstep] 一章中的强可进性定理在这里失效了。
+     存在一些项是【正规形|Normal Form】（它们无法步进），
+     却不是值（它们不在我们对可能「归约结果」的定义之中）。
 
-    Such terms are _stuck_. *)
+     这样的项是【卡住|Stuck】的。 *)
 
 Notation step_normal_form := (normal_form step).
 
@@ -206,11 +201,11 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** However, although values and normal forms are _not_ the same in this
-    language, the set of values is a subset of the set of normal forms.
+(** 然而，尽管值与正规形在这个语言中_并不_相同，
+     值的集合是正规形集合的子集。
 
-    This is important because it shows we did not accidentally define
-    things so that some value could still take a step. *)
+     这一点很重要，因为它表明我们没有不小心把某些值
+     定义成还能继续步进的样子。 *)
 
 (** **** Exercise: 3 stars, standard (value_is_nf) *)
 Lemma value_is_nf : forall t,
@@ -218,20 +213,17 @@ Lemma value_is_nf : forall t,
 Proof.
   (* FILL IN HERE *) Admitted.
 
-(** (Hint: You will reach a point in this proof where you need to
-    use an induction to reason about a term that is known to be a
-    numeric value.  This induction can be performed either over the
-    term itself or over the evidence that it is a numeric value.  The
-    proof goes through in either case, but you will find that one way
-    is quite a bit shorter than the other.  For the sake of the
-    exercise, try to complete the proof both ways.)
+(** （提示：在这个证明中你会遇到一处需要使用归纳来推理
+     一个已知是数值的项。归纳既可以对项本身进行，
+     也可以对它是数值这一证据进行。两种方式都能完成证明，
+     但你会发现其中一种要短得多。作为练习，
+     请试着用两种方式各完成一遍证明。）
 
     [] *)
 
 (** **** Exercise: 3 stars, standard, optional (step_deterministic)
 
-    Use [value_is_nf] to show that the [step] relation is also
-    deterministic. *)
+    使用 [value_is_nf] 来表明 [step] 关系也是确定的。 *)
 
 Theorem step_deterministic:
   deterministic step.
@@ -240,25 +232,23 @@ Proof with eauto.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Typing *)
+(** ** 定型 *)
 
-(** The next critical observation is that, although this
-    language has stuck terms, they are always nonsensical, mixing
-    booleans and numbers in a way that we don't even _want_ to have a
-    meaning.  We can easily exclude such ill-typed terms by defining a
-    _typing relation_ that relates terms to the types (either numeric
-    or boolean) of their final results.  *)
+(** 下一个关键观察是：这个语言虽有卡住的项，
+     它们却总是无意义的。它们以一种我们甚至_不希望_其有意义的
+     方式混合了布尔值和数字。我们可以定义一个
+     【定型关系|Typing Relation】来轻易排除这些
+     【非良型|Ill-Formed】的项。该关系把项与它们最终结果的类型
+     （数值或布尔值）联系起来。 *)
 
 Inductive ty : Type :=
   | Bool : ty
   | Nat : ty.
 
-(** In informal notation, the typing relation is often written
-    [|-- t \in T] and pronounced "[t] has type [T]."  The [|--] symbol
-    is called a "turnstile."  Below, we're going to see richer typing
-    relations where one or more additional "context" arguments are
-    written to the left of the turnstile.  For the moment, the context
-    is always empty.
+(** 在非形式化记号中，定型关系常写作 [|-- t \in T]，
+     读作「[t] 有类型 [T]」。[|--] 符号叫做【十字转门|Turnstile】。
+     下面我们将看到更丰富的定型关系。其中十字转门左侧
+     会写出一个或多个「语境」参数。目前，语境总是空的。
 
                            -----------------                   (T_True)
                            |-- true \in Bool
@@ -329,14 +319,12 @@ Proof.
   - apply T_Succ. apply T_0.
 Qed.
 
-(** (Since we've included all the constructors of the typing relation
-    in the hint database, the [auto] tactic can actually find this
-    proof automatically.) *)
+(** （我们已把定型关系的所有构造子加入提示数据库。
+     因此 [auto] 策略实际上可以自动找到这个证明。） *)
 
-(** It's important to realize that the typing relation is a
-    _conservative_ (or _static_) approximation: it does not consider
-    what happens when the term is reduced -- in particular, it does
-    not calculate the type of its normal form. *)
+(** 定型关系是一个_保守_（或_静态_）的近似。
+     它不考虑项被归约时会发生什么。特别地，
+     它并不计算项的正规形的类型。 *)
 
 Example not_has_type :
   ~ <{ |-- if false then 0 else true \in Bool }>.
@@ -357,11 +345,10 @@ Proof.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Canonical forms *)
+(** *** 典范形式 *)
 
-(** The following two lemmas capture the fundamental fact that the
-    definitions of boolean and numeric values agree with the typing
-    relation. *)
+(** 下面的两个引理刻画了一个基本事实：
+     布尔值与数值的定义和定型关系是一致的。 *)
 
 Lemma bool_canonical : forall t,
   <{ |-- t \in Bool }> -> value t -> bvalue t.
@@ -382,36 +369,35 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Progress *)
+(** ** 可进性 *)
 
-(** The typing relation enjoys two critical properties.
+(** 定型关系具有两个关键性质。
 
-    The first is that well-typed normal forms are not stuck -- or
-    conversely, if a term is well typed, then either it is a value or it
-    can take at least one step.  We call this _progress_. *)
+     第一个是良型的正规形不会卡住。反过来说，
+     一个良型的项要么是一个值，要么至少可以步进一次。
+     我们称之为【可进性|Progress】。 *)
 
 (** **** Exercise: 3 stars, standard (finish_progress) *)
 Theorem progress : forall t T,
   <{ |-- t \in T }> ->
   value t \/ exists t', t --> t'.
 
-(** Complete the formal proof of the [progress] property.  (Make sure
-    you understand the parts we've given of the informal proof in the
-    following exercise before starting -- this will save you a lot of
-    time.) *)
+(** 完成 [progress] 性质的形式化证明。
+     （开始前，请先理解下面练习给出的非形式化证明的各部分。
+     这会为你节省大量时间。） *)
 Proof.
   intros t T HT.
   induction HT; auto.
-  (* The cases that were obviously values, like T_True and
-     T_False, are eliminated immediately by auto *)
+  (* 像 T_True 和 T_False 这样显然为值的情形
+     会被 auto 立即消去 *)
   - (* T_If *)
     right. destruct IHHT1.
-    + (* t1 is a value *)
+    + (* t1 是值 *)
     apply (bool_canonical t1 HT1) in H.
     destruct H.
       * exists t2. auto.
       * exists t3. auto.
-    + (* t1 can take a step *)
+    + (* t1 可以步进 *)
       destruct H as [t1' H1].
       exists <{ if t1' then t2 else t3 }>. auto.
   (* FILL IN HERE *) Admitted.
@@ -419,28 +405,26 @@ Proof.
 
 (** **** Exercise: 3 stars, advanced, optional (finish_progress_informal)
 
-    Complete the corresponding informal proof: *)
+    完成相应的非形式化证明： *)
 
-(** _Theorem_: If [|-- t \in T], then either [t] is a value or else
-    [t --> t'] for some [t']. *)
+(** _定理_：若 [|-- t \in T]，则 [t] 要么是值，
+     要么对某个 [t'] 有 [t --> t']。 *)
 
-(** _Proof_: By induction on a derivation of [|-- t \in T].
+(** _证明_：对 [|-- t \in T] 的导出式作归纳。
 
-    - If the last rule in the derivation is [T_If], then [t = if t1
-      then t2 else t3], with [|-- t1 \in Bool], [|-- t2 \in T] and [|-- t3
-      \in T].  By the IH, either [t1] is a value or else [t1] can step
-      to some [t1'].
+    - 若导出式的最后一条规则是 [T_If]，则 [t = if t1
+      then t2 else t3]，其中 [|-- t1 \in Bool]、[|-- t2 \in T]
+      且 [|-- t3 \in T]。根据归纳假设，[t1] 要么是值，
+      要么可以步进到某个 [t1']。
 
-      - If [t1] is a value, then by the canonical forms lemmas
-        and the fact that [|-- t1 \in Bool] we have that [t1]
-        is a [bvalue] -- i.e., it is either [true] or [false].
-        If [t1 = true], then [t] steps to [t2] by [ST_IfTrue],
-        while if [t1 = false], then [t] steps to [t3] by
-        [ST_IfFalse].  Either way, [t] can step, which is what
-        we wanted to show.
+      - 若 [t1] 是值，则由典范形式引理以及 [|-- t1 \in Bool]
+        的事实可知 [t1] 是 [bvalue]；也即它要么是 [true]
+        要么是 [false]。若 [t1 = true]，则 [t] 由 [ST_IfTrue]
+        步进到 [t2]；若 [t1 = false]，则 [t] 由 [ST_IfFalse]
+        步进到 [t3]。无论哪种情况 [t] 都能步进，
+        这正是我们要证明的。
 
-      - If [t1] itself can take a step, then, by [ST_If], so can
-        [t].
+      - 若 [t1] 自己可以步进，则由 [ST_If]，[t] 也可以。
 
     - (* FILL IN HERE *)
  *)
@@ -448,16 +432,15 @@ Proof.
 Definition manual_grade_for_finish_progress_informal : option (nat*string) := None.
 (** [] *)
 
-(** This theorem is more interesting than the strong progress theorem
-    that we saw in the [Smallstep] chapter, where _all_ normal forms
-    were values.  Here a term can be stuck, but only if it is ill
-    typed. *)
+(** 这个定理比我们在 [Smallstep] 一章中看到的
+     强可进性定理更有趣，后者中_所有_正规形都是值。
+     这里项可以卡住，但仅当它是非良型的时候。 *)
 
 (* ================================================================= *)
-(** ** Type Preservation *)
+(** ** 保型性 *)
 
-(** The second critical property of typing is that, when a well-typed
-    term takes a step, the result is a well-typed term (of the same type). *)
+(** 定型的第二个性质是：当一个良型项步进时，
+     结果仍是一个（同一类型的）良型项。 *)
 
 (** **** Exercise: 2 stars, standard (finish_preservation) *)
 Theorem preservation : forall t t' T,
@@ -465,17 +448,16 @@ Theorem preservation : forall t t' T,
   t --> t' ->
   <{ |-- t' \in T }>.
 
-(** Complete the formal proof of the [preservation] property.
-    (Again, make sure you understand the informal proof fragment in
-    the following exercise first.) *)
+(** 完成 [preservation] 性质的形式化证明。
+     （同样，请先确保你理解了下面练习中的非形式化证明片段。） *)
 
 Proof.
   intros t t' T HT HE.
   generalize dependent t'.
   induction HT;
-    (* every case needs to introduce a couple of things... *)
+    (* 每种情形都需要引入一些东西…… *)
        intros t' HE;
-    (* and we can deal with several impossible cases at once... *)
+    (* 而且我们可以一次处理若干不可能的情形…… *)
        try solve_by_invert.
     - (* T_If *) inversion HE; subst; clear HE.
       + (* ST_IFTrue *) assumption.
@@ -487,31 +469,30 @@ Proof.
 
 (** **** Exercise: 3 stars, advanced, optional (finish_preservation_informal)
 
-    Complete the following informal proof: *)
+    完成下面的非形式化证明： *)
 
-(** _Theorem_: If [|-- t \in T] and [t --> t'], then [|-- t' \in T]. *)
+(** _定理_：若 [|-- t \in T] 且 [t --> t']，则 [|-- t' \in T]。 *)
 
-(** _Proof_: By induction on a derivation of [|-- t \in T].
+(** _证明_：对 [|-- t \in T] 的导出式作归纳。
 
-    - If the last rule in the derivation is [T_If], then [t = if t1
-      then t2 else t3], with [|-- t1 \in Bool], [|-- t2 \in T] and [|-- t3
-      \in T].
+    - 若导出式的最后一条规则是 [T_If]，则 [t = if t1
+      then t2 else t3]，其中 [|-- t1 \in Bool]、[|-- t2 \in T]
+      且 [|-- t3 \in T]。
 
-      Inspecting the rules for the small-step reduction relation and
-      remembering that [t] has the form [if ...], we see that the
-      only ones that could have been used to prove [t --> t'] are
-      [ST_IfTrue], [ST_IfFalse], or [ST_If].
+      检查小步归约关系的规则并记住 [t] 形如 [if ...]，
+      我们看到可能被用来证明 [t --> t'] 的规则只有
+      [ST_IfTrue]、[ST_IfFalse] 或 [ST_If]。
 
-      - If the last rule was [ST_IfTrue], then [t' = t2].  But we
-        know that [|-- t2 \in T], so we are done.
+      - 若最后的规则是 [ST_IfTrue]，则 [t' = t2]。
+        但我们知道 [|-- t2 \in T]，故证毕。
 
-      - If the last rule was [ST_IfFalse], then [t' = t3].  But we
-        know that [|-- t3 \in T], so we are done.
+      - 若最后的规则是 [ST_IfFalse]，则 [t' = t3]。
+        但我们知道 [|-- t3 \in T]，故证毕。
 
-      - If the last rule was [ST_If], then [t' = if t1' then t2
-        else t3], where [t1 --> t1'].  We know [|-- t1 \in Bool] so,
-        by the IH, [|-- t1' \in Bool].  The [T_If] rule then gives us
-        [|-- if t1' then t2 else t3 \in T], as required.
+      - 若最后的规则是 [ST_If]，则 [t' = if t1' then t2
+        else t3]，其中 [t1 --> t1']。我们知道 [|-- t1 \in Bool]，
+        所以由归纳假设 [|-- t1' \in Bool]。于是 [T_If] 规则
+        给出 [|-- if t1' then t2 else t3 \in T]，这正是所需。
 
     - (* FILL IN HERE *)
 *)
@@ -521,12 +502,10 @@ Definition manual_grade_for_finish_preservation_informal : option (nat*string) :
 
 (** **** Exercise: 3 stars, standard (preservation_alternate_proof)
 
-    Now prove the same property again by induction on the
-    _evaluation_ derivation instead of on the typing derivation.
-    Begin by carefully reading and thinking about the first few
-    lines of the above proofs to make sure you understand what
-    each one is doing.  The set-up for this proof is similar, but
-    not exactly the same. *)
+    现在改对_求值_导出式（而非定型导出式）作归纳，
+     重新证明同一性质。先仔细阅读并思考上面证明的
+     开头几行，确保你理解它们在做什么。
+     本证明的 setup 类似，但不完全相同。 *)
 
 Theorem preservation' : forall t t' T,
   <{ |-- t \in T }> ->
@@ -536,17 +515,16 @@ Proof with eauto.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The preservation theorem is often called _subject reduction_,
-    because it tells us what happens when the "subject" of the typing
-    relation is reduced.  This terminology comes from thinking of
-    typing statements as sentences, where the term is the subject and
-    the type is the predicate. *)
+(** 保型性定理常被称作【主语归约|Subject Reduction】。
+     它告诉我们，当定型关系的「主语」被归约时会发生什么。
+     这一术语来自把定型陈述看作句子的想法，
+     其中项是主语，类型是谓语。 *)
 
 (* ================================================================= *)
-(** ** Type Soundness *)
+(** ** 类型可靠性 *)
 
-(** Putting progress and preservation together, we see that a
-    well-typed term can never reach a stuck state.  *)
+(** 把可进性与保型性放在一起，我们看到一个良型项
+     永远不会到达卡住的状态。 *)
 
 Definition multistep := (multi step).
 Notation "t1 '-->*' t2" := (multistep t1 t2) (at level 40).
@@ -564,15 +542,14 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Additional Exercises *)
+(** ** 额外练习 *)
 
 (** **** Exercise: 3 stars, standard, especially useful (subject_expansion)
 
-    Having seen the subject reduction property, one might
-    wonder whether the opposite property -- subject _expansion_ --
-    also holds.  That is, is it always the case that, if [t --> t']
-    and [|-- t' \in T], then [|-- t \in T]?  If so, prove it.  If
-    not, give a counter-example.
+    在看到主语归约性质之后，人们可能会好奇相反的性质
+     即主语_扩张_是否也成立。也就是说，是否总有：
+     若 [t --> t'] 且 [|-- t' \in T]，则 [|-- t \in T]？
+     若是，请证明它。若否，请给出一个反例。
 
     (* FILL IN HERE *)
 *)
@@ -587,21 +564,20 @@ Proof.
 
 (** **** Exercise: 2 stars, standard (variation1)
 
-    Suppose that we add this new rule to the typing relation:
+    假设我们向定型关系添加这条新规则：
 
       | T_SuccBool : forall t,
            <{ |-- t \in Bool }> ->
            <{ |--  succ t \in Bool }>
 
-   Which of the following properties remain true in the presence of
-   this rule?  For each one, write either "remains true" or
-   else "becomes false." If a property becomes false, give a
-   counterexample.
-      - Determinism of [step]
+   在这条规则存在时，下列哪些性质仍然成立？
+   对每个性质写下「仍然成立」或「变为假」。
+   若某性质变为假，请给出一个反例。
+      - [step] 的确定性
             (* FILL IN HERE *)
-      - Progress
+      - 可进性
             (* FILL IN HERE *)
-      - Preservation
+      - 保型性
             (* FILL IN HERE *)
 *)
 (* Do not modify the following line: *)
@@ -610,13 +586,13 @@ Definition manual_grade_for_variation1 : option (nat*string) := None.
 
 (** **** Exercise: 2 stars, standard (variation2)
 
-    Suppose, instead, that we add this new rule to the [step] relation:
+    或者，假设我们向 [step] 关系添加这条新规则：
 
       | ST_Funny1 : forall t2 t3,
            (<{ if true then t2 else t3 }>) --> t3
 
-   Which of the above properties become false in the presence of
-   this rule?  For each one that does, give a counter-example.
+   在这条规则存在时，上述哪些性质变为假？
+   对每个变为假的性质，给出一个反例。
             (* FILL IN HERE *)
 *)
 (* Do not modify the following line: *)
@@ -625,63 +601,62 @@ Definition manual_grade_for_variation2 : option (nat*string) := None.
 
 (** **** Exercise: 2 stars, standard, optional (variation3)
 
-    Suppose instead that we add this rule:
+    假设我们改为添加这条规则：
 
       | ST_Funny2 : forall t1 t2 t2' t3,
            t2 --> t2' ->
            (<{ if t1 then t2 else t3 }>) --> (<{ if t1 then t2' else t3 }>)
 
-   Which of the above properties become false in the presence of
-   this rule?  For each one that does, give a counter-example.
+   在这条规则存在时，上述哪些性质变为假？
+   对每个变为假的性质，给出一个反例。
             (* FILL IN HERE *)
 *)
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (variation4)
 
-    Suppose instead that we add this rule:
+    假设我们改为添加这条规则：
 
       | ST_Funny3 :
           (<{pred false}>) --> (<{ pred (pred false)}>)
 
-   Which of the above properties become false in the presence of
-   this rule?  For each one that does, give a counter-example.
+   在这条规则存在时，上述哪些性质变为假？
+   对每个变为假的性质，给出一个反例。
 (* FILL IN HERE *)
 *)
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (variation5)
 
-    Suppose instead that we add this rule:
+    假设我们改为添加这条规则：
 
       | T_Funny4 :
             |-- <{ 0 }> \in Bool
 
-   Which of the above properties become false in the presence of
-   this rule?  For each one that does, give a counter-example.
+   在这条规则存在时，上述哪些性质变为假？
+   对每个变为假的性质，给出一个反例。
 (* FILL IN HERE *)
 *)
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (variation6)
 
-    Suppose instead that we add this rule:
+    假设我们改为添加这条规则：
 
       | T_Funny5 :
             |--  pred 0 }> \in Bool
 
-   Which of the above properties become false in the presence of
-   this rule?  For each one that does, give a counter-example.
+   在这条规则存在时，上述哪些性质变为假？
+   对每个变为假的性质，给出一个反例。
 (* FILL IN HERE *)
 *)
 (** [] *)
 
 (** **** Exercise: 3 stars, standard, optional (more_variations)
 
-    Make up some exercises of your own along the same lines as
-    the ones above.  Try to find ways of selectively breaking
-    properties -- i.e., ways of changing the definitions that
-    break just one of the properties and leave the others alone.
+    仿照上面的练习，自己编几道。
+    试着有选择地破坏某些性质：改变定义，
+    恰好只破坏其中一个性质，而让其余性质保持不变。
 *)
 (* FILL IN HERE
 
@@ -689,11 +664,12 @@ Definition manual_grade_for_variation2 : option (nat*string) := None.
 
 (** **** Exercise: 1 star, standard (remove_pred0)
 
-    The reduction rule [ST_Pred0] is a bit counter-intuitive: we
-    might feel that it makes more sense for the predecessor of [0] to
-    be undefined, rather than being defined to be [0].  Can we
-    achieve this simply by removing the rule from the definition of
-    [step]?  Would doing so create any problems elsewhere?
+    归约规则 [ST_Pred0] 有点反直觉。
+    我们可能觉得，让 [0] 的前驱是未定义的会更合理，
+    而非把它定义为 [0]。
+    我们能否仅仅从 [step] 的定义中
+    移除这条规则来做到这一点？
+    这样做会在别处引起问题吗？
 
 (* FILL IN HERE *)
 *)
@@ -703,13 +679,13 @@ Definition manual_grade_for_remove_pred0  : option (nat*string) := None.
 
 (** **** Exercise: 4 stars, advanced (prog_pres_bigstep)
 
-    Suppose our evaluation relation is defined in the big-step style.
-    State appropriate analogs of the progress and preservation
-    properties. (You do not need to prove them.)
+    假设我们的求值关系是以大步风格定义的。
+    请陈述可进性与保型性性质的适当类比。
+    （你不需要证明它们。）
 
-    Can you see any limitations of either of your properties?  Do they
-    allow for nonterminating programs?  Why might we prefer the
-    small-step semantics for stating preservation and progress?
+    你能看出你的两个性质有什么局限吗？
+    它们允许非停机的程序吗？
+    为什么我们可能更倾向于用小步语义来陈述保型性与可进性？
 
 (* FILL IN HERE *)
 *)
@@ -718,4 +694,4 @@ Definition manual_grade_for_prog_pres_bigstep : option (nat*string) := None.
 (** [] *)
 End TM.
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

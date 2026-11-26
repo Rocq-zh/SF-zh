@@ -1,4 +1,4 @@
-(** * Smallstep: Small-step Operational Semantics *)
+(** * Smallstep：小步操作语义 *)
 
 Set Warnings "-notation-overridden".
 From Stdlib Require Import Arith.
@@ -11,87 +11,63 @@ From PLF Require Import Imp.
 
 Definition FILL_IN_HERE := <{True}>.
 
-(** The evaluators we have seen so far (for [aexp]s, [bexp]s,
-    commands, ...) have been formulated in a "big-step" style: they
-    specify how a given expression can be evaluated to its final
-    value (or a how command plus a store can be evaluated to a final
-    store) "all in one big step."
+(** 到目前为止，我们见过的求值器（针对 [aexp]、[bexp]、命令等）
+    都是以「大步」风格写成的。它们指明：给定表达式如何一步求值到
+    最终值；或一个命令连同存储如何一步求值到最终存储。
 
-    This style is simple and natural for many purposes -- indeed,
-    Gilles Kahn, who popularized it, called it _natural semantics_.
-    But there are some things it does not do well.  In particular, it
-    does not give us a convenient way of talking about _concurrent_
-    programming languages, where the semantics of a program -- the
-    essence of how it behaves -- includes not just which input states
-    get mapped to which output states, but also the intermediate
-    states that it passes through along the way; this is crucial,
-    since these states can also be observed by concurrently executing
-    code.
+    这种风格对许多目的而言简单而自然。普及它的 Gilles Kahn
+    称之为【自然语义|Natural Semantics】。但它也有不擅长之处。
+    特别是，它不便谈论【并发|Concurrent】编程语言。
+    在这类语言里，程序语义（即行为的本质）不仅包括哪些输入状态
+    被映射到哪些输出状态，还包括途中经过的中间状态。
+    这一点很关键：并发执行的代码也可能观察到这些中间状态。
 
-    Another shortcoming of the big-step style is more technical but
-    equally critical in many situations.
+    大步风格的另一个缺点更偏技术性，但在许多情况下同样关键。
 
-    Suppose we want to define a variant of Imp where variables could
-    hold _either_ numbers _or_ lists of numbers.  In the syntax of
-    this extended language, it will be possible to write strange
-    expressions like [2 + nil], and our semantics for arithmetic
-    expressions will then need to say something about how such
-    expressions behave.  One possibility is to maintain the convention
-    that every arithmetic expression evaluates to some number by
-    choosing some way of viewing a list as a number -- e.g., by
-    specifying that a list should be interpreted as [0] when it occurs
-    in a context expecting a number.  But this would be a bit of a
-    hack.
+    假设我们想定义 Imp 的一个变体，其中变量可以存_数_或_数的列表_。
+    在这个扩展语言的语法中，可以写下 [2 + nil] 这样奇怪的表达式。
+    于是，算术表达式的语义就必须说明这类表达式如何行为。
+    一种做法是维持「每个算术表达式都求值到某个数」的约定。
+    办法是选择某种把列表看作数的方式，例如规定列表出现在期望数的
+    语境中时被解释为 [0]。但这有点像权宜之计。
 
-    A much more natural approach is simply to say that the behavior of
-    the expression [2+nil] is _undefined_ -- i.e., it doesn't evaluate
-    to any result at all.  And we can easily do this: we just have to
-    formulate [aeval] and [beval] as [Inductive] propositions rather
-    than [Fixpoint]s, so that we can make them partial functions
-    instead of total ones.
+    自然得多的做法是直接说表达式 [2+nil] 的行为是【未定义|Undefined】的，
+    即它根本不求值到任何结果。我们可以轻易做到这一点：
+    把 [aeval] 与 [beval] 写成 [Inductive] 命题而非 [Fixpoint]，
+    从而让它们成为偏函数而非全函数。
 
-    Now, however, we encounter a serious deficiency.  In this
-    language, a command might fail to map a given starting state to
-    any ending state for _two quite different reasons_: either because
-    the execution gets into an infinite loop or because, at some
-    point, the program tries to do an operation that makes no sense,
-    such as adding a number to a list, so that none of the evaluation
-    rules can be applied.
+    然而，现在我们遇到一个严重缺陷。在这种语言中，一个命令可能因
+    _两个相当不同的原因_，无法把给定起始状态映射到任何结束状态。
+    要么执行陷入无限循环；要么程序在某处试图做无意义的操作
+    （例如把一个数加到一个列表上），以至于任何求值规则都无法应用。
 
-    These two outcomes -- nontermination vs. getting stuck in an
-    erroneous configuration -- should not be confused.  In particular,
-    we want to _allow_ the first (because permitting the possibility
-    of infinite loops is the price we pay for the convenience of
-    programming with general looping constructs like [while]) but
-    _prevent_ the second (which is just wrong), for example by adding
-    some form of _typechecking_ to the language.  Indeed, this will be
-    a major topic in the rest of the course.  As a first step, we need
-    a way of presenting the semantics that allows us to distinguish
-    nontermination from erroneous "stuck states."
+    这两种结果（不停机与卡在错误配置上）不应混淆。
+    我们想要_允许_第一种。允许无限循环，是为获得 [while] 这类通用
+    循环构造的便利所付出的代价。我们也要_阻止_第二种，因为它就是
+    错误。例如，可以给语言加上某种形式的【类型检查|Typechecking】。
+    实际上，这将是本课程余下部分的一个主要主题。
+    作为第一步，我们需要一种呈现语义的方式，使我们能够区分
+    不停机与错误的「卡住状态」。
 
-    So, for lots of reasons, we'd like to have a finer-grained way of
-    defining and reasoning about program behaviors.  This is the topic
-    of the present chapter.  Our goal is to replace the "big-step"
-    [eval] relation with a "small-step" relation that specifies, for a
-    given program, how its atomic steps of computation are
-    performed. *)
+    因此，出于种种理由，我们希望有一种更细粒度的方式来定义和推理
+    程序行为。这就是本章的主题。我们的目标是用「小步」关系取代
+    「大步」的 [eval] 关系。前者对给定程序指明：其计算的原子步骤
+    如何执行。 *)
 
 (* ################################################################# *)
-(** * A Toy Language *)
+(** * 一个玩具语言 *)
 
-(** To save space in the discussion, let's start with an
-    incredibly simple language containing just constants and
-    addition.  (We use single letters -- [C] and [P] (for Constant and
-    Plus) -- as constructor names, for brevity.)  At the end of the
-    chapter, we'll see how to apply the same techniques to the full
-    Imp language.  *)
+(** 为了节省讨论篇幅，我们从一个只包含常量与加法的极简语言开始。
+    （为简洁起见，我们用单个字母 [C] 和 [P]（代表 Constant 与 Plus）
+    作构造子名。）本章末尾我们会看到如何把这些技术应用到完整的
+    Imp 语言上。 *)
 
 Inductive tm : Type :=
-  | C : nat -> tm         (* Constant *)
-  | P : tm -> tm -> tm.   (* Plus *)
+  | C : nat -> tm         (* 常量 *)
+  | P : tm -> tm -> tm.   (* 加法 *)
 
-(** Here is a standard evaluator for this language, written in
-    the big-step style that we've been using up to this point. *)
+(** 这是该语言的一个标准求值器，以到目前为止我们一直在用的
+    大步风格写成。 *)
 
 Fixpoint evalF (t : tm) : nat :=
   match t with
@@ -99,9 +75,8 @@ Fixpoint evalF (t : tm) : nat :=
   | P t1 t2 => evalF t1 + evalF t2
   end.
 
-(** Here is the same evaluator, written in exactly the same
-    style, but formulated as an inductively defined relation.
-    We use the notation [t ==> n] for "[t] evaluates to [n]."
+(** 这是同一个求值器，以完全相同的风格写成，但表述为
+    一个归纳定义的关系。我们用记号 [t ==> n] 表示「[t] 求值到 [n]」。
 
                                ---------                               (E_C)
                                C n ==> n
@@ -126,7 +101,7 @@ where " t '==>' n " := (eval t n).
 
 Module SimpleArith1.
 
-(** Now, here is the corresponding _small-step_ evaluation relation.
+(** 现在来看与之对应的_小步_求值关系。
 
                      -------------------------------                (ST_PCC)
                      P (C n1) (C n2) --> C (n1 + n2)
@@ -154,23 +129,19 @@ Inductive step : tm -> tm -> Prop :=
 
   where " t '-->' t' " := (step t t').
 
-(** Things to notice:
+(** 值得注意的几点：
 
-    - We are defining a single reduction step, in which just one [P]
-      node is replaced by its value.
+    - 我们定义的是单个归约步，其中只有一个 [P] 节点被替换为它的值。
 
-    - Each step finds the _leftmost_ [P] node that is ready to
-      go (both of its operands are constants) and rewrites it in
-      place.  The first rule tells how to rewrite this [P] node
-      itself; the other two rules tell how to find it.
+    - 每一步找到_最左边_的已就绪 [P] 节点（其两个运算对象都是常量）
+      并就地改写它。第一条规则说明如何改写这个 [P] 节点本身；
+      另外两条规则说明如何找到它。
 
-    - A term that is just a constant cannot take a step. *)
+    - 只是常量的项无法步进。 *)
 
-(** Let's pause and check a couple of examples of reasoning with
-    the [step] relation... *)
+(** 让我们暂停一下，看几个用 [step] 关系推理的示例…… *)
 
-(** If [t1] can take a step to [t1'], then [P t1 t2] steps
-    to [P t1' t2]: *)
+(** 如果 [t1] 能步进到 [t1']，那么 [P t1 t2] 就步进到 [P t1' t2]： *)
 
 Example test_step_1 :
       P
@@ -185,9 +156,8 @@ Proof.
 
 (** **** Exercise: 1 star, standard (test_step_2)
 
-    Right-hand sides of sums can take a step only when the
-    left-hand side is finished: if [t2] can take a step to [t2'],
-    then [P (C n) t2] steps to [P (C n) t2']: *)
+    只有当左侧完成后，求和的右侧才能步进：如果 [t2] 能步进到 [t2']，
+    那么 [P (C n) t2] 就步进到 [P (C n) t2']： *)
 
 Example test_step_2 :
       P
@@ -208,57 +178,47 @@ Proof.
 End SimpleArith1.
 
 (* ################################################################# *)
-(** * Relations *)
+(** * 关系 *)
 
-(** We will be working with several different single-step
-    relations, so it is helpful to generalize a bit and state a few
-    definitions and theorems about relations in general.  (The
-    optional chapter [Rel.v] in _Logical Foundations_ develops some of
-    these ideas in a bit more detail; reviewing that chapter may be
-    useful if the treatment here feels too terse.) *)
+(** 我们将使用几个不同的单步关系，因此稍作泛化、给出一些关于
+    关系的一般定义与定理会很有帮助。（【《逻辑基础》】的可选章节
+    [Rel.v] 更详细地展开了其中一些想法；如果这里的处理显得过于简略，
+    回顾那一章可能有用。） *)
 
-(** A _binary relation_ on a set [X] is a family of propositions
-    parameterized by two elements of [X] -- i.e., a proposition about
-    pairs of elements of [X].  *)
+(** 集合 [X] 上的【二元关系|Binary Relation】是以 [X] 的两个元素为
+    参数的一族命题，即关于 [X] 中元素对的命题。 *)
 
 Definition relation (X : Type) := X -> X -> Prop.
 
-(** Our main examples of such relations in this chapter will be
-    the single-step reduction relation, [-->], and its multi-step
-    variant, [-->*], defined below, but there are many other
-    examples -- e.g., the "equals," "less than," "less than or equal
-    to," and "is the square of" relations on numbers, and the "prefix
-    of" relation on lists and strings. *)
+(** 本章这类关系的主要示例是单步归约关系 [-->]，
+    以及下方定义的多步变体 [-->*]。还有许多其他示例：
+    数上的「等于」「小于」「小于等于」和「是……的平方」关系，
+    以及列表和字符串上的「前缀」关系。 *)
 
-(** One simple property of the [-->] relation is that, like the
-    big-step evaluation relation for Imp, it is _deterministic_.
+(** [-->] 关系的一个简单性质是，与 Imp 的大步求值关系一样，
+    它是【确定|Deterministic】。
 
-    _Theorem_: For each [t], there is at most one [t'] such that [t]
-    steps to [t'] ([t --> t'] is provable). *)
+    _定理_：对每个 [t]，至多存在一个 [t'] 使得 [t] 步进到 [t']
+    （[t --> t'] 可证）。 *)
 
-(** _Proof sketch_: We show that if [x] steps to both [y1] and
-    [y2], then [y1] and [y2] are equal, by induction on a derivation
-    of [step x y1].  There are several cases to consider, depending on
-    the last rule used in this derivation and the last rule in the
-    given derivation of [step x y2].
+(** _证明草稿_：我们对 [step x y1] 的一个导出式归纳，
+    证明若 [x] 同时步进到 [y1] 和 [y2]，则 [y1] 与 [y2] 相等。
+    有几种情况要考虑，取决于该导出式最后使用的规则与给定的
+    [step x y2] 导出式最后的规则。
 
-      - If both are [ST_PCC], the result is immediate.
+      - 若两者都是 [ST_PCC]，结果立即成立。
 
-      - The cases when both derivations end with [ST_P1] or
-        [ST_P2] follow by the induction hypothesis.
+      - 两个导出式都以 [ST_P1] 或 [ST_P2] 结尾的情况由归纳假设得出。
 
-      - It cannot happen that one is [ST_PCC] and the other
-        is [ST_P1] or [ST_P2], since this would imply that [x]
-        has the form [P t1 t2] where both [t1] and [t2] are
-        constants (by [ST_PCC]) _and_ one of [t1] or [t2]
-        has the form [P _].
+      - 不可能出现一个是 [ST_PCC] 而另一个是 [ST_P1] 或 [ST_P2]，
+        因为这意味着 [x] 形如 [P t1 t2]，其中 [t1] 与 [t2] 都是常量
+        （由 [ST_PCC]），_而且_ [t1] 或 [t2] 之一形如 [P _]。
 
-      - Similarly, it cannot happen that one is [ST_P1] and the
-        other is [ST_P2], since this would imply that [x] has the
-        form [P t1 t2] where [t1] has both the form [P t11 t12] and the
-        form [C n]. [] *)
+      - 类似地，不可能一个是 [ST_P1] 而另一个是 [ST_P2]，
+        因为这意味着 [x] 形如 [P t1 t2]，其中 [t1] 既形如
+        [P t11 t12] 又形如 [C n]。[] *)
 
-(** Formally: *)
+(** 形式化地： *)
 
 Definition deterministic {X : Type} (R : relation X) :=
   forall x y1 y2 : X, R x y1 -> R x y2 -> y1 = y2.
@@ -293,15 +253,14 @@ Qed.
 
 End SimpleArith2.
 
-(** There is some annoying repetition in this proof.  Each use of
-    [inversion Hy2] results in three subcases, only one of which is
-    relevant (the one that matches the current case in the induction
-    on [Hy1]).  The other two subcases need to be dismissed by finding
-    the contradiction among the hypotheses and doing inversion on it.
+(** 这个证明中有一些恼人的重复。每次使用 [inversion Hy2]
+    都会产生三个子情况，其中只有一个相关（与对 [Hy1] 归纳时
+    当前情况相匹配的那个）。另外两个子情况需要通过在假设中
+    找出矛盾并对之做反演来排除。
 
-    The following custom tactic, called [solve_by_inverts], can be
-    helpful in such cases.  It will solve the goal if it can be solved
-    by inverting some hypothesis; otherwise, it fails. *)
+    下面这个名为 [solve_by_inverts] 的自定义策略在此类情况下
+    会很有帮助。如果目标能通过对某个假设做反演来解决，它就解决之；
+    否则失败。 *)
 
 Ltac solve_by_inverts n :=
   match goal with | H : ?T |- _ =>
@@ -311,24 +270,22 @@ Ltac solve_by_inverts n :=
       match n with S (S (?n')) => subst; solve_by_inverts (S n') end ]
   end end.
 
-(** The details of how this works are not important, but it
-    illustrates the power of Rocq's [Ltac] language for
-    programmatically defining special-purpose tactics.  It looks
-    through the current proof state for a hypothesis [H] (the first
-    [match]) of type [Prop] (the second [match]) such that performing
-    inversion on [H] (followed by a recursive invocation of the same
-    tactic, if its argument [n] is greater than one) completely solves
-    the current goal.  If no such hypothesis exists, it fails.
+(** 其工作细节并不重要，但它展示了 Rocq 的 [Ltac] 语言
+    在以程序方式定义专用策略方面的威力。
+    它在当前证明状态中寻找一个类型为 [Prop] 的假设 [H]
+    （第二个 [match] 匹配 [Prop]，第一个 [match] 匹配 [H]），
+    使得对 [H] 做反演能完全解决当前目标。
+    若 [n] 大于 1，随后递归调用同一策略。
+    若不存在这样的假设，它就失败。
 
-    We will usually want to call [solve_by_inverts] with argument
-    [1] (especially as larger arguments can lead to very slow proof
-    checking), so we define [solve_by_invert] as a shorthand for this
-    case. *)
+    我们通常想以参数 [1] 调用 [solve_by_inverts]。
+    更大的参数可能导致极慢的证明检查。
+    因此我们把 [solve_by_invert] 定义为此情况的简写。 *)
 
 Ltac solve_by_invert :=
   solve_by_inverts 1.
 
-(** The proof of the previous theorem can now be simplified... *)
+(** 前一定理的证明现在可以简化…… *)
 
 Module SimpleArith3.
 Import SimpleArith1.
@@ -349,44 +306,35 @@ Qed.
 End SimpleArith3.
 
 (* ================================================================= *)
-(** ** Values *)
+(** ** 值 *)
 
-(** Next, it will be useful to slightly reformulate the
-    definition of single-step reduction by stating it in terms of
-    "values." *)
+(** 接下来，用「值」来重新表述单步归约会很有用。 *)
 
-(** It can be useful to think of the [-->] relation as defining an
-    _abstract machine_:
+(** 把 [-->] 关系看作定义了一台【抽象机|Abstract Machine】会很有用：
 
-      - At any moment, the _state_ of the machine is a term.
+      - 任意时刻，机器的_状态_是一个项。
 
-      - A _step_ of the machine is an atomic unit of computation --
-        here, a single "add" operation.
+      - 机器的_一步_是一个原子计算单位，这里就是一次「加法」运算。
 
-      - The _halting states_ of the machine are ones where there is no
-        more computation to be done. *)
+      - 机器的_停机状态_是没有更多计算可做的状态。 *)
 
-(** We can then _execute_ a term [t] as follows:
+(** 于是我们可以如下_执行_项 [t]：
 
-      - Take [t] as the starting state of the machine.
+      - 取 [t] 为机器的起始状态。
 
-      - Repeatedly use the [-->] relation to find a sequence of
-        machine states, starting with [t], where each state steps to
-        the next.
+      - 反复使用 [-->] 关系找出从 [t] 开始、每个状态步进到下一个
+        的机器状态序列。
 
-      - When no more reduction is possible, "read out" the final state
-        of the machine as the result of execution. *)
+      - 当不再能归约时，把机器的最终状态「读出」作为执行结果。 *)
 
-(** Intuitively, it is clear that the final states of our
-    machine are always terms of the form [C n] for some [n].
-    We call such terms _values_. *)
+(** 直观上很清楚，我们机器的最终状态总是形如 [C n]（对某个 [n]）
+    的项。我们称这样的项为【值|Value】。 *)
 
 Inductive value : tm -> Prop :=
   | v_C : forall n, value (C n).
 
-(** Having introduced the idea of values, we can use it in the
-    definition of the [-->] relation to write [ST_P2] rule in a
-    slightly more elegant way: *)
+(** 引入了值的概念后，我们可以在 [-->] 关系的定义中用它，
+    把 [ST_P2] 规则写得稍更优雅一些： *)
 
 (**
                      -------------------------------                (ST_PCC)
@@ -402,18 +350,16 @@ Inductive value : tm -> Prop :=
                          P v1 t2 --> P v1 t2'
 *)
 
-(** Again, the variable names in the informal presentation carry
-    important information: by convention, [v1] ranges only over
-    values, while [t1] and [t2] range over arbitrary terms.
+(** 同样，非形式化表述中的变量名带有重要信息：按约定，
+    [v1] 只取遍值，而 [t1] 和 [t2] 取遍任意项。
 
-    (Given this convention, the explicit [value] hypothesis is
-    arguably redundant, since the naming convention tells us where to
-    add it when translating the informal rule to Rocq.  We'll keep it
-    for now, to maintain a close correspondence between the informal
-    and Rocq versions of the rules, but later on we'll drop it in
-    informal rules for brevity.) *)
+    （有了这一约定，显式的 [value] 命题可以说是多余的。
+    命名约定告诉我们在把非形式化规则翻译到 Rocq 时，该在哪里
+    加上它。目前我们保留它，以维持非形式化版本与 Rocq 版本
+    规则之间的紧密对应；但以后为了简洁，我们会把它从非形式化
+    规则中去掉。） *)
 
-(**  Here are the formal rules: *)
+(**  形式化的规则如下： *)
 
 Reserved Notation " t '-->' t' " (at level 40).
 
@@ -433,33 +379,28 @@ Inductive step : tm -> tm -> Prop :=
 
 (** **** Exercise: 3 stars, standard, especially useful (redo_determinism)
 
-    As a sanity check on this change, let's re-verify determinism.
-    Here's an informal proof:
+    作为对这一改动的健全性检查，让我们重新验证确定性。
+    这里给出一个非形式化证明：
 
-    _Proof sketch_: We must show that if [x] steps to both [y1] and
-    [y2], then [y1] and [y2] are equal.  Consider the final rules used
-    in the derivations of [step x y1] and [step x y2].
+    _证明草稿_：我们必须证明，若 [x] 同时步进到 [y1] 和 [y2]，
+    则 [y1] 与 [y2] 相等。考虑 [step x y1] 与 [step x y2]
+    两个导出式中最后使用的规则。
 
-    - If both are [ST_PCC], the result is immediate.
+    - 若两者都是 [ST_PCC]，结果立即成立。
 
-    - The cases when both derivations end with [ST_P1] or
-      [ST_P2] follow by the induction hypothesis.
+    - 两个导出式都以 [ST_P1] 或 [ST_P2] 结尾的情况由归纳假设得出。
 
-    - It cannot happen that one is [ST_PCC] and the other
-      is [ST_P1] or [ST_P2], since this would imply that [x] has
-      the form [P t1 t2] where both [t1] and [t2] are constants (by
-      [ST_PCC]) _and_ one of [t1] or [t2] has the form [P
-      _].
+    - 不可能出现一个是 [ST_PCC] 而另一个是 [ST_P1] 或 [ST_P2]，
+      因为这意味着 [x] 形如 [P t1 t2]，其中 [t1] 与 [t2] 都是常量
+      （由 [ST_PCC]），_而且_ [t1] 或 [t2] 之一形如 [P _]。
 
-    - Similarly, it cannot happen that one is [ST_P1] and the other
-      is [ST_P2], since this would imply that [x] has the form [P
-      t1 t2] where [t1] both has the form [P t11 t12] and is a
-      value (hence has the form [C n]). [] *)
+    - 类似地，不可能一个是 [ST_P1] 而另一个是 [ST_P2]，
+      因为这意味着 [x] 形如 [P t1 t2]，其中 [t1] 既形如
+      [P t11 t12] 又是一个值（因而形如 [C n]）。[] *)
 
-(** Most of this proof is the same as the one above.  But to get
-    maximum benefit from the exercise you should try to write your
-    formal version from scratch and just use the earlier one if you
-    get stuck. *)
+(** 这个证明的大部分与上面相同。但为了从练习中获得最大收益，
+    你应该试着从头写下自己的形式化版本。只在卡住时才借助先前的
+    版本。 *)
 
 Theorem step_deterministic :
   deterministic step.
@@ -468,36 +409,31 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Strong Progress and Normal Forms *)
+(** ** 强可进性与正规式 *)
 
-(** The definition of single-step reduction for our toy language
-    is fairly simple, but for a larger language it would be easy to
-    forget one of the rules and accidentally create a situation where
-    some term cannot take a step even though it has not been
-    completely reduced to a value.  The following theorem shows that
-    we did not, in fact, make such a mistake here. *)
+(** 我们玩具语言的单步归约定义相当简单。但对更大的语言，
+    很容易漏掉某条规则，从而不小心造成某些项：尚未完全归约到值，
+    却无法再步进。下面的定理表明我们实际上没有犯这样的错误。 *)
 
-(** _Theorem_ (_Strong Progress_): If [t] is a term, then either [t]
-    is a value or else there exists a term [t'] such that [t --> t']. *)
+(** _定理_（【强可进性|Strong Progress】）：若 [t] 是一个项，
+    则要么 [t] 是值，要么存在项 [t'] 使得 [t --> t']。 *)
 
-(** _Proof_: By induction on [t].
+(** _证明_：对 [t] 归纳。
 
-    - Suppose [t = C n]. Then [t] is a value.
+    - 设 [t = C n]，则 [t] 是值。
 
-    - Suppose [t = P t1 t2], where (by the IH) [t1] either is a value
-      or can step to some [t1'], and where [t2] is either a value or
-      can step to some [t2']. We must show [P t1 t2] is either a value
-      or steps to some [t'].
+    - 设 [t = P t1 t2]，其中（由归纳假设）[t1] 要么是值、
+      要么能步进到某个 [t1']，而 [t2] 要么是值、要么能步进到
+      某个 [t2']。我们必须证明 [P t1 t2] 要么是值，要么步进到
+      某个 [t']。
 
-      - If [t1] and [t2] are both values, then [t] can take a step, by
-        [ST_PCC].
+      - 若 [t1] 与 [t2] 都是值，则由 [ST_PCC]，[t] 能步进。
 
-      - If [t1] is a value and [t2] can take a step, then so can [t],
-        by [ST_P2].
+      - 若 [t1] 是值而 [t2] 能步进，则由 [ST_P2]，[t] 也能。
 
-      - If [t1] can take a step, then so can [t], by [ST_P1].  []
+      - 若 [t1] 能步进，则由 [ST_P1]，[t] 也能。[]
 
-   Or, formally: *)
+   形式化地： *)
 
 Theorem strong_progress : forall t,
   value t \/ (exists t', t --> t').
@@ -517,35 +453,29 @@ Proof.
       apply ST_P1. apply Ht1.
 Qed.
 
-(** This important property is called _strong progress_, because
-    every term either is a value or can "make progress" by stepping to
-    some other term.  (The qualifier "strong" distinguishes it from a
-    more refined version that we'll see in later chapters, called
-    simply _progress_.) *)
+(** 这一重要性质称为_强可进性_。
+    每个项要么是值，要么能步进到某个其他项，从而「取得进展」。
+    （限定词「强」把它与后面各章将见到的更精细版本区分开来。
+    后者就叫【可进性|Progress】。） *)
 
-(** The idea of "making progress" can be extended to tell us something
-    interesting about values in this language: they are exactly the
-    terms that do _not_ make progress in this sense.
+(** 「取得进展」这一想法可以扩展。
+    它能告诉我们关于该语言中值的一些有趣事实：
+    这些值恰好就是在此意义上_不_取得进展的项。
 
-    To state this observation formally, let's begin by giving a name
-    to "terms that cannot make progress."  We'll call them _normal
-    forms_.  *)
+    为了形式化地陈述这一观察，我们先给「无法取得进展的项」起个
+    名字，称之为【正规式|Normal Form】。 *)
 
 Definition normal_form {X : Type}
               (R : relation X) (t : X) : Prop :=
   ~ exists t', R t t'.
 
-(** Note that this definition specifies what it is to be a normal form
-    for an _arbitrary_ relation [R] over an arbitrary set [X], not
-    just for the particular single-step reduction relation over terms
-    that we are interested in at the moment.  We'll re-use the same
-    terminology for talking about other relations later in the
-    course. *)
+(** 注意，这一定义指定了对任意集合 [X] 上_任意_关系 [R]，
+    何为正规式。它并不只针对我们此刻关心的那个特定的单步归约
+    关系。本课程后面谈论其他关系时，会重用同一套术语。 *)
 
-(** We can use this terminology to generalize the observation we
-    made in the strong progress theorem: in this language (though not
-    necessarily, in general), normal forms and values are actually the
-    same thing. *)
+(** 我们可以用这套术语推广在强可进性定理中做出的观察：
+    在这个语言中，正规式与值实际上是同一件事。
+    （一般而言未必如此。） *)
 
 Lemma value_is_nf : forall v,
   value v -> normal_form step v.
@@ -556,7 +486,7 @@ Qed.
 
 Lemma nf_is_value : forall t,
   normal_form step t -> value t.
-Proof. (* a corollary of [strong_progress]... *)
+Proof. (* [strong_progress] 的一个推论…… *)
   unfold normal_form. intros t H.
   assert (G : value t \/ exists t', t --> t').
   { apply strong_progress. }
@@ -573,25 +503,21 @@ Proof.
   - apply value_is_nf.
 Qed.
 
-(** Why is this interesting?
+(** 为什么这很有趣？
 
-    Because [value] is a syntactic concept -- it is defined by looking
-    at the way a term is written -- while [normal_form] is a semantic
-    one -- it is defined by looking at how the term steps.
+    因为 [value] 是语法概念（由项的书写方式定义），
+    而 [normal_form] 是语义概念（由项如何步进定义）。
 
-    It is not obvious that these concepts should characterize the same
-    set of terms!  *)
+    这两个概念刻画同一集合的项，可并不显然！ *)
 
-(** Indeed, we could easily have written the definitions (incorrectly)
-    so that they would _not_ coincide... *)
+(** 实际上，我们很容易（错误地）写出使它们_不_重合的定义…… *)
 
 (** **** Exercise: 3 stars, standard, optional (value_not_same_as_normal_form1)
 
-    We might, for example, define [value] so that it
-    includes some terms that are not finished reducing:
+    例如，我们可能把 [value] 定义成包含某些尚未归约完的项：
 
-    (Even if you don't work this exercise and the following ones
-    in Rocq, make sure you can think of an example of such a term.) *)
+    （即使你不在 Rocq 中做这个练习及接下来的练习，
+    也要确保你能想出这样一个项的示例。） *)
 
 Module Temp1.
 
@@ -624,13 +550,13 @@ End Temp1.
 
 (** **** Exercise: 2 stars, standard, optional (value_not_same_as_normal_form2)
 
-    Or we might (again, wrongly) define [step] so that it permits
-    something designated as a value to reduce further. *)
+    或者，我们可能（再次错误地）定义 [step]，使被指定为值的东西
+    还能继续归约。 *)
 
 Module Temp2.
 
 Inductive value : tm -> Prop :=
-  | v_C : forall n, value (C n).         (* Original definition *)
+  | v_C : forall n, value (C n).         (* 原始定义 *)
 
 Reserved Notation " t '-->' t' " (at level 40).
 
@@ -659,12 +585,12 @@ End Temp2.
 
 (** **** Exercise: 3 stars, standard, optional (value_not_same_as_normal_form3)
 
-    Finally, we might define [value] and [step] so that there is some
-    term that is not a value but that cannot take a step in the [step]
-    relation.  Such terms are said to be _stuck_.  In this case, this is
-    caused by a mistake in the semantics, but we will also see
-    situations where, even in a correct language definition, it makes
-    sense to allow some terms to be stuck. *)
+    最后，我们可能定义 [value] 和 [step]，使得存在某个项
+    不是值、却也无法在 [step] 关系中步进。
+    这样的项称为【卡住|Stuck】的。
+    这里它由语义中的错误引起。
+    我们也会看到另一些情形：即便在正确的语言定义中，
+    允许某些项卡住也是有意义的。 *)
 
 Module Temp3.
 
@@ -682,7 +608,7 @@ Inductive step : tm -> tm -> Prop :=
 
   where " t '-->' t' " := (step t t').
 
-(** (Note that [ST_P2] is missing.) *)
+(** （注意 [ST_P2] 缺失了。） *)
 
 Lemma value_not_same_as_normal_form :
   exists t, ~ value t /\ normal_form step t.
@@ -693,13 +619,12 @@ End Temp3.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Additional Exercises *)
+(** *** 附加练习 *)
 
 Module Temp4.
 
-(** Here is another very simple language whose terms, instead of being
-    just addition expressions and numbers, are just the booleans true
-    and false plus a conditional expression... *)
+(** 这是另一个非常简单的语言。其项不是加法表达式和数，而只是
+    布尔值真与假，外加一个条件表达式…… *)
 
 Inductive tm : Type :=
   | tru : tm
@@ -725,9 +650,8 @@ Inductive step : tm -> tm -> Prop :=
 
 (** **** Exercise: 1 star, standard, optional (smallstep_bools)
 
-    Which of the following propositions are provable?  (This is just a
-    thought exercise, but for an extra challenge feel free to prove
-    your answers in Rocq.) *)
+    下列哪些命题是可证的？（这只是思考练习，但作为额外挑战，
+    欢迎你在 Rocq 中证明你的答案。） *)
 
 Definition bool_step_prop1 :=
   fls --> fls.
@@ -763,8 +687,8 @@ Definition manual_grade_for_smallstep_bools : option (nat*string) := None.
 
 (** **** Exercise: 3 stars, standard, optional (strong_progress_bool)
 
-    Just as we proved a progress theorem for plus expressions, we can
-    do so for boolean expressions as well. *)
+    正如我们为加法表达式证明了可进性定理，我们也可以为布尔表达式
+    这样做。 *)
 
 Theorem strong_progress_bool : forall t,
   value t \/ (exists t', t --> t').
@@ -782,13 +706,10 @@ Module Temp5.
 
 (** **** Exercise: 2 stars, standard (smallstep_bool_shortcut)
 
-    Suppose we want to add a "short circuit" to the step relation for
-    boolean expressions, so that it can recognize when the [then] and
-    [else] branches of a conditional are the same value (either
-    [tru] or [fls]) and reduce the whole conditional to this
-    value in a single step, even if the guard has not yet been reduced
-    to a value. For example, we would like this proposition to be
-    provable:
+    假设我们想给布尔表达式的步进关系加上【短路|Short Circuit】。
+    我们希望它能识别条件的 [then] 与 [else] 分支何时是同一个值
+    （[tru] 或 [fls]）。若二者相同，就把整个条件在一步内归约到
+    该值，即便守卫尚未归约到值。例如，我们希望这个命题可证：
 
          test
             (test tru tru tru)
@@ -798,8 +719,8 @@ Module Temp5.
          fls.
 *)
 
-(** Write an extra clause for the step relation that achieves this
-    effect and prove [bool_step_prop4]. *)
+(** 为步进关系写一个额外子句来达到这一效果，并证明
+    [bool_step_prop4]。 *)
 
 Reserved Notation " t '-->' t' " (at level 40).
 
@@ -831,29 +752,27 @@ Proof.
 
 (** **** Exercise: 3 stars, standard, optional (properties_of_altered_step)
 
-    It can be shown that the determinism and strong progress theorems
-    for the step relation in the lecture notes also hold for the
-    definition of [step] given above.
+    可以证明，讲义中步进关系的确定性与强可进性定理对上面给出的
+    [step] 定义同样成立。
 
-    After we add the clause [ST_ShortCircuit]...
+    加入子句 [ST_ShortCircuit] 之后……
 
-    - Is the [step] relation still deterministic?  Write yes or no and
-      briefly (1 sentence) explain your answer.
+    - [step] 关系还是确定的吗？写「是」或「否」，并用一句话
+      简要解释你的答案。
 
-      Optional: prove your answer correct in Rocq. *)
+      可选：在 Rocq 中证明你的答案正确。 *)
 
 (* FILL IN HERE
-   - Does a strong progress theorem hold? Write yes or no and
-     briefly (1 sentence) explain your answer.
+   - 强可进性定理成立吗？写「是」或「否」，并用一句话简要解释
+     你的答案。
 
-     Optional: prove your answer correct in Rocq.
+     可选：在 Rocq 中证明你的答案正确。
 *)
 
 (* FILL IN HERE
-   - In general, is there any way we could cause strong progress to
-     fail if we took away one or more constructors from the original
-     step relation? Write yes or no and briefly (1 sentence) explain
-     your answer.
+   - 一般而言，如果我们从原步进关系中拿掉一个或多个构造子，
+     是否有办法使强可进性失败？写「是」或「否」，并用一句话
+     简要解释你的答案。
 
 (* FILL IN HERE *)
 *)
@@ -865,30 +784,26 @@ End Temp5.
 End Temp4.
 
 (* ################################################################# *)
-(** * Multi-Step Reduction *)
+(** * 多步归约 *)
 
-(** We've been working so far with the _single-step reduction_
-    relation [-->], which formalizes the individual steps of an
-    abstract machine for executing programs.
+(** 到目前为止我们一直在使用_单步归约_关系 [-->]。
+    它形式化了执行程序的抽象机的各个步骤。
 
-    We can use the same machine to reduce programs to completion -- to
-    find out what final result they yield.  This can be formalized as
-    follows:
+    我们可以用同一台机器把程序归约到完成，以找出它们产生什么
+    最终结果。这可以形式化如下：
 
-    - First, we define a _multi-step reduction relation_ [-->*], which
-      relates terms [t] and [t'] if [t] can reach [t'] by any number
-      (including zero) of single reduction steps.
+    - 首先，我们定义【多步归约|Multi-Step Reduction】关系
+      [-->*]。若 [t] 能经任意步数（包括零步）的单步归约到达
+      [t']，它就把项 [t] 与 [t'] 联系起来。
 
-    - Then we define a "result" of a term [t] as a normal form that
-      [t] can reach by multi-step reduction. *)
+    - 然后我们把项 [t] 的「结果」定义为 [t] 能经多步归约到达的
+      正规式。 *)
 
-(** Since we'll want to reuse the idea of multi-step reduction many
-    times with many different single-step relations, let's pause and
-    define the concept generically.
+(** 因为我们想在许多不同的单步关系上多次重用多步归约的想法，
+    让我们暂停一下，泛化地定义这个概念。
 
-    Given a relation [R] (e.g., the step relation [-->]), we define a
-    new relation [multi R], called the _multi-step closure of [R]_ as
-    follows. *)
+    给定关系 [R]（例如步进关系 [-->]），我们定义新关系 [multi R]，
+    称为【[R] 的多步闭包|Multi-Step Closure of [R]】，如下所示。 *)
 
 Inductive multi {X : Type} (R : relation X) : relation X :=
   | multi_refl : forall (x : X), multi R x x
@@ -897,42 +812,36 @@ Inductive multi {X : Type} (R : relation X) : relation X :=
                     multi R y z ->
                     multi R x z.
 
-(** (In the [Rel] chapter of _Logical Foundations_ and in
-    the Rocq standard library, this relation is called
-    [clos_refl_trans_1n].  We give it a shorter name here for the sake
-    of readability.) *)
+(** （在【《逻辑基础》】的 [Rel] 一章和 Rocq 标准库中，
+    这个关系叫 [clos_refl_trans_1n]。为可读起见，我们这里给它一个
+    更短的名字。） *)
 
-(** The effect of this definition is that [multi R] relates two
-    elements [x] and [y] if
+(** 这一定义的效果是，[multi R] 把 [x] 与 [y] 联系起来，如果
 
-       - [x = y], or
-       - [R x y], or
-       - there is some nonempty sequence [z1], [z2], ..., [zn] such that
+       - [x = y]，或
+       - [R x y]，或
+       - 存在某个非空序列 [z1], [z2], ..., [zn] 使得
 
            R x z1
            R z1 z2
            ...
            R zn y.
 
-    Intuitively, if [R] describes a single-step of computation, then
-    [z1] ... [zn] are the intermediate steps of computation that get
-    us from [x] to [y]. *)
+    直观地说，若 [R] 描述单步计算，则 [z1] ... [zn] 是中间步骤。
+    它们把我们从 [x] 带到 [y]。 *)
 
-(** We write [-->*] for the [multi step] relation on terms. *)
+(** 我们用 [-->*] 表示项上的 [multi step] 关系。 *)
 
 Notation " t '-->*' t' " := (multi step t t') (at level 40).
 
-(** The relation [multi R] has several crucial properties.
+(** 关系 [multi R] 有若干关键性质。
 
-    First, it is obviously _reflexive_ (that is, [forall x, multi R x
-    x]).  In the case of the [-->*] (i.e., [multi step]) relation, the
-    intuition is that a term can execute to itself by taking zero
-    steps of reduction. *)
+    首先，它显然是【自反|Reflexive】（即 [forall x, multi R x x]）。
+    对 [-->*]（即 [multi step]）关系而言，直观上一个项可以通过
+    零步归约执行到自身。 *)
 
-(** Second, it contains [R] -- that is, single-step reductions are a
-    particular case of multi-step executions.  (It is this fact that
-    justifies the word "closure" in the term "multi-step closure of
-    [R].") *)
+(** 其次，它包含 [R]，即单步归约是多步执行的特例。
+    （正是这一事实为「[R] 的多步闭包」中「闭包」一词提供了依据。） *)
 
 Theorem multi_R : forall (X : Type) (R : relation X) (x y : X),
     R x y -> (multi R) x y.
@@ -943,7 +852,7 @@ Proof.
   - apply multi_refl.
 Qed.
 
-(** Third, [multi R] is _transitive_. *)
+(** 第三，[multi R] 是【传递|Transitive】。 *)
 
 Theorem multi_trans :
   forall (X : Type) (R : relation X) (x y z : X),
@@ -960,13 +869,13 @@ Proof.
       + apply IHG. assumption.
 Qed.
 
-(** In particular, for the [multi step] relation on terms, if
-    [t1 -->* t2] and [t2 -->* t3], then [t1 -->* t3]. *)
+(** 特别地，对项上的 [multi step] 关系，若 [t1 -->* t2] 且
+    [t2 -->* t3]，则 [t1 -->* t3]。 *)
 
 (* ================================================================= *)
-(** ** Examples
+(** ** 示例
 
-    Here's a specific instance of the [multi step] relation: *)
+    这是 [multi step] 关系的一个具体实例： *)
 
 Lemma test_multistep_1:
       P
@@ -989,8 +898,7 @@ Proof.
   apply ST_PCC.
 Qed.
 
-(** Here's an alternate proof of the same fact that uses [eapply] to
-    avoid explicitly constructing all the intermediate terms. *)
+(** 这是同一事实的另一个证明，用 [eapply] 避免显式构造所有中间项。 *)
 
 Lemma test_multistep_1':
       P
@@ -1039,27 +947,26 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Normal Forms Again *)
+(** ** 再谈正规式 *)
 
-(** If [t] reduces to [t'] in zero or more steps and [t'] is a
-    normal form, we say that "[t'] is a normal form of [t]." *)
+(** 若 [t] 在零步或多步内归约到 [t'] 且 [t'] 是正规式，
+    我们就说「[t'] 是 [t] 的正规式」。 *)
 
 Definition normal_form_of {X : Type} (R : relation X)  (t t' : X) :=
   ((multi R) t t' /\ normal_form R t').
 
-(** We have already seen that, for our language, single-step
-    reduction is deterministic -- i.e., a given term can take a single
-    step in at most one way.  It follows from this that, if [t] can
-    reach a normal form, then this normal form is unique.
+(** 我们已经看到，对我们语言而言，单步归约是确定的，
+    即给定的项至多只能以一种方式步进一次。由此可知，若 [t] 能到达
+    某个正规式，则该正规式唯一。
 
-    In other words, we can actually pronounce [normal_form t t'] as
-    "[t'] is _the_ normal form of [t]." *)
+    换句话说，我们实际上可以把 [normal_form t t'] 读作
+    「[t'] 是 [t] 的_那个_正规式」。 *)
 
 (** **** Exercise: 3 stars, standard, optional (normal_forms_unique) *)
 Theorem normal_forms_unique:
   deterministic (normal_form_of step).
 Proof.
-  (* We recommend using this initial setup as-is! *)
+  (* 我们建议原样使用这个初始设置！ *)
   unfold deterministic. unfold normal_form_of.
   intros x y1 y2 P1 P2.
   destruct P1 as [P11 P12].
@@ -1067,21 +974,20 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Indeed, something stronger is true for this language (though
-    not for all the languages we will see): the reduction of _any_
-    term [t] will eventually reach a normal form in a finite number of steps-- i.e.,
-    [normal_form_of] is a _total_ function.  We say the [step]
-    relation is _normalizing_. *)
+(** 实际上，对这个语言有更强的结论成立。
+    _任何_项 [t] 的归约都将在有限步内最终到达正规式。
+    也就是 [normal_form_of] 是_全函数_。
+    我们说 [step] 关系是【正规化|Normalizing】。
+    （对我们将见到的并非所有语言都如此。） *)
 
 Definition normalizing {X : Type} (R : relation X) :=
   forall t, exists t', normal_form_of R t t'.
 
-(** To prove that [step] is normalizing, we need a couple of lemmas.
-    First, we observe that, if [t] reduces to [t'] in many steps, then
-    the same sequence of reduction steps within [t] is also possible
-    when [t] appears as the first argument to [P], and
-    similarly when [t] appears as the second argument to [P]
-    (and the first argument is a value). *)
+(** 为了证明 [step] 是正规化的，我们需要几个引理。
+    首先我们注意到：若 [t] 在多步内归约到 [t']，那么当 [t] 出现在
+    [P] 的第一个参数位置时，[t] 内部同样的归约步序列也是可能的。
+    当 [t] 出现在 [P] 的第二个参数位置（且第一个参数是值）时，
+    同样如此。 *)
 
 Lemma multistep_congr_1 : forall t1 t1' t2,
      t1 -->* t1' ->
@@ -1103,32 +1009,27 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** With these lemmas in hand, the main proof is a straightforward
-    induction.
+(** 有了这些引理，主证明就是直接的归纳。
 
-    _Theorem_: The [step] function is normalizing -- i.e., for every
-    [t] there exists some [t'] such that [t] reduces to [t'] and [t']
-    is a normal form.
+    _定理_：[step] 函数是正规化的，即对每个 [t] 存在某个 [t']
+    使得 [t] 归约到 [t'] 且 [t'] 是正规式。
 
-    _Proof sketch_: By induction on terms.  There are two cases to
-    consider:
+    _证明草稿_：对项归纳。有两种情况要考虑：
 
-    - [t = C n] for some [n].  Here [t] doesn't take a step, and we
-      have [t' = t].  We can derive the left-hand side by reflexivity
-      and the right-hand side by observing (a) that values are normal
-      forms (by [nf_same_as_value]) and (b) that [t] is a value (by
-      [v_C]).
+    - 对某个 [n]，[t = C n]。此时 [t] 不能步进，取 [t' = t]。
+      左边可由自反性得出，右边则由以下观察得出：(a) 值是正规式
+      （由 [nf_same_as_value]），(b) [t] 是值（由 [v_C]）。
 
-    - [t = P t1 t2] for some [t1] and [t2].  By the IH, [t1] and [t2]
-      reduce to normal forms [t1'] and [t2'].  Recall that normal
-      forms are values (by [nf_same_as_value]); we therefore know that
-      [t1' = C n1] and [t2' = C n2], for some [n1] and [n2].  We can
-      combine the [-->*] derivations for [t1] and [t2] using
-      [multi_congr_1] and [multi_congr_2] to prove that [P t1 t2]
-      reduces in many steps to [t' = C (n1 + n2)].
+    - 对某个 [t1] 和 [t2]，[t = P t1 t2]。由归纳假设，[t1] 与 [t2]
+      归约到正规式 [t1'] 与 [t2']。回想正规式就是值
+      （由 [nf_same_as_value]）；因此对某个 [n1] 与 [n2]，
+      [t1' = C n1] 且 [t2' = C n2]。我们可以用
+      [multi_congr_1] 与 [multi_congr_2] 结合 [t1] 和 [t2] 的
+      [-->*] 导出式，证明 [P t1 t2] 在多步内归约到
+      [t' = C (n1 + n2)]。
 
-      Finally, [C (n1 + n2)] is a value, which is in turn a normal
-      form by [nf_same_as_value]. [] *)
+      最后，[C (n1 + n2)] 是值，而由 [nf_same_as_value] 它又是
+      正规式。[] *)
 
 Theorem step_normalizing :
   normalizing step.
@@ -1140,8 +1041,8 @@ Proof.
     split.
     + (* l *) apply multi_refl.
     + (* r *)
-      (* We can use [rewrite] with "iff" statements, not
-           just equalities: *)
+      (* 我们可以用 [rewrite] 处理 "iff" 语句，
+           而不只是等式： *)
       apply nf_same_as_value. apply v_C.
 
   - (* P case *)
@@ -1166,23 +1067,22 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Equivalence of Big-Step and Small-Step *)
+(** ** 大步与小步的等价性 *)
 
-(** Having defined the operational semantics of our tiny programming
-    language in two different ways (big-step and small-step), it makes
-    sense to ask whether these definitions actually define the same
-    thing! *)
+(** 已经用两种不同方式（大步与小步）定义了这个小程序设计语言的
+    【操作语义|Operational Semantics】。
+    那么，问问这些定义是否真的定义了同一件事，就很自然！ *)
 
-(** They do, though it takes a little work to show it.  The
-    details are left as an exercise.
+(** 它们确实定义了同一件事，尽管要花点功夫来表明这一点。
+    细节留作练习。
 
-    We consider the two implications separately. *)
+    我们分别考虑两个蕴含方向。 *)
 
 (** **** Exercise: 3 stars, standard (eval__multistep) *)
 Theorem eval__multistep : forall t n,
   t ==> n -> t -->* C n.
 
-(** The key ideas in the proof can be seen in the following picture:
+(** 证明中的关键想法可以从下图看出：
 
        P t1 t2 -->            (by ST_P1)
        P t1' t2 -->           (by ST_P1)
@@ -1195,22 +1095,19 @@ Theorem eval__multistep : forall t n,
        P (C n1) (C n2) -->    (by ST_PCC)
        C (n1 + n2)
 
-    That is, the multi-step reduction of a term of the form [P t1 t2]
-    proceeds in three phases:
-       - First, we use [ST_P1] some number of times to reduce [t1]
-         to a normal form, which must (by [nf_same_as_value]) be a
-         term of the form [C n1] for some [n1].
-       - Next, we use [ST_P2] some number of times to reduce [t2]
-         to a normal form, which must again be a term of the form [C
-         n2] for some [n2].
-       - Finally, we use [ST_PCC] one time to reduce [P (C
-         n1) (C n2)] to [C (n1 + n2)]. *)
+    形如 [P t1 t2] 的项的多步归约分三个阶段进行：
+       - 首先，我们用若干次 [ST_P1] 把 [t1] 归约到正规式。
+         它（由 [nf_same_as_value]）必须是形如 [C n1]
+         （对某个 [n1]）的项。
+       - 接着，我们用若干次 [ST_P2] 把 [t2] 归约到正规式。
+         它同样必须是形如 [C n2]（对某个 [n2]）的项。
+       - 最后，我们用一次 [ST_PCC] 把 [P (C n1) (C n2)]
+         归约到 [C (n1 + n2)]。 *)
 
-(** To formalize this intuition, you'll need to use the congruence
-    lemmas from above (you might want to review them now, so that
-    you'll be able to recognize when they are useful), plus some basic
-    properties of [-->*] (that it is reflexive, transitive, and
-    includes [-->]). *)
+(** 为了形式化这一直觉，你需要使用上面的【合同|Congruence】
+    引理。你现在可能想复习它们，以便能识别它们何时有用。
+    你还需要 [-->*] 的一些基本性质：
+    它是自反的、传递的，并包含 [-->]。 *)
 
 Proof.
   (* FILL IN HERE *) Admitted.
@@ -1218,7 +1115,7 @@ Proof.
 
 (** **** Exercise: 3 stars, advanced, optional (eval__multistep_inf)
 
-    Write a detailed informal version of the proof of [eval__multistep].
+    为 [eval__multistep] 写一个详细的非形式化证明版本。
 
 (* FILL IN HERE *)
 *)
@@ -1227,8 +1124,8 @@ Proof.
 Definition manual_grade_for_eval__multistep_inf : option (nat*string) := None.
 (** [] *)
 
-(** For the other direction, we need one lemma, which establishes a
-    relation between single-step reduction and big-step evaluation. *)
+(** 对另一个方向，我们需要一个引理，它在单步归约与大步求值之间
+    建立联系。 *)
 
 (** **** Exercise: 3 stars, standard (step__eval) *)
 Lemma step__eval : forall t t' n,
@@ -1240,14 +1137,12 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The fact that small-step reduction implies big-step evaluation is now
-    straightforward to prove.
+(** 小步归约蕴含大步求值这一事实现在容易证明。
 
-    The proof proceeds by induction on the multi-step reduction
-    sequence that is buried in the hypothesis [normal_form_of t t']. *)
+    证明对埋在假设 [normal_form_of t t'] 中的多步归约序列
+    进行归纳。 *)
 
-(** Make sure you understand the statement before you start to
-    work on the proof.  *)
+(** 开始做证明之前，确保你理解了语句。 *)
 
 (** **** Exercise: 3 stars, standard (multistep__eval) *)
 Theorem multistep__eval : forall t t',
@@ -1257,15 +1152,14 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Additional Exercises *)
+(** ** 附加练习 *)
 
 (** **** Exercise: 3 stars, standard, optional (interp_tm)
 
-    Remember that we also defined big-step evaluation of terms as a
-    function [evalF].  Prove that it is equivalent to the existing
-    semantics.  (Hint: we just proved that [eval] and [multistep] are
-    equivalent, so logically it doesn't matter which you choose.
-    One will be easier than the other, though!) *)
+    回想我们还把项的大步求值定义为函数 [evalF]。证明它与现有语义
+    等价。（提示：我们刚证明了 [eval] 与 [multistep] 等价，
+    所以从逻辑上讲选哪一个都无关紧要。不过其中一个会比另一个
+    更容易！） *)
 
 Theorem evalF_eval : forall t n,
   evalF t = n <-> t ==> n.
@@ -1273,8 +1167,8 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** We've considered arithmetic and conditional expressions
-    separately.  This exercise explores how the two interact. *)
+(** 我们分别考虑了算术表达式与条件表达式。这个练习探讨二者
+    如何交互。 *)
 Module Combined.
 
 Inductive tm : Type :=
@@ -1311,15 +1205,13 @@ Inductive step : tm -> tm -> Prop :=
 
   where " t '-->' t' " := (step t t').
 
-(** Earlier, we separately proved for both plus- and if-expressions...
+(** 早先我们分别为加法表达式与 if 表达式证明了……
 
-    - that the step relation was deterministic, and
+    - 步进关系是确定的，以及
 
-    - a strong progress lemma, stating that every term is either a
-      value or can take a step.
+    - 一个强可进性引理，它断言每个项要么是值、要么能步进。
 
-    Formally prove or disprove these two properties for the combined
-    language. *)
+    请为合并后的语言形式化地证明或否证这两条性质。 *)
 
 (** **** Exercise: 3 stars, standard (combined_step_deterministic) *)
 Theorem combined_step_deterministic: (deterministic step) \/ ~ (deterministic step).
@@ -1339,24 +1231,21 @@ Proof.
 End Combined.
 
 (* ################################################################# *)
-(** * Small-Step Imp *)
+(** * Imp 的小步语义 *)
 
-(** Now for a more serious example: a small-step version of the Imp
-    operational semantics. *)
+(** 现在来看一个更严肃的示例：Imp 【操作语义|Operational Semantics】
+    的小步版本。 *)
 
-(** The small-step reduction relations for arithmetic and
-    boolean expressions are straightforward extensions of the tiny
-    language we've been working up to now.  To make them easier to
-    read, we introduce the symbolic notations [-->a] and [-->b] for
-    the arithmetic and boolean step relations. *)
+(** 算术表达式与布尔表达式的小步归约关系是我们至今所用微型语言
+    的直接扩展。为便于阅读，我们为算术与布尔步进关系引入符号记号
+    [-->a] 与 [-->b]。 *)
 
 Inductive aval : aexp -> Prop :=
   | av_num : forall n, aval (ANum n).
 
-(** We are not actually going to bother to define boolean
-    values, since they aren't needed in the definition of [-->b]
-    below (why?), though they might be if our language were a bit
-    more complicated (why?). *)
+(** 我们实际上不打算费心定义布尔值，因为下面 [-->b] 的定义
+    不需要它们（为什么？）；不过若我们的语言更复杂一些，
+    可能就需要了（为什么？）。 *)
 
 
 Reserved Notation " a '/' st '-->a' a' "
@@ -1435,27 +1324,21 @@ Inductive bstep (st : state) : bexp -> bexp -> Prop :=
 
 where " b '/' st '-->b' b' " := (bstep st b b').
 
-(** The semantics of commands is the interesting part.  We need two
-    small tricks to make it work:
+(** 命令的语义才是真正有趣的部分。我们需要两个小技巧让它工作：
 
-       - We use [skip] as a "command value" -- i.e., a command that
-         has reached a normal form.
+       - 我们用 [skip] 作「命令值」，即已到达正规式的命令。
 
-            - An assignment command reduces to [skip] (and an updated
-              state).
+            - 赋值命令归约到 [skip]（以及更新后的状态）。
 
-            - The sequencing command waits until its left-hand
-              subcommand has reduced to [skip], then throws it away so
-              that reduction can continue with the right-hand
-              subcommand.
+            - 串连命令等待其左侧子命令归约到 [skip]，然后把它丢弃，
+              使归约得以在右侧子命令上继续。
 
-       - We reduce a [while] command a single step by transforming it
-         into a conditional followed by the same [while]. *)
+       - 我们把 [while] 命令通过变换成一个条件后接同一个 [while]，
+         来归约一步。 *)
 
-(** (There are other ways of achieving the effect of the latter
-    trick, but they all share the feature that the original [while]
-    command is stashed away somewhere while a single copy of the loop body is
-    being reduced.) *)
+(** （还有别的办法达到后一技巧的效果。但它们都有一个共同点：
+    当循环体的一份副本正在被归约时，原来的 [while] 命令被藏在
+    某处。） *)
 
 Reserved Notation " t '/' st '-->' t' '/' st' "
                   (at level 40, st at next level, t' at next level, left associativity).
@@ -1487,23 +1370,20 @@ Inductive cstep : (com * state) -> (com * state) -> Prop :=
   where " t '/' st '-->' t' '/' st' " := (cstep (t,st) (t',st')).
 
 (* ################################################################# *)
-(** * Concurrent Imp *)
+(** * 并发 Imp *)
 
-(** Finally, to show the power of this definitional style, let's
-    enrich Imp with a new form of command that runs two subcommands in
-    parallel and terminates when both have terminated.  To reflect the
-    unpredictability of scheduling, the actions of the subcommands may
-    be interleaved in any order, but they share the same memory and
-    can communicate by reading and writing the same variables. *)
+(** 最后，为了展示这种定义风格的威力，我们给 Imp 增添一种新的
+    命令形式：它并行运行两个子命令，并在二者都终止时终止。
+    为反映调度的不可预测性，子命令的动作可以按任意顺序交错执行。
+    但它们共享同一内存，并可通过读写同一变量来通信。 *)
 
-(** For example:
-     - This program sets [X] to [0] in one thread and [1] in another,
-       leaving it set to either [0] or [1] at the end:
+(** 例如：
+     - 这个程序在一个线程中把 [X] 置为 [0]、在另一个中置为 [1]。
+       最终 [X] 为 [0] 或 [1] 之一：
 
           X := 0 || X := 1
 
-     - This one leaves [X] set to one of [0], [1], [2], or [3] at the
-       end:
+     - 这个程序最终使 [X] 为 [0]、[1]、[2] 或 [3] 之一：
 
           X := 0; (X := X+2 || X := X+1 || X := 0)
 *)
@@ -1578,9 +1458,8 @@ Notation " t '/' st '-->*' t' '/' st' " :=
    (multi cstep  (t,st) (t',st'))
    (at level 40, st at next level, t' at next level, left associativity).
 
-(** Among the many interesting properties of this language is the fact
-    that the following program can terminate with the variable [X] set
-    to any value. *)
+(** 这个语言的众多有趣性质之一是：下列程序可以停机，且停机时
+    变量 [X] 被置为任意值。 *)
 
 Definition par_loop : com :=
   <{
@@ -1589,7 +1468,7 @@ Definition par_loop : com :=
       while (Y = 0) do X := X + 1 end
    }>.
 
-(** In particular, it can terminate with [X] set to [0]: *)
+(** 特别地，它可以停机时把 [X] 置为 [0]： *)
 
 Example par_loop_example_0:
   exists st',
@@ -1616,18 +1495,14 @@ Proof.
   - reflexivity.
 Qed.
 
-(** It can also terminate with [X] set to [2]: *)
+(** 它也可以停机时把 [X] 置为 [2]： *)
 
-(** The following proofs are particularly "deep" -- they require
-    following the small step semantics in a particular strategy to
-    exhibit the desired behavior. For that reason, they are a bit
-    awkward to write with "forced bullets". Nevertheless, we keep them
-    because they emphasize that the witness for an evaluation by
-    small-step semantics has a size that is proportional to the number
-    of steps taken.  It would be an interesting exercise to write Rocq
-    tactics that can help automate the construction of such proofs,
-    but such a tactic would need to "search" among the many
-    possibilities. *)
+(** 下面的证明特别「深」，它们要求按特定策略跟随小步语义才能
+    展现出所需行为。因此，用「强制子弹」来写它们有点别扭。
+    尽管如此，我们还是保留它们，因为它们强调了：
+    小步语义下一次求值的见证，其规模与所走步数成正比。
+    写一些能帮助自动构造这类证明的 Rocq 策略会是个有趣的练习，
+    但这样的策略需要在众多可能性中「搜索」。 *)
 
 Example par_loop_example_2:
   exists st',
@@ -1696,7 +1571,7 @@ Proof.
                                             ++++++++ eapply multi_refl.
   - reflexivity. Qed.
 
-(** More generally... *)
+(** 更一般地…… *)
 
 (** **** Exercise: 3 stars, standard, optional (par_body_n__Sn) *)
 Lemma par_body_n__Sn : forall n st,
@@ -1715,8 +1590,7 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** ... the above loop can exit with [X] having any value
-    whatsoever. *)
+(** ……上面的循环可以在 [X] 为任意值时退出。 *)
 
 Theorem par_loop_any_X:
   forall n, exists st',
@@ -1755,10 +1629,10 @@ Qed.
 End CImp.
 
 (* ################################################################# *)
-(** * A Small-Step Stack Machine *)
+(** * 小步堆栈机 *)
 
-(** Our last example is a small-step semantics for the stack machine
-    example from the [Imp] chapter of _Logical Foundations_. *)
+(** 我们的最后一个示例是【《逻辑基础》】[Imp] 一章中
+    堆栈机示例的小步语义。 *)
 
 Definition stack := list nat.
 Definition prog  := list sinstr.
@@ -1786,15 +1660,15 @@ Definition stack_multistep st := multi (stack_step st).
 
 (** **** Exercise: 3 stars, advanced (compiler_is_correct)
 
-    Remember the definition of [compile] for [aexp] given in the
-    [Imp] chapter of _Logical Foundations_. We want now to
-    prove [s_compile] correct with respect to the stack machine.
+    回想【《逻辑基础》】[Imp] 一章中给出的 [aexp] 的
+    [compile] 定义。我们现在想证明 [s_compile] 相对于堆栈机是
+    正确的。
 
-    Copy your definition of [s_compile] from Imp here, then state
-    what it means for the compiler to be correct according to the
-    stack machine small step semantics, and then prove it. *)
+    把你在 Imp 中的 [s_compile] 定义复制到这里。
+    然后陈述：按堆栈机小步语义，何为编译器正确。
+    最后证明它。 *)
 
-(* ...Put your definition of s_compile here... *)
+(* ……把你的 s_compile 定义放在这里…… *)
 
 Definition compiler_is_correct_statement : Prop
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -1805,15 +1679,13 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Aside: A [normalize] Tactic *)
+(** * 旁论：[normalize] 策略 *)
 
-(** When experimenting with definitions of programming languages
-    in Rocq, we often want to see what a particular concrete term steps
-    to -- i.e., we want to find proofs for goals of the form [t -->*
-    t'], where [t] is a completely concrete term and [t'] is unknown.
-    These proofs are quite tedious to do by hand.  Consider, for
-    example, reducing an arithmetic expression using the small-step
-    relation [astep]. *)
+(** 在 Rocq 中试验编程语言定义时，我们常常想看某个具体项
+    步进到什么。也就是想为形如 [t -->* t'] 的目标找证明，
+    其中 [t] 是完全具体的项，而 [t'] 未知。
+    这些证明手工做起来相当乏味。
+    例如考虑用小步关系 [astep] 归约一个算术表达式。 *)
 
 Example step_example1 :
   (P (C 3) (P (C 3) (C 4)))
@@ -1828,10 +1700,9 @@ Proof.
     + apply multi_refl.
 Qed.
 
-(** Proofs that one term normalizes to another must repeatedly apply
-    [multi_step] until the term reaches a normal form.  Fortunately,
-    the sub-proofs for the intermediate steps are simple enough that
-    [auto], with appropriate hints, can solve them. *)
+(** 证明一个项正规化到另一个，必须反复应用 [multi_step] 直到项到达
+    正规式。幸运的是，中间步骤的子证明足够简单，配上适当提示后
+    [auto] 就能解决。 *)
 
 Hint Constructors step value : core.
 Example step_example1' :
@@ -1843,9 +1714,8 @@ Proof.
   apply multi_refl.
 Qed.
 
-(** The following custom [Tactic Notation] definition captures this
-    pattern.  In addition, before each step, we print out the current
-    goal, so that we can follow how the term is being reduced. *)
+(** 下面的自定义 [Tactic Notation] 定义捕捉了这一模式。此外，
+    在每步之前我们打印当前目标，以便跟踪项是如何被归约的。 *)
 
 Tactic Notation "print_goal" :=
   match goal with |- ?x => idtac x end.
@@ -1860,17 +1730,16 @@ Example step_example1'' :
   -->* (C 10).
 Proof.
   normalize.
-  (* The [print_goal] in the [normalize] tactic shows
-     a trace of how the expression reduced...
+  (* [normalize] 策略中的 [print_goal] 显示出表达式
+     如何归约的轨迹……
          (P (C 3) (P (C 3) (C 4)) -->* C 10)
          (P (C 3) (C 7) -->* C 10)
          (C 10 -->* C 10)
   *)
 Qed.
 
-(** The [normalize] tactic also provides a simple way to calculate the
-    normal form of a term, by starting with a goal with an existentially
-    bound variable. *)
+(** [normalize] 策略还提供了一种计算项的正规式的简单办法：
+    从带存在绑定变量的目标出发。 *)
 
 Example step_example1''' : exists e',
   (P (C 3) (P (C 3) (C 4)))
@@ -1878,13 +1747,13 @@ Example step_example1''' : exists e',
 Proof.
   eexists. normalize.
 Qed.
-(** This time, the trace is:
+(** 这次的轨迹是：
 
        (P (C 3) (P (C 3) (C 4)) -->* ?e')
        (P (C 3) (C 7) -->* ?e')
        (C 10 -->* ?e')
 
-   where [?e'] is the variable ``guessed'' by eapply. *)
+   其中 [?e'] 是 eapply 「猜出」的变量。 *)
 
 (** **** Exercise: 1 star, standard (normalize_ex) *)
 Theorem normalize_ex : exists e',
@@ -1896,7 +1765,7 @@ Proof.
 
 (** **** Exercise: 1 star, standard, optional (normalize_ex')
 
-    For comparison, prove it using [apply] instead of [eapply]. *)
+    作为对比，用 [apply] 而非 [eapply] 来证明它。 *)
 
 Theorem normalize_ex' : exists e',
   (P (C 3) (P (C 2) (C 1)))
@@ -1905,4 +1774,4 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

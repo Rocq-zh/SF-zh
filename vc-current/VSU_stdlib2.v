@@ -1,31 +1,32 @@
-(** * VSU_stdlib2: Malloc/free/exit programmed in C *)
+(** * VSU_stdlib2: 用 C 编写的 malloc/free/exit *)
 
-(** In contrast to [VSU_stdlib] which axiomatized malloc, free,
-  and exit as external functions, in this chapter we construct them as
-  ordinary C functions, and prove them correct.  This chapter shows
-  how to manage global variables that are private to a module.
+(** [VSU_stdlib] 把 malloc、free、exit
+  公理化为外部函数。本章不同：
+  我们把它们构造为普通 C 函数，并证明其正确。
+  本章还展示如何管理模块私有的全局变量。
 
- In the C code, there is a [stdlib.h] interface, with alternative
- implementations [stdlib.c] and [stdlib2.c] that are quite
- independent of each other.
+ 在 C 代码中，有一个 [stdlib.h] 接口，
+ 以及两个相当独立的可选实现 [stdlib.c] 与 [stdlib2.c]。
 
- The the proofs, there is a specification [Spec_stdlib.MallocFreeASI]
- (that is, the "malloc-free Abstract Specification Interface")
- with two alternative implementations-with-proofs,
- [VSU_stdlib.MallocFreeVSU] and [VSU_stdlib2.MallocFreeVSU].
+ 证明方面有一条规约 [Spec_stdlib.MallocFreeASI]
+ （即「malloc-free 抽象规约接口」），
+ 还有两个带证明的可选实现：
+ [VSU_stdlib.MallocFreeVSU] 与
+ [VSU_stdlib2.MallocFreeVSU]。
 
- That second VSU is the one we build in this chapter.
+ 第二个 VSU 就是本章要构造的。
 *)
 
 (* ################################################################# *)
-(** * The C program *)
+(** * C 程序 *)
 
-(** Here is our C program.  Notice the variables [pool, pool_index, freelist]
-that are global to the module, but meant to be private--not to be
-directly manipulated by clients of the module.  Furthermore, these
-variables have initial values ([pool_index=0, freelist=NULL],
-and [pool] zero-initialized implicitly) that
-represent a meaningful initial state.
+(** 这是我们的 C 程序。注意 [pool, pool_index, freelist]
+这些变量对模块而言是全局的，本意却是私有的。
+模块客户不应直接操纵它们。
+这些变量带有初始值：
+[pool_index=0, freelist=NULL]，
+[pool] 隐式零初始化。
+它们表示一个有意义的初始状态。
 
 /* stdlib2.c */
 #include <stddef.h>
@@ -62,26 +63,26 @@ void exit (int n) {
   while (1) ;
 }
 
-As you can see, malloc can allocate blocks whose size ranges from
- 0 to sizeof(struct cell), that is, up to four words long.  Any malloc
- request larger than that will return NULL, which is legal behavior
- for malloc.  Furthermore, the maximum size of the pool is N=80000,
- beyond which malloc will return NULL.
+如你所见，malloc 能分配大小从 0 到 sizeof(struct cell)
+ 的块，即最长四个字。任何更大的 malloc 请求都会返回 NULL，
+这对 malloc 是合法行为。此外，pool 的最大容量是 N=80000，
+超过它 malloc 就返回 NULL。
 
-  The exit() function infinite-loops, so that it satisfies its postcondition
-  of False in our Hoare logic of partial correctness.
+  exit() 函数进入无限循环。
+  在我们的部分正确性霍尔逻辑中，
+  这满足了它那条为 False 的后置条件。
 *)
 
 (* ################################################################# *)
-(** * The normal boilerplate *)
+(** * 常规样板 *)
 Require Import VST.floyd.proofauto.
 Require Import VST.floyd.VSU.
 Require Import VC.stdlib2.
 Require Import VC.Spec_stdlib.
 #[export] Instance CompSpecs : compspecs. make_compspecs stdlib2.prog. Defined.
 
-(** As usual, we define representation relations.  First, for the free list,
-    which is just a linked list much as in [VSU_stack].*)
+(** 照常，我们定义表示关系。首先是空闲链表，
+    它就是一个链表，与 [VSU_stack] 中的很像。*)
 
 Definition tcell := Tstruct _cell noattr.
 
@@ -111,24 +112,22 @@ Lemma freelistrep_valid_pointer:
 (* ################################################################# *)
 (** * malloc_token *)
 
-(** Suppose the user does [p = malloc(7);].  Then [p] points to
-  a newly allocated block of 7 bytes.  What does [malloc_token(p)]
-  represent?
-  - Normally, there must be some way for [free(p)] to figure out
-   the size of the block.  This can be done by having a header word,
-   just before address p, that gives the size (though there are other
-   ways to do it).  Normally, this header word is part of what
-   malloc_token represents.  But in this implementation, all blocks
-   are the same size, so there's no need for such a header.
-  - The memory-manager's free list contains blocks all of size
-   sizeof(tcell), which  is 16 bytes when [sizeof(size_t)=4] or
-   32 bytes when [sizeof(size_t)=8].  When [malloc(7)] splits a
-   block into two pieces, the malloc_token represents the
-   second piece, the portion of the block between offset 7 and the end.
-   That is the [memory_block] shown in the definition below.
-  - In addition, the malloc_token has three propositional facts about
-   address [p], that will assist the [free()] function in reconstituting
-   the two parts of the split block. *)
+(** 假定用户执行 [p = malloc(7);]。
+  那么 [p] 指向一个新分配的 7 字节块。
+  [malloc_token(p)] 表示什么？
+  - 通常，必须有某种办法让 [free(p)] 得知块的大小。
+   这可以在地址 p 正前方放一个给出大小的头部字来实现。
+   当然还有其他办法。通常这个头部字
+   是 malloc_token 所表示的一部分。
+   但在本实现中，所有块大小相同，因此不需要这样的头部。
+  - 内存管理器的空闲链表中所有块的大小都是 sizeof(tcell)。
+   当 [sizeof(size_t)=4] 时为 16 字节，
+   [sizeof(size_t)=8] 时为 32 字节。
+   当 [malloc(7)] 把一个块劈成两半时，
+   malloc_token 表示第二半，即块中从偏移 7 到末尾的部分。
+   那就是下面定义中显示的 [memory_block]。
+  - 此外，malloc_token 还有三条关于地址 [p] 的命题事实。
+   [free()] 会用它们重组被劈开块的两部分。 *)
 
 Definition malloc_token_sz (sh: share) (n: Z) (p: val) : mpred :=
   !! (field_compatible tcell [] p
@@ -149,25 +148,27 @@ Lemma  malloc_token_sz_local_facts :
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The next three lines define an opaque constant that, nevertheless,
-  rep_lia can unfold.     See VC.pdf, chapter 65 "Opaque Constants". *)
+(** 接下来三行定义了一个不透明常量，
+  但 rep_lia 仍能展开它。
+  见 VC.pdf 第 65 章「不透明常量」。 *)
 Definition N : Z := proj1_sig (opaque_constant 80000).
 Definition N_eq : N=_ := proj2_sig (opaque_constant _).
 #[export] Hint Rewrite N_eq : rep_lia.
 
 (* ----------------------------------------------------------------- *)
-(** *** Digression (feel free to skip this) *)
+(** *** 题外话（可随意跳过） *)
 
 Module Digression.
-(** Suppose someone changes the source program stdlib2.c,  putting a
-  different constant than 80000.  You would like your verification
-  script to automatically adjust.    We will revise the line,
-  [Definition N : Z := ...]  to find the constant automagically.
+(** 假定有人改了源程序 stdlib2.c，
+  把常量换成不同于 80000 的值。
+  你会希望验证脚本自动调整。
+  我们将修改 [Definition N : Z := ...] 这一行，
+  以自动找出该常量。
 
-  Step one is to find the constant.  You can look in stdlib2.v, which
-  is produced by CompCert clightgen from stdlib2.c, for the variable
-  definition v_pool.  And now look where the number 80000 appears
-  in [gvar_info(v_pool)]: *)
+  第一步是找出该常量。你可以在 stdlib2.v
+  （由 CompCert clightgen 从 stdlib2.c 产生）
+  中找变量定义 v_pool，
+  然后看 80000 出现在 [gvar_info(v_pool)] 的何处： *)
 Compute gvar_info (stdlib2.v_pool).
   (*   = Tarray
          (Tstruct 57 {| attr_volatile := false; attr_alignas := None |})
@@ -175,17 +176,17 @@ Compute gvar_info (stdlib2.v_pool).
          {| attr_volatile := false; attr_alignas := None |}
      : type *)
 
-(** It's easy to extract that number automatically: *)
+(** 自动提取那个数字很容易： *)
 
 Compute match gvar_info (stdlib2.v_pool) with Tarray _ n _ => n | _ => 0 end.
   (*  = 80000: Z *)
 
-(** The following definition of [N] won't work well, because N will
-  not be a constant, it'll be a match expression: *)
+(** 下面的 [N] 定义效果不好，因为 N 不会是常量，
+  而会是一个 match 表达式： *)
 Definition N' := match gvar_info (stdlib2.v_pool) with Tarray _ n _ => n | _ => 0 end.
 Print N'.  (* N' = match gvar_info v_pool with Tarray _ n _ => n | _ => 0 end *)
 
-(** So instead, use this Rocq trick: *)
+(** 于是改用这个 Rocq 技巧： *)
 
 Definition N'' :=
   ltac:(let x := constr:(match gvar_info (stdlib2.v_pool) with
@@ -194,10 +195,10 @@ Definition N'' :=
         in let x := eval compute in x in exact x).
 Print N''. (* N'' = 80000 : Z *)
 
-(** Now, throw away N'' and we'll combine the two tricks together:
- - [opaque_constant] to define a constant that won't unfold except
-    by explicit rewriting; and
- - extract the value of the constant from the program itself. *)
+(** 现在把 N'' 放到一边，把两个技巧合起来：
+ - [opaque_constant] 用于定义一个常量，
+   除显式改写外它不展开；以及
+ - 从程序本身提取该常量的值。 *)
 Definition N := proj1_sig (opaque_constant
                             (ltac:(let x := constr:(match gvar_info (stdlib2.v_pool) with
                                           Tarray _ n _ => n | _ => 0 end)
@@ -209,14 +210,14 @@ Check N_eq.  (* : N = 80000 *)
 End Digression.
 
 (* ----------------------------------------------------------------- *)
-(** *** End of digression. Aren't you glad you skipped it? *)
+(** *** 题外话结束。你很高兴跳过了它吧？ *)
 
 (* ################################################################# *)
-(** * Defining the mem_mgr APD *)
+(** * 定义 mem_mgr APD *)
 
-(** This [mem_mgr] predicate is the client-view abstract predicate
-  that characterizes the contents of this module's global state variables,
-  [pool], [pool_index], and [freelist]. *)
+(** 这个 [mem_mgr] 谓词从客户视角看是抽象谓词。
+  它刻画本模块全局状态变量 [pool]、[pool_index]
+  与 [freelist] 的内容。 *)
 
 Definition mem_mgr (gv: globals) : mpred :=
  EX i: Z, EX p: val, EX frees: nat,
@@ -232,7 +233,7 @@ Definition M : MallocFreeAPD :=
            malloc_token_sz_valid_pointer malloc_token_sz_local_facts.
 
 (* ################################################################# *)
-(** * Constructing Vprog and Gprog *)
+(** * 构造 Vprog 与 Gprog *)
 
   Definition MF_ASI: funspecs := MallocFreeASI M.
   Definition MF_imported_specs:funspecs :=  nil.
@@ -258,17 +259,17 @@ Lemma body_exit: semax_body MFVprog MFGprog f_exit exit_spec.
 (** [] *)
 
 (* ################################################################# *)
-(** * Initializers for global data *)
+(** * 全局数据的初始化器 *)
 
 Check @Comp_MkInitPred.
-(**  Each VSU may have private global variables that constitute its
-  "local state".  The client of the VSU should not access these
-  directly; and in separation logic all these variables should be
-  abstracted as a single abstract predicate.  Since these variables
-  may have initial values that concretely represent some abstract
-  state, we need an axiom in the VSU interface (proved as a lemma
-  in the VSU implementation), saying that the initial values
-  properly represent a proper state of the abstract predicate. *)
+(**  每个 VSU 都可以有一些构成其「局部状态」的
+  私有全局变量。VSU 的客户不应直接访问它们；
+  在分离逻辑中，所有这些变量应被抽象为单个抽象谓词。
+  这些变量可能带有初始值，具体表示某个抽象状态。
+  于是 VSU 接口中需要一条公理
+  （在 VSU 实现中作为引理证明）。
+  它说明：这些初始值恰当地表示了
+  该抽象谓词的一个合适状态。 *)
 
 (** **** Exercise: 2 stars, standard (stdlib2_initialize) *)
 Lemma initialize: VSU_initializer prog MF_globals.
@@ -278,12 +279,12 @@ unfold MF_globals.
 (* FILL IN HERE *) Admitted.
 
 (* ================================================================= *)
-(** ** Defining the pieces of a VSU
+(** ** 定义 VSU 的组成部分
 
-    And now, in the usual way, we can put totether the pieces: *)
+    现在照常把这些部分拼合起来： *)
 
 (* ################################################################# *)
-(** * Constructing the Component and the VSU *)
+(** * 构造组件与 VSU *)
 
   Definition MF_Externs : funspecs := nil.
 
@@ -298,6 +299,6 @@ Definition MallocFreeVSU: @VSU NullExtension.Espec
 Qed.
 
 (* ================================================================= *)
-(** ** Next Chapter: [VSU_main2] *)
+(** ** 下一章：[VSU_main2] *)
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

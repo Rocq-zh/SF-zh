@@ -1,4 +1,4 @@
-(** * MoreStlc: More on the Simply Typed Lambda-Calculus *)
+(** * MoreStlc: 扩展简单类型 Lambda-演算 *)
 
 Set Warnings "-notation-overridden,-parsing".
 From PLF Require Import Maps.
@@ -7,59 +7,54 @@ From PLF Require Import Smallstep.
 From PLF Require Import Stlc.
 
 (* ################################################################# *)
-(** * Simple Extensions to STLC *)
+(** * STLC 的简单扩展 *)
 
-(** The simply typed lambda-calculus has a rich enough structure to make
-    its theoretical properties interesting, but it is not much of a
-    programming language!
+(** 【简单类型 Lambda-演算|Simply Typed Lambda-Calculus】有足够丰富的结构，
+    使其理论性质颇为有趣，但它还算不上一种真正的编程语言！
 
-    In this chapter, we begin to close the gap with real-world languages by
-    introducing a number of familiar features that have straightforward
-    treatments at the level of typing. *)
-
-(* ================================================================= *)
-(** ** Numbers *)
-
-(** As we saw in the [STLCArith] exercises at the end of the [StlcProp]
-    chapter, adding types, constants, and primitive operations for
-    natural numbers is easy -- basically just a matter of combining
-    the [Types] and [Stlc] chapters.  Adding more realistic
-    numeric types like machine integers and floats is also
-    straightforward, though of course the specifications of the
-    numeric primitives become more fiddly. *)
+    本章中，我们开始缩小它与真实世界语言的距离。
+    我们引入若干常见特性，这些特性在【定型|Typing】层面都有
+    直接的处理方式。 *)
 
 (* ================================================================= *)
-(** ** Let Bindings *)
+(** ** 数值 *)
 
-(** When writing a complex expression, it is useful to be able
-    to give names to some of its subexpressions to avoid repetition
-    and increase readability.  Most languages provide one or more ways
-    of doing this.  In OCaml (and Rocq), for example, we can write [let
-    x=t1 in t2] to mean "reduce the expression [t1] to a value and
-    bind the name [x] to this value while reducing [t2]."
+(** 正如我们在 [StlcProp] 一章末尾的 [STLCArith] 练习中所见，
+    为自然数添加类型、常量和【原始操作|Primitive Operations】很容易。
+    基本上只需把 [Types] 与 [Stlc] 两章的内容组合起来。
+    添加机器整数、浮点数等更真实的数值类型也很直接。
+    当然，数值原语的【规约|Specification】会变得更加繁琐。 *)
 
-    Our [let]-binder follows OCaml in choosing a standard
-    _call-by-value_ evaluation order, where the [let]-bound term must
-    be fully reduced before reduction of the [let]-body can begin.
-    The typing rule [T_Let] tells us that the type of a [let] can be
-    calculated by calculating the type of the [let]-bound term,
-    extending the context with a binding with this type, and in this
-    enriched context calculating the type of the body (which is then
-    the type of the whole [let] expression).
+(* ================================================================= *)
+(** ** Let 绑定 *)
 
-    At this point in the book, it's probably easier simply to look at
-    the rules defining this new feature than to wade through a lot of
-    English text conveying the same information.  Here they are: *)
+(** 编写复杂表达式时，给其中一些子表达式命名很有用。
+    这可以避免重复并提高可读性。多数语言都提供了一种或多种做法。
+    例如在 OCaml（以及 Rocq）中，我们可以写 [let x=t1 in t2]，
+    意思是「把表达式 [t1] 归约成一个值，
+    并在归约 [t2] 的同时把名字 [x] 绑定到这个值上」。
 
-(** Syntax:
+    我们的 [let] 绑定器沿用 OCaml 的选择，采用标准的
+    【传值调用|Call-by-Value】求值顺序。
+    [let] 绑定的项必须完全归约之后，
+    才能开始归约 [let] 的主体。
+    定型规则 [T_Let] 告诉我们，[let] 的类型可以这样计算：
+    先算出被绑定项的类型；用该类型的绑定扩展语境；
+    再在这个扩充后的语境中计算主体的类型。
+    主体的类型就是整个 [let] 表达式的类型。
 
-       t ::=                Terms
-           | ...               (other terms same as before)
-           | let x=t1 in t2    let-binding
+    到了本书这个位置，直接看定义这一新特性的规则，
+    大概比费力阅读传达同样信息的大段英文更省事。规则如下： *)
+
+(** 语法：
+
+       t ::=                项
+           | ...               （其他项同前）
+           | let x=t1 in t2    let-绑定
 *)
 
 (**
-    Reduction:
+    归约：
 
                                  t1 --> t1'
                      ----------------------------------               (ST_Let1)
@@ -68,7 +63,7 @@ From PLF Require Import Stlc.
                         ----------------------------              (ST_LetValue)
                         let x=v1 in t2 --> [x:=v1]t2
 
-    Typing:
+    定型：
 
              Gamma |-- t1 \in T1      x|->T1; Gamma |-- t2 \in T2
              ----------------------------------------------------      (T_Let)
@@ -76,22 +71,19 @@ From PLF Require Import Stlc.
 *)
 
 (* ================================================================= *)
-(** ** Pairs *)
+(** ** 二元组 *)
 
-(** Our functional programming examples in Rocq have made
-    frequent use of _pairs_ of values.  The type of such a pair is
-    called a _product type_.
+(** 我们在 Rocq 中的函数式编程示例经常使用值的【二元组|Pair】。
+    这样一对值的类型称为【积类型|Product Type】。
 
-    The formalization of pairs is almost too simple to be worth
-    discussing.  However, let's look briefly at the various parts of
-    the definition to emphasize the common pattern. *)
+    二元组的形式化简单得几乎不值一提。
+    不过，还是让我们简要看一下定义的各个部分，
+    以强调其中常见的模式。 *)
 
-(** In Rocq, the primitive way of extracting the components of a pair
-    is _pattern matching_.  An alternative is to take [fst] and
-    [snd] -- the first- and second-projection operators -- as
-    primitives.  Just for fun, let's do our pairs this way.  For
-    example, here's how we'd write a function that takes a pair of
-    numbers and returns the pair of their sum and difference:
+(** 在 Rocq 中，从二元组中提取分量的基本方式是【模式匹配|Pattern Matching】。
+    另一种方式是把 [fst] 和 [snd]（第一、第二【投影|Projection】算子）
+    取为原语。就当好玩，我们也用这种方式来做二元组。
+    例如，下面的函数接受一对数，返回它们的和与差：
 
        \x : Nat*Nat,
           let sum = x.fst + x.snd in
@@ -99,31 +91,30 @@ From PLF Require Import Stlc.
           (sum,diff)
 *)
 
-(** Adding pairs to the simply typed lambda-calculus, then, involves
-    adding two new forms of term -- pairing, written [(t1,t2)], and
-    projection, written [t.fst] for the first projection from [t] and
-    [t.snd] for the second projection -- plus one new type constructor,
-    [T1*T2], called the _product_ of [T1] and [T2].  *)
+(** 那么，为简单类型 Lambda-演算添加二元组，
+    就要添加两种新的项形式：配对（写成 [(t1,t2)]），
+    以及投影（对 [t] 的第一投影写成 [t.fst]，第二投影写成 [t.snd]）。
+    外加一个新的类型构造子 [T1*T2]，
+    称为 [T1] 与 [T2] 的【积|Product】。 *)
 
-(** Syntax:
+(** 语法：
 
-       t ::=                Terms
+       t ::=                项
            | ...
-           | (t1,t2)           pair
-           | t0.fst            first projection
-           | t0.snd            second projection
+           | (t1,t2)           二元组
+           | t0.fst            第一投影
+           | t0.snd            第二投影
 
-       v ::=                Values
+       v ::=                值
            | ...
-           | (v1,v2)           pair value
+           | (v1,v2)           二元组值
 
-       T ::=                Types
+       T ::=                类型
            | ...
-           | T1 * T2           product type
+           | T1 * T2           积类型
 *)
 
-(** For reduction, we need several new rules specifying how pairs and
-    projection behave.
+(** 对于归约，我们需要若干新规则来指定二元组与投影的行为。
 
                               t1 --> t1'
                          --------------------                        (ST_Pair1)
@@ -148,24 +139,22 @@ From PLF Require Import Stlc.
                           (v1,v2).snd --> v2
 *)
 
-(** Rules [ST_FstPair] and [ST_SndPair] say that, when a fully
-    reduced pair meets a first or second projection, the result is
-    the appropriate component.  The congruence rules [ST_Fst1] and
-    [ST_Snd1] allow reduction to proceed under projections, when the
-    term being projected from has not yet been fully reduced.
-    [ST_Pair1] and [ST_Pair2] reduce the parts of pairs: first the
-    left part, and then -- when a value appears on the left -- the right
-    part.  The ordering arising from the use of the metavariables [v]
-    and [t] in these rules enforces a left-to-right evaluation
-    strategy for pairs.  (Note the implicit convention that
-    metavariables like [v] and [v1] can only denote values.)  We've
-    also added a clause to the definition of values, above, specifying
-    that [(v1,v2)] is a value.  The fact that the components of a pair
-    value must themselves be values ensures that a pair passed as an
-    argument to a function will be fully reduced before the function
-    body starts executing. *)
+(** 规则 [ST_FstPair] 与 [ST_SndPair] 说：
+    当一个完全归约的二元组遇到第一或第二投影时，
+    结果是相应的分量。
+    合同规则 [ST_Fst1] 与 [ST_Snd1] 允许在被投影的项尚未完全
+    归约时，归约在投影之下继续进行。
+    [ST_Pair1] 与 [ST_Pair2] 归约二元组的各个部分：
+    先是左边的部分，然后（当左边出现值时）是右边的部分。
+    这些规则中使用元变量 [v] 与 [t] 所形成的顺序，
+    为二元组强制了一种从左到右的求值策略。
+    （注意其中隐含的约定：[v]、[v1] 这类元变量只能表示值。）
+    我们还在上面的值定义中添加了一个子句，指定 [(v1,v2)] 是值。
+    二元组值的分量本身必须是值。这一事实保证了：
+    作为实参传给函数的二元组，会在函数体开始执行之前被完全
+    归约。 *)
 
-(** The typing rules for pairs and projections are straightforward.
+(** 二元组与投影的定型规则很直接。
 
               Gamma |-- t1 \in T1     Gamma |-- t2 \in T2
               -------------------------------------------              (T_Pair)
@@ -180,94 +169,85 @@ From PLF Require Import Stlc.
                         Gamma |-- t0.snd \in T2
 *)
 
-(** [T_Pair] says that [(t1,t2)] has type [T1*T2] if [t1] has
-    type [T1] and [t2] has type [T2].  Conversely, [T_Fst] and [T_Snd]
-    tell us that, if [t0] has a product type [T1*T2] (i.e., if it
-    will reduce to a pair), then the types of the projections from
-    this pair are [T1] and [T2]. *)
+(** [T_Pair] 说，若 [t1] 具有类型 [T1] 且 [t2] 具有类型 [T2]，
+    则 [(t1,t2)] 具有类型 [T1*T2]。
+    反过来，[T_Fst] 与 [T_Snd] 告诉我们，
+    若 [t0] 具有积类型 [T1*T2]（即它将归约为一个二元组），
+    则从该二元组投影所得的类型分别是 [T1] 与 [T2]。 *)
 
 (* ================================================================= *)
-(** ** Unit *)
+(** ** 单元素类型 *)
 
-(** Another handy base type, found especially in functional languages,
-    is the singleton type [Unit].
+(** 另一种 handy 的基础类型，尤其常见于函数式语言，
+    是单元素类型 [Unit]。
 
-    It has a single element -- the term constant [unit] (with a small
-    [u]) -- and a typing rule making [unit] an element of [Unit].  We
-    also add [unit] to the set of possible values -- indeed, [unit] is
-    the _only_ possible result of reducing an expression of type
-    [Unit]. *)
+    它只有一个元素，即项常量 [unit]（小写 [u]），
+    还有一条定型规则使 [unit] 成为 [Unit] 的元素。
+    我们也把 [unit] 加入可能的值的集合；
+    实际上，[unit] 是归约类型为 [Unit] 的表达式时唯一可能的结果。 *)
 
-(** Syntax:
+(** 语法：
 
-       t ::=                Terms
-           | ...               (other terms same as before)
+       t ::=                项
+           | ...               （其他项同前）
            | unit              unit
 
-       v ::=                Values
+       v ::=                值
            | ...
-           | unit              unit value
+           | unit              unit 值
 
-       T ::=                Types
+       T ::=                类型
            | ...
-           | Unit              unit type
+           | Unit              单元素类型
 
-    Typing:
+    定型：
 
                          -----------------------                       (T_Unit)
                          Gamma |-- unit \in Unit
 *)
 
-(** It may seem a little strange to bother defining a type that
-    has just one element -- after all, wouldn't every computation
-    living in such a type be trivial?
+(** 费劲定义只有一个元素的类型，看起来也许有点奇怪：
+    毕竟，住在这种类型里的计算不都是平凡的吗？
 
-    This is a fair question, and indeed in the STLC the [Unit] type is
-    not especially critical (though we'll see two uses for it below).
-    Where [Unit] really comes in handy is in richer languages with
-    _side effects_ -- e.g., assignment statements that mutate
-    variables or pointers, exceptions and other sorts of nonlocal
-    control structures, etc.  In such languages, it is convenient to
-    have a type for the (trivial) result of an expression that is
-    evaluated only for its effect. *)
+    这是个合理的问题，而且在 STLC 中 [Unit] 类型确实不算特别关键
+    （尽管下面会看到它的两个用处）。
+    [Unit] 真正派上用场的地方，是具有【副作用|Side Effects】的
+    更丰富语言，例如改变变量或指针的赋值语句、异常以及其他种类的
+    非局部控制结构等。
+    在这类语言中，为「只因其效果而求值」的表达式所产生的
+    （平凡）结果提供一个类型，是很方便的。 *)
 
-(** No! For instance (\x:Unit,x) unit is also a _term_ of type unit. *)
+(** 不是！例如 (\x:Unit,x) unit 也是类型 unit 的一个_项_。 *)
 
 (* ================================================================= *)
-(** ** Sums *)
+(** ** 和类型 *)
 
-(** Many programs need to deal with values that can take two distinct
-   forms.  For example, we might identify students in a university
-   database using _either_ their name _or_ their id number. A search
-   function might return _either_ a matching value _or_ an error code.
+(** 许多程序需要处理可取两种不同形式的值。
+    例如，我们可能用学生的_名字_或_学号_来标识大学数据库中的学生。
+    搜索函数可能返回_匹配的值_或_错误码_。
 
-   These are specific examples of a binary _sum type_ (sometimes called
-   a _disjoint union_), which describes a set of values drawn from
-   one of two given types, e.g.:
+    这些是二元【和类型|Sum Type】（有时称为【不交并|Disjoint Union】）
+    的具体示例。它描述从两个给定类型之一取出的值的集合，例如：
 
        Nat + Bool
 *)
-(** We create elements of these types by _tagging_ elements of
-    the component types.  For example, if [n] is a [Nat] then [inl n]
-    is an element of [Nat+Bool]; similarly, if [b] is a [Bool] then
-    [inr b] is a [Nat+Bool].  The names of the tags [inl] and [inr]
-    arise from thinking of them as functions
+(** 我们通过给分类型的元素打上【标记|Tagging】来创建这些类型的元素。
+    例如，若 [n] 是 [Nat]，则 [inl n] 是 [Nat+Bool] 的元素；
+    类似地，若 [b] 是 [Bool]，则 [inr b] 是 [Nat+Bool] 的元素。
+    标记 [inl] 与 [inr] 的名字来自把它们看作函数
 
        inl \in Nat  -> Nat + Bool
        inr \in Bool -> Nat + Bool
 
-    that "inject" elements of [Nat] or [Bool] into the left and right
-    components of the sum type [Nat+Bool].  (But note that we don't
-    actually treat them as functions in the way we formalize them:
-    [inl] and [inr] are keywords, and [inl t] and [inr t] are primitive
-    syntactic forms, not function applications.) *)
+    它们把 [Nat] 或 [Bool] 的元素「注入」到和类型 [Nat+Bool]
+    的左、右分量中。（但注意：在我们的形式化中并不真把它们当函数：
+    [inl] 与 [inr] 是关键字，[inl t] 与 [inr t] 是基本语法形式，
+    而非函数应用。) *)
 
-(** In general, the elements of a type [T1 + T2] consist of the
-    elements of [T1] tagged with the token [inl], plus the elements of
-    [T2] tagged with [inr]. *)
+(** 一般来说，类型 [T1 + T2] 的元素由打上 [inl] 标记的 [T1] 元素
+    加上打上 [inr] 标记的 [T2] 元素组成。 *)
 
-(** As we've seen in Rocq programming, one important use of sums is
-    signaling errors:
+(** 正如我们在 Rocq 编程中所见，和类型的一个重要用途是传递错误：
 
       div \in Nat -> Nat -> (Nat + Unit)
       div =
@@ -277,14 +257,12 @@ From PLF Require Import Stlc.
           else
             inl ...
 *)
-(** The type [Nat + Unit] above is in fact isomorphic to [option
-    nat] in Rocq -- i.e., it's easy to write functions that translate
-    back and forth. *)
+(** 上面的类型 [Nat + Unit] 实际上同 Rocq 中的 [option nat]
+    同构，因此很容易写出互相转换的函数。 *)
 
-(** To _use_ elements of sum types, we introduce a [case]
-    construct (a very simplified form of Rocq's [match]) to destruct
-    them. For example, the following procedure converts a [Nat+Bool]
-    into a [Nat]:
+(** 为了_使用_和类型的元素，我们引入 [case] 结构
+    （Rocq 的 [match] 的极简形式）来解构它们。
+    例如，下面的过程把 [Nat+Bool] 转换为 [Nat]：
 
     getNat \in Nat+Bool -> Nat
     getNat =
@@ -294,29 +272,29 @@ From PLF Require Import Stlc.
         | inr b => if b then 1 else 0
 *)
 
-(** More formally... *)
+(** 更形式化地说…… *)
 
-(** Syntax:
+(** 语法：
 
-       t ::=                Terms
-           | ...               (other terms same as before)
-           | inl T2 t1         tagging (left)
-           | inr T1 t2         tagging (right)
-           | case t0 of        case analysis
+       t ::=                项
+           | ...
+           | inl T2 t1         标记（左）
+           | inr T1 t2         标记（右）
+           | case t0 of        分类讨论
                inl x1 => t1
              | inr x2 => t2
 
-       v ::=                Values
+       v ::=                值
            | ...
-           | inl T2 v1         tagged value (left)
-           | inr T1 v2         tagged value (right)
+           | inl T2 v1         带标记的值（左）
+           | inr T1 v2         带标记的值（右）
 
-       T ::=                Types
+       T ::=                类型
            | ...
-           | T1 + T2           sum type
+           | T1 + T2           和类型
 *)
 
-(** Reduction:
+(** 归约：
 
                                t1 --> t1'
                         ------------------------                       (ST_Inl)
@@ -340,7 +318,7 @@ From PLF Require Import Stlc.
                            -->  [x2:=v2]t2
 *)
 
-(** Typing:
+(** 定型：
 
                           Gamma |-- t1 \in T1
                    -------------------------------                      (T_Inl)
@@ -356,50 +334,46 @@ From PLF Require Import Stlc.
          -------------------------------------------------------        (T_Case)
          Gamma |-- case t0 of inl x1 => t1 | inr x2 => t2 \in T3
 
-    We use the type annotations on [inl] and [inr] to make the typing
-    relation deterministic (each term has at most one type), as we
-    did for functions. *)
+    我们在 [inl] 与 [inr] 上使用类型注解，
+    使定型关系是确定的（每个项至多有一个类型），
+    正如我们对函数所做的那样。 *)
 
-(** Without this extra information, the typing rule [T_Inl], for
-    example, would have to say that, once we have shown that [t1] is
-    an element of type [T1], we can derive that [inl t1] is an element
-    of [T1 + T2] for _any_ type [T2].  For example, we could derive both
-    [inl 5 : Nat + Nat] and [inl 5 : Nat + Bool] (and infinitely many
-    other types).  This peculiarity (technically, a failure of
-    uniqueness of types) would mean that we cannot build a
-    typechecking algorithm simply by "reading the rules from bottom to
-    top" as we could for all the other features seen so far.
+(** 若没有这些额外信息，例如定型规则 [T_Inl] 就不得不说：
+    一旦我们表明 [t1] 是类型 [T1] 的元素，
+    就能对_任意_类型 [T2] 推导出 [inl t1] 是 [T1 + T2] 的元素。
+    例如，我们可以同时推导出 [inl 5 : Nat + Nat]
+    与 [inl 5 : Nat + Bool]（以及无穷多个其他类型）。
+    这种特性（技术上说，是类型唯一性的失败）
+    意味着我们不能像此前所有特性那样，
+    仅靠「自底向上读规则」来构造类型检查算法。
 
-    There are various ways to deal with this difficulty.  One simple
-    one -- which we've adopted here -- forces the programmer to
-    explicitly annotate the "other side" of a sum type when performing
-    an injection.  This is a bit heavy for programmers (so real
-    languages adopt other solutions), but it is easy to understand and
-    formalize. *)
+    处理这一困难有多种方式。
+    其中一种简单方式（也是我们这里采用的），
+    要求程序员在执行注入时显式注解和类型的「另一侧」。
+    这对程序员略显繁重（所以真实语言采用别的方案），
+    但它易于理解和形式化。 *)
 
 (* ================================================================= *)
-(** ** Lists *)
+(** ** 列表 *)
 
-(** The typing features we have seen can be classified into
-    _base types_ like [Bool], and _type constructors_ like [->] and
-    [*] that build new types from old ones.  Another useful type
-    constructor is [List].  For every type [T], the type [List T]
-    describes finite-length lists whose elements are drawn from [T].
+(** 我们见过的定型特性可以分为：
+    像 [Bool] 这样的【基本类型|Base Types】，
+    以及像 [->] 和 [*] 这样从旧类型构造新类型的
+    【类型构造子|Type Constructors】。
+    另一个有用的类型构造子是 [List]。
+    对每个类型 [T]，类型 [List T] 描述元素取自 [T] 的有限长度列表。
 
-    In principle, we could encode lists using pairs, sums, unit, and
-    _recursive_ types. But giving semantics to recursive types is
-    non-trivial. Instead, we'll just discuss the special case of lists
-    directly.
+    原则上，我们可以用二元组、和、单元和_递归_类型来编码列表。
+    但给递归类型赋予语义并非易事。
+    于是我们直接讨论列表这一特例。
 
-    Below we give the syntax, semantics, and typing rules for lists.
-    Except for the fact that explicit type annotations are mandatory
-    on [nil] and cannot appear on [cons], these lists are essentially
-    identical to those we built in Rocq.  We use [case], rather than
-    [head] and [tail] operators, to destruct lists, to avoid dealing
-    with questions like "what is the [head] of the empty list?" *)
+    下面给出列表的语法、语义和定型规则。
+    除了 [nil] 上强制要求显式类型注解、而 [cons] 上不能出现注解
+    之外，这些列表与我们在 Rocq 中构造的列表本质上相同。
+    我们用 [case] 而非 [head] 与 [tail] 算子来解构列表，
+    以避免处理「空列表的 [head] 是什么」之类的问题。 *)
 
-(** For example, here is a function that calculates the sum of
-    the first two elements of a list of numbers:
+(** 例如，下面的函数计算数值列表前两个元素之和：
 
       \x:List Nat,
       case x of
@@ -410,27 +384,27 @@ From PLF Require Import Stlc.
 *)
 
 (**
-    Syntax:
+    语法：
 
-       t ::=                Terms
+       t ::=                项
            | ...
-           | nil T             empty list
+           | nil T             空列表
            | t1 :: t2          cons
-           | case t1 of        case analysis
+           | case t1 of        分类讨论
                nil      => t2
                | xh::xt => t3
 
-       v ::=                Values
+       v ::=                值
            | ...
-           | nil T             nil value
-           | v1 :: v2          cons value
+           | nil T             nil 值
+           | v1 :: v2          cons 值
 
-       T ::=                Types
+       T ::=                类型
            | ...
-           | List T            list of Ts
+           | List T            T 的列表
 *)
 
-(** Reduction:
+(** 归约：
 
                                 t1 --> t1'
                        --------------------------                    (ST_Cons1)
@@ -454,7 +428,7 @@ From PLF Require Import Stlc.
                           --> [xh:=vh][xt:=vt]t3
 *)
 
-(** Typing:
+(** 定型：
 
                         ----------------------------                    (T_Nil)
                         Gamma |-- nil T1 \in List T1
@@ -471,45 +445,38 @@ From PLF Require Import Stlc.
 *)
 
 (* ================================================================= *)
-(** ** General Recursion *)
+(** ** 一般递归 *)
 
-(** Another facility found in most programming languages (including
-    Rocq) is the ability to define recursive functions.  For example,
-    we would like to be able to define and use the factorial function
-    like this:
+(** 多数编程语言（包括 Rocq）都有的另一项功能，是定义递归函数。
+    例如，我们希望能够这样定义并使用阶乘函数：
 
       let fact = \x:Nat,
                    if x=0 then 1 else x * (fact (pred x))) in
       fact 3.
 
-   Note that the right-hand side of this binder mentions [fact], the
-   variable being bound -- something that is not allowed according
-   to the way we defined [let] above. *)
+   注意该绑定的右侧提到了 [fact]，即被绑定的变量本身；
+   按照我们上面定义 [let] 的方式，这是不允许的。 *)
 
-(** (The body of a [let] is typechecked in the same context as the
-   [let] itself, which means that the recursive occurrence of [fact] in the
-   body will not have a type in the context when it is looked up by the
-   [T_Var] rule.) *)
+(** （[let] 的主体在与 [let] 自身相同的语境中做类型检查。
+   这意味着主体中对 [fact] 的递归出现，
+   在被 [T_Var] 规则查找时不会在语境中有类型。） *)
 
-(** Changing the [let] rule to handle "recursive definitions"
-   like this is possible, but it requires some extra effort -- e.g.,
-   passing around an extra "environment" of recursive function
-   definitions in the definition of the [step] relation.  We're going
-   to take a simpler path here. *)
+(** 修改 [let] 规则以处理这类「递归定义」是可能的。
+   但需要一些额外工作，例如在 [step] 关系的定义中
+   传递一份额外的递归函数定义「环境」。
+   我们这里要走一条更简单的路。 *)
 
-(** Here is another way of presenting recursive functions that is
-    a bit more verbose but equally powerful and much more straightforward
-    to formalize: instead of writing recursive definitions, we will define
-    a _fixed-point operator_ called [fix] that performs the "unfolding"
-    of the recursive definition in the right-hand side as needed, during
-    reduction.
+(** 还有另一种呈现递归函数的方式。
+    它有点啰嗦但同样强大，而且形式化起来直接得多。
+    我们不写递归定义，而是定义一个称为 [fix] 的_不动点算子_。
+    它在归约过程中按需对右侧的递归定义做「展开」。
 
-    For example, instead of
+    例如，不用
 
       fact = \x:Nat,
                 if x=0 then 1 else x * (fact (pred x)))
 
-    we will write:
+    我们将写：
 
       fact =
           fix
@@ -518,49 +485,43 @@ From PLF Require Import Stlc.
                   if x=0 then 1 else x * (f (pred x)))
 *)
 
-(** We can derive the latter from the former as follows:
+(** 我们可以如下方式由前者推导出后者：
 
-      - In the right-hand side of the definition of [fact], replace
-        recursive references to [fact] by a fresh variable [f].
+      - 在 [fact] 定义的右侧，把对 [fact] 的递归引用
+        替换为新变量 [f]。
 
-      - Add an abstraction binding [f] at the front, with an
-        appropriate type annotation.  (Since we are using [f] in place
-        of [fact], which had type [Nat->Nat], we should require [f]
-        to have the same type.)  The new abstraction has type
-        [(Nat->Nat) -> (Nat->Nat)].
+      - 在最前面添加一个绑定 [f] 的抽象，并带适当的类型注解。
+        （由于我们用 [f] 代替类型为 [Nat->Nat] 的 [fact]，
+        应当要求 [f] 也具有相同类型。）
+        新抽象的类型是 [(Nat->Nat) -> (Nat->Nat)]。
 
-      - Apply [fix] to this abstraction.  This application has
-        type [Nat->Nat].
+      - 对这个抽象应用 [fix]。这个应用的类型为 [Nat->Nat]。
 
-      - Use all of this as the right-hand side of an ordinary
-        [let]-binding for [fact].
+      - 把这一切用作 [fact] 的普通 [let] 绑定的右侧。
 *)
 
-(** For the mathematically inclined,
-    the intuition here is that the higher-order function [f]
-    passed to [fix] is a _generator_ for the [fact] function: if [f]
-    is applied to a function that "approximates" the desired behavior
-    of [fact] up to some number [n] (that is, a function that returns
-    correct results on inputs less than or equal to [n] but we don't
-    care what it does on inputs greater than [n]), then [f] returns a
-    slightly better approximation to [fact] -- a function that returns
-    correct results for inputs up to [n+1].  Applying [fix] to this
-    generator returns its _fixed point_, which is a function that
-    gives the desired behavior for all inputs [n].
+(** 对数学倾向的读者而言，这里的直觉是：
+    传给 [fix] 的高阶函数 [f] 是 [fact] 函数的_生成器|Generator_。
+    若 [f] 被应用于某个「逼近」[fact] 期望行为直到某个数 [n]
+    的函数，则 [f] 返回一个对 [fact] 稍好的逼近。
+    所谓逼近，是在小于等于 [n] 的输入上返回正确结果的函数；
+    我们不在乎它在大于 [n] 的输入上做什么。
+    稍好的逼近是在直到 [n+1] 的输入上返回正确结果的函数。
+    对这个生成器应用 [fix] 返回它的_不动点|Fixed Point_，
+    即一个对所有输入 [n] 都给出期望行为的函数。
 
-    (The term "fixed point" is used here in exactly the same sense as
-    in ordinary mathematics, where a fixed point of a function [f] is
-    an input [x] such that [f(x) = x].  Here, a fixed point of a
-    function [F] of type [(Nat->Nat)->(Nat->Nat)] is a function [f] of
-    type [Nat->Nat] such that [F f] behaves the same as [f].) *)
+    （「不动点」一词在这里的含义与普通数学中完全相同。
+    函数 [f] 的不动点是满足 [f(x) = x] 的输入 [x]。
+    这里，类型为 [(Nat->Nat)->(Nat->Nat)] 的函数 [F] 的不动点，
+    是类型为 [Nat->Nat] 的函数 [f]，使得 [F f] 的行为与 [f] 相同。） *)
 
-(** Syntax:
+(** 语法：
 
-       t ::=                Terms
+       t ::=                项
            | ...
-           | fix t1            fixed-point operator
+           | fix t1            不动点算子
 
-   Reduction:
+   归约：
 
                                 t1 --> t1'
                             ------------------                     (ST_Fix1)
@@ -569,19 +530,18 @@ From PLF Require Import Stlc.
                --------------------------------------------      (ST_FixAbs)
                fix (\xf:T1.t1) --> [xf:=fix (\xf:T1.t1)] t1
 
-   Typing:
+   定型：
 
                            Gamma |-- t1 \in T1->T1
                            -----------------------                    (T_Fix)
                            Gamma |-- fix t1 \in T1
 *)
 
-(** Let's see how [ST_FixAbs] works by reducing [fact 3 = fix F 3],
-    where
+(** 让我们通过归约 [fact 3 = fix F 3] 来看 [ST_FixAbs] 如何工作，其中
 
     F = (\f. \x. if x=0 then 1 else x * (f (pred x)))
 
-    (type annotations are omitted for brevity).
+    （为简洁起见，省略类型注解）。
 
     fix F 3
 
@@ -658,13 +618,12 @@ From PLF Require Import Stlc.
     6
 *)
 
-(** The simply typed lambda-calculus with fixed points is a famous and
-    extensively studied system. It is often called _PCF_ because it is a
-    simple language of "partial computable functions". *)
+(** 带不动点的简单类型 Lambda-演算是一个著名且被广泛研究的系统。
+    它常被称为 _PCF_，因为它是一种「部分可计算函数」的简单语言。 *)
 
 (** **** Exercise: 1 star, standard, optional (halve_fix)
 
-    Translate this informal recursive definition into one using [fix]:
+    把下列非形式化的递归定义翻译成使用 [fix] 的形式：
 
       halve =
         \x:Nat,
@@ -678,27 +637,25 @@ From PLF Require Import Stlc.
 
 (** **** Exercise: 1 star, standard, optional (fact_steps)
 
-    Write down the sequence of steps that the term [fact 1] goes
-    through to reduce to a normal form (assuming the usual reduction
-    rules for arithmetic operations).
+    写出项 [fact 1] 归约到正规形所经过的步骤序列
+    （假定算术运算有通常的归约规则）。
 
     (* FILL IN HERE *)
 *)
 (** [] *)
 
-(** The ability to form the fixed point of a function of type [T->T]
-    for any [T] has some surprising consequences.  In particular, it
-    implies that _every_ type is inhabited by some term.  To see this,
-    observe that, for every type [T], we can define the term
+(** 对任意 [T]，构造类型为 [T->T] 的函数的不动点的能力
+    有一些令人惊讶的推论。
+    特别地，它意味着_每个_类型都有某个项居住其中。
+    要看到这一点，注意对每个类型 [T]，我们可以定义项
 
     fix (\x:T,x)
 
-    By [T_Fix]  and [T_Abs], this term has type [T].  By [ST_FixAbs]
-    it reduces to itself, over and over again.  Thus it is a
-    _diverging element_ of [T].
+    由 [T_Fix] 与 [T_Abs]，该项具有类型 [T]。
+    由 [ST_FixAbs]，它一遍又一遍地归约为自身。
+    因此它是 [T] 的一个_不停机元素|Diverging Element_。
 
-    More usefully, here's an example using [fix] to define a
-    two-argument recursive function:
+    更有用的是，下面是用 [fix] 定义双参数递归函数的示例：
 
     equal =
       fix
@@ -708,9 +665,8 @@ From PLF Require Import Stlc.
              else if n=0 then false
              else eq (pred m) (pred n))
 *)
-(** And finally, here is an example where [fix] is used to define a
-    _pair_ of recursive functions (illustrating the fact that the type
-    [T1] in the rule [T_Fix] need not be a function type):
+(** 最后，这是一个用 [fix] 定义一对递归函数的示例
+    （说明规则 [T_Fix] 中的类型 [T1] 不必是函数类型）：
 
     let evenodd =
          fix
@@ -723,40 +679,39 @@ From PLF Require Import Stlc.
 *)
 
 (* ================================================================= *)
-(** ** Records *)
+(** ** 记录 *)
 
-(** As a final example of a basic extension of the STLC, let's look
-    briefly at how to define _records_ and their types.  Intuitively,
-    records can be obtained from pairs by two straightforward
-    generalizations: they are n-ary (rather than just binary) and
-    their fields are accessed by _label_ (rather than position). *)
+(** 作为 STLC 基础扩展的最后一个示例，
+    让我们简要看一下如何定义_记录|Record_及其类型。
+    直观地说，记录可以通过两种直接的一般化从二元组得到：
+    它们是 n 元的（而非只是二元）。
+    其字段通过_标签|Label_（而非位置）访问。 *)
 
-(** Syntax:
+(** 语法：
 
-       t ::=                          Terms
+       t ::=                          项
            | ...
-           | {i1=t1, ..., in=tn}         record
-           | t0.i                        projection
+           | {i1=t1, ..., in=tn}         记录
+           | t0.i                        投影
 
-       v ::=                          Values
+       v ::=                          值
            | ...
-           | {i1=v1, ..., in=vn}         record value
+           | {i1=v1, ..., in=vn}         记录值
 
-       T ::=                          Types
+       T ::=                          类型
            | ...
-           | {i1:T1, ..., in:Tn}         record type
+           | {i1:T1, ..., in:Tn}         记录类型
 *)
 
-(** The generalization from products should be pretty obvious.  But
-   it's worth noticing the ways in which what we've actually written is
-   even _more_ informal than the informal syntax we've used in previous
-   sections and chapters: we've used "[...]" in several places to mean "any
-   number of these," and we've omitted explicit mention of the usual
-   side condition that the labels of a record should not contain any
-   repetitions. *)
+(** 从积出发的一般化应当相当明显。
+   但我们实际写下的内容，甚至比先前章节中使用的非形式语法
+   _更加_非形式：
+   我们在若干处用「[...]」表示「任意多个这样的」。
+   并且省略了通常的附加条件的显式说明，
+   即记录的标签不应包含任何重复。 *)
 
 (**
-   Reduction:
+   归约：
 
                               ti --> ti'
                  ------------------------------------                  (ST_Rcd)
@@ -771,13 +726,13 @@ From PLF Require Import Stlc.
                       {..., i=vi, ...}.i --> vi
 *)
 
-(** Again, these rules are a bit informal.  For example, the first rule
-    is intended to be read "if [ti] is the leftmost field that is not a
-    value and if [ti] steps to [ti'], then the whole record steps..."
-    In the last rule, the intention is that there should be only one
-    field called [i], and that all the other fields must contain values. *)
+(** 再次提醒，这些规则有点非形式。
+    例如，第一条规则的意图应读作「若 [ti] 是最左边的非值字段，
+    且 [ti] 步进到 [ti']，则整个记录步进……」。
+    在最后一条规则中，意图是应当只有一个名为 [i] 的字段，
+    且所有其他字段必须包含值。 *)
 
-(** The typing rules are also simple:
+(** 定型规则也很简单：
 
             Gamma |-- t1 \in T1     ...     Gamma |-- tn \in Tn
           -----------------------------------------------------        (T_Rcd)
@@ -788,75 +743,67 @@ From PLF Require Import Stlc.
                           Gamma |-- t0.i \in Ti
 *)
 
-(** There are several ways to approach formalizing the above
-    definitions.
+(** 形式化上述定义有若干途径。
 
-      - We can directly formalize the syntactic forms and inference
-        rules, staying as close as possible to the form we've given
-        them above.  This is conceptually straightforward, and it's
-        probably what we'd want to do if we were building a real
-        compiler (in particular, it will allow us to print error
-        messages in the form that programmers will find easy to
-        understand).  But the formal versions of the rules will not be
-        very pretty or easy to work with, because all the [...]s above
-        will have to be replaced with explicit quantifications or
-        comprehensions.  For this reason, records are not included in
-        the extended exercise at the end of this chapter.  (It is
-        still useful to discuss them informally here because they will
-        help motivate the addition of subtyping to the type system
-        when we get to the [Sub] chapter.)
+      - 我们可以直接形式化语法形式与推理规则，
+        尽可能贴近上面给出的形式。
+        这在概念上很直接，大概也是我们在构建真正的编译器时想做的
+        （特别是，它允许我们以程序员易懂的形式打印错误信息）。
+        但规则的形式化版本不会很漂亮或好用，
+        因为上面所有的 [...] 都必须替换为显式的量化或内包式。
+        出于这个原因，记录没有包括在本章末尾的扩展练习中。
+        （在这里非形式地讨论记录仍然有用。
+        当我们讲到 [Sub] 一章时，
+        它将有助于激发向类型系统添加【子类型|Subtyping】的动机。）
 
-      - Alternatively, we could look for a smoother way of presenting
-        records -- for example, a binary presentation with one
-        constructor for the empty record and another constructor for
-        adding a single field to an existing record, instead of a
-        single monolithic constructor that builds a whole record at
-        once.  This is the right way to go if we are primarily
-        interested in studying the metatheory of the calculi with
-        records, since it leads to clean and elegant definitions and
-        proofs.  Chapter [Records] shows how this can be done.
+      - 另外，我们可以寻找更顺畅的方式来呈现记录。
+        例如用二元表示：一个构造子表示空记录，
+        另一个构造子为已有记录添加单个字段，
+        而非一次性构造整个记录的单一整体构造子。
+        如果我们主要关心研究带记录演算的【元理论|Metatheory】，
+        这是正确的做法，因为它带来干净优雅的定义与证明。
+        [Records] 一章展示了如何做到这一点。
 
-      - Finally, if we like, we can avoid formalizing records
-        altogether, by stipulating that record notations are just
-        informal shorthands for more complex expressions involving
-        pairs and product types.  We sketch this approach in the next
-        section. *)
+      - 最后，如果愿意，我们可以完全避免形式化记录，
+        规定记录记法只是涉及二元组与积类型的
+        更复杂表达式的非形式简写。
+        我们在下一节简述这一途径。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Encoding Records (Optional) *)
+(** *** 编码记录（选读） *)
 
-(** Let's see how records can be encoded using just pairs and
-    [unit].  (This clever encoding, as well as the observation that it
-    also extends to systems with subtyping, is due to Luca Cardelli.)
+(** 让我们看看如何只用二元组与 [unit] 编码记录。
+    （这一巧妙的编码，以及它同样可扩展到带子类型系统的观察，
+    归功于 Luca Cardelli。）
 
-    First, observe that we can encode arbitrary-size _tuples_ using
-    nested pairs and the [unit] value.  To avoid overloading the pair
-    notation [(t1,t2)], we'll use curly braces without labels to write
-    down tuples, so [{}] is the empty tuple, [{5}] is a singleton
-    tuple, [{5,6}] is a 2-tuple (morally the same as a pair),
-    [{5,6,7}] is a triple, etc.
+    首先，注意我们可以用嵌套二元组与 [unit] 值
+    编码任意大小的_元组|Tuple_。
+    为避免与二元组记法 [(t1,t2)] 冲突，
+    我们用无标签的花括号书写元组。
+    所以 [{}] 是空元组，[{5}] 是单元素元组，
+    [{5,6}] 是二元组（本质上等同于一对），
+    [{5,6,7}] 是三元组，等等。
 
       {}                 ---->  unit
       {t1, t2, ..., tn}  ---->  (t1, trest)
                                 where {t2, ..., tn} ----> trest
 
-    Similarly, we can encode tuple types using nested product types:
+    类似地，我们可以用嵌套积类型编码元组类型：
 
       {}                 ---->  Unit
       {T1, T2, ..., Tn}  ---->  T1 * TRest
                                 where {T2, ..., Tn} ----> TRest
 
-    The operation of projecting a field from a tuple can be encoded
-    using a sequence of second projections followed by a first
-    projection:
+    从元组投影一个字段的操作，
+    可以用一串第二投影后跟一个第一投影来编码：
 
       t.0        ---->  t.fst
       t.(n+1)    ---->  (t.snd).n
 
-    Next, suppose that there is some total ordering on record labels,
-    so that we can associate each label with a unique natural number.
-    This number is called the _position_ of the label.  For example,
-    we might assign positions like this:
+    接下来，假设记录标签上存在某种全序，
+    使我们可以把每个标签与唯一的自然数关联。
+    这个数称为标签的_位置|Position_。
+    例如，我们可以这样分配位置：
 
       LABEL   POSITION
       a       0
@@ -868,9 +815,8 @@ From PLF Require Import Stlc.
       foo     4460
       ...     ...
 
-    We use these positions to encode record values as tuples (i.e., as
-    nested pairs) by sorting the fields according to their positions.
-    For example:
+    我们按位置对字段排序，并用这些位置把记录值编码为元组
+    （即嵌套二元组）。例如：
 
       {a=5,b=6}       ---->   {5,6}
       {a=5,c=7}       ---->   {5,unit,7}
@@ -879,84 +825,77 @@ From PLF Require Import Stlc.
       {f=8,c=5,a=7}   ---->   {7,unit,5,unit,unit,8}
       {f=8,c=5}       ---->   {unit,unit,5,unit,unit,8}
 
-    Note that each field appears in the position associated with its
-    label, that the size of the tuple is determined by the label with
-    the highest position, and that we fill in unused positions with
-    [unit].
+    每个字段出现在与其标签关联的位置上。
+    元组的大小由位置最高的标签决定。
+    我们用 [unit] 填充未使用的位置。
 
-    We do exactly the same thing with record types:
+    对记录类型我们做完全相同的事情：
 
       {a:Nat,b:Nat}       ---->   {Nat,Nat}
       {c:Nat,a:Nat}       ---->   {Nat,Unit,Nat}
       {f:Nat,c:Nat}       ---->   {Unit,Unit,Nat,Unit,Unit,Nat}
 
-    Finally, record projection is encoded as a tuple projection from
-    the appropriate position:
+    最后，记录投影编码为从适当位置对元组投影：
 
       t.l ----> t.(position of l)
 
-    It is not hard to check that all the typing rules for the original
-    "direct" presentation of records are validated by this
-    encoding.  (The reduction rules are "almost validated" -- not
-    quite, because the encoding reorders fields.) *)
+    不难验证，记录「直接」呈现的全部定型规则
+    都被这一编码所证实。
+    （归约规则「几乎被证实」，并非完全，
+    因为编码会重排字段。） *)
 
-(** Of course, this encoding will not be very efficient if we
-    happen to use a record with label [foo]!  But things are not
-    actually as bad as they might seem: for example, if we assume that
-    our compiler can see the whole program at the same time, we can
-    _choose_ the numbering of labels so that we assign small positions
-    to the most frequently used labels.  Indeed, there are industrial
-    compilers that essentially do this! *)
+(** 当然，若我们碰巧使用标签为 [foo] 的记录，
+    这一编码不会很高效！
+    但实际情况并没有看起来那么糟。
+    例如，若假设编译器能同时看到整个程序，
+    我们可以_选择_标签的编号，
+    使最常用的标签得到较小的位置。
+    实际上，一些工业级编译器本质上就是这么做的！ *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Variants (Optional) *)
+(** *** 变体（选读） *)
 
-(** Just as products can be generalized to records, sums can be
-    generalized to n-ary labeled types called _variants_.  Instead of
-    [T1+T2], we can write something like [<l1:T1,l2:T2,...ln:Tn>]
-    where [l1],[l2],... are field labels which are used both to build
-    instances and as case arm labels.
+(** 正如积可以一般化为记录，和也可以一般化为称为_变体|Variant_
+    的 n 元带标签类型。
+    我们可以不写 [T1+T2]，而写形如 [<l1:T1,l2:T2,...ln:Tn>]，
+    其中 [l1],[l2],... 是字段标签，
+    既用于构造实例，也用作情况分支的标签。
 
-    These n-ary variants give us almost enough mechanism to build
-    arbitrary inductive data types like lists and trees from
-    scratch -- the only thing missing is a way to allow _recursion_ in
-    type definitions.  We won't cover this here, but detailed
-    treatments can be found in many textbooks -- e.g., Types and
-    Programming Languages [Pierce 2002] (in Bib.v). *)
+    这些 n 元变体为我们提供了几乎足够的机制
+    来从头构造任意归纳数据类型，如列表和树；
+    唯一缺少的是在类型定义中允许_递归|Recursion_的方式。
+    我们不在这里涵盖这些，但许多教科书有详细处理，
+    例如 Types and Programming Languages [Pierce 2002] (in Bib.v)。 *)
 
 (* ################################################################# *)
-(** * Exercise: Formalizing the Extensions *)
+(** * 练习：形式化这些扩展 *)
 
 Module STLCExtended.
 
-(** In this series of exercises, you will formalize some of the
-    extensions described in this chapter.  We've provided the
-    necessary additions to the syntax of terms and types, and we've
-    included a few examples that you can test your definitions with to
-    make sure they are working as expected.  You'll fill in the rest
-    of the definitions and extend all the proofs accordingly.
+(** 在这一系列练习中，你将形式化本章描述的一些扩展。
+    我们提供了项与类型语法的必要补充，
+    并包含了一些示例，你可以用它们测试定义是否按预期工作。
+    你将补全其余定义，并相应地扩展所有证明。
 
-    To get you started, we've provided implementations for:
-     - numbers
-     - sums
-     - lists
-     - unit
+    作为开始，我们提供了下列实现：
+     - 数值
+     - 和
+     - 列表
+     - 单元
 
-    You need to complete the implementations for:
-     - pairs
-     - let (which involves binding)
+    你需要完成的实现有：
+     - 二元组
+     - let（涉及绑定）
      - fix
 
-    A good strategy is to work on the extensions one at a time (first
-    pairs, then let, then fix), in separate passes, rather than trying
-    to do all three at once in a single pass.  For each definition or
-    proof, begin by reading carefully through the parts that are
-    provided for you, referring to the text in the [Stlc] chapter
-    for high-level intuitions and the embedded comments for detailed
-    mechanics. *)
+    好的策略是一次做一个扩展（先二元组，再 let，再 fix）。
+    分几遍完成，而非试图一遍做完全部三个。
+    对每个定义或证明，先仔细阅读为你提供的部分。
+    高层次直觉可参考 [Stlc] 一章的正文。
+    细节机制可参考嵌入的注释。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Syntax *)
+(** *** 语法 *)
 
 Inductive ty : Type :=
   | Ty_Arrow : ty -> ty -> ty
@@ -967,48 +906,48 @@ Inductive ty : Type :=
   | Ty_Prod : ty -> ty -> ty.
 
 Inductive tm : Type :=
-  (* pure STLC *)
+  (* 纯 STLC *)
   | tm_var : string -> tm
   | tm_app : tm -> tm -> tm
   | tm_abs : string -> ty -> tm -> tm
-  (* numbers *)
+  (* 数值 *)
   | tm_const: nat -> tm
   | tm_succ : tm -> tm
   | tm_pred : tm -> tm
   | tm_mult : tm -> tm -> tm
   | tm_if0  : tm -> tm -> tm -> tm
-  (* sums *)
+  (* 和 *)
   | tm_inl : ty -> tm -> tm
   | tm_inr : ty -> tm -> tm
   | tm_case : tm -> string -> tm -> string -> tm -> tm
-          (* i.e., [case t0 of inl x1 => t1 | inr x2 => t2] *)
-  (* lists *)
+          (* 即 [case t0 of inl x1 => t1 | inr x2 => t2] *)
+  (* 列表 *)
   | tm_nil : ty -> tm
   | tm_cons : tm -> tm -> tm
   | tm_lcase : tm -> tm -> string -> string -> tm -> tm
-           (* i.e., [case t1 of | nil => t2 | x::y => t3] *)
-  (* unit *)
+           (* 即 [case t1 of | nil => t2 | x::y => t3] *)
+  (* 单元 *)
   | tm_unit : tm
 
-  (* You are going to be working on the following extensions: *)
+  (* 你将要处理以下扩展： *)
 
-  (* pairs *)
+  (* 二元组 *)
   | tm_pair : tm -> tm -> tm
   | tm_fst : tm -> tm
   | tm_snd : tm -> tm
   (* let *)
   | tm_let : string -> tm -> tm -> tm
-         (* i.e., [let x = t1 in t2] *)
+         (* 即 [let x = t1 in t2] *)
   (* fix *)
   | tm_fix  : tm -> tm.
 
-(** Note that, for brevity, we've omitted booleans and instead
-    provided a single [if0] form combining a zero test and a
-    conditional.  That is, instead of writing
+(** 注意，为简洁起见，我们省略了布尔值，
+    改为提供单一的 [if0] 形式，把零测试与条件结合在一起。
+    也就是，不写
 
        if x = 0 then ... else ...
 
-    we'll write this:
+    而写成：
 
        if0 x then ... else ...
 *)
@@ -1114,7 +1053,7 @@ Notation "'let' x '=' t1 'in' t2" :=
 Notation "'fix' t" := (tm_fix t) (in custom stlc_tm at level 200) : stlc_scope.
 
 (* ----------------------------------------------------------------- *)
-(** *** Substitution *)
+(** *** 替换 *)
 
 Reserved Notation "'[' x ':=' s ']' t" (in custom stlc_tm at level 5, x global, s custom stlc_tm,
       t custom stlc_tm at next level, right associativity).
@@ -1122,14 +1061,14 @@ Reserved Notation "'[' x ':=' s ']' t" (in custom stlc_tm at level 5, x global, 
 (** **** Exercise: 3 stars, standard (STLCExtended.subst) *)
 Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
   match t with
-  (* pure STLC *)
+  (* 纯 STLC *)
   | tm_var y =>
       if String.eqb x y then s else t
   | <{\y:T, t1}> =>
       if String.eqb x y then t else <{\y:T, [x:=s] t1}>
   | <{t1 t2}> =>
       <{([x:=s] t1) ([x:=s] t2)}>
-  (* numbers *)
+  (* 数值 *)
   | tm_const _ =>
       t
   | <{succ t1}> =>
@@ -1140,7 +1079,7 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
       <{ ([x := s] t1) * ([x := s] t2)}>
   | <{if0 t1 then t2 else t3}> =>
       <{if0 [x := s] t1 then [x := s] t2 else [x := s] t3}>
-  (* sums *)
+  (* 和 *)
   | <{inl T2 t1}> =>
       <{inl T2 ( [x:=s] t1) }>
   | <{inr T1 t2}> =>
@@ -1149,7 +1088,7 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
       <{case ([x:=s] t0) of
          | inl y1 => $(if String.eqb x y1 then t1 else <{ [x:=s] t1 }> )
          | inr y2 => $(if String.eqb x y2 then t2 else <{ [x:=s] t2 }> ) }>
-  (* lists *)
+  (* 列表 *)
   | <{nil T}> =>
       t
   | <{t1 :: t2}> =>
@@ -1162,23 +1101,23 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
            t3
          else if String.eqb x y2 then t3
               else <{ [x:=s] t3 }>) }>
-  (* unit *)
+  (* 单元 *)
   | <{unit}> => <{unit}>
 
-  (* Complete the following cases. *)
+  (* 完成下列情形。 *)
 
-  (* pairs *)
+  (* 二元组 *)
   (* FILL IN HERE *)
   (* let *)
   (* FILL IN HERE *)
   (* fix *)
   (* FILL IN HERE *)
-  | _ => t  (* ... and delete this line when you finish the exercise *)
+  | _ => t  (* ……并在完成练习后删除此行 *)
   end
 
 where "'[' x ':=' s ']' t" := (subst x s t) (in custom stlc_tm) : stlc_scope.
 
-(* Make sure the following tests are valid by reflexivity: *)
+(* 用 reflexivity 确认下列测试成立： *)
 Example substeg1 :
   <{ [z:=$0] (let w = z in z) }> = <{ let w = $0 in $0 }>.
 Proof.
@@ -1206,33 +1145,33 @@ Proof.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Reduction *)
+(** *** 归约 *)
 
-(** Next we define the values of our language. *)
+(** 接下来我们定义语言的值。 *)
 
 Inductive value : tm -> Prop :=
-  (* In pure STLC, function abstractions are values: *)
+  (* 在纯 STLC 中，函数抽象是值： *)
   | v_abs : forall x T2 t1,
       value <{\x:T2, t1}>
-  (* Numbers are values: *)
+  (* 数值是值： *)
   | v_nat : forall n : nat,
       value <{n}>
-  (* A tagged value is a value:  *)
+  (* 带标记的值也是值： *)
   | v_inl : forall v T1,
       value v ->
       value <{inl T1 v}>
   | v_inr : forall v T1,
       value v ->
       value <{inr T1 v}>
-  (* A list is a value iff its head and tail are values: *)
+  (* 列表是值当且仅当其头部与尾部都是值： *)
   | v_lnil : forall T1, value <{nil T1}>
   | v_lcons : forall v1 v2,
       value v1 ->
       value v2 ->
       value <{v1 :: v2}>
-  (* A unit is always a value *)
+  (* 单元总是值 *)
   | v_unit : value <{unit}>
-  (* A pair is a value if both components are: *)
+  (* 若两个分量都是值，则二元组是值： *)
   | v_pair : forall v1 v2,
       value v1 ->
       value v2 ->
@@ -1244,7 +1183,7 @@ Reserved Notation "t '-->' t'" (at level 40).
 
 (** **** Exercise: 3 stars, standard (STLCExtended.step) *)
 Inductive step : tm -> tm -> Prop :=
-  (* pure STLC *)
+  (* 纯 STLC *)
   | ST_AppAbs : forall x T2 t1 v2,
          value v2 ->
          <{(\x:T2, t1) v2}> --> <{ [x:=v2]t1 }>
@@ -1255,7 +1194,7 @@ Inductive step : tm -> tm -> Prop :=
          value v1 ->
          t2 --> t2' ->
          <{v1 t2}> --> <{v1  t2'}>
-  (* numbers *)
+  (* 数值 *)
   | ST_Succ : forall t1 t1',
          t1 --> t1' ->
          <{succ t1}> --> <{succ t1'}>
@@ -1282,7 +1221,7 @@ Inductive step : tm -> tm -> Prop :=
          <{if0 $0 then t2 else t3}> --> t2
   | ST_If0_Nonzero : forall n t2 t3,
          <{if0 $(S n) then t2 else t3}> --> t3
-  (* sums *)
+  (* 和 *)
   | ST_Inl : forall t1 t1' T2,
         t1 --> t1' ->
         <{inl T2 t1}> --> <{inl T2 t1'}>
@@ -1299,7 +1238,7 @@ Inductive step : tm -> tm -> Prop :=
   | ST_CaseInr : forall v0 x1 t1 x2 t2 T1,
         value v0 ->
         <{case inr T1 v0 of | inl x1 => t1 | inr x2 => t2}> --> <{ [x2:=v0]t2 }>
-  (* lists *)
+  (* 列表 *)
   | ST_Cons1 : forall t1 t1' t2,
        t1 --> t1' ->
        <{t1 :: t2}> --> <{t1' :: t2}>
@@ -1319,9 +1258,9 @@ Inductive step : tm -> tm -> Prop :=
        <{case v1 :: vl of | nil => t2 | x1 :: x2 => t3}>
          -->  <{ [x2 := vl] ([x1 := v1] t3) }>
 
-  (* Add rules for the following extensions. *)
+  (* 为下列扩展添加规则。 *)
 
-  (* pairs *)
+  (* 二元组 *)
   (* FILL IN HERE *)
   (* let *)
   (* FILL IN HERE *)
@@ -1338,12 +1277,12 @@ Notation "t1 '-->*' t2" := (multistep t1 t2) (at level 40).
 Hint Constructors step : core.
 
 (* ----------------------------------------------------------------- *)
-(** *** Typing *)
+(** *** 定型 *)
 
 Definition context := partial_map ty.
 
-(** Next we define the typing rules.  These are nearly direct
-    transcriptions of the inference rules shown above. *)
+(** 接下来我们定义定型规则。
+    它们几乎是上面所示推理规则的直接转写。 *)
 
 Notation "x '|->' v ';' m " := (update m x v)
   (in custom stlc_tm at level 0, x global, v custom stlc_ty, right associativity) : stlc_scope.
@@ -1358,7 +1297,7 @@ Reserved Notation "<{ Gamma '|--' t '\in' T }>"
 
 (** **** Exercise: 3 stars, standard (STLCExtended.has_type) *)
 Inductive has_type : context -> tm -> ty -> Prop :=
-  (* pure STLC *)
+  (* 纯 STLC *)
   | T_Var : forall Gamma x T1,
       Gamma x = Some T1 ->
       <{ Gamma |-- x \in T1 }>
@@ -1369,7 +1308,7 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       <{ Gamma |-- t1 \in T2 -> T1 }> ->
       <{ Gamma |-- t2 \in T2 }> ->
       <{ Gamma |-- t1 t2 \in T1 }>
-  (* numbers *)
+  (* 数值 *)
   | T_Nat : forall Gamma (n : nat),
       <{ Gamma |-- n \in Nat }>
   | T_Succ : forall Gamma t,
@@ -1387,7 +1326,7 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       <{ Gamma |-- t2 \in T0 }> ->
       <{ Gamma |-- t3 \in T0 }> ->
       <{ Gamma |-- if0 t1 then t2 else t3 \in T0 }>
-  (* sums *)
+  (* 和 *)
   | T_Inl : forall Gamma t1 T1 T2,
       <{ Gamma |-- t1 \in T1 }> ->
       <{ Gamma |-- (inl T2 t1) \in T1 + T2 }>
@@ -1399,7 +1338,7 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       <{ x1 |-> T1 ; Gamma |-- t1 \in T3 }> ->
       <{ x2 |-> T2 ; Gamma |-- t2 \in T3 }> ->
       <{ Gamma |-- case t0 of | inl x1 => t1 | inr x2 => t2 \in T3 }>
-  (* lists *)
+  (* 列表 *)
   | T_Nil : forall Gamma T1,
       <{ Gamma |-- nil T1 \in List T1 }>
   | T_Cons : forall Gamma t1 t2 T1,
@@ -1411,13 +1350,13 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       <{ Gamma |-- t2 \in T2 }> ->
       <{ x1 |-> T1 ; x2 |-> List T1 ; Gamma |-- t3 \in T2 }> ->
       <{ Gamma |-- case t1 of | nil => t2 | x1 :: x2 => t3 \in T2 }>
-  (* unit *)
+  (* 单元 *)
   | T_Unit : forall Gamma,
       <{ Gamma |-- unit \in Unit }>
 
-  (* Add rules for the following extensions. *)
+  (* 为下列扩展添加规则。 *)
 
-  (* pairs *)
+  (* 二元组 *)
   (* FILL IN HERE *)
   (* let *)
   (* FILL IN HERE *)
@@ -1431,31 +1370,26 @@ where "<{ Gamma '|--' t '\in' T }>" := (has_type Gamma t T).
 Hint Constructors has_type : core.
 
 (* ================================================================= *)
-(** ** Examples *)
+(** ** 示例 *)
 
 (** **** Exercise: 5 stars, standard, optional (STLCExtended_examples)
 
-    This section presents formalized versions of the examples from
-    above (plus several more).
+    本节给出上文示例的形式化版本（外加若干其他示例）。
 
-    For each example, uncomment proofs and replace [Admitted] by
-    [Qed] once you've implemented enough of the definitions for
-    the tests to pass.
+    对每个示例，一旦你实现了足够的定义使测试通过，
+    就取消证明的注释，并把 [Admitted] 换成 [Qed]。
 
-    The examples at the beginning focus on specific features; you can
-    use these to make sure your definition of a given feature is
-    reasonable before moving on to extending the proofs later in the
-    file with the cases relating to this feature.
-    The later examples require all the features together, so you'll
-    need to come back to these when you've got all the definitions
-    filled in. *)
+    开头的示例聚焦于特定特性；在继续为文件后面与该特性相关的
+    情形扩展证明之前，你可以用它们确保对该特性的定义是合理的。
+    后面的示例需要全部特性一起工作，
+    所以等你填完所有定义后再回到这里。 *)
 
 Module Examples.
 
 (* ----------------------------------------------------------------- *)
-(** *** Preliminaries *)
+(** *** 预备知识 *)
 
-(** First, let's define a few variable names: *)
+(** 首先，我们定义几个变量名： *)
 
 Open Scope string_scope.
 Notation x := "x".
@@ -1476,20 +1410,17 @@ Notation even := "even".
 Notation odd := "odd".
 Notation eo := "eo".
 
-(** Next, a bit of Rocq hackery to automate searching for typing
-    derivations.  You don't need to understand this bit in detail --
-    just have a look over it so that you'll know what to look for if
-    you ever find yourself needing to make custom extensions to
-    [auto].
+(** 接下来是一点 Rocq 技巧，用于自动搜索定型推导。
+    你不需要详细了解这部分，大致浏览一下即可。
+    这样，将来需要为 [auto] 做自定义扩展时，知道该找什么。
 
-    The following [Hint] declarations say that, whenever [auto]
-    arrives at a goal of the form [(Gamma |-- (tm_app e1 e1) \in T)], it
-    should consider [eapply T_App], leaving an existential variable
-    for the middle type T1, and similar for [lcase]. That variable
-    will then be filled in during the search for type derivations for
-    [e1] and [e2].  We also include a hint to "try harder" when
-    solving equality goals; this is useful to automate uses of
-    [T_Var] (which includes an equality as a precondition). *)
+    下面的 [Hint] 声明说，每当 [auto] 到达形如
+    [(Gamma |-- (tm_app e1 e1) \in T)] 的目标时，
+    应当考虑 [eapply T_App]，为中间类型 T1 留下存在性变量；
+    [lcase] 类似。该变量随后会在为 [e1] 与 [e2]
+    搜索定型推导的过程中被填入。
+    我们还包含一条提示，在求解等式目标时「更努力一点」；
+    这有助于自动化 [T_Var] 的使用（它把等式作为前提）。 *)
 
 Hint Extern 2 (has_type _ (tm_app _ _) _) =>
   eapply T_App; auto : core.
@@ -1498,7 +1429,7 @@ Hint Extern 2 (has_type _ (tm_lcase _ _ _ _ _) _) =>
 Hint Extern 2 (_ = _) => compute; reflexivity : core.
 
 (* ----------------------------------------------------------------- *)
-(** *** Numbers *)
+(** *** 数值 *)
 
 Module Numtest.
 
@@ -1515,9 +1446,8 @@ Example typechecks :
   <{ empty |-- tm_test \in Nat }>.
 Proof.
   unfold tm_test.
-  (* This typing derivation is quite deep, so we need
-     to increase the max search depth of [auto] from the
-     default 5 to 10. *)
+  (* 这里的定型推导相当深，因此我们需要把 [auto] 的
+     最大搜索深度从默认的 5 增加到 10。 *)
   auto 10.
 (* FILL IN HERE *) Admitted.
 
@@ -1532,7 +1462,7 @@ Proof.
 End Numtest.
 
 (* ----------------------------------------------------------------- *)
-(** *** Products *)
+(** *** 积 *)
 
 Module ProdTest.
 
@@ -1599,7 +1529,7 @@ Proof.
 End LetTest1.
 
 (* ----------------------------------------------------------------- *)
-(** *** Sums *)
+(** *** 和 *)
 
 Module Sumtest1.
 
@@ -1654,7 +1584,7 @@ Proof.
 End Sumtest2.
 
 (* ----------------------------------------------------------------- *)
-(** *** Lists *)
+(** *** 列表 *)
 
 Module ListTest.
 
@@ -1694,8 +1624,7 @@ Definition fact :=
         \a:Nat,
          if0 a then $1 else (a * (f (pred a)))) }>.
 
-(** (Warning: you may be able to typecheck [fact] but still have some
-    rules wrong!) *)
+(** （警告：你可能让 [fact] 通过了类型检查，但仍有某些规则是错的！） *)
 
 Example typechecks :
   <{ empty |-- fact \in Nat -> Nat }>.
@@ -1802,24 +1731,23 @@ End Examples.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Properties of Typing *)
+(** ** 定型的性质 *)
 
-(** The proofs of progress and preservation for this enriched system
-    are essentially the same (though of course longer) as for the pure
-    STLC. *)
+(** 对这一扩充系统证明可归约性与保型性，
+    与纯 STLC 基本相同（当然更长）。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Progress *)
+(** *** 可进性 *)
 
 (** **** Exercise: 3 stars, standard (STLCExtended.progress)
 
-    Complete the proof of [progress].
+    完成 [progress] 的证明。
 
-    Theorem: Suppose empty |-- t \in T.  Then either
-      1. t is a value, or
-      2. t --> t' for some t'.
+    定理：假定 empty |-- t \in T。则要么
+      1. t 是值，要么
+      2. 对某个 t' 有 t --> t'。
 
-    Proof: By induction on the given typing derivation. *)
+    证明：对给定的定型推导归纳。 *)
 Theorem progress : forall t T,
      <{ empty |-- t \in T }> ->
      value t \/ exists t', t --> t'.
@@ -1829,140 +1757,139 @@ Proof with eauto.
   generalize dependent HeqGamma.
   induction Ht; intros HeqGamma; subst.
   - (* T_Var *)
-    (* The final rule in the given typing derivation cannot be
-       [T_Var], since it can never be the case that
-       [empty |-- x \in T] (since the context is empty). *)
+    (* 给定定型推导中的最后一条规则不可能是 [T_Var]，
+       因为 [empty |-- x \in T] 永远不会成立
+       （语境为空）。 *)
     discriminate H.
   - (* T_Abs *)
-    (* If the [T_Abs] rule was the last used, then
-       [t = \ x0 : T2, t1], which is a value. *)
+    (* 若最后使用的是 [T_Abs] 规则，则
+       [t = \ x0 : T2, t1]，它是一个值。 *)
     left...
   - (* T_App *)
-    (* If the last rule applied was T_App, then [t = t1 t2],
-       and we know from the form of the rule that
+    (* 若最后应用的规则是 T_App，则 [t = t1 t2]，
+       由规则形式可知
          [empty |-- t1 \in T1 -> T2]
          [empty |-- t2 \in T1]
-       By the induction hypothesis, each of t1 and t2 either is
-       a value or can take a step. *)
+       由归纳假设，t1 与 t2 各自要么是值，要么可步进。 *)
     right.
     destruct IHHt1; subst...
-    + (* t1 is a value *)
+    + (* t1 是值 *)
       destruct IHHt2; subst...
-      * (* t2 is a value *)
-        (* If both [t1] and [t2] are values, then we know that
-           [t1 = \x0 : T0, t11], since abstractions are the
-           only values that can have an arrow type.  But
-           [(\x0 : T0, t11) t2 --> [x:=t2]t11] by [ST_AppAbs]. *)
+      * (* t2 是值 *)
+        (* 若 [t1] 与 [t2] 都是值，则可知
+           [t1 = \x0 : T0, t11]，因为抽象是
+           唯一可能具有箭头类型的值。但由 [ST_AppAbs]，
+           [(\x0 : T0, t11) t2 --> [x:=t2]t11]。 *)
         destruct H; try solve_by_invert.
         exists <{ [x0 := t2]t1 }>...
-      * (* t2 steps *)
-        (* If [t1] is a value and [t2 --> t2'],
-           then [t1 t2 --> t1 t2'] by [ST_App2]. *)
+      * (* t2 步进 *)
+        (* 若 [t1] 是值且 [t2 --> t2']，
+           则由 [ST_App2] 有 [t1 t2 --> t1 t2']。 *)
         destruct H0 as [t2' Hstp]. exists <{t1 t2'}>...
-    + (* t1 steps *)
-      (* Finally, If [t1 --> t1'], then [t1 t2 --> t1' t2]
-         by [ST_App1]. *)
+    + (* t1 步进 *)
+      (* 最后，若 [t1 --> t1']，则由 [ST_App1] 有
+         [t1 t2 --> t1' t2]。 *)
       destruct H as [t1' Hstp]. exists <{t1' t2}>...
   - (* T_Nat *)
     left...
   - (* T_Succ *)
     right.
     destruct IHHt...
-    + (* t1 is a value *)
+    + (* t1 是值 *)
       destruct H; try solve_by_invert.
       exists <{ $(S n) }>...
-    + (* t1 steps *)
+    + (* t1 步进 *)
       destruct H as [t' Hstp].
       exists <{succ t'}>...
   - (* T_Pred *)
     right.
     destruct IHHt...
-    + (* t1 is a value *)
+    + (* t1 是值 *)
       destruct H; try solve_by_invert.
       exists <{ $(n - 1) }>...
-    + (* t1 steps *)
+    + (* t1 步进 *)
       destruct H as [t' Hstp].
       exists <{pred t'}>...
   - (* T_Mult *)
     right.
     destruct IHHt1...
-    + (* t1 is a value *)
+    + (* t1 是值 *)
       destruct IHHt2...
-      * (* t2 is a value *)
+      * (* t2 是值 *)
         destruct H; try solve_by_invert.
         destruct H0; try solve_by_invert.
         exists <{ $(n * n0) }>...
-      * (* t2 steps *)
+      * (* t2 步进 *)
         destruct H0 as [t2' Hstp].
         exists <{t1 * t2'}>...
-    + (* t1 steps *)
+    + (* t1 步进 *)
       destruct H as [t1' Hstp].
       exists <{t1' * t2}>...
   - (* T_Test0 *)
     right.
     destruct IHHt1...
-    + (* t1 is a value *)
+    + (* t1 是值 *)
       destruct H; try solve_by_invert.
       destruct n as [|n'].
       * (* n1=0 *)
         exists t2...
       * (* n1<>0 *)
         exists t3...
-    + (* t1 steps *)
+    + (* t1 步进 *)
       destruct H as [t1' H0].
       exists <{if0 t1' then t2 else t3}>...
   - (* T_Inl *)
     destruct IHHt...
-    + (* t1 steps *)
+    + (* t1 步进 *)
       right. destruct H as [t1' Hstp]...
       (* exists (tm_inl _ t1')... *)
   - (* T_Inr *)
     destruct IHHt...
-    + (* t1 steps *)
+    + (* t1 步进 *)
       right. destruct H as [t1' Hstp]...
       (* exists (tm_inr _ t1')... *)
   - (* T_Case *)
     right.
     destruct IHHt1...
-    + (* t0 is a value *)
+    + (* t0 是值 *)
       destruct H; try solve_by_invert.
-      * (* t0 is inl *)
+      * (* t0 是 inl *)
         exists <{ [x1:=v]t1 }>...
-      * (* t0 is inr *)
+      * (* t0 是 inr *)
         exists <{ [x2:=v]t2 }>...
-    + (* t0 steps *)
+    + (* t0 步进 *)
       destruct H as [t0' Hstp].
       exists <{case t0' of | inl x1 => t1 | inr x2 => t2}>...
   - (* T_Nil *)
     left...
   - (* T_Cons *)
     destruct IHHt1...
-    + (* head is a value *)
+    + (* 头部是值 *)
       destruct IHHt2...
-      * (* tail steps *)
+      * (* 尾部步进 *)
         right. destruct H0 as [t2' Hstp].
         exists <{t1 :: t2'}>...
-    + (* head steps *)
+    + (* 头部步进 *)
       right. destruct H as [t1' Hstp].
       exists <{t1' :: t2}>...
   - (* T_Lcase *)
     right.
     destruct IHHt1...
-    + (* t1 is a value *)
+    + (* t1 是值 *)
       destruct H; try solve_by_invert.
       * (* t1=tm_nil *)
         exists t2...
       * (* t1=tm_cons v1 v2 *)
         exists <{ [x2:=v2]([x1:=v1]t3) }>...
-    + (* t1 steps *)
+    + (* t1 步进 *)
       destruct H as [t1' Hstp].
       exists <{case t1' of | nil => t2 | x1 :: x2 => t3}>...
   - (* T_Unit *)
     left...
 
-  (* Complete the proof. *)
+  (* 完成证明。 *)
 
-  (* pairs *)
+  (* 二元组 *)
   (* FILL IN HERE *)
   (* let *)
   (* FILL IN HERE *)
@@ -1973,11 +1900,10 @@ Proof with eauto.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Weakening *)
+(** ** 弱化 *)
 
-(** The weakening claim and (automated) proof are exactly the
-    same as for the original STLC. (We only need to increase the
-    search depth of eauto to 7.) *)
+(** 弱化断言与（自动化的）证明同原始 STLC 完全相同。
+    （我们只需把 eauto 的搜索深度增加到 7。） *)
 
 Lemma weakening : forall Gamma Gamma' t T,
      includedin Gamma Gamma' ->
@@ -1999,11 +1925,11 @@ Proof.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Substitution *)
+(** *** 替换 *)
 
 (** **** Exercise: 2 stars, standard (STLCExtended.substitution_preserves_typing)
 
-    Complete the proof of [substitution_preserves_typing]. *)
+    完成 [substitution_preserves_typing] 的证明。 *)
 
 Lemma substitution_preserves_typing : forall Gamma x U t v T,
   <{ x |-> U ; Gamma |-- t \in T }> ->
@@ -2012,14 +1938,13 @@ Lemma substitution_preserves_typing : forall Gamma x U t v T,
 Proof with eauto.
   intros Gamma x U t v T Ht Hv.
   generalize dependent Gamma. generalize dependent T.
-  (* Proof: By induction on the term [t].  Most cases follow
-     directly from the IH, with the exception of [var]
-     and [abs]. These aren't automatic because we must
-     reason about how the variables interact. The proofs
-     of these cases are similar to the ones in STLC.
-     We refer the reader to StlcProp.v for explanations. *)
+  (* 证明：对项 [t] 归纳。除 [var] 与 [abs] 外，
+     多数情形直接由归纳假设得出。它们并非自动完成，
+     因为我们必须推理变量如何相互作用。
+     这些情形的证明与 STLC 中的类似。
+     解释请读者参见 StlcProp.v。 *)
   induction t; intros T Gamma H;
-  (* in each case, we'll want to get at the derivation of H *)
+  (* 每种情形我们都要用到 H 的推导 *)
     inversion H; clear H; subst; simpl; eauto.
   - (* var *)
     rename s into y. destruct (eqb_spec x y); subst.
@@ -2041,14 +1966,14 @@ Proof with eauto.
   - (* tm_case *)
     rename s into x1, s0 into x2.
     eapply T_Case...
-    + (* left arm *)
+    + (* 左分支 *)
       destruct (eqb_spec x x1); subst.
       * (* x = x1 *)
         rewrite update_shadow in H8. assumption.
       * (* x <> x1 *)
         apply IHt2.
         rewrite update_permute; auto.
-    + (* right arm *)
+    + (* 右分支 *)
       destruct (eqb_spec x x2); subst.
       * (* x = x2 *)
         rewrite update_shadow in H9. assumption.
@@ -2079,18 +2004,18 @@ Proof with eauto.
         rewrite (update_permute _ _ _ _ _ _ n) in H9.
         assumption.
 
-  (* Complete the proof. *)
+  (* 完成证明。 *)
 
   (* FILL IN HERE *) Admitted.
 
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Preservation *)
+(** *** 保型性 *)
 
 (** **** Exercise: 3 stars, standard (STLCExtended.preservation)
 
-    Complete the proof of [preservation]. *)
+    完成 [preservation] 的证明。 *)
 
 Theorem preservation : forall t t' T,
      <{ empty |-- t \in T }> ->
@@ -2099,10 +2024,9 @@ Theorem preservation : forall t t' T,
 Proof with eauto.
   intros t t' T HT. generalize dependent t'.
   remember empty as Gamma.
-  (* Proof: By induction on the given typing derivation.  Many
-     cases are contradictory ([T_Var], [T_Abs]).  We show just
-     the interesting ones. Again, we refer the reader to
-     StlcProp.v for explanations. *)
+  (* 证明：对给定的定型推导归纳。许多情形是矛盾的
+     （[T_Var]、[T_Abs]）。我们只展示有趣的情形。
+     再次请读者参见 StlcProp.v 中的解释。 *)
   induction HT;
     intros t' HE; subst; inversion HE; subst...
   - (* T_App *)
@@ -2123,9 +2047,9 @@ Proof with eauto.
       apply substitution_preserves_typing with <{{List T1}}>...
       apply substitution_preserves_typing with T1...
 
-  (* Complete the proof. *)
+  (* 完成证明。 *)
 
-  (* fst and snd *)
+  (* fst 与 snd *)
   (* FILL IN HERE *)
   (* let *)
   (* FILL IN HERE *)
@@ -2137,4 +2061,4 @@ Proof with eauto.
 
 End STLCExtended.
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

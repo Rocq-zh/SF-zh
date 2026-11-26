@@ -150,7 +150,7 @@
     volume       =   "3",
     year         =   "2026",
     publisher    =   "Electronic textbook",
-    note         =   {Version 2.0, \URL{http://softwarefoundations.cis.upenn.edu} },
+    note         =   {Version 2.1, \URL{http://softwarefoundations.cis.upenn.edu} },
     }
 *)
 
@@ -162,4 +162,4 @@
     NSF Expeditions grant 1521523, _The Science of Deep
     Specification_. *)
 
-(* 2026-06-19 18:18 *)
+(* 2026-11-26 07:23 *)

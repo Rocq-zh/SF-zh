@@ -1,26 +1,24 @@
-(** * Stlc: The Simply Typed Lambda-Calculus *)
+(** * Stlc: 简单类型 Lambda-演算 *)
 
-(** The simply typed lambda-calculus (STLC) is a tiny core
-    calculus embodying the key concept of _functional abstraction_.
-    This concept shows up in pretty much every real-world programming
-    language in some form (functions, procedures, methods, etc.).
+(** 【简单类型 Lambda-演算|Simply Typed Lambda-Calculus】（STLC）
+     是一个微型核心演算，体现了【函数抽象|Functional Abstraction】
+     这一关键概念。这个概念几乎以某种形式出现在每种真实世界的
+     编程语言中（函数、过程、方法等）。
 
-    We will follow exactly the same pattern as in the previous chapter
-    when formalizing this calculus (syntax, small-step semantics,
-    typing rules) and its main properties (progress and preservation).
-    The new technical challenges arise from the mechanisms of
-    _variable binding_ and _substitution_.  It will take some work to
-    deal with these. *)
+     我们要形式化这个演算的语法、小步语义与定型规则，
+     以及它的主要性质（可进性与保型性）。
+     这些将完全沿用上一章的模式。
+     新的技术挑战来自【变量绑定|Variable Binding】与
+     【替换|Substitution】机制。处理这些需要下一些功夫。 *)
 
-(** The STLC lives in the lower-left front corner of the famous
-    _lambda cube_ (also called the _Barendregt Cube_), which
-    visualizes three sets of features that can be added to its
-    simple core:
+(** STLC 位于著名的【lambda 立方|Lambda Cube】
+     （又称【Barendregt 立方|Barendregt Cube】）的左下前角。
+     该立方可视化了可以添加到其简单核心上的三组特性：
 
                                Calculus of Constructions
       type operators +--------+
-                    /|       /|
-                   / |      / |
+                     /|       /|
+                    / |      / |
      polymorphism +--------+  |
                   |  |     |  |
                   |  +-----|--+
@@ -29,19 +27,19 @@
                   +--------+ dependent types
                 STLC
 
-    Moving from bottom to top in the cube corresponds to adding
-    _polymorphic types_ like [forall X, X -> X].  Adding _just_
-    polymorphism gives us the famous Girard-Reynolds calculus, System F.
+     在立方中自下而上移动对应于添加【多态类型|Polymorphic
+     Types】，如 [forall X, X -> X]。只_添加_多态就得到
+     著名的 Girard-Reynolds 演算 System F。
 
-    Moving from front to back corresponds to adding _type operators_
-    like [list].
+     自前向后移动对应于添加【类型算子|Type Operators】，
+     如 [list]。
 
-    Moving from left to right corresponds to adding _dependent types_
-    like [forall n, array-of-size n].
+     自左向右移动对应于添加【依值类型|Dependent Types】，
+     如 [forall n, array-of-size n]。
 
-    The top right corner on the back, which combines all three features,
-    is called the _Calculus of Constructions_.  First studied by
-    Coquand and Huet, it forms the foundation of Rocq's logic. *)
+     背面右上角结合了全部三种特性，称为【构造演算|
+     Calculus of Constructions】。它最早由 Coquand 与 Huet 研究，
+     构成了 Rocq 逻辑的基础。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From Stdlib Require Import Strings.String.
@@ -50,27 +48,23 @@ From PLF Require Import Smallstep.
 Set Default Goal Selector "!".
 
 (* ################################################################# *)
-(** * Overview *)
+(** * 概览 *)
 
-(** The STLC is built on some collection of _base types_:
-    booleans, numbers, strings, etc.  The exact choice of base types
-    doesn't matter much -- the definition of the language as well as
-    its theoretical properties work out the same no matter what we
-    choose -- so for the sake of brevity let's take just [Bool] for
-    the moment.  In the next chapter we'll see how to add more
-    base types, and in later chapters we'll enrich the pure STLC with
-    other useful constructs like pairs, records, subtyping, and
-    mutable state.
+(** STLC 建立在某组【基本类型|Base Types】之上：
+     布尔值、数字、字符串等。基本类型的确切选择并不重要。
+     无论我们怎么选，语言的定义及其理论性质都是一样的。
+     所以为简洁起见，我们暂且只用 [Bool]。
+     下一章我们将看到如何添加更多基本类型。
+     后面的章节则会用序对、记录、子类型和可变状态等
+     其他有用构造来丰富纯 STLC。
 
-    Starting from boolean constants and conditionals, we add three
-    things:
-        - variables
-        - function abstractions
-        - application
+     从布尔常量与条件语句出发，我们添加三样东西：
+         - 变量
+         - 函数抽象
+         - 应用
 
-    This gives us the following collection of abstract syntax
-    constructors (written out first in informal BNF notation -- we'll
-    formalize it below).
+     这给出了下列抽象语法构造的集合
+     （先用非形式化 BNF 记号写出，下面会将其形式化）。
 
        t ::= x                         (variable)
            | \x:T,t                    (abstraction)
@@ -79,118 +73,109 @@ Set Default Goal Selector "!".
            | false                     (constant false)
            | if t1 then t2 else t3     (conditional)
 *)
-(** The [\] symbol in a function abstraction [\x:T,t] is usually
-    written as a Greek letter "lambda" (hence the name of the
-    calculus).  The variable [x] is called the _parameter_ to the
-    function; the term [t] is its _body_.  The annotation [:T]
-    specifies the type of arguments that the function can be applied
-    to. *)
+(** 函数抽象 [\x:T,t] 中的 [\] 符号通常写作希腊字母
+     「lambda」（演算由此得名）。变量 [x] 称为函数的
+     【参数|Parameter】；项 [t] 是它的【函数体|Body】。
+     注解 [:T] 指明函数可以被应用到的参数类型。 *)
 
-(** If you've seen lambda-calculus notation elsewhere, you might
-    be wondering why abstraction is written here as [\x:T,t] instead
-    of the usual "[\x:T.t]". The reason is that some user interfaces
-    for interacting with Rocq use periods to separate a file into
-    "sentences" to be passed separately to the Rocq top level. *)
+(** 如果你在别处见过 lambda-演算记号，你可能会疑惑
+     为什么这里的抽象写作 [\x:T,t] 而非通常的「[\x:T.t]」。
+     原因是某些与 Rocq 交互的用户界面用句点把文件分隔成
+     「句子」，再分别传给 Rocq 顶层。 *)
 
-(** Some examples:
+(** 一些示例：
 
       - [\x:Bool, x]
 
-        The identity function for booleans.
+        布尔值的恒等函数。
 
       - [(\x:Bool, x) true]
 
-        The identity function for booleans, applied to the boolean [true].
+        布尔值的恒等函数，应用于布尔值 [true]。
 
       - [\x:Bool, if x then false else true]
 
-        The boolean "not" function.
+        布尔值的「否定」函数。
 
       - [\x:Bool, true]
 
-        The constant function that takes every (boolean) argument to
-        [true]. *)
+        把每个（布尔值）参数都映到 [true] 的常量函数。 *)
 
 (**
       - [\x:Bool, \y:Bool, x]
 
-        A two-argument function that takes two booleans and returns
-        the first one. *)
+        接受两个布尔值并返回第一个的双参数函数。 *)
 
-(** (As in Rocq, a two-argument function in the
-    lambda-calculus is really a one-argument function whose body
-    is also a one-argument function.) *)
+(** （与 Rocq 一样，lambda-演算中的双参数函数
+     其实是一个单参数函数，其函数体也是单参数函数。） *)
 
 (**   - [(\x:Bool, \y:Bool, x) false true]
 
-        A two-argument function that takes two booleans and returns
-        the first one, applied to the booleans [false] and [true]. *)
+        接受两个布尔值并返回第一个的双参数函数，
+        应用于布尔值 [false] 与 [true]。 *)
 
-(** (As in Rocq, application associates to the left -- i.e., this
-    expression is parsed as [((\x:Bool, \y:Bool, x) false) true].) *)
+(** （与 Rocq 一样，应用是左结合的；也即，
+     这个表达式被解析为 [((\x:Bool, \y:Bool, x) false) true]。） *)
 
 (**
       - [\f:Bool->Bool, f (f true)]
 
-        A higher-order function that takes a _function_ [f] (from
-        booleans to booleans) as an argument, applies [f] to [true],
-        and applies [f] again to the result.
+        一个高阶函数。它接受一个（从布尔值到布尔值的）
+        _函数_ [f] 作为参数，先把 [f] 应用于 [true]，
+        再把 [f] 应用于结果。
 
       - [(\f:Bool->Bool, f (f true)) (\x:Bool, false)]
 
-        The same higher-order function, applied to the constantly
-        [false] function. *)
+        同一个高阶函数，应用于恒为 [false] 的函数。 *)
 
-(** As the last several examples show, the STLC is a language of
-    _higher-order_ functions: we can write down functions that take
-    other functions as arguments and/or return other functions as
-    results.
+(** 正如最后几个示例所示，STLC 是一个【高阶|Higher-Order】
+     函数的语言。我们可以写出接受其他函数作为参数的函数。
+     也可以写出返回其他函数作为结果的函数，或者两者兼有。
 
-    The STLC doesn't provide any primitive syntax for defining _named_
-    functions: i.e., all functions are "anonymous."  We'll see in chapter
-    [MoreStlc] that it is easy to add named functions -- indeed, the
-    fundamental naming and binding mechanisms are exactly the same.
+     STLC 不提供任何用于定义_有名_函数的原始语法；
+     也即，所有函数都是「匿名的」。我们将在
+     [MoreStlc] 一章中看到，添加有名函数很容易。
+     实际上，基本的命名与绑定机制完全相同。
 
-    The _types_ of the STLC include [Bool], which classifies the
-    boolean constants [true] and [false] as well as more complex
-    computations that yield booleans, plus _arrow types_ that classify
-    functions.
+     STLC 的【类型|Type】包括 [Bool]。它把布尔常量 [true]
+     与 [false]，以及产生布尔值的更复杂计算归为一类。
+     另有【箭头类型|Arrow Types】，把函数归为一类。
 
       T ::= Bool
           | T -> T
 *)
 (**
-    For example:
+    例如：
 
-      - [\x:Bool, false] has type [Bool->Bool]
+      - [\x:Bool, false] 有类型 [Bool->Bool]
 
-      - [\x:Bool, x] has type [Bool->Bool]
+      - [\x:Bool, x] 有类型 [Bool->Bool]
 
-      - [(\x:Bool, x) true] has type [Bool]
+      - [(\x:Bool, x) true] 有类型 [Bool]
 
-      - [\x:Bool, \y:Bool, x] has type [Bool->Bool->Bool]
-                              (i.e., [Bool -> (Bool->Bool)])
+      - [\x:Bool, \y:Bool, x] 有类型 [Bool->Bool->Bool]
+                              （即 [Bool -> (Bool->Bool)]）
 
-      - [(\x:Bool, \y:Bool, x) false] has type [Bool->Bool]
+      - [(\x:Bool, \y:Bool, x) false] 有类型 [Bool->Bool]
 
-      - [(\x:Bool, \y:Bool, x) false true] has type [Bool] *)
+      - [(\x:Bool, \y:Bool, x) false true] 有类型 [Bool] *)
 
 (* ################################################################# *)
-(** * Syntax *)
+(** * 语法 *)
 
-(** We next formalize the syntax of the STLC. *)
+(** 我们接下来形式化 STLC 的语法。 *)
 
 Module STLC.
 
 (* ================================================================= *)
-(** ** Types *)
+(** ** 类型 *)
 
 Inductive ty : Type :=
   | Ty_Bool  : ty
   | Ty_Arrow : ty -> ty -> ty.
 
 (* ================================================================= *)
-(** ** Terms *)
+(** ** 项 *)
 
 Inductive tm : Type :=
   | tm_var   : string -> tm
@@ -200,8 +185,8 @@ Inductive tm : Type :=
   | tm_false : tm
   | tm_if    : tm -> tm -> tm -> tm.
 
-(** We need some notation magic to set up the concrete syntax, as
-    we did in the [Imp] chapter... *)
+(** 我们需要一些记号魔法来建立具体语法，
+    正如在 [Imp] 一章中所做的那样…… *)
 
 Declare Scope stlc_scope.
 Delimit Scope stlc_scope with stlc.
@@ -231,7 +216,7 @@ Notation "'true'"  := tm_true (in custom stlc_tm at level 0).
 Notation "'false'"  := false (at level 1).
 Notation "'false'"  := tm_false (in custom stlc_tm at level 0).
 
-(** We'll write types inside of [<{{ ... }}>] brackets: *)
+(** 我们将类型写在 [<{{ ... }}>] 括号中： *)
 
 Check <{{ Bool }}>.
 Check <{{ Bool -> Bool }}>.
@@ -258,16 +243,16 @@ Hint Unfold x : core.
 Hint Unfold y : core.
 Hint Unfold z : core.
 
-(** The upshot of these notation definitions is that we can
-    write STLC terms in these brackets: [<{ .. }>] (similar to how we
-    wrote Imp commands) and STLC types in these brackets: [<{{ .. }}>].
+(** 这些记号定义的要点是，我们可以把 STLC 项
+     写在这些括号里：[<{ .. }>]（类似我们写 Imp 命令的方式）。
+     STLC 类型则写在括号 [<{{ .. }}>] 中。
 
-    As before, we can use [$(..)] to "escape" to arbitrary Rocq notation.
+     和以前一样，我们可以用 [$(..)] 「转义」到任意 Rocq 记号。
  *)
 
-(** And terms inside of [<{ .. }>] brackets: *)
+(** 项则写在 [<{ .. }>] 括号中： *)
 
-(** Examples... *)
+(** 示例…… *)
 
 Notation idB :=
   <{ \x:Bool, x }>.
@@ -282,63 +267,58 @@ Notation k := <{ \x:Bool, \y:Bool, x }>.
 
 Notation notB := <{ \x:Bool, if x then false else true }>.
 
-(** Note that an abstraction [\x:T,t] (formally, [tm_abs x T t]) is
-    always annotated with the type [T] of its parameter, in contrast
-    to Rocq (and other functional languages like ML, Haskell, etc.),
-    which use type inference to fill in missing annotations.  We're
-    not considering type inference at all here. *)
+(** 注意，抽象 [\x:T,t]（形式化地是 [tm_abs x T t]）
+     总是带有其参数类型 [T] 的注解。
+     这与 Rocq（以及 ML、Haskell 等其他函数式语言）相反。
+     后者用【类型推导|Type Inference】来填补缺失的注解。
+     我们这里完全不考虑类型推导。 *)
 
-(** (We write these as [Notation]s rather than [Definition]s to make
-    things easier for [auto].) *)
+(** （我们把这些写成 [Notation] 而非 [Definition]，
+     是为了让 [auto] 更容易处理。） *)
 
 (* ################################################################# *)
-(** * Operational Semantics *)
+(** * 操作语义 *)
 
-(** To define the small-step semantics of STLC terms, we begin,
-    as always, by defining the set of values.  Next, we define the
-    critical notions of _free variables_ and _substitution_, which are
-    used in the reduction rule for application expressions.  And
-    finally we give the small-step relation itself. *)
+(** 为了定义 STLC 项的小步语义，我们像往常一样
+     先定义值的集合。接着，我们定义_自由变量_与_替换_
+     这两个关键概念，它们用于应用表达式的归约规则。
+     最后，我们给出小步关系本身。 *)
 
 (* ================================================================= *)
-(** ** Values *)
+(** ** 值 *)
 
-(** To define the values of the STLC, we have a few cases to consider.
+(** 要定义 STLC 的值，我们有几种情形要考虑。
 
-    First, for the boolean part of the language, the situation is
-    clear: [true] and [false] are the only values.  An [if] expression
-    is never a value. *)
+    首先，对语言的布尔部分而言情况很清楚：
+    [true] 与 [false] 是仅有的值。
+    [if] 表达式永远不是值。 *)
 
-(** Second, an application is not a value: it represents a function
-    being invoked on some argument, which clearly still has work left
-    to do. *)
+(** 其次，应用不是值：它表示一个函数正被应用于某个参数，
+    显然还有工作要做。 *)
 
-(** Third, for abstractions, we have a choice:
+(** 第三，对抽象而言我们有一个选择：
 
-      - We can say that [\x:T, t] is a value only when [t] is a
-        value -- i.e., only if the function's body has been
-        reduced (as much as it can be without knowing what argument it
-        is going to be applied to).
+      - 我们可以说 [\x:T, t] 仅当 [t] 是值时才是值；
+        也即，函数体已尽可能归约，
+        归约时并不知道它将被应用到什么参数。
 
-      - Or we can say that [\x:T, t] is always a value, no matter
-        whether [t] is one or not -- in other words, we can say that
-        reduction stops at abstractions.
+      - 或者我们可以说 [\x:T, t] 总是值，无论 [t] 是否为值；
+        换句话说，归约止于抽象。
 
-    Our usual way of evaluating expressions in Gallina makes the first
-    choice -- for example,
+    我们在 Gallina 中求值表达式的惯常方式选择第一种；
+    例如，
 
          Compute (fun x:bool => 3 + 4)
 
-    yields:
+    产生：
 
          fun x:bool => 7
 
-    But Gallina is rather unusual in this respect.  Most functional
-    programming languages make the second choice -- reduction of a
-    function's body only begins when the function is actually applied
-    to an argument.
+    但 Gallina 在这方面相当不寻常。多数函数式编程语言
+    选择第二种。函数体的归约仅在函数实际被应用于参数时
+    才开始。
 
-    We also make the second choice here. *)
+    我们这里也选择第二种。 *)
 
 Inductive value : tm -> Prop :=
   | v_abs : forall x T2 t1,
@@ -350,74 +330,67 @@ Inductive value : tm -> Prop :=
 
 Hint Constructors value : core.
 
-(** Finally, we must consider what constitutes a _complete_ program.
+(** 最后，我们必须考虑什么构成一个_完整_的程序。
 
-    Intuitively, a "complete program" must not refer to any undefined
-    variables.  We'll see shortly how to define the _free_ variables
-    in a STLC term.  A complete program, then, is one that is
-    _closed_ -- that is, that contains no free variables.
+    直观地说，「完整的程序」不能引用任何未定义的变量。
+    我们很快会看到如何定义 STLC 项中的_自由_变量。
+    因此，完整的程序是_闭合_的；也即，它不含自由变量。
 
-    (Conversely, a term that may contain free variables is often
-    called an _open term_.) *)
+    （反过来，可能含自由变量的项常被称作_开项_。） *)
 
-(** Having made the choice not to reduce under abstractions, we don't
-    need to worry about whether variables are values, since we'll
-    always be reducing programs "from the outside in," and that means
-    the [step] relation will always be working with closed terms. *)
+(** 既然我们选择不在抽象下归约，就不必担心变量是否为值。
+    我们总是「由外向内」地归约程序，
+    所以 [step] 关系总是处理闭合项。 *)
 
 (* ================================================================= *)
-(** ** Substitution *)
+(** ** 替换 *)
 
-(** Now we come to the heart of the STLC: the operation of
-    substituting one term for a variable in another term.  This
-    operation is used below to define the operational semantics of
-    function application, where we will need to substitute the
-    argument term for the function parameter in the function's body.
-    For example, we reduce
+(** 现在我们来到 STLC 的核心：把一个项替换到另一个项中
+    的变量这一操作。下面用它来定义函数应用的操作语义。
+    这需要把参数项替换进函数体中的函数参数。
+    例如，我们把
 
        (\x:Bool, if x then true else x) false
 
-    to
+    归约到
 
        if false then true else false
 
-    by substituting [false] for the parameter [x] in the body of the
-    function.
+    办法是在函数体中把参数 [x] 替换为 [false]。
 
-    In general, we need to be able to substitute some given term [s]
-    for occurrences of some variable [x] in another term [t].
-    Informally, this is written [ [x:=s]t ] and pronounced "substitute
-    [s] for [x] in [t]." *)
+    一般来说，我们需要能够把给定的项 [s] 替换到另一个项 [t]
+    中某个变量 [x] 的出现处。非形式化地，这写作 [ [x:=s]t ]，
+    读作「在 [t] 中把 [x] 替换为 [s]」。 *)
 
-(** Here are some examples:
+(** 一些示例：
 
       - [[x:=true] (if x then true else false)]
-           yields [if true then true else false]
+           产生 [if true then true else false]
 
-      - [[x:=true] x] yields [true]
+      - [[x:=true] x] 产生 [true]
 
-      - [[x:=true] (if x then x else y)] yields [if true then true else y]
+      - [[x:=true] (if x then x else y)] 产生 [if true then true else y]
 
-      - [[x:=true] y] yields [y]
+      - [[x:=true] y] 产生 [y]
 
-      - [[x:=true] false] yields [false] (vacuous substitution)
+      - [[x:=true] false] 产生 [false]（空洞的替换）
 
       - [[x:=true] (\y:Bool, if y then x else false)]
-           yields [\y:Bool, if y then true else false]
+           产生 [\y:Bool, if y then true else false]
 
-      - [[x:=true] (\y:Bool, x)] yields [\y:Bool, true]
+      - [[x:=true] (\y:Bool, x)] 产生 [\y:Bool, true]
 
-      - [[x:=true] (\y:Bool, y)] yields [\y:Bool, y]
+      - [[x:=true] (\y:Bool, y)] 产生 [\y:Bool, y]
 
-      - [[x:=true] (\x:Bool, x)] yields [\x:Bool, x]
+      - [[x:=true] (\x:Bool, x)] 产生 [\x:Bool, x]
 
-    The last example is key: substituting [x] with [true] in
-    [\x:Bool, x] does _not_ yield [\x:Bool, true]!  The reason for
-    this is that the [x] in the body of [\x:Bool, x] is _bound_ by the
-    abstraction: it is a new, local name that just happens to be
-    spelled the same as some global name [x]. *)
+    最后一个示例很关键：在 [\x:Bool, x] 中把 [x] 替换为
+    [true] _不会_ 产生 [\x:Bool, true]！
+    原因是 [\x:Bool, x] 体中的 [x] 被该抽象_绑定_了。
+    它是一个新的、局部的名字。
+    它只是恰好与某个全局名 [x] 写法相同。 *)
 
-(** Here is the definition, informally...
+(** 非形式化的定义如下……
 
        [x:=s]x               = s
        [x:=s]y               = y                     if x <> y
@@ -430,7 +403,7 @@ Hint Constructors value : core.
                        if [x:=s]t1 then [x:=s]t2 else [x:=s]t3
 *)
 
-(** ... and formally: *)
+(** ……以及形式化的： *)
 
 Reserved Notation "'[' x ':=' s ']' t" (in custom stlc_tm at level 5, x global, s custom stlc_tm,
       t custom stlc_tm at next level, right associativity).
@@ -453,64 +426,61 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
 
 where "'[' x ':=' s ']' t" := (subst x s t) (in custom stlc_tm).
 
-(** _Technical note_: Substitution also becomes trickier to define if
-    we consider the case where [s], the term being substituted for a
-    variable in some other term, may itself contain free variables. *)
+(** _技术注记_：[s] 是被用来替换某个其他项中变量的项。
+    若它本身也可能含自由变量，替换的定义会更棘手一些。 *)
 
-(** Here is an example of how things would become trickier if one were
-    to substitute _open_ terms. Using the simple definition of
-    substitution above to substitute the open term
+(** 这里有一个示例，说明若替换_开_项，事情会如何变得更棘手。
+    用上面简单的替换定义，把开项
 
       s = \x:Bool, r
 
-    (where [r] is a _free_ reference to some global resource) for
-    the free variable [z] in the term
+    替换到项
 
       t = \r:Bool, z
 
-    where [r] is a bound variable, we would get
+    中的自由变量 [z]。这里 [s] 中的 [r] 是对某个全局资源的
+    _自由_引用，而 [t] 开头的 [r] 是绑定变量。
+    我们会得到
 
       \r:Bool, \x:Bool, r
 
-    where the free reference to [r] in [s] has been "captured" by
-    the binder at the beginning of [t]. *)
+    其中 [s] 里对 [r] 的自由引用被 [t] 开头的绑定子
+    「捕获」了。 *)
 
-(** Why would this be bad?  Because it violates the principle that the
-    names of bound variables do not matter.  For example, if we rename
-    the bound variable in [t], e.g., let
+(** 为什么这很糟糕？因为它违反了绑定变量的名字
+    无关紧要这一原则。例如，若我们把 [t] 中的绑定变量
+    改名，比如令
 
       t' = \w:Bool, z
 
-    then [[z:=s]t'] is
+    那么 [[z:=s]t'] 是
 
       \w:Bool, \x:Bool, r
 
-    which does not behave the same as the substituting in the original t:
+    它的行为与在原 t 中替换
 
       [z:=s]t = \r:Bool, \x:Bool, r
 
-    That is, renaming a bound variable in [t] would change how [t]
-    behaves under our simple substitution. So substitution gets more
-    complicated in that setting, but fortunately we don't have that
-    problem in our STLC variant. *)
+    并不相同。也就是说，在 [t] 中给绑定变量改名
+    会改变 [t] 在我们的简单替换下的行为。
+    所以在那种设定下替换会更复杂，
+    但幸运的是我们的 STLC 变体没有这个问题。 *)
 
-(** See, for example, [Aydemir 2008] (in Bib.v) for further discussion
-    of this issue. *)
+(** 关于这一问题的更多讨论，
+     参见例如 [Aydemir 2008] (in Bib.v)。 *)
 
-(** Fortunately, since we are only interested here in defining the
-    [step] relation on _closed_ terms (i.e., terms like [\x:Bool, x]
-    that include binders for all of the variables they mention), we
-    can sidestep this extra complexity, but it must be dealt with when
-    formalizing richer languages. *)
+(** 幸运的是，我们这里只关心在_闭合_项上定义 [step] 关系。
+    闭合项即像 [\x:Bool, x] 这样、为其提到的所有变量
+    都包含绑定子的项。这样我们可以绕开这额外的复杂性；
+    但在形式化更丰富的语言时必须处理它。 *)
 (** **** Exercise: 3 stars, standard (substi_correct)
 
-    The definition that we gave above uses Rocq's [Fixpoint] facility
-    to define substitution as a _function_.  Suppose, instead, we
-    wanted to define substitution as an inductive _relation_ [substi].
-    We've begun the definition by providing the [Inductive] header and
-    one of the constructors; your job is to fill in the rest of the
-    constructors and prove that the relation you've defined coincides
-    with the function given above. *)
+    我们上面给出的定义使用 Rocq 的 [Fixpoint] 功能
+    把替换定义为一个_函数_。假设相反，
+    我们想把替换定义为归纳_关系_ [substi]。
+    我们已给出 [Inductive] 头和其中一个构造子作为开始。
+    你的任务是补全其余构造子，并证明你定义的关系
+    与上面给出的函数一致。 *)
 
 Inductive substi (s : tm) (x : string) : tm -> tm -> Prop :=
   | s_var1 :
@@ -527,20 +497,18 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Reduction *)
+(** ** 归约 *)
 
-(** The small-step reduction relation for STLC now follows the
-    same pattern as the ones we have seen before.  Intuitively, to
-    reduce a function application, we first reduce its left-hand
-    side (the function) until it becomes an abstraction; then we
-    reduce its right-hand side (the argument) until it is also a
-    value; and finally we substitute the argument for the bound
-    variable in the body of the abstraction.  This last rule, written
-    informally as
+(** STLC 的小步归约关系现在遵循与以前见过的
+    相同的模式。直观地说，要归约一个函数应用，
+    我们先归约它的左边（函数），直到它成为抽象。
+    再归约它的右边（参数），直到它也成为值。
+    最后在抽象的函数体中把参数替换给绑定变量。
+    这最后一条规则非形式化地写作
 
       (\x:T,t12) v2 --> [x:=v2] t12
 
-    is traditionally called _beta-reduction_. *)
+    传统上称作【beta 归约|Beta-Reduction】。 *)
 
 (**
                               value v
@@ -556,7 +524,7 @@ Proof.
                            ----------------                           (ST_App2)
                            v1 t2 --> v1 t2'
 *)
-(** ... plus the usual rules for conditionals:
+(** ……还有条件语句的通常规则：
 
                     --------------------------------               (ST_IfTrue)
                     (if true then t1 else t2) --> t1
@@ -569,14 +537,14 @@ Proof.
       (if t1 then t2 else t3) --> (if t1' then t2 else t3)
 *)
 
-(** This is _call by value_ reduction: to reduce an
-    application [(t1 t2)], we
-      - first reduce [t1] to a value: a function [\x:T,t]
-      - then reduce the argument [t2] to a value [v]
-      - then reduce the application itself by substituting [v] for
-        the bound variable [x] in the body [t]. *)
+(** 这是_传值调用|Call-by-Value_归约：要归约应用
+    [(t1 t2)]，我们
+      - 先把 [t1] 归约到值：一个函数 [\x:T,t]
+      - 再把参数 [t2] 归约到值 [v]
+      - 最后通过在函数体 [t] 中把绑定变量 [x]
+        替换为 [v] 来归约应用本身。 *)
 
-(** Formally: *)
+(** 形式化地： *)
 
 Reserved Notation "t '-->' t'" (at level 40).
 
@@ -607,13 +575,13 @@ Notation multistep := (multi step).
 Notation "t1 '-->*' t2" := (multistep t1 t2) (at level 40).
 
 (* ================================================================= *)
-(** ** Examples *)
+(** ** 示例 *)
 
-(** Example:
+(** 示例：
 
       (\x:Bool->Bool, x) (\x:Bool, x) -->* \x:Bool, x
 
-    i.e.,
+    即
 
       idBB idB -->* idB
 *)
@@ -627,12 +595,12 @@ Proof.
   - simpl.
     apply multi_refl.  Qed.
 
-(** Example:
+(** 示例：
 
       (\x:Bool->Bool, x) ((\x:Bool->Bool, x) (\x:Bool, x))
             -->* \x:Bool, x
 
-    i.e.,
+    即
 
       (idBB (idBB idB)) -->* idB.
 *)
@@ -648,14 +616,14 @@ Proof.
     + apply ST_AppAbs. simpl. auto.
     + simpl. apply multi_refl.  Qed.
 
-(** Example:
+(** 示例：
 
       (\x:Bool->Bool, x)
          (\x:Bool, if x then false else true)
          true
             -->* false
 
-    i.e.,
+    即
 
        (idBB notB) true -->* false.
 *)
@@ -671,18 +639,18 @@ Proof.
       * apply ST_IfTrue.
       * apply multi_refl.  Qed.
 
-(** Example:
+(** 示例：
 
       (\x:Bool -> Bool, x)
          ((\x:Bool, if x then false else true) true)
             -->* false
 
-    i.e.,
+    即
 
       idBB (notB true) -->* false.
 
-    (Note that this term doesn't actually typecheck; even so, we can
-    ask how it reduces.)
+    （注意这个项实际上不能通过类型检查；即便如此，
+    我们仍可以问它如何归约。）
 *)
 
 Lemma step_example4 :
@@ -697,8 +665,8 @@ Proof.
       * apply ST_AppAbs. auto.
       * simpl. apply multi_refl.  Qed.
 
-(** We can use the [normalize] tactic defined in the [Smallstep] chapter
-    to simplify these proofs. *)
+(** 我们可以使用 [Smallstep] 一章中定义的
+    [normalize] 策略来简化这些证明。 *)
 
 Lemma step_example1' :
   <{idBB idB}> -->* idB.
@@ -718,7 +686,7 @@ Proof. normalize.  Qed.
 
 (** **** Exercise: 2 stars, standard (step_example5)
 
-    Try to do this one both with and without [normalize]. *)
+    试着在使用与不使用 [normalize] 两种情况下都做一遍。 *)
 
 Lemma step_example5 :
        <{idBBBB idBB idB}>
@@ -734,54 +702,54 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Typing *)
+(** * 定型 *)
 
-(** Next we consider the typing relation of the STLC, which is
-    meant to prevent reduction from getting stuck. *)
+(** 接下来我们考虑 STLC 的定型关系，
+    它旨在防止归约卡住。 *)
 
-(** For instance, the following two STLC terms are both stuck
-    [if \x:Bool,x then true else false] (where we branch on a function
-    as a boolean) and [true false] (where we apply a boolean as a
-    function). *)
+(** 例如，下列两个 STLC 项都是卡住的：
+    [if \x:Bool,x then true else false]
+    （我们把函数当作布尔值来分支）
+    以及 [true false]（我们把布尔值当作函数来应用）。 *)
 
 (* ================================================================= *)
-(** ** Contexts *)
+(** ** 语境 *)
 
-(** Although we are primarily interested in the binary relation
-    [|-- t \in T], relating a closed term [t] to its type [T], we need
-    to generalize a bit to make the definitions work.
+(** 我们主要关心把闭合项 [t] 与它的类型 [T]
+    联系起来的二元关系 [|-- t \in T]。
+    但我们需要稍微泛化一下，才能让定义行得通。
 
-    Consider checking that [\x:T11,t12] has type
-    [T11->T12]. Intuitively, we need to check that [t12] has type
-    [T12]. However, we have removed the binder [\x], so [x] may occur
-    free in [t12] (that is, [t12] may be _open_).  While checking that
-    [t12] has type [T12], we must remember that [x] has type [T11], in
-    order to deal with these free occurrences of [x]. Similarly, [t12]
-    itself could contain abstractions, and typechecking their bodies
-    could require looking up the declared types of yet more free
-    variables.
+    考虑检查 [\x:T11,t12] 是否具有类型 [T11->T12]。
+    直观地说，我们需要检查 [t12] 是否具有类型 [T12]。
+    然而，我们已经移除了绑定子 [\x]，所以 [x] 可能在
+    [t12] 中自由出现（也即 [t12] 可能是_开_的）。
+    在检查 [t12] 是否具有类型 [T12] 的同时，
+    我们必须记住 [x] 具有类型 [T11]，以便处理 [x]
+    的这些自由出现。类似地，[t12] 本身也可能包含抽象。
+    对它们的函数体做类型检查时，
+    可能需要查找更多自由变量的声明类型。
 
-    To keep track of all this, we add a third element to the relation,
-    a _typing context_ [Gamma], which records the types of the
-    variables that may occur free in a term -- that is, Gamma is a
-    partial map from variables to types.
+    为了追踪所有这些，我们向关系中添加第三个成分：
+    一个【定型语境|Typing Context】[Gamma]。
+    它记录项中可能自由出现的变量的类型。
+    也即，Gamma 是从变量到类型的偏映射。
 
-    The new _typing judgment_ is written [Gamma |-- t \in T] and
-    informally read as "term [t] has type [T], given the types of free
-    variables in [t] as specified by [Gamma]".
+    新的【定型判断|Typing Judgment】写作 [Gamma |-- t \in T]，
+    非形式化地读作「在 [t] 中自由变量的类型
+    由 [Gamma] 指定的前提下，项 [t] 具有类型 [T]」。
 
-    We'll also write [x |-> T ; Gamma] for "update the partial map
-    [Gamma] so that it maps [x] to [T]," following the notation from
-    the [Maps] chapter.
+    我们还将仿照 [Maps] 一章的记号，
+    把 [x |-> T ; Gamma] 写作「更新偏映射 [Gamma]
+    使它把 [x] 映到 [T]」。
 
-    With these refinements, we are ready to give informal and formal
-    specifications of the typing relation.
+    有了这些细化，我们就可以给出定型关系的
+    非形式化与形式化规约了。
 *)
 
 Definition context := partial_map ty.
 
 (* ================================================================= *)
-(** ** Typing Relation *)
+(** ** 定型关系 *)
 
 (**
                             Gamma x = T1
@@ -807,12 +775,11 @@ Definition context := partial_map ty.
     -----------------------------------------------------------------    (T_If)
                   Gamma |-- if t1 then t2 else t3 \in T
 
-    We can read the three-place relation [Gamma |-- t \in T] as:
-    "under the assumptions in Gamma, the term [t] has the type [T]." *)
+    我们可以把三元关系 [Gamma |-- t \in T] 读作：
+    「在 Gamma 中的假设下，项 [t] 具有类型 [T]。」 *)
 
-(** In the formal development, we write this judgment in
-    [<{ .. }>] brackets, as introduced by the following notational
-    conventions. *)
+(** 在形式化展开中，我们把这一判断写在 [<{ .. }>] 括号中，
+     由下列记号约定引入。 *)
 
 
 
@@ -853,22 +820,22 @@ where "<{ Gamma '|--' t '\in' T }>" := (has_type Gamma t T) : stlc_scope.
 Hint Constructors has_type : core.
 
 (* ================================================================= *)
-(** ** Examples *)
+(** ** 示例 *)
 
 Example typing_example_1 :
   <{ empty |-- \x:Bool, x \in Bool -> Bool }>.
 Proof. eauto. Qed.
 
-(** Note that, since we added the [has_type] constructors to the hints
-    database, [eauto] can solve this one immediately. *)
+(** 注意，由于我们把 [has_type] 构造子加入了提示数据库，
+    [eauto] 可以立即解决这个。 *)
 
-(** For what it's worth, in this case [auto] works too, since our term
-    contains no application nodes: *)
+(** 话虽如此，这种情况下 [auto] 也行，
+    因为我们的项不含应用节点： *)
 Example typing_example_1' :
   <{ empty |-- \x:Bool, x \in Bool -> Bool }>.
 Proof. auto.  Qed.
 
-(** More examples:
+(** 更多示例：
 
        empty |-- \x:Bool, \y:Bool->Bool, y (y x)
              \in Bool -> (Bool->Bool) -> Bool.
@@ -884,8 +851,8 @@ Proof. eauto 20. Qed.
 
 (** **** Exercise: 2 stars, standard, optional (typing_example_2_full)
 
-    Prove the same result without using [auto], [eauto], or
-    [eapply] (or [...]). *)
+    不使用 [auto]、[eauto] 或 [eapply]（或 [...]）
+    证明同一结果。 *)
 
 Example typing_example_2_full :
  <{ empty |--
@@ -899,7 +866,7 @@ Proof.
 
 (** **** Exercise: 2 stars, standard (typing_example_3)
 
-    Formally prove the following typing derivation holds:
+    形式化地证明下列定型导出式成立：
 
     exists T,
        empty |-- \x:Bool->Bool, \y:Bool->Bool, \z:Bool,
@@ -919,9 +886,9 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** We can also show that some terms are _not_ typable.  For example,
-    we can check that there is no typing derivation assigning a type
-    to the term [\x:Bool, \y:Bool, x y] -- i.e.,
+(** 我们也可以表明某些项_不可_定型。例如，
+    我们可以检查不存在为项 [\x:Bool, \y:Bool, x y]
+    指派类型的定型导出式；也即
 
     ~ exists T,
         empty |-- \x:Bool, \y:Bool, x y \in T.
@@ -936,8 +903,8 @@ Example typing_nonexample_1 :
         T }>.
 Proof.
   intros Hc. destruct Hc as [T Hc].
-  (* The [clear] tactic is useful here for tidying away bits of
-     the context that we're not going to need again. *)
+  (* 这里 [clear] 策略有助于清理掉
+     我们不再需要的语境片段。 *)
   inversion Hc; subst; clear Hc.
   inversion H4; subst; clear H4.
   inversion H5; subst; clear H5 H4.
@@ -947,7 +914,7 @@ Qed.
 
 (** **** Exercise: 3 stars, standard, optional (typing_nonexample_3)
 
-    Another nonexample:
+    另一个反例：
 
     ~ (exists S T,
           empty |-- \x:S, x x \in T).
@@ -963,4 +930,4 @@ Proof.
 
 End STLC.
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

@@ -103,6 +103,11 @@ function slideDeactivate() {
 
 /* Set up appropriate input handlers */
 $(document).keydown(function (event) {
+    /* Leave the arrow keys alone while an editor has focus (jsCoq's
+     * CodeMirror panes, inputs); otherwise cursor movement in a proof
+     * flips slides. */
+    if ($(event.target).closest('.CodeMirror, input, textarea, [contenteditable]').length)
+        return true;
     if (slideMode) {
         if (event.keyCode == KEYS.prev) {
             slideNavigate('left');

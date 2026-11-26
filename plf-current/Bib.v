@@ -1,9 +1,13 @@
-(** * Bib: Bibliography *)
+(** * Bib: 参考文献 *)
 
 (* ################################################################# *)
-(** * Resources cited in this volume *)
+(** * 本卷引用的资源 *)
 
 (**
+[Ahmed 2015] Amal Ahmed (transcribed by Lars Skorstengaard), An
+  Introduction to Logical Relations, Oregon Programming Languages Summer
+  School lectures, July 2015,
+  {https://www.cs.uoregon.edu/research/summerschool/summer16/notes/AhmedLR.pdf}
 
 [Aydemir 2008] Brian Aydemir, Arthur Charguéraud, Benjamin
   C. Pierce, Randy Pollack, and Stephanie Weirich. Engineering Formal
@@ -39,4 +43,4 @@
 
 (** $Date$ *)
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

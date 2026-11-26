@@ -12,7 +12,7 @@ Ltac check_type A B :=
     | ?T => first [unify T B; idtac "Type: ok" | idtac "Type: wrong - should be (" B ")"]
     end.
 
-Ltac print_manual_grade A :=
+Tactic Notation "print_manual_grade" constr(A) :=
     match eval compute in A with
     | Some (_ ?S ?C) =>
         idtac "Score:"  S;
@@ -32,6 +32,30 @@ Import Check.
 
 Goal True.
 
+idtac "-------------------  noninterferent_secure_com1'  --------------------".
+idtac " ".
+
+idtac "#> secure_com1'_leaves_X_eq_42".
+idtac "Possible points: 1".
+check_type @secure_com1'_leaves_X_eq_42 (
+(forall (s s' : Imp.state) (_ : Imp.ceval secure_com1' s s'),
+ @eq nat (s' Imp.X) 42)).
+idtac "Assumptions:".
+Abort.
+Print Assumptions secure_com1'_leaves_X_eq_42.
+Goal True.
+idtac " ".
+
+idtac "#> noninterferent_secure_com1'".
+idtac "Possible points: 1".
+check_type @noninterferent_secure_com1' (
+(Noninterference.noninterferent_com Noninterference.LXP secure_com1')).
+idtac "Assumptions:".
+Abort.
+Print Assumptions noninterferent_secure_com1'.
+Goal True.
+idtac " ".
+
 idtac "-------------------  not_cf_wt_noninterferent_com  --------------------".
 idtac " ".
 
@@ -39,52 +63,57 @@ idtac "#> not_cf_wt_noninterferent_com".
 idtac "Possible points: 1".
 check_type @not_cf_wt_noninterferent_com (
 (not
-   (cf_well_typed xpub (CIf (BEq (AId Y) (ANum 0)) (CAsgn Z (ANum 0)) CSkip)))).
+   (cf_well_typed Noninterference.LXP
+      (Imp.CIf (Imp.BEq (Imp.AId Imp.Y) (Imp.ANum 0))
+         (Imp.CAsgn Imp.Z (Imp.ANum 0)) Imp.CSkip)))).
 idtac "Assumptions:".
 Abort.
 Print Assumptions not_cf_wt_noninterferent_com.
 Goal True.
 idtac " ".
 
-idtac "-------------------  ts_typechecker  --------------------".
+idtac "-------------------  ts_type_checker  --------------------".
 idtac " ".
 
-idtac "#> ts_typechecker".
+idtac "#> ts_type_checker".
 idtac "Possible points: 2".
-check_type @ts_typechecker ((forall (_ : pub_vars) (_ : label) (_ : com), bool)).
+check_type @ts_type_checker (
+(forall (_ : Noninterference.label_map) (_ : Noninterference.label)
+   (_ : Imp.com),
+ bool)).
 idtac "Assumptions:".
 Abort.
-Print Assumptions ts_typechecker.
+Print Assumptions ts_type_checker.
 Goal True.
 idtac " ".
 
-idtac "-------------------  ts_typechecker_sound  --------------------".
+idtac "-------------------  ts_type_checker_sound  --------------------".
 idtac " ".
 
-idtac "#> ts_typechecker_sound".
+idtac "#> ts_type_checker_sound".
 idtac "Possible points: 2".
-check_type @ts_typechecker_sound (
-(forall (P : pub_vars) (pc : label) (c : com)
-   (_ : @eq bool (ts_typechecker P pc c) true),
- ts_well_typed P pc c)).
+check_type @ts_type_checker_sound (
+(forall (L : Noninterference.label_map) (pc : Noninterference.label)
+   (c : Imp.com) (_ : @eq bool (ts_type_checker L pc c) true),
+ ts_well_typed L pc c)).
 idtac "Assumptions:".
 Abort.
-Print Assumptions ts_typechecker_sound.
+Print Assumptions ts_type_checker_sound.
 Goal True.
 idtac " ".
 
-idtac "-------------------  ts_typechecker_complete  --------------------".
+idtac "-------------------  ts_type_checker_complete  --------------------".
 idtac " ".
 
-idtac "#> ts_typechecker_complete".
+idtac "#> ts_type_checker_complete".
 idtac "Possible points: 2".
-check_type @ts_typechecker_complete (
-(forall (P : pub_vars) (pc : label) (c : com)
-   (_ : @eq bool (ts_typechecker P pc c) false),
- not (ts_well_typed P pc c))).
+check_type @ts_type_checker_complete (
+(forall (L : Noninterference.label_map) (pc : Noninterference.label)
+   (c : Imp.com) (_ : @eq bool (ts_type_checker L pc c) false),
+ not (ts_well_typed L pc c))).
 idtac "Assumptions:".
 Abort.
-Print Assumptions ts_typechecker_complete.
+Print Assumptions ts_type_checker_complete.
 Goal True.
 idtac " ".
 
@@ -94,10 +123,37 @@ idtac " ".
 idtac "#> not_ts_non_termination_com".
 idtac "Possible points: 1".
 check_type @not_ts_non_termination_com (
-(not (ts_well_typed xpub public termination_leak))).
+(not
+   (ts_well_typed Noninterference.LXP Noninterference.public
+      Noninterference.termination_leak))).
 idtac "Assumptions:".
 Abort.
 Print Assumptions not_ts_non_termination_com.
+Goal True.
+idtac " ".
+
+idtac "-------------------  cf_well_typed_tsni  --------------------".
+idtac " ".
+
+idtac "#> cf_well_typed_ts_well_typed".
+idtac "Possible points: 1".
+check_type @cf_well_typed_ts_well_typed (
+(forall (L : Noninterference.label_map) (c : Imp.com) (_ : cf_well_typed L c),
+ ts_well_typed L Noninterference.public c)).
+idtac "Assumptions:".
+Abort.
+Print Assumptions cf_well_typed_ts_well_typed.
+Goal True.
+idtac " ".
+
+idtac "#> cf_well_typed_tsni".
+idtac "Possible points: 1".
+check_type @cf_well_typed_tsni (
+(forall (L : Noninterference.label_map) (c : Imp.com) (_ : cf_well_typed L c),
+ tsni_com L c)).
+idtac "Assumptions:".
+Abort.
+Print Assumptions cf_well_typed_tsni.
 Goal True.
 idtac " ".
 
@@ -107,7 +163,8 @@ idtac " ".
 idtac "#> cf_well_typed_ts_cf_secure".
 idtac "Possible points: 6".
 check_type @cf_well_typed_ts_cf_secure (
-(forall (P : pub_vars) (c : com) (_ : cf_well_typed P c), ts_cf_secure P c)).
+(forall (L : Noninterference.label_map) (c : Imp.com) (_ : cf_well_typed L c),
+ ts_cf_secure L c)).
 idtac "Assumptions:".
 Abort.
 Print Assumptions cf_well_typed_ts_cf_secure.
@@ -117,34 +174,36 @@ idtac " ".
 idtac "-------------------  public_outputs  --------------------".
 idtac " ".
 
-idtac "#> OUTPUT.oni_typechecker_sound".
+idtac "#> OUTPUT.oni_type_checker_sound".
 idtac "Possible points: 0.5".
-check_type @OUTPUT.oni_typechecker_sound (
-(forall (P : pub_vars) (pc : label) (c : OUTPUT.com)
-   (_ : @eq bool (OUTPUT.oni_typechecker P pc c) true),
- OUTPUT.oni_well_typed P pc c)).
+check_type @OUTPUT.oni_type_checker_sound (
+(forall (L : Noninterference.label_map) (pc : Noninterference.label)
+   (c : OUTPUT.com) (_ : @eq bool (OUTPUT.oni_type_checker L pc c) true),
+ OUTPUT.oni_well_typed L pc c)).
 idtac "Assumptions:".
 Abort.
-Print Assumptions OUTPUT.oni_typechecker_sound.
+Print Assumptions OUTPUT.oni_type_checker_sound.
 Goal True.
 idtac " ".
 
-idtac "#> OUTPUT.oni_typechecker_complete".
+idtac "#> OUTPUT.oni_type_checker_complete".
 idtac "Possible points: 0.5".
-check_type @OUTPUT.oni_typechecker_complete (
-(forall (P : pub_vars) (pc : label) (c : OUTPUT.com)
-   (_ : @eq bool (OUTPUT.oni_typechecker P pc c) false),
- not (OUTPUT.oni_well_typed P pc c))).
+check_type @OUTPUT.oni_type_checker_complete (
+(forall (L : Noninterference.label_map) (pc : Noninterference.label)
+   (c : OUTPUT.com) (_ : @eq bool (OUTPUT.oni_type_checker L pc c) false),
+ not (OUTPUT.oni_well_typed L pc c))).
 idtac "Assumptions:".
 Abort.
-Print Assumptions OUTPUT.oni_typechecker_complete.
+Print Assumptions OUTPUT.oni_type_checker_complete.
 Goal True.
 idtac " ".
 
 idtac "#> OUTPUT.not_ni_wt_output1".
 idtac "Possible points: 0.5".
 check_type @OUTPUT.not_ni_wt_output1 (
-(not (OUTPUT.oni_well_typed xpub public OUTPUT.output_insecure_com1))).
+(not
+   (OUTPUT.oni_well_typed Noninterference.LXP Noninterference.public
+      OUTPUT.output_insecure_com1))).
 idtac "Assumptions:".
 Abort.
 Print Assumptions OUTPUT.not_ni_wt_output1.
@@ -154,30 +213,33 @@ idtac " ".
 idtac "#> OUTPUT.not_ni_wt_output2".
 idtac "Possible points: 0.5".
 check_type @OUTPUT.not_ni_wt_output2 (
-(not (OUTPUT.oni_well_typed xpub public OUTPUT.output_insecure_com2))).
+(not
+   (OUTPUT.oni_well_typed Noninterference.LXP Noninterference.public
+      OUTPUT.output_insecure_com2))).
 idtac "Assumptions:".
 Abort.
 Print Assumptions OUTPUT.not_ni_wt_output2.
 Goal True.
 idtac " ".
 
-idtac "#> OUTPUT.weaken_pc".
-idtac "Possible points: 1".
-check_type @OUTPUT.weaken_pc (
-(forall (P : pub_vars) (pc1 pc2 : label) (c : OUTPUT.com)
-   (_ : OUTPUT.oni_well_typed P pc1 c) (_ : @eq bool (can_flow pc2 pc1) true),
- OUTPUT.oni_well_typed P pc2 c)).
+idtac "#> OUTPUT.oni_well_typed_noninterferent".
+idtac "Possible points: 3".
+check_type @OUTPUT.oni_well_typed_noninterferent (
+(forall (L : Noninterference.label_map) (pc : Noninterference.label)
+   (c : OUTPUT.com) (_ : OUTPUT.oni_well_typed L pc c),
+ OUTPUT.noninterferent L c)).
 idtac "Assumptions:".
 Abort.
-Print Assumptions OUTPUT.weaken_pc.
+Print Assumptions OUTPUT.oni_well_typed_noninterferent.
 Goal True.
 idtac " ".
 
 idtac "#> OUTPUT.secret_run_no_output".
 idtac "Possible points: 2".
 check_type @OUTPUT.secret_run_no_output (
-(forall (P : pub_vars) (c : OUTPUT.com) (s s' : state) 
-   (os : OUTPUT.outputs) (_ : OUTPUT.oni_well_typed P secret c)
+(forall (L : Noninterference.label_map) (c : OUTPUT.com) 
+   (s s' : Imp.state) (os : OUTPUT.outputs)
+   (_ : OUTPUT.oni_well_typed L Noninterference.secret c)
    (_ : OUTPUT.oceval c s s' os),
  @eq OUTPUT.outputs os (@nil nat))).
 idtac "Assumptions:".
@@ -186,24 +248,12 @@ Print Assumptions OUTPUT.secret_run_no_output.
 Goal True.
 idtac " ".
 
-idtac "#> OUTPUT.oni_well_typed_noninterferent".
-idtac "Possible points: 2".
-check_type @OUTPUT.oni_well_typed_noninterferent (
-(forall (P : pub_vars) (c : OUTPUT.com)
-   (_ : OUTPUT.oni_well_typed P public c),
- OUTPUT.noninterferent P c)).
-idtac "Assumptions:".
-Abort.
-Print Assumptions OUTPUT.oni_well_typed_noninterferent.
-Goal True.
-idtac " ".
-
 idtac "#> OUTPUT.oni_well_typed_output_secure".
 idtac "Possible points: 3".
 check_type @OUTPUT.oni_well_typed_output_secure (
-(forall (P : pub_vars) (c : OUTPUT.com)
-   (_ : OUTPUT.oni_well_typed P public c),
- OUTPUT.output_secure P c)).
+(forall (L : Noninterference.label_map) (pc : Noninterference.label)
+   (c : OUTPUT.com) (_ : OUTPUT.oni_well_typed L pc c),
+ OUTPUT.output_secure L c)).
 idtac "Assumptions:".
 Abort.
 Print Assumptions OUTPUT.oni_well_typed_output_secure.
@@ -212,8 +262,8 @@ idtac " ".
 
 idtac " ".
 
-idtac "Max points - standard: 24".
-idtac "Max points - advanced: 24".
+idtac "Max points - standard: 28".
+idtac "Max points - advanced: 28".
 idtac "".
 idtac "Allowed Axioms:".
 idtac "functional_extensionality".
@@ -231,36 +281,42 @@ idtac "  - A list of pending axioms, containing unproven assumptions. In this ca
 idtac "    the exercise is considered complete, if the axioms are all allowed.".
 idtac "".
 idtac "********** Standard **********".
+idtac "---------- secure_com1'_leaves_X_eq_42 ---------".
+Print Assumptions secure_com1'_leaves_X_eq_42.
+idtac "---------- noninterferent_secure_com1' ---------".
+Print Assumptions noninterferent_secure_com1'.
 idtac "---------- not_cf_wt_noninterferent_com ---------".
 Print Assumptions not_cf_wt_noninterferent_com.
-idtac "---------- ts_typechecker ---------".
-Print Assumptions ts_typechecker.
-idtac "---------- ts_typechecker_sound ---------".
-Print Assumptions ts_typechecker_sound.
-idtac "---------- ts_typechecker_complete ---------".
-Print Assumptions ts_typechecker_complete.
+idtac "---------- ts_type_checker ---------".
+Print Assumptions ts_type_checker.
+idtac "---------- ts_type_checker_sound ---------".
+Print Assumptions ts_type_checker_sound.
+idtac "---------- ts_type_checker_complete ---------".
+Print Assumptions ts_type_checker_complete.
 idtac "---------- not_ts_non_termination_com ---------".
 Print Assumptions not_ts_non_termination_com.
+idtac "---------- cf_well_typed_ts_well_typed ---------".
+Print Assumptions cf_well_typed_ts_well_typed.
+idtac "---------- cf_well_typed_tsni ---------".
+Print Assumptions cf_well_typed_tsni.
 idtac "---------- cf_well_typed_ts_cf_secure ---------".
 Print Assumptions cf_well_typed_ts_cf_secure.
-idtac "---------- OUTPUT.oni_typechecker_sound ---------".
-Print Assumptions OUTPUT.oni_typechecker_sound.
-idtac "---------- OUTPUT.oni_typechecker_complete ---------".
-Print Assumptions OUTPUT.oni_typechecker_complete.
+idtac "---------- OUTPUT.oni_type_checker_sound ---------".
+Print Assumptions OUTPUT.oni_type_checker_sound.
+idtac "---------- OUTPUT.oni_type_checker_complete ---------".
+Print Assumptions OUTPUT.oni_type_checker_complete.
 idtac "---------- OUTPUT.not_ni_wt_output1 ---------".
 Print Assumptions OUTPUT.not_ni_wt_output1.
 idtac "---------- OUTPUT.not_ni_wt_output2 ---------".
 Print Assumptions OUTPUT.not_ni_wt_output2.
-idtac "---------- OUTPUT.weaken_pc ---------".
-Print Assumptions OUTPUT.weaken_pc.
-idtac "---------- OUTPUT.secret_run_no_output ---------".
-Print Assumptions OUTPUT.secret_run_no_output.
 idtac "---------- OUTPUT.oni_well_typed_noninterferent ---------".
 Print Assumptions OUTPUT.oni_well_typed_noninterferent.
+idtac "---------- OUTPUT.secret_run_no_output ---------".
+Print Assumptions OUTPUT.secret_run_no_output.
 idtac "---------- OUTPUT.oni_well_typed_output_secure ---------".
 Print Assumptions OUTPUT.oni_well_typed_output_secure.
 idtac "".
 idtac "********** Advanced **********".
 Abort.
 
-(* 2026-06-19 18:19 *)
+(* 2026-11-26 07:24 *)

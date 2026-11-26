@@ -1,33 +1,26 @@
-(** * Maps: Total and Partial Maps *)
+(** * 映射：全映射与偏映射 *)
 
-(** _Maps_ (or _dictionaries_) are ubiquitous data structures both in
-    ordinary programming and in the theory of programming languages;
-    we're going to need them in many places in the coming chapters.
+(** 【映射|Map】（或【字典|Dictionary】）是无处不在的数据结构，
+    普通编程和编程语言理论中都离不开它；接下来许多章节都要用到。
 
-    They also make a nice case study using ideas we've seen in
-    previous chapters, including building data structures out of
-    higher-order functions (from [Basics] and [Poly]) and the use of
-    reflection to streamline proofs (from [IndProp]).
+    它们也是运用前面各章概念的好例子：用高阶函数构造数据结构
+    （来自 [Basics] 和 [Poly]），用反射简化证明（来自 [IndProp]）。
 
-    We'll define two flavors of maps: _total_ maps, which include a
-    "default" element to be returned when a key being looked up
-    doesn't exist, and _partial_ maps, which instead return an
-    [option] to indicate success or failure.  Partial maps are defined
-    in terms of total maps, using [None] as the default element. *)
+    我们将定义两种映射：【全映射|Total Map】带有一个「默认」
+    元素，查找不存在的键时返回该元素；【偏映射|Partial
+    Map】则返回一个 [option]，以指示成功或失败。偏映射建立在
+    全映射之上，用 [None] 作为默认元素。 *)
 
 (* ################################################################# *)
-(** * The  Standard Library *)
+(** * 标准库 *)
 
-(** One small digression before we begin...
+(** 开始前的一个小插曲……
 
-    Unlike the chapters we have seen so far, this one does not
-    [Require Import] the chapter before it (or, transitively, all the
-    earlier chapters).  Instead, in this chapter and from now on,
-    we're going to import the definitions and theorems we need
-    directly from Rocq's standard library.  You should not notice much
-    difference, though, because we've been careful to name our own
-    definitions and theorems the same as their counterparts in the
-    standard library, wherever they overlap. *)
+    与前面各章不同，本章并不 [Require Import] 前一章
+    （也就不会传递导入更早的各章）。从本章起，我们直接从
+    Rocq 的标准库导入所需的定义和定理。不过你不会察觉到太大
+    差别：有重叠的地方，我们一直小心地让自己定义和定理的命名
+    与标准库中的对应物保持一致。 *)
 
 From Stdlib Require Import Arith.
 From Stdlib Require Import Bool.
@@ -36,42 +29,38 @@ From Stdlib Require Import FunctionalExtensionality.
 From Stdlib Require Import List.
 Import ListNotations.
 
-(** Documentation for the standard library can be found at
-    https://rocq-prover.org/doc/V9.0.0/stdlib/index.html.
+(** 标准库的文档见
+    https://rocq-prover.org/doc/V9.0.0/stdlib/index.html。
 
-    The [Search] command is a good way to look for theorems involving
-    objects of specific types. See [Lists] for a reminder of how
-    to use it. *)
+    [Search] 命令适合查找与特定类型对象有关的定理。它的用法
+    在 [Lists] 中回顾过。 *)
 
-(** If you want to find out how or where a notation is defined, the
-    [Locate] command is useful.  For example, where is the natural
-    addition operation defined in the standard library? *)
+(** 若你想弄清某个记号是如何或在何处定义的，[Locate] 命令很有用。
+    例如，标准库中自然数加法运算定义在何处？ *)
 
 Locate "+".
 
-(** (There are several uses of the [+] notation, but only one for
-    naturals.) *)
+(** （[+] 记号有若干用法，但只有一个针对自然数。） *)
 
 Print Init.Nat.add.
 
-(** We'll see some more uses of [Locate] in the [Imp] chapter. *)
+(** 我们将在 [Imp] 章中看到 [Locate] 的更多用法。 *)
 
 (* ################################################################# *)
-(** * Identifiers *)
+(** * 标识符 *)
 
-(** To define maps, we first need a type for the keys that we will use
-    to index into our maps.  In [Lists.v] we introduced a fresh type
-    [id] for a similar purpose; here and for the rest of _Software
-    Foundations_ we will use the [string] type from Rocq's standard
-    library. *)
+(** 要定义映射，首先需要一个类型来充当键，用它索引映射。
+    在 [Lists.v] 中我们为类似目的引入了新类型 [id]；这里以及
+    《软件基础》其余部分，我们改用 Rocq 标准库中的 [string]
+    类型。 *)
 
-(** To compare strings, we use the function [eqb_refl] from the [String]
-    module in the standard library. *)
+(** 为比较字符串，我们使用标准库 [String] 模块中的函数
+    [eqb_refl]。 *)
 
 Check String.eqb_refl :
   forall x : string, (x =? x)%string = true.
 
-(** We will often use a few basic properties of string equality... *)
+(** 我们将经常使用字符串相等性的若干基本性质…… *)
 Check String.eqb_eq :
   forall n m : string, (n =? m)%string = true <-> n = m.
 Check String.eqb_neq :
@@ -80,74 +69,63 @@ Check String.eqb_spec :
   forall x y : string, reflect (x = y) (String.eqb x y).
 
 (* ################################################################# *)
-(** * Total Maps *)
+(** * 全映射 *)
 
-(** Our main job in this chapter will be to build a definition of
-    partial maps that is similar in behavior to the one we saw in the
-    [Lists] chapter, plus accompanying lemmas about its behavior.
+(** 本章的主要任务，是构造一个偏映射的定义。它在行为上类似于
+    [Lists] 章中见过的那个，还要配上关于其行为的引理。
 
-    This time around, though, we're going to use _functions_, rather
-    than lists of key-value pairs, to build maps.  The advantage of
-    this representation is that it offers a more "extensional" view of
-    maps: two maps that respond to queries in the same way will be
-    represented as exactly the same function, rather than just as
-    "equivalent" list structures.  This simplifies proofs that use
-    maps. *)
+    不过这一次，我们用【函数】而非键值对列表来构造映射。这种
+    表示法提供了更具【外延】的视角。对查询响应方式相同的两个
+    映射，会表示为完全相同的函数，而非「等价的」列表结构。
+    这简化了使用映射的证明。 *)
 
-(** We build up to partial maps in two steps.  First, we define a type
-    of _total maps_ that return a default value when we look up a key
-    that is not present in the map. *)
+(** 我们分两步构造出偏映射。首先，我们定义一个【全映射】类型：
+    查找其中不存在的键时，返回默认值。 *)
 
 Definition total_map (A : Type) := string -> A.
 
-(** Intuitively, a total map over an element type [A] is just a
-    function that can be used to look up [string]s, yielding [A]s. *)
+(** 直观地说，元素类型 [A] 上的全映射就是一个函数：输入
+    [string]，产出 [A]。 *)
 
-(** The function [t_empty] yields an empty total map, given a default
-    element; this map always returns the default element when applied
-    to any string. *)
+(** 给定一个默认元素，[t_empty] 产生一个空的全映射：应用于
+    任何字符串时，它都返回默认元素。 *)
 
 Definition t_empty {A : Type} (v : A) : total_map A :=
   (fun _ => v).
 
-(** More interesting is the map-updating function, which (as always)
-    takes a map [m], a key [x], and a value [v] and returns a new map
-    that takes [x] to [v] and takes every other key to whatever [m]
-    does.  The novelty here is that we achieve this effect by wrapping
-    a new function around the old one. *)
+(** 更有意思的是映射更新函数。它（一如既往）接受映射 [m]、
+    键 [x] 和值 [v]，返回一个新映射：把 [x] 映到 [v]，
+    其他每个键映到 [m] 原来映到的内容。这里的新办法是，
+    我们在旧函数外面包一个新函数，就达到了这一效果。 *)
 
 Definition t_update {A : Type} (m : total_map A)
                     (x : string) (v : A) :=
   fun x' => if String.eqb x x' then v else m x'.
 
-(** This definition is a nice example of higher-order programming:
-    [t_update] takes a _function_ [m] and yields a new function
-    [fun x' => ...] that behaves like the desired map. *)
+(** 这个定义是高阶编程的好例子：[t_update] 接受一个【函数】
+    [m]，产生一个新函数 [fun x' => ...]，其行为就是所需的映射。 *)
 
-(** For example, we can build a map taking [string]s to [bool]s, where
-    ["foo"] and ["bar"] are mapped to [true] and every other key is
-    mapped to [false], like this: *)
+(** 例如，我们可以构造一个把 [string] 映到 [bool] 的映射，其中
+    ["foo"] 和 ["bar"] 映到 [true]，其他每个键映到 [false]，
+    像这样： *)
 
 Definition examplemap :=
   t_update (t_update (t_empty false) "foo" true)
            "bar" true.
 
-(** Next, let's introduce some notations to facilitate working with
-    maps. *)
+(** 接下来，我们引入一些记法来方便映射的使用。 *)
 
-(** First, we use the following notation to represent an empty total
-    map with a default value. *)
+(** 首先，我们用如下记法表示带默认值的空全映射。 *)
 Notation "'__' '!->' v" := (t_empty v)
   (at level 100, right associativity).
 
 Example example_empty := ( false).
 
-(** We next introduce a symbolic notation for extending an existing
-    map with a new binding. *)
+(** 接着，我们引入用新绑定扩展现有映射的符号记法。 *)
 Notation "x '!->' v ';' m" := (t_update m x v)
                                 (at level 100, v constr at level 100, right associativity).
 
-(** The [examplemap] above can now be defined as follows: *)
+(** 上面的 [examplemap] 现在可以定义如下： *)
 
 Definition examplemap' :=
   ( "bar" !-> true;
@@ -155,9 +133,8 @@ Definition examplemap' :=
     __    !-> false
   ).
 
-(** This completes the definition of total maps.  Note that we
-    don't need to define a [find] operation on this representation of
-    maps because it is just function application! *)
+(** 至此完成了全映射的定义。注意我们无需在此映射表示上
+    定义 [find] 操作，因为它就是函数应用！ *)
 
 Example update_example1 : examplemap' "baz" = false.
 Proof. reflexivity. Qed.
@@ -171,18 +148,16 @@ Proof. reflexivity. Qed.
 Example update_example4 : examplemap' "bar" = true.
 Proof. reflexivity. Qed.
 
-(** When we use maps in later chapters, we'll need several fundamental
-    facts about how they behave. *)
+(** 当我们在后续章节中使用映射时，需要若干关于其行为的基本事实。 *)
 
-(** Even if you don't work the following exercises, make sure
-    you thoroughly understand the statements of the lemmas! *)
+(** 即使你不做下面的练习，也要确保透彻理解这些引理的陈述！ *)
 
-(** (Some of the proofs require the functional extensionality axiom,
-    which was discussed in the [Logic] chapter.) *)
+(** （其中一些证明需要函数外延性公理，我们在 [Logic]
+    章讨论过它。） *)
 
 (** **** Exercise: 1 star, standard, optional (t_apply_empty)
 
-    First, the empty map returns its default element for all keys: *)
+    首先，空映射对所有键都返回其默认元素： *)
 
 Lemma t_apply_empty : forall (A : Type) (x : string) (v : A),
   (__ !-> v) x = v.
@@ -192,9 +167,8 @@ Proof.
 
 (** **** Exercise: 2 stars, standard, optional (t_update_eq)
 
-    Next, if we update a map [m] at a key [x] with a new value [v]
-    and then look up [x] in the map resulting from the [update], we
-    get back [v]: *)
+    接着，若我们在键 [x] 处用新值 [v] 更新映射 [m]，再在所得
+    映射中查找 [x]，就会得到 [v]： *)
 
 Lemma t_update_eq : forall (A : Type) (m : total_map A) x v,
   (x !-> v ; m) x = v.
@@ -204,9 +178,8 @@ Proof.
 
 (** **** Exercise: 2 stars, standard, optional (t_update_neq)
 
-    On the other hand, if we update a map [m] at a key [x1] and then
-    look up a _different_ key [x2] in the resulting map, we get the
-    same result that [m] would have given: *)
+    另一方面，若我们在键 [x1] 处更新映射 [m]，再查找【另一个】
+    键 [x2]，结果与直接在 [m] 中查找 [x2] 相同： *)
 
 Theorem t_update_neq : forall (A : Type) (m : total_map A) x1 x2 v,
   x1 <> x2 ->
@@ -217,11 +190,9 @@ Proof.
 
 (** **** Exercise: 2 stars, standard, optional (t_update_shadow)
 
-    If we update a map [m] at a key [x] with a value [v1] and then
-    update again with the same key [x] and another value [v2], the
-    resulting map behaves the same (gives the same result when applied
-    to any key) as the simpler map obtained by performing just
-    the second [update] on [m]: *)
+    若我们在键 [x] 处用 [v1] 更新映射 [m]，接着又用同一键和另一
+    个值 [v2] 再更新一次。所得映射与只做第二次 [update] 的映射
+    行为相同，应用于任何键都给出相同结果： *)
 
 Lemma t_update_shadow : forall (A : Type) (m : total_map A) x v1 v2,
   (x !-> v2 ; x !-> v1 ; m) = (x !-> v2 ; m).
@@ -231,14 +202,12 @@ Proof.
 
 (** **** Exercise: 2 stars, standard (t_update_same)
 
-    Given [string]s [x1] and [x2], we can use the tactic
-    [destruct (eqb_spec x1 x2)] to simultaneously perform case
-    analysis on the result of [String.eqb x1 x2] and generate
-    hypotheses about the equality (in the sense of [=]) of [x1] and
-    [x2].  With the example in chapter [IndProp] as a template,
-    use [String.eqb_spec] to prove the following theorem, which states
-    that if we update a map to assign key [x] the same value as it
-    already has in [m], then the result is equal to [m]: *)
+    给定 [string] 类型的 [x1] 和 [x2]，我们可以用策略
+    [destruct (eqb_spec x1 x2)]，同时对 [String.eqb x1 x2] 的
+    结果分类讨论，得到 [x1] 与 [x2]（按 [=] 意义）相等的假设。
+    以 [IndProp] 章中的示例为模板，用 [String.eqb_spec]
+    证明如下定理：若把键 [x] 更新为它在 [m] 中已有的值，
+    结果与 [m] 相同： *)
 
 Theorem t_update_same : forall (A : Type) (m : total_map A) x,
   (x !-> m x ; m) = m.
@@ -248,9 +217,8 @@ Proof.
 
 (** **** Exercise: 3 stars, standard, especially useful (t_update_permute)
 
-    Similarly, use [String.eqb_spec] to prove one final property of
-    the [update] function: If we update a map [m] at two distinct
-    keys, it doesn't matter in which order we do the updates. *)
+    类似地，用 [String.eqb_spec] 证明 [update] 函数的最后一条性质：
+    若我们在两个不同的键处更新映射，更新的顺序无关紧要。 *)
 
 Theorem t_update_permute : forall (A : Type) (m : total_map A)
                                   v1 v2 x1 x2,
@@ -263,11 +231,10 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Partial maps *)
+(** * 偏映射 *)
 
-(** Lastly, we define _partial maps_ on top of total maps.  A partial
-    map with elements of type [A] is simply a total map with elements
-    of type [option A] and default element [None]. *)
+(** 最后，我们在全映射之上定义【偏映射】。元素类型为 [A] 的偏映射
+    就是元素类型为 [option A]、默认元素为 [None] 的全映射。 *)
 
 Definition partial_map (A : Type) := total_map (option A).
 
@@ -277,19 +244,18 @@ Definition empty {A : Type} : partial_map A :=
 Definition update {A : Type} (m : partial_map A)
            (x : string) (v : A) :=
   (x !-> Some v ; m).
-(** We introduce a similar notation for partial maps: *)
+(** 我们为偏映射引入类似的记法： *)
 Notation "x '|->' v ';' m" := (update m x v)
   (at level 0, x constr, v at level 200, right associativity).
 
-(** We can also hide the last case when it is empty. *)
+(** 当最后一种情况为空时，我们也可以隐藏它。 *)
 Notation "x '|->' v" := (update empty x v)
   (at level 0, x constr, v at level 200).
 
 Definition examplepmap :=
   ("Church" |-> true ; "Turing" |-> false).
 
-(** We now straightforwardly lift all of the basic lemmas about total
-    maps to partial maps.  *)
+(** 现在我们把关于全映射的所有基本引理直接提升到偏映射。 *)
 
 Lemma apply_empty : forall (A : Type) (x : string),
   @empty A x = None.
@@ -305,9 +271,8 @@ Proof.
   reflexivity.
 Qed.
 
-(** The [update_eq] lemma is used very often in proofs.  Adding it to
-    Rocq's global "hint database" allows proof-automation tactics such
-    as [auto] to find it. *)
+(** [update_eq] 引理在证明中用得非常多。把它加入 Rocq 的全局
+    「提示数据库」，能让 [auto] 等证明自动化策略找到它。 *)
 #[global] Hint Resolve update_eq : core.
 
 Theorem update_neq : forall (A : Type) (m : partial_map A) x1 x2 v,
@@ -344,14 +309,13 @@ Proof.
   apply t_update_permute.
 Qed.
 
-(** One last thing: For partial maps, it's convenient to introduce a
-    notion of map inclusion, stating that all the entries in one map
-    are also present in another: *)
+(** 最后一件事：偏映射还有一个方便的「包含」概念。它说的是：
+    一个映射中的所有条目，也出现在另一个映射中： *)
 
 Definition includedin {A : Type} (m m' : partial_map A) :=
   forall x v, m x = Some v -> m' x = Some v.
 
-(** We can then show that map update preserves map inclusion, that is: *)
+(** 然后可以说明：映射更新保持这种包含关系。即： *)
 
 Lemma includedin_update : forall (A : Type) (m m' : partial_map A)
                                  (x : string) (vx : A),
@@ -371,10 +335,8 @@ Proof.
     + apply Hxy.
 Qed.
 
-(** This property is quite useful for reasoning about languages with
-    variable binding -- e.g., the Simply Typed Lambda Calculus, which
-    we will see in _Programming Language Foundations_, where maps are
-    used to keep track of which program variables are defined in a
-    given scope. *)
+(** 这一性质对论证带变量绑定的语言很有用。例如《程序语言基础》
+    中的简单类型 lambda 演算：那里用映射跟踪给定作用域中
+    定义了哪些程序变量。 *)
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

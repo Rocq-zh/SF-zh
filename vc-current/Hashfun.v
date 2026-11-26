@@ -1,8 +1,9 @@
-(** * Hashfun: Functional model of hash tables *)
+(** * Hashfun: 哈希表的函数模型 *)
 
-(** This C program, [hash.c], implements a hash table with
-   external chaining.  See {https://www.cs.princeton.edu/~appel/HashTables.pdf}
-   for an introduction to hash tables.
+(** 这个 C 程序 [hash.c] 实现了一个带
+   【链地址法|External Chaining】的【哈希表|Hash Table】。
+   关于哈希表的介绍见
+   {https://www.cs.princeton.edu/~appel/HashTables.pdf}
 
     /* First, access a few standard-library functions */
     #include <stddef.h>
@@ -107,16 +108,16 @@
 *)
 
 (* ================================================================= *)
-(** ** A functional model *)
+(** ** 一个函数模型 *)
 
-(** Before we prove the C program correct, we write a functional
- program that models its behavior as closely as possible.
- The functional program won't be (average) constant time per access,
- like the C program, because it takes linear time to get the nth
- element of a list, while the C program can subscript an array in
- constant time.  But we are not worried about the execution time
- of the functional program; only that it serve as a model
- for specifying the C program. *)
+(** 在证明 C 程序正确之前，先写一个函数程序，
+ 尽量紧密地刻画它的行为。
+
+ 这个函数程序没有 C 程序那么快：取列表第 n 个
+ 元素要线性时间，每次访问并非（平均）常数时间；
+ 而 C 程序能以常数时间下标访问数组。
+ 不过我们并不在意函数程序的执行时间，
+ 只把它当作 C 程序的模型。 *)
 
 Require Import VST.floyd.functional_base.
 
@@ -196,11 +197,11 @@ Proof.
 Lemma Int_repr_eq_mod:
    forall a,  Int.repr (a mod Int.modulus) = Int.repr a.
 Proof.
-Print Int.eqm.  (* This is a hint about how to prove the lemma *)
-Search Int.eqm. (* This is a hint about how to prove the lemma *)
+Print Int.eqm.  (* 这是关于如何证明该引理的提示 *)
+Search Int.eqm. (* 这是关于如何证明该引理的提示 *)
 (* FILL IN HERE *) Admitted.
 
-(** Use [Int_repr_eq_mod] in the proof of [hashfun_aux_snoc]. *)
+(** 在 [hashfun_aux_snoc] 的证明中使用 [Int_repr_eq_mod]。 *)
 
 Lemma hashfun_aux_snoc:
   forall sigma h lo i,
@@ -222,15 +223,16 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Functional model satisfies the high-level specification *)
+(** ** 函数模型满足高层规约 *)
 
-(** The purpose of a hash table is to implement a finite mapping,
-  (a finite function) from keys to values.  We claim that the
-  functional model ([empty_table, hashtable_get, hashtable_incr])
-  correctly implements the appropriate operations on the abstract
-  data type of finite functions.
+(** 哈希表要实现的，是一个从键到值的
+  【有限映射|Finite Mapping】（有限函数）。
+  我们声称，函数模型
+  （[empty_table, hashtable_get, hashtable_incr]）
+  正确实现了有限函数这个【抽象数据类型|Abstract Data Type】
+  上的相应运算。
 
-  We formalize that statement by defining a Module Type: *)
+  下面用一个 Module Type 把这个断言形式化： *)
 
 Module Type COUNT_TABLE.
  Parameter table: Type.
@@ -246,18 +248,17 @@ Module Type COUNT_TABLE.
       j <> k -> get j (incr k t) = get j t.
 End COUNT_TABLE.
 
-(** This means:  in any [Module] that satisfies this [Module Type],
-   there's a type [table] of count-tables,
-   and operators [empty], [get], [set] that satisfy the axioms
-   [gempty], [gss], and [gso]. *)
+(** 换言之：任何满足该 [Module Type] 的 [Module]
+   都有一个【计数表|Count Table】类型 [table]，
+   以及算子 [empty]、[get]、[set]，
+   它们满足公理 [gempty]、[gss] 与 [gso]。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** A "reference" implementation of COUNT_TABLE *)
+(** *** COUNT_TABLE 的一个「参考」实现 *)
 
 (** **** Exercise: 2 stars, standard (FunTable)
 
-     It's easy to make a slow implementation of [COUNT_TABLE],
-  using functions. *)
+    用函数实现一个慢速版 [COUNT_TABLE] 很容易。 *)
 
 Module FunTable <: COUNT_TABLE.
  Definition table: Type := nat -> Z.
@@ -276,17 +277,17 @@ End FunTable.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Demonstration that hash tables implement COUNT_TABLE *)
+(** *** 演示哈希表实现 COUNT_TABLE *)
 
 (** **** Exercise: 3 stars, standard (IntHashTable)
 
-     Now we make a "fast" implementation using hash tables.  We
-  put "fast" in quotes because, unlike the imperative implementation,
- the purely functional implementation takes linear time, not constant time,
- to select the the i'th bucket.  That is, [Znth i al] takes time proportional
- to [i]. But that is no problem, because we are not using [hashtable_get] and
- [hashtable_incr] as our real implementation; they are serving as the
- _functional model_ of the fast implementation in C.  *)
+     现在用哈希表做一个「快速」实现。
+  「快速」要打引号：与指令式实现不同，
+  纯函数式实现取第 i 个【桶|Bucket】是线性时间，
+  而非常数时间。[Znth i al] 的耗时与 [i] 成正比。
+  这没关系。我们并不把 [hashtable_get] 与
+  [hashtable_incr] 当成真正的实现；
+  它们只是 C 中快速实现的_函数模型_。 *)
 
 Module IntHashTable <: COUNT_TABLE.
  Definition hashtable_invariant (cts: hashtable_contents) : Prop :=
@@ -328,4 +329,4 @@ Proof.
 
 End IntHashTable.
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

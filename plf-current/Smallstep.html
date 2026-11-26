@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Smallstep: Small-step Operational Semantics</title>
+<title>Smallstep</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,9 +31,13 @@
 
 <div id="main">
 
-<h1 class="libtitle">Smallstep<span class="subtitle">Small-step Operational Semantics</span></h1>
+<h1 class="libtitle">Smallstep</h1>
 
 
+<div class="doc">
+<a id="lab145"></a><h1 class="section">Smallstep：小步操作语义</h1>
+
+</div>
 <div class="code">
 
 <span class="id" title="keyword">Set</span> <span class="id" title="var">Warnings</span> "-notation-overridden".<br/>
@@ -48,108 +52,84 @@
 </div>
 
 <div class="doc">
-The evaluators we have seen so far (for <span class="inlinecode"><span class="id" title="var">aexp</span></span>s, <span class="inlinecode"><span class="id" title="var">bexp</span></span>s,
-    commands, ...) have been formulated in a "big-step" style: they
-    specify how a given expression can be evaluated to its final
-    value (or a how command plus a store can be evaluated to a final
-    store) "all in one big step."
+到目前为止，我们见过的求值器（针对 <span class="inlinecode"><span class="id" title="var">aexp</span></span>、<span class="inlinecode"><span class="id" title="var">bexp</span></span>、命令等）
+    都是以「大步」风格写成的。它们指明：给定表达式如何一步求值到
+    最终值；或一个命令连同存储如何一步求值到最终存储。
 
 <div class="paragraph"> </div>
 
-    This style is simple and natural for many purposes -- indeed,
-    Gilles Kahn, who popularized it, called it <i>natural semantics</i>.
-    But there are some things it does not do well.  In particular, it
-    does not give us a convenient way of talking about <i>concurrent</i>
-    programming languages, where the semantics of a program -- the
-    essence of how it behaves -- includes not just which input states
-    get mapped to which output states, but also the intermediate
-    states that it passes through along the way; this is crucial,
-    since these states can also be observed by concurrently executing
-    code.
+    这种风格对许多目的而言简单而自然。普及它的 Gilles Kahn
+    称之为【自然语义|Natural Semantics】。但它也有不擅长之处。
+    特别是，它不便谈论【并发|Concurrent】编程语言。
+    在这类语言里，程序语义（即行为的本质）不仅包括哪些输入状态
+    被映射到哪些输出状态，还包括途中经过的中间状态。
+    这一点很关键：并发执行的代码也可能观察到这些中间状态。
 
 <div class="paragraph"> </div>
 
-    Another shortcoming of the big-step style is more technical but
-    equally critical in many situations.
+    大步风格的另一个缺点更偏技术性，但在许多情况下同样关键。
 
 <div class="paragraph"> </div>
 
-    Suppose we want to define a variant of Imp where variables could
-    hold <i>either</i> numbers <i>or</i> lists of numbers.  In the syntax of
-    this extended language, it will be possible to write strange
-    expressions like <span class="inlinecode">2</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">nil</span></span>, and our semantics for arithmetic
-    expressions will then need to say something about how such
-    expressions behave.  One possibility is to maintain the convention
-    that every arithmetic expression evaluates to some number by
-    choosing some way of viewing a list as a number -- e.g., by
-    specifying that a list should be interpreted as <span class="inlinecode">0</span> when it occurs
-    in a context expecting a number.  But this would be a bit of a
-    hack.
+    假设我们想定义 Imp 的一个变体，其中变量可以存_数_或_数的列表_。
+    在这个扩展语言的语法中，可以写下 <span class="inlinecode">2</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">nil</span></span> 这样奇怪的表达式。
+    于是，算术表达式的语义就必须说明这类表达式如何行为。
+    一种做法是维持「每个算术表达式都求值到某个数」的约定。
+    办法是选择某种把列表看作数的方式，例如规定列表出现在期望数的
+    语境中时被解释为 <span class="inlinecode">0</span>。但这有点像权宜之计。
 
 <div class="paragraph"> </div>
 
-    A much more natural approach is simply to say that the behavior of
-    the expression <span class="inlinecode">2+<span class="id" title="var">nil</span></span> is <i>undefined</i> -- i.e., it doesn't evaluate
-    to any result at all.  And we can easily do this: we just have to
-    formulate <span class="inlinecode"><span class="id" title="var">aeval</span></span> and <span class="inlinecode"><span class="id" title="var">beval</span></span> as <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> propositions rather
-    than <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span>s, so that we can make them partial functions
-    instead of total ones.
+    自然得多的做法是直接说表达式 <span class="inlinecode">2+<span class="id" title="var">nil</span></span> 的行为是【未定义|Undefined】的，
+    即它根本不求值到任何结果。我们可以轻易做到这一点：
+    把 <span class="inlinecode"><span class="id" title="var">aeval</span></span> 与 <span class="inlinecode"><span class="id" title="var">beval</span></span> 写成 <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> 命题而非 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span>，
+    从而让它们成为偏函数而非全函数。
 
 <div class="paragraph"> </div>
 
-    Now, however, we encounter a serious deficiency.  In this
-    language, a command might fail to map a given starting state to
-    any ending state for <i>two quite different reasons</i>: either because
-    the execution gets into an infinite loop or because, at some
-    point, the program tries to do an operation that makes no sense,
-    such as adding a number to a list, so that none of the evaluation
-    rules can be applied.
+    然而，现在我们遇到一个严重缺陷。在这种语言中，一个命令可能因
+    _两个相当不同的原因_，无法把给定起始状态映射到任何结束状态。
+    要么执行陷入无限循环；要么程序在某处试图做无意义的操作
+    （例如把一个数加到一个列表上），以至于任何求值规则都无法应用。
 
 <div class="paragraph"> </div>
 
-    These two outcomes -- nontermination vs. getting stuck in an
-    erroneous configuration -- should not be confused.  In particular,
-    we want to <i>allow</i> the first (because permitting the possibility
-    of infinite loops is the price we pay for the convenience of
-    programming with general looping constructs like <span class="inlinecode"><span class="id" title="var">while</span></span>) but
-    <i>prevent</i> the second (which is just wrong), for example by adding
-    some form of <i>typechecking</i> to the language.  Indeed, this will be
-    a major topic in the rest of the course.  As a first step, we need
-    a way of presenting the semantics that allows us to distinguish
-    nontermination from erroneous "stuck states."
+    这两种结果（不停机与卡在错误配置上）不应混淆。
+    我们想要_允许_第一种。允许无限循环，是为获得 <span class="inlinecode"><span class="id" title="var">while</span></span> 这类通用
+    循环构造的便利所付出的代价。我们也要_阻止_第二种，因为它就是
+    错误。例如，可以给语言加上某种形式的【类型检查|Typechecking】。
+    实际上，这将是本课程余下部分的一个主要主题。
+    作为第一步，我们需要一种呈现语义的方式，使我们能够区分
+    不停机与错误的「卡住状态」。
 
 <div class="paragraph"> </div>
 
-    So, for lots of reasons, we'd like to have a finer-grained way of
-    defining and reasoning about program behaviors.  This is the topic
-    of the present chapter.  Our goal is to replace the "big-step"
-    <span class="inlinecode"><span class="id" title="tactic">eval</span></span> relation with a "small-step" relation that specifies, for a
-    given program, how its atomic steps of computation are
-    performed. 
+    因此，出于种种理由，我们希望有一种更细粒度的方式来定义和推理
+    程序行为。这就是本章的主题。我们的目标是用「小步」关系取代
+    「大步」的 <span class="inlinecode"><span class="id" title="tactic">eval</span></span> 关系。前者对给定程序指明：其计算的原子步骤
+    如何执行。 
 </div>
 
 <div class="doc">
-<a id="lab145"></a><h1 class="section">A Toy Language</h1>
+<a id="lab146"></a><h1 class="section">一个玩具语言</h1>
 
 <div class="paragraph"> </div>
 
- To save space in the discussion, let's start with an
-    incredibly simple language containing just constants and
-    addition.  (We use single letters -- <span class="inlinecode"><span class="id" title="var">C</span></span> and <span class="inlinecode"><span class="id" title="var">P</span></span> (for Constant and
-    Plus) -- as constructor names, for brevity.)  At the end of the
-    chapter, we'll see how to apply the same techniques to the full
-    Imp language.  
+ 为了节省讨论篇幅，我们从一个只包含常量与加法的极简语言开始。
+    （为简洁起见，我们用单个字母 <span class="inlinecode"><span class="id" title="var">C</span></span> 和 <span class="inlinecode"><span class="id" title="var">P</span></span>（代表 Constant 与 Plus）
+    作构造子名。）本章末尾我们会看到如何把这些技术应用到完整的
+    Imp 语言上。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Inductive</span> <a id="tm" class="idref" href="#tm"><span class="id" title="definition, inductive"><span id="tm_rect" class="id"><span id="tm_ind" class="id"><span id="tm_rec" class="id"><span id="tm_sind" class="id">tm</span></span></span></span></span></a> : <span class="id" title="keyword">Type</span> :=<br/>
-&nbsp;&nbsp;| <a id="C" class="idref" href="#C"><span class="id" title="constructor">C</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Smallstep.html#tm:1"><span class="id" title="inductive">tm</span></a>         <span class="comment">(*&nbsp;Constant&nbsp;*)</span><br/>
-&nbsp;&nbsp;| <a id="P" class="idref" href="#P"><span class="id" title="constructor">P</span></a> : <a class="idref" href="Smallstep.html#tm:1"><span class="id" title="inductive">tm</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Smallstep.html#tm:1"><span class="id" title="inductive">tm</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Smallstep.html#tm:1"><span class="id" title="inductive">tm</span></a>. <span class="comment">(*&nbsp;Plus&nbsp;*)</span><br/>
+&nbsp;&nbsp;| <a id="C" class="idref" href="#C"><span class="id" title="constructor">C</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Smallstep.html#tm:1"><span class="id" title="inductive">tm</span></a>         <span class="comment">(*&nbsp;常量&nbsp;*)</span><br/>
+&nbsp;&nbsp;| <a id="P" class="idref" href="#P"><span class="id" title="constructor">P</span></a> : <a class="idref" href="Smallstep.html#tm:1"><span class="id" title="inductive">tm</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Smallstep.html#tm:1"><span class="id" title="inductive">tm</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Smallstep.html#tm:1"><span class="id" title="inductive">tm</span></a>. <span class="comment">(*&nbsp;加法&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-Here is a standard evaluator for this language, written in
-    the big-step style that we've been using up to this point. 
+这是该语言的一个标准求值器，以到目前为止我们一直在用的
+    大步风格写成。 
 </div>
 <div class="code">
 
@@ -161,9 +141,8 @@ Here is a standard evaluator for this language, written in
 </div>
 
 <div class="doc">
-Here is the same evaluator, written in exactly the same
-    style, but formulated as an inductively defined relation.
-    We use the notation <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">n</span></span> for "<span class="inlinecode"><span class="id" title="var">t</span></span> evaluates to <span class="inlinecode"><span class="id" title="var">n</span></span>." 
+这是同一个求值器，以完全相同的风格写成，但表述为
+    一个归纳定义的关系。我们用记号 <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">n</span></span> 表示「<span class="inlinecode"><span class="id" title="var">t</span></span> 求值到 <span class="inlinecode"><span class="id" title="var">n</span></span>」。 
 <div class="paragraph"> </div>
 
 <center><table class="infrule">
@@ -214,7 +193,7 @@ Here is the same evaluator, written in exactly the same
 </div>
 
 <div class="doc">
-Now, here is the corresponding <i>small-step</i> evaluation relation.  <center><table class="infrule">
+现在来看与之对应的_小步_求值关系。  <center><table class="infrule">
 <tr class="infruleassumption">
   <td class="infrule">&nbsp;&nbsp;</td>
   <td class="infrulenamecol" rowspan="3">
@@ -272,39 +251,35 @@ Now, here is the corresponding <i>small-step</i> evaluation relation.  <center><
 </div>
 
 <div class="doc">
-Things to notice:
+值得注意的几点：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> We are defining a single reduction step, in which just one <span class="inlinecode"><span class="id" title="var">P</span></span>
-      node is replaced by its value.
+<li> 我们定义的是单个归约步，其中只有一个 <span class="inlinecode"><span class="id" title="var">P</span></span> 节点被替换为它的值。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Each step finds the <i>leftmost</i> <span class="inlinecode"><span class="id" title="var">P</span></span> node that is ready to
-      go (both of its operands are constants) and rewrites it in
-      place.  The first rule tells how to rewrite this <span class="inlinecode"><span class="id" title="var">P</span></span> node
-      itself; the other two rules tell how to find it.
+<li> 每一步找到_最左边_的已就绪 <span class="inlinecode"><span class="id" title="var">P</span></span> 节点（其两个运算对象都是常量）
+      并就地改写它。第一条规则说明如何改写这个 <span class="inlinecode"><span class="id" title="var">P</span></span> 节点本身；
+      另外两条规则说明如何找到它。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> A term that is just a constant cannot take a step. 
+<li> 只是常量的项无法步进。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- Let's pause and check a couple of examples of reasoning with
-    the <span class="inlinecode"><span class="id" title="var">step</span></span> relation... 
+ 让我们暂停一下，看几个用 <span class="inlinecode"><span class="id" title="var">step</span></span> 关系推理的示例…… 
 <div class="paragraph"> </div>
 
- If <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> can take a step to <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span>, then <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> steps
-    to <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>: 
+ 如果 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 能步进到 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span>，那么 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 就步进到 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>： 
 </div>
 <div class="code">
 
@@ -324,10 +299,9 @@ Things to notice:
 </div>
 
 <div class="doc">
-<a id="lab146"></a><h4 class="section">Exercise: 1 star, standard (test_step_2)</h4>
- Right-hand sides of sums can take a step only when the
-    left-hand side is finished: if <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> can take a step to <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>,
-    then <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(<span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> steps to <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(<span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>: 
+<a id="lab147"></a><h4 class="section">Exercise: 1 star, standard (test_step_2)</h4>
+ 只有当左侧完成后，求和的右侧才能步进：如果 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 能步进到 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>，
+    那么 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(<span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 就步进到 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(<span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>： 
 </div>
 <div class="code">
 
@@ -354,21 +328,18 @@ Things to notice:
 </div>
 
 <div class="doc">
-<a id="lab147"></a><h1 class="section">Relations</h1>
+<a id="lab148"></a><h1 class="section">关系</h1>
 
 <div class="paragraph"> </div>
 
- We will be working with several different single-step
-    relations, so it is helpful to generalize a bit and state a few
-    definitions and theorems about relations in general.  (The
-    optional chapter <span class="inlinecode"><span class="id" title="var">Rel.v</span></span> in <i>Logical Foundations</i> develops some of
-    these ideas in a bit more detail; reviewing that chapter may be
-    useful if the treatment here feels too terse.) 
+ 我们将使用几个不同的单步关系，因此稍作泛化、给出一些关于
+    关系的一般定义与定理会很有帮助。（【《逻辑基础》】的可选章节
+    <span class="inlinecode"><span class="id" title="var">Rel.v</span></span> 更详细地展开了其中一些想法；如果这里的处理显得过于简略，
+    回顾那一章可能有用。） 
 <div class="paragraph"> </div>
 
- A <i>binary relation</i> on a set <span class="inlinecode"><span class="id" title="var">X</span></span> is a family of propositions
-    parameterized by two elements of <span class="inlinecode"><span class="id" title="var">X</span></span> -- i.e., a proposition about
-    pairs of elements of <span class="inlinecode"><span class="id" title="var">X</span></span>.  
+ 集合 <span class="inlinecode"><span class="id" title="var">X</span></span> 上的【二元关系|Binary Relation】是以 <span class="inlinecode"><span class="id" title="var">X</span></span> 的两个元素为
+    参数的一族命题，即关于 <span class="inlinecode"><span class="id" title="var">X</span></span> 中元素对的命题。 
 </div>
 <div class="code">
 
@@ -376,65 +347,58 @@ Things to notice:
 </div>
 
 <div class="doc">
-Our main examples of such relations in this chapter will be
-    the single-step reduction relation, <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span>, and its multi-step
-    variant, <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span>, defined below, but there are many other
-    examples -- e.g., the "equals," "less than," "less than or equal
-    to," and "is the square of" relations on numbers, and the "prefix
-    of" relation on lists and strings. 
+本章这类关系的主要示例是单步归约关系 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span>，
+    以及下方定义的多步变体 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span>。还有许多其他示例：
+    数上的「等于」「小于」「小于等于」和「是……的平方」关系，
+    以及列表和字符串上的「前缀」关系。 
 <div class="paragraph"> </div>
 
- One simple property of the <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> relation is that, like the
-    big-step evaluation relation for Imp, it is <i>deterministic</i>.
+ <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> 关系的一个简单性质是，与 Imp 的大步求值关系一样，
+    它是【确定|Deterministic】。
 
 <div class="paragraph"> </div>
 
-    <i>Theorem</i>: For each <span class="inlinecode"><span class="id" title="var">t</span></span>, there is at most one <span class="inlinecode"><span class="id" title="var">t'</span></span> such that <span class="inlinecode"><span class="id" title="var">t</span></span>
-    steps to <span class="inlinecode"><span class="id" title="var">t'</span></span> (<span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span> is provable). 
+    _定理_：对每个 <span class="inlinecode"><span class="id" title="var">t</span></span>，至多存在一个 <span class="inlinecode"><span class="id" title="var">t'</span></span> 使得 <span class="inlinecode"><span class="id" title="var">t</span></span> 步进到 <span class="inlinecode"><span class="id" title="var">t'</span></span>
+    （<span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span> 可证）。 
 <div class="paragraph"> </div>
 
- <i>Proof sketch</i>: We show that if <span class="inlinecode"><span class="id" title="var">x</span></span> steps to both <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> and
-    <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span>, then <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span> are equal, by induction on a derivation
-    of <span class="inlinecode"><span class="id" title="var">step</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span>.  There are several cases to consider, depending on
-    the last rule used in this derivation and the last rule in the
-    given derivation of <span class="inlinecode"><span class="id" title="var">step</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span>.
+ _证明草稿_：我们对 <span class="inlinecode"><span class="id" title="var">step</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> 的一个导出式归纳，
+    证明若 <span class="inlinecode"><span class="id" title="var">x</span></span> 同时步进到 <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> 和 <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span>，则 <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span> 相等。
+    有几种情况要考虑，取决于该导出式最后使用的规则与给定的
+    <span class="inlinecode"><span class="id" title="var">step</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span> 导出式最后的规则。
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> If both are <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>, the result is immediate.
+<li> 若两者都是 <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>，结果立即成立。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> The cases when both derivations end with <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> or
-        <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> follow by the induction hypothesis.
+<li> 两个导出式都以 <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> 结尾的情况由归纳假设得出。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> It cannot happen that one is <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span> and the other
-        is <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>, since this would imply that <span class="inlinecode"><span class="id" title="var">x</span></span>
-        has the form <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> where both <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> are
-        constants (by <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>) <i>and</i> one of <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>
-        has the form <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span>.
+<li> 不可能出现一个是 <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span> 而另一个是 <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>，
+        因为这意味着 <span class="inlinecode"><span class="id" title="var">x</span></span> 形如 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>，其中 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 都是常量
+        （由 <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>），_而且_ <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 之一形如 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span>。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Similarly, it cannot happen that one is <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> and the
-        other is <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>, since this would imply that <span class="inlinecode"><span class="id" title="var">x</span></span> has the
-        form <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> where <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> has both the form <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>11</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>12</sub></span></span> and the
-        form <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>. <font size=-2>&#9744;</font> 
+<li> 类似地，不可能一个是 <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> 而另一个是 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>，
+        因为这意味着 <span class="inlinecode"><span class="id" title="var">x</span></span> 形如 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>，其中 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 既形如
+        <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>11</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>12</sub></span></span> 又形如 <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>。<font size=-2>&#9744;</font> 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- Formally: 
+ 形式化地： 
 </div>
 <div class="code">
 
@@ -470,17 +434,16 @@ Our main examples of such relations in this chapter will be
 </div>
 
 <div class="doc">
-There is some annoying repetition in this proof.  Each use of
-    <span class="inlinecode"><span class="id" title="tactic">inversion</span></span> <span class="inlinecode"><span class="id" title="var">Hy<sub>2</sub></span></span> results in three subcases, only one of which is
-    relevant (the one that matches the current case in the induction
-    on <span class="inlinecode"><span class="id" title="var">Hy<sub>1</sub></span></span>).  The other two subcases need to be dismissed by finding
-    the contradiction among the hypotheses and doing inversion on it.
+这个证明中有一些恼人的重复。每次使用 <span class="inlinecode"><span class="id" title="tactic">inversion</span></span> <span class="inlinecode"><span class="id" title="var">Hy<sub>2</sub></span></span>
+    都会产生三个子情况，其中只有一个相关（与对 <span class="inlinecode"><span class="id" title="var">Hy<sub>1</sub></span></span> 归纳时
+    当前情况相匹配的那个）。另外两个子情况需要通过在假设中
+    找出矛盾并对之做反演来排除。
 
 <div class="paragraph"> </div>
 
-    The following custom tactic, called <span class="inlinecode"><span class="id" title="var">solve_by_inverts</span></span>, can be
-    helpful in such cases.  It will solve the goal if it can be solved
-    by inverting some hypothesis; otherwise, it fails. 
+    下面这个名为 <span class="inlinecode"><span class="id" title="var">solve_by_inverts</span></span> 的自定义策略在此类情况下
+    会很有帮助。如果目标能通过对某个假设做反演来解决，它就解决之；
+    否则失败。 
 </div>
 <div class="code">
 
@@ -494,21 +457,19 @@ There is some annoying repetition in this proof.  Each use of
 </div>
 
 <div class="doc">
-The details of how this works are not important, but it
-    illustrates the power of Rocq's <span class="inlinecode"><span class="id" title="keyword">Ltac</span></span> language for
-    programmatically defining special-purpose tactics.  It looks
-    through the current proof state for a hypothesis <span class="inlinecode"><span class="id" title="var">H</span></span> (the first
-    <span class="inlinecode"><span class="id" title="keyword">match</span></span>) of type <span class="inlinecode"><span class="id" title="keyword">Prop</span></span> (the second <span class="inlinecode"><span class="id" title="keyword">match</span></span>) such that performing
-    inversion on <span class="inlinecode"><span class="id" title="var">H</span></span> (followed by a recursive invocation of the same
-    tactic, if its argument <span class="inlinecode"><span class="id" title="var">n</span></span> is greater than one) completely solves
-    the current goal.  If no such hypothesis exists, it fails.
+其工作细节并不重要，但它展示了 Rocq 的 <span class="inlinecode"><span class="id" title="keyword">Ltac</span></span> 语言
+    在以程序方式定义专用策略方面的威力。
+    它在当前证明状态中寻找一个类型为 <span class="inlinecode"><span class="id" title="keyword">Prop</span></span> 的假设 <span class="inlinecode"><span class="id" title="var">H</span></span>
+    （第二个 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 匹配 <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>，第一个 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 匹配 <span class="inlinecode"><span class="id" title="var">H</span></span>），
+    使得对 <span class="inlinecode"><span class="id" title="var">H</span></span> 做反演能完全解决当前目标。
+    若 <span class="inlinecode"><span class="id" title="var">n</span></span> 大于 1，随后递归调用同一策略。
+    若不存在这样的假设，它就失败。
 
 <div class="paragraph"> </div>
 
-    We will usually want to call <span class="inlinecode"><span class="id" title="var">solve_by_inverts</span></span> with argument
-    <span class="inlinecode">1</span> (especially as larger arguments can lead to very slow proof
-    checking), so we define <span class="inlinecode"><span class="id" title="var">solve_by_invert</span></span> as a shorthand for this
-    case. 
+    我们通常想以参数 <span class="inlinecode">1</span> 调用 <span class="inlinecode"><span class="id" title="var">solve_by_inverts</span></span>。
+    更大的参数可能导致极慢的证明检查。
+    因此我们把 <span class="inlinecode"><span class="id" title="var">solve_by_invert</span></span> 定义为此情况的简写。 
 </div>
 <div class="code">
 
@@ -517,7 +478,7 @@ The details of how this works are not important, but it
 </div>
 
 <div class="doc">
-The proof of the previous theorem can now be simplified... 
+前一定理的证明现在可以简化…… 
 </div>
 <div class="code">
 
@@ -539,70 +500,62 @@ The proof of the previous theorem can now be simplified...
 </div>
 
 <div class="doc">
-<a id="lab148"></a><h2 class="section">Values</h2>
+<a id="lab149"></a><h2 class="section">值</h2>
 
 <div class="paragraph"> </div>
 
- Next, it will be useful to slightly reformulate the
-    definition of single-step reduction by stating it in terms of
-    "values." 
+ 接下来，用「值」来重新表述单步归约会很有用。 
 <div class="paragraph"> </div>
 
- It can be useful to think of the <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> relation as defining an
-    <i>abstract machine</i>:
+ 把 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> 关系看作定义了一台【抽象机|Abstract Machine】会很有用：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> At any moment, the <i>state</i> of the machine is a term.
+<li> 任意时刻，机器的_状态_是一个项。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> A <i>step</i> of the machine is an atomic unit of computation --
-        here, a single "add" operation.
+<li> 机器的_一步_是一个原子计算单位，这里就是一次「加法」运算。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> The <i>halting states</i> of the machine are ones where there is no
-        more computation to be done. 
+<li> 机器的_停机状态_是没有更多计算可做的状态。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- We can then <i>execute</i> a term <span class="inlinecode"><span class="id" title="var">t</span></span> as follows:
+ 于是我们可以如下_执行_项 <span class="inlinecode"><span class="id" title="var">t</span></span>：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> Take <span class="inlinecode"><span class="id" title="var">t</span></span> as the starting state of the machine.
+<li> 取 <span class="inlinecode"><span class="id" title="var">t</span></span> 为机器的起始状态。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Repeatedly use the <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> relation to find a sequence of
-        machine states, starting with <span class="inlinecode"><span class="id" title="var">t</span></span>, where each state steps to
-        the next.
+<li> 反复使用 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> 关系找出从 <span class="inlinecode"><span class="id" title="var">t</span></span> 开始、每个状态步进到下一个
+        的机器状态序列。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> When no more reduction is possible, "read out" the final state
-        of the machine as the result of execution. 
+<li> 当不再能归约时，把机器的最终状态「读出」作为执行结果。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- Intuitively, it is clear that the final states of our
-    machine are always terms of the form <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> for some <span class="inlinecode"><span class="id" title="var">n</span></span>.
-    We call such terms <i>values</i>. 
+ 直观上很清楚，我们机器的最终状态总是形如 <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>（对某个 <span class="inlinecode"><span class="id" title="var">n</span></span>）
+    的项。我们称这样的项为【值|Value】。 
 </div>
 <div class="code">
 
@@ -611,9 +564,8 @@ The proof of the previous theorem can now be simplified...
 </div>
 
 <div class="doc">
-Having introduced the idea of values, we can use it in the
-    definition of the <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> relation to write <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> rule in a
-    slightly more elegant way: 
+引入了值的概念后，我们可以在 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> 关系的定义中用它，
+    把 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> 规则写得稍更优雅一些： 
 <div class="paragraph"> </div>
 
  <center><table class="infrule">
@@ -662,21 +614,19 @@ Having introduced the idea of values, we can use it in the
 </table></center> 
 <div class="paragraph"> </div>
 
- Again, the variable names in the informal presentation carry
-    important information: by convention, <span class="inlinecode"><span class="id" title="var">v<sub>1</sub></span></span> ranges only over
-    values, while <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> range over arbitrary terms.
+ 同样，非形式化表述中的变量名带有重要信息：按约定，
+    <span class="inlinecode"><span class="id" title="var">v<sub>1</sub></span></span> 只取遍值，而 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 和 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 取遍任意项。
 
 <div class="paragraph"> </div>
 
-    (Given this convention, the explicit <span class="inlinecode"><span class="id" title="var">value</span></span> hypothesis is
-    arguably redundant, since the naming convention tells us where to
-    add it when translating the informal rule to Rocq.  We'll keep it
-    for now, to maintain a close correspondence between the informal
-    and Rocq versions of the rules, but later on we'll drop it in
-    informal rules for brevity.) 
+    （有了这一约定，显式的 <span class="inlinecode"><span class="id" title="var">value</span></span> 命题可以说是多余的。
+    命名约定告诉我们在把非形式化规则翻译到 Rocq 时，该在哪里
+    加上它。目前我们保留它，以维持非形式化版本与 Rocq 版本
+    规则之间的紧密对应；但以后为了简洁，我们会把它从非形式化
+    规则中去掉。） 
 <div class="paragraph"> </div>
 
-  Here are the formal rules: 
+  形式化的规则如下： 
 </div>
 <div class="code">
 
@@ -697,55 +647,50 @@ Having introduced the idea of values, we can use it in the
 </div>
 
 <div class="doc">
-<a id="lab149"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (redo_determinism)</h4>
- As a sanity check on this change, let's re-verify determinism.
-    Here's an informal proof:
+<a id="lab150"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (redo_determinism)</h4>
+ 作为对这一改动的健全性检查，让我们重新验证确定性。
+    这里给出一个非形式化证明：
 
 <div class="paragraph"> </div>
 
-    <i>Proof sketch</i>: We must show that if <span class="inlinecode"><span class="id" title="var">x</span></span> steps to both <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> and
-    <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span>, then <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span> are equal.  Consider the final rules used
-    in the derivations of <span class="inlinecode"><span class="id" title="var">step</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">step</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span>.
+    _证明草稿_：我们必须证明，若 <span class="inlinecode"><span class="id" title="var">x</span></span> 同时步进到 <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> 和 <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span>，
+    则 <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span> 相等。考虑 <span class="inlinecode"><span class="id" title="var">step</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">step</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span>
+    两个导出式中最后使用的规则。
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> If both are <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>, the result is immediate.
+<li> 若两者都是 <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>，结果立即成立。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> The cases when both derivations end with <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> or
-      <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> follow by the induction hypothesis.
+<li> 两个导出式都以 <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> 结尾的情况由归纳假设得出。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> It cannot happen that one is <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span> and the other
-      is <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>, since this would imply that <span class="inlinecode"><span class="id" title="var">x</span></span> has
-      the form <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> where both <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> are constants (by
-      <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>) <i>and</i> one of <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> has the form <span class="inlinecode"><span class="id" title="var">P</span></span>
-      <span class="inlinecode"><span class="id" title="var">_</span></span>.
+<li> 不可能出现一个是 <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span> 而另一个是 <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>，
+      因为这意味着 <span class="inlinecode"><span class="id" title="var">x</span></span> 形如 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>，其中 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 都是常量
+      （由 <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>），_而且_ <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 之一形如 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span>。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Similarly, it cannot happen that one is <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> and the other
-      is <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>, since this would imply that <span class="inlinecode"><span class="id" title="var">x</span></span> has the form <span class="inlinecode"><span class="id" title="var">P</span></span>
-      <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> where <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> both has the form <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>11</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>12</sub></span></span> and is a
-      value (hence has the form <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>). <font size=-2>&#9744;</font> 
+<li> 类似地，不可能一个是 <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> 而另一个是 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>，
+      因为这意味着 <span class="inlinecode"><span class="id" title="var">x</span></span> 形如 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>，其中 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 既形如
+      <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>11</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>12</sub></span></span> 又是一个值（因而形如 <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>）。<font size=-2>&#9744;</font> 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- Most of this proof is the same as the one above.  But to get
-    maximum benefit from the exercise you should try to write your
-    formal version from scratch and just use the earlier one if you
-    get stuck. 
+ 这个证明的大部分与上面相同。但为了从练习中获得最大收益，
+    你应该试着从头写下自己的形式化版本。只在卡住时才借助先前的
+    版本。 
 </div>
 <div class="code">
 
@@ -758,56 +703,51 @@ Having introduced the idea of values, we can use it in the
 
 
 <div class="doc">
-<a id="lab150"></a><h2 class="section">Strong Progress and Normal Forms</h2>
+<a id="lab151"></a><h2 class="section">强可进性与正规式</h2>
 
 <div class="paragraph"> </div>
 
- The definition of single-step reduction for our toy language
-    is fairly simple, but for a larger language it would be easy to
-    forget one of the rules and accidentally create a situation where
-    some term cannot take a step even though it has not been
-    completely reduced to a value.  The following theorem shows that
-    we did not, in fact, make such a mistake here. 
+ 我们玩具语言的单步归约定义相当简单。但对更大的语言，
+    很容易漏掉某条规则，从而不小心造成某些项：尚未完全归约到值，
+    却无法再步进。下面的定理表明我们实际上没有犯这样的错误。 
 <div class="paragraph"> </div>
 
- <i>Theorem</i> (<i>Strong Progress</i>): If <span class="inlinecode"><span class="id" title="var">t</span></span> is a term, then either <span class="inlinecode"><span class="id" title="var">t</span></span>
-    is a value or else there exists a term <span class="inlinecode"><span class="id" title="var">t'</span></span> such that <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span>. 
+ _定理_（【强可进性|Strong Progress】）：若 <span class="inlinecode"><span class="id" title="var">t</span></span> 是一个项，
+    则要么 <span class="inlinecode"><span class="id" title="var">t</span></span> 是值，要么存在项 <span class="inlinecode"><span class="id" title="var">t'</span></span> 使得 <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span>。 
 <div class="paragraph"> </div>
 
- <i>Proof</i>: By induction on <span class="inlinecode"><span class="id" title="var">t</span></span>.
+ _证明_：对 <span class="inlinecode"><span class="id" title="var">t</span></span> 归纳。
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> Suppose <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>. Then <span class="inlinecode"><span class="id" title="var">t</span></span> is a value.
+<li> 设 <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>，则 <span class="inlinecode"><span class="id" title="var">t</span></span> 是值。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Suppose <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>, where (by the IH) <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> either is a value
-      or can step to some <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span>, and where <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> is either a value or
-      can step to some <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>. We must show <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> is either a value
-      or steps to some <span class="inlinecode"><span class="id" title="var">t'</span></span>.
+<li> 设 <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>，其中（由归纳假设）<span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 要么是值、
+      要么能步进到某个 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span>，而 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 要么是值、要么能步进到
+      某个 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>。我们必须证明 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 要么是值，要么步进到
+      某个 <span class="inlinecode"><span class="id" title="var">t'</span></span>。
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> If <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> are both values, then <span class="inlinecode"><span class="id" title="var">t</span></span> can take a step, by
-        <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>.
+<li> 若 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 都是值，则由 <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span>，<span class="inlinecode"><span class="id" title="var">t</span></span> 能步进。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> If <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> is a value and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> can take a step, then so can <span class="inlinecode"><span class="id" title="var">t</span></span>,
-        by <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>.
+<li> 若 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 是值而 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 能步进，则由 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span>，<span class="inlinecode"><span class="id" title="var">t</span></span> 也能。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> If <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> can take a step, then so can <span class="inlinecode"><span class="id" title="var">t</span></span>, by <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span>.  <font size=-2>&#9744;</font>
+<li> 若 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 能步进，则由 <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span>，<span class="inlinecode"><span class="id" title="var">t</span></span> 也能。<font size=-2>&#9744;</font>
 
 </li>
 </ul>
@@ -817,7 +757,7 @@ Having introduced the idea of values, we can use it in the
 
 <div class="paragraph"> </div>
 
-   Or, formally: 
+   形式化地： 
 </div>
 <div class="code">
 
@@ -844,22 +784,20 @@ Having introduced the idea of values, we can use it in the
 </div>
 
 <div class="doc">
-This important property is called <i>strong progress</i>, because
-    every term either is a value or can "make progress" by stepping to
-    some other term.  (The qualifier "strong" distinguishes it from a
-    more refined version that we'll see in later chapters, called
-    simply <i>progress</i>.) 
+这一重要性质称为_强可进性_。
+    每个项要么是值，要么能步进到某个其他项，从而「取得进展」。
+    （限定词「强」把它与后面各章将见到的更精细版本区分开来。
+    后者就叫【可进性|Progress】。） 
 <div class="paragraph"> </div>
 
- The idea of "making progress" can be extended to tell us something
-    interesting about values in this language: they are exactly the
-    terms that do <i>not</i> make progress in this sense.
+ 「取得进展」这一想法可以扩展。
+    它能告诉我们关于该语言中值的一些有趣事实：
+    这些值恰好就是在此意义上_不_取得进展的项。
 
 <div class="paragraph"> </div>
 
-    To state this observation formally, let's begin by giving a name
-    to "terms that cannot make progress."  We'll call them <i>normal
-    forms</i>.  
+    为了形式化地陈述这一观察，我们先给「无法取得进展的项」起个
+    名字，称之为【正规式|Normal Form】。 
 </div>
 <div class="code">
 
@@ -869,18 +807,14 @@ This important property is called <i>strong progress</i>, because
 </div>
 
 <div class="doc">
-Note that this definition specifies what it is to be a normal form
-    for an <i>arbitrary</i> relation <span class="inlinecode"><span class="id" title="var">R</span></span> over an arbitrary set <span class="inlinecode"><span class="id" title="var">X</span></span>, not
-    just for the particular single-step reduction relation over terms
-    that we are interested in at the moment.  We'll re-use the same
-    terminology for talking about other relations later in the
-    course. 
+注意，这一定义指定了对任意集合 <span class="inlinecode"><span class="id" title="var">X</span></span> 上_任意_关系 <span class="inlinecode"><span class="id" title="var">R</span></span>，
+    何为正规式。它并不只针对我们此刻关心的那个特定的单步归约
+    关系。本课程后面谈论其他关系时，会重用同一套术语。 
 <div class="paragraph"> </div>
 
- We can use this terminology to generalize the observation we
-    made in the strong progress theorem: in this language (though not
-    necessarily, in general), normal forms and values are actually the
-    same thing. 
+ 我们可以用这套术语推广在强可进性定理中做出的观察：
+    在这个语言中，正规式与值实际上是同一件事。
+    （一般而言未必如此。） 
 </div>
 <div class="code">
 
@@ -899,7 +833,7 @@ Note that this definition specifies what it is to be a normal form
 &nbsp;&nbsp;<a class="idref" href="Smallstep.html#normal_form"><span class="id" title="definition">normal_form</span></a> <a class="idref" href="Smallstep.html#step"><span class="id" title="inductive">step</span></a> <a class="idref" href="Smallstep.html#t:49"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Smallstep.html#value"><span class="id" title="inductive">value</span></a> <a class="idref" href="Smallstep.html#t:49"><span class="id" title="variable">t</span></a>.<br/>
 <div class="togglescript" id="proofcontrol4" onclick="toggleDisplay('proof4');toggleDisplay('proofcontrol4')"><span class="show"></span></div>
 <div class="proofscript" id="proof4" onclick="toggleDisplay('proof4');toggleDisplay('proofcontrol4')">
-<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;a&nbsp;corollary&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">strong_progress</span></span>...&nbsp;*)</span><br/>
+<span class="id" title="keyword">Proof</span>. <span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">strong_progress</span></span>&nbsp;的一个推论……&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">unfold</span> <a class="idref" href="Smallstep.html#normal_form"><span class="id" title="definition">normal_form</span></a>. <span class="id" title="tactic">intros</span> <span class="id" title="var">t</span> <span class="id" title="var">H</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">assert</span> (<span class="id" title="var">G</span> : <a class="idref" href="Smallstep.html#value"><span class="id" title="inductive">value</span></a> <span class="id" title="var">t</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#f031fe1957c4a4a8e217aa46af2b4e<sub>25</sub>"><span class="id" title="notation">∨</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#a883bdd010993579f99d60b3775bcf54"><span class="id" title="notation">∃</span></a> <a id="t':50" class="idref" href="#t':50"><span class="id" title="binder"><span id="t':51" class="id">t'</span></span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#a883bdd010993579f99d60b3775bcf54"><span class="id" title="notation">,</span></a> <span class="id" title="var">t</span> <a class="idref" href="Smallstep.html#:::x_'--&gt;'_x"><span class="id" title="notation"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span></a> <a class="idref" href="Smallstep.html#t':50"><span class="id" title="variable">t'</span></a>).<br/>
 &nbsp;&nbsp;{ <span class="id" title="tactic">apply</span> <a class="idref" href="Smallstep.html#strong_progress"><span class="id" title="lemma">strong_progress</span></a>. }<br/>
@@ -923,28 +857,24 @@ Note that this definition specifies what it is to be a normal form
 </div>
 
 <div class="doc">
-Why is this interesting?
+为什么这很有趣？
 
 <div class="paragraph"> </div>
 
-    Because <span class="inlinecode"><span class="id" title="var">value</span></span> is a syntactic concept -- it is defined by looking
-    at the way a term is written -- while <span class="inlinecode"><span class="id" title="var">normal_form</span></span> is a semantic
-    one -- it is defined by looking at how the term steps.
+    因为 <span class="inlinecode"><span class="id" title="var">value</span></span> 是语法概念（由项的书写方式定义），
+    而 <span class="inlinecode"><span class="id" title="var">normal_form</span></span> 是语义概念（由项如何步进定义）。
 
 <div class="paragraph"> </div>
 
-    It is not obvious that these concepts should characterize the same
-    set of terms!  
+    这两个概念刻画同一集合的项，可并不显然！ 
 <div class="paragraph"> </div>
 
- Indeed, we could easily have written the definitions (incorrectly)
-    so that they would <i>not</i> coincide... 
+ 实际上，我们很容易（错误地）写出使它们_不_重合的定义…… 
 <div class="paragraph"> </div>
 
-<a id="lab151"></a><h4 class="section">Exercise: 3 stars, standard, optional (value_not_same_as_normal_form1)</h4>
- We might, for example, define <span class="inlinecode"><span class="id" title="var">value</span></span> so that it
-    includes some terms that are not finished reducing:  (Even if you don't work this exercise and the following ones
-    in Rocq, make sure you can think of an example of such a term.) 
+<a id="lab152"></a><h4 class="section">Exercise: 3 stars, standard, optional (value_not_same_as_normal_form1)</h4>
+ 例如，我们可能把 <span class="inlinecode"><span class="id" title="var">value</span></span> 定义成包含某些尚未归约完的项：  （即使你不在 Rocq 中做这个练习及接下来的练习，
+    也要确保你能想出这样一个项的示例。） 
 </div>
 <div class="code">
 
@@ -978,15 +908,15 @@ Why is this interesting?
 
 
 <div class="doc">
-<a id="lab152"></a><h4 class="section">Exercise: 2 stars, standard, optional (value_not_same_as_normal_form2)</h4>
- Or we might (again, wrongly) define <span class="inlinecode"><span class="id" title="var">step</span></span> so that it permits
-    something designated as a value to reduce further. 
+<a id="lab153"></a><h4 class="section">Exercise: 2 stars, standard, optional (value_not_same_as_normal_form2)</h4>
+ 或者，我们可能（再次错误地）定义 <span class="inlinecode"><span class="id" title="var">step</span></span>，使被指定为值的东西
+    还能继续归约。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Module</span> <a id="Temp2" class="idref" href="#Temp2"><span class="id" title="module">Temp2</span></a>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Inductive</span> <a id="Temp2.value" class="idref" href="#Temp2.value"><span class="id" title="definition, inductive"><span id="Temp2.value_ind" class="id"><span id="Temp2.value_sind" class="id">value</span></span></span></a> : <a class="idref" href="Smallstep.html#tm"><span class="id" title="inductive">tm</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> :=<br/>
-&nbsp;&nbsp;| <a id="Temp2.v_C" class="idref" href="#Temp2.v_C"><span class="id" title="constructor">v_C</span></a> : <span class="id" title="keyword">∀</span> <a id="n:71" class="idref" href="#n:71"><span class="id" title="binder">n</span></a>, <a class="idref" href="Smallstep.html#value:69"><span class="id" title="inductive">value</span></a> (<a class="idref" href="Smallstep.html#C"><span class="id" title="constructor">C</span></a> <a class="idref" href="Smallstep.html#n:71"><span class="id" title="variable">n</span></a>). <span class="comment">(*&nbsp;Original&nbsp;definition&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+&nbsp;&nbsp;| <a id="Temp2.v_C" class="idref" href="#Temp2.v_C"><span class="id" title="constructor">v_C</span></a> : <span class="id" title="keyword">∀</span> <a id="n:71" class="idref" href="#n:71"><span class="id" title="binder">n</span></a>, <a class="idref" href="Smallstep.html#value:69"><span class="id" title="inductive">value</span></a> (<a class="idref" href="Smallstep.html#C"><span class="id" title="constructor">C</span></a> <a class="idref" href="Smallstep.html#n:71"><span class="id" title="variable">n</span></a>). <span class="comment">(*&nbsp;原始定义&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Reserved Notation</span> &quot; t '<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>' t' " (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 40).<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Inductive</span> <a id="Temp2.step" class="idref" href="#Temp2.step"><span class="id" title="definition, inductive"><span id="Temp2.step_ind" class="id"><span id="Temp2.step_sind" class="id">step</span></span></span></a> : <a class="idref" href="Smallstep.html#tm"><span class="id" title="inductive">tm</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Smallstep.html#tm"><span class="id" title="inductive">tm</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> :=<br/>
 &nbsp;&nbsp;| <a id="Temp2.ST_Funny" class="idref" href="#Temp2.ST_Funny"><span class="id" title="constructor">ST_Funny</span></a> : <span class="id" title="keyword">∀</span> <a id="n:74" class="idref" href="#n:74"><span class="id" title="binder">n</span></a>,<br/>
@@ -1016,13 +946,13 @@ Why is this interesting?
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab153"></a><h4 class="section">Exercise: 3 stars, standard, optional (value_not_same_as_normal_form3)</h4>
- Finally, we might define <span class="inlinecode"><span class="id" title="var">value</span></span> and <span class="inlinecode"><span class="id" title="var">step</span></span> so that there is some
-    term that is not a value but that cannot take a step in the <span class="inlinecode"><span class="id" title="var">step</span></span>
-    relation.  Such terms are said to be <i>stuck</i>.  In this case, this is
-    caused by a mistake in the semantics, but we will also see
-    situations where, even in a correct language definition, it makes
-    sense to allow some terms to be stuck. 
+<a id="lab154"></a><h4 class="section">Exercise: 3 stars, standard, optional (value_not_same_as_normal_form3)</h4>
+ 最后，我们可能定义 <span class="inlinecode"><span class="id" title="var">value</span></span> 和 <span class="inlinecode"><span class="id" title="var">step</span></span>，使得存在某个项
+    不是值、却也无法在 <span class="inlinecode"><span class="id" title="var">step</span></span> 关系中步进。
+    这样的项称为【卡住|Stuck】的。
+    这里它由语义中的错误引起。
+    我们也会看到另一些情形：即便在正确的语言定义中，
+    允许某些项卡住也是有意义的。 
 </div>
 <div class="code">
 
@@ -1041,7 +971,7 @@ Why is this interesting?
 </div>
 
 <div class="doc">
-(Note that <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> is missing.) 
+（注意 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> 缺失了。） 
 </div>
 <div class="code">
 
@@ -1060,7 +990,7 @@ Why is this interesting?
 
 
 <div class="doc">
-<a id="lab154"></a><h3 class="section">Additional Exercises</h3>
+<a id="lab155"></a><h3 class="section">附加练习</h3>
 
 </div>
 <div class="code">
@@ -1069,9 +999,8 @@ Why is this interesting?
 </div>
 
 <div class="doc">
-Here is another very simple language whose terms, instead of being
-    just addition expressions and numbers, are just the booleans true
-    and false plus a conditional expression... 
+这是另一个非常简单的语言。其项不是加法表达式和数，而只是
+    布尔值真与假，外加一个条件表达式…… 
 </div>
 <div class="code">
 
@@ -1097,10 +1026,9 @@ Here is another very simple language whose terms, instead of being
 </div>
 
 <div class="doc">
-<a id="lab155"></a><h4 class="section">Exercise: 1 star, standard, optional (smallstep_bools)</h4>
- Which of the following propositions are provable?  (This is just a
-    thought exercise, but for an extra challenge feel free to prove
-    your answers in Rocq.) 
+<a id="lab156"></a><h4 class="section">Exercise: 1 star, standard, optional (smallstep_bools)</h4>
+ 下列哪些命题是可证的？（这只是思考练习，但作为额外挑战，
+    欢迎你在 Rocq 中证明你的答案。） 
 </div>
 <div class="code">
 
@@ -1134,9 +1062,9 @@ Here is another very simple language whose terms, instead of being
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab156"></a><h4 class="section">Exercise: 3 stars, standard, optional (strong_progress_bool)</h4>
- Just as we proved a progress theorem for plus expressions, we can
-    do so for boolean expressions as well. 
+<a id="lab157"></a><h4 class="section">Exercise: 3 stars, standard, optional (strong_progress_bool)</h4>
+ 正如我们为加法表达式证明了可进性定理，我们也可以为布尔表达式
+    这样做。 
 </div>
 <div class="code">
 
@@ -1150,7 +1078,7 @@ Here is another very simple language whose terms, instead of being
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab157"></a><h4 class="section">Exercise: 2 stars, standard, optional (step_deterministic)</h4>
+<a id="lab158"></a><h4 class="section">Exercise: 2 stars, standard, optional (step_deterministic)</h4>
 
 </div>
 <div class="code">
@@ -1166,14 +1094,11 @@ Here is another very simple language whose terms, instead of being
 </div>
 
 <div class="doc">
-<a id="lab158"></a><h4 class="section">Exercise: 2 stars, standard (smallstep_bool_shortcut)</h4>
- Suppose we want to add a "short circuit" to the step relation for
-    boolean expressions, so that it can recognize when the <span class="inlinecode"><span class="id" title="keyword">then</span></span> and
-    <span class="inlinecode"><span class="id" title="keyword">else</span></span> branches of a conditional are the same value (either
-    <span class="inlinecode"><span class="id" title="var">tru</span></span> or <span class="inlinecode"><span class="id" title="var">fls</span></span>) and reduce the whole conditional to this
-    value in a single step, even if the guard has not yet been reduced
-    to a value. For example, we would like this proposition to be
-    provable:
+<a id="lab159"></a><h4 class="section">Exercise: 2 stars, standard (smallstep_bool_shortcut)</h4>
+ 假设我们想给布尔表达式的步进关系加上【短路|Short Circuit】。
+    我们希望它能识别条件的 <span class="inlinecode"><span class="id" title="keyword">then</span></span> 与 <span class="inlinecode"><span class="id" title="keyword">else</span></span> 分支何时是同一个值
+    （<span class="inlinecode"><span class="id" title="var">tru</span></span> 或 <span class="inlinecode"><span class="id" title="var">fls</span></span>）。若二者相同，就把整个条件在一步内归约到
+    该值，即便守卫尚未归约到值。例如，我们希望这个命题可证：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">test</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="var">test</span> <span class="id" title="var">tru</span> <span class="id" title="var">tru</span> <span class="id" title="var">tru</span>)<br/>
@@ -1184,8 +1109,8 @@ Here is another very simple language whose terms, instead of being
 </span>
 <div class="paragraph"> </div>
 
- Write an extra clause for the step relation that achieves this
-    effect and prove <span class="inlinecode"><span class="id" title="var">bool_step_prop4</span></span>. 
+ 为步进关系写一个额外子句来达到这一效果，并证明
+    <span class="inlinecode"><span class="id" title="var">bool_step_prop4</span></span>。 
 </div>
 <div class="code">
 <hr class='doublespaceincode'/>
@@ -1217,24 +1142,23 @@ Here is another very simple language whose terms, instead of being
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab159"></a><h4 class="section">Exercise: 3 stars, standard, optional (properties_of_altered_step)</h4>
- It can be shown that the determinism and strong progress theorems
-    for the step relation in the lecture notes also hold for the
-    definition of <span class="inlinecode"><span class="id" title="var">step</span></span> given above.
+<a id="lab160"></a><h4 class="section">Exercise: 3 stars, standard, optional (properties_of_altered_step)</h4>
+ 可以证明，讲义中步进关系的确定性与强可进性定理对上面给出的
+    <span class="inlinecode"><span class="id" title="var">step</span></span> 定义同样成立。
 
 <div class="paragraph"> </div>
 
-    After we add the clause <span class="inlinecode"><span class="id" title="var">ST_ShortCircuit</span></span>...
+    加入子句 <span class="inlinecode"><span class="id" title="var">ST_ShortCircuit</span></span> 之后……
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> Is the <span class="inlinecode"><span class="id" title="var">step</span></span> relation still deterministic?  Write yes or no and
-      briefly (1 sentence) explain your answer.
+<li> <span class="inlinecode"><span class="id" title="var">step</span></span> 关系还是确定的吗？写「是」或「否」，并用一句话
+      简要解释你的答案。
 
 <div class="paragraph"> </div>
 
-      Optional: prove your answer correct in Rocq. 
+      可选：在 Rocq 中证明你的答案正确。 
 
 </li>
 </ul>
@@ -1246,12 +1170,12 @@ Here is another very simple language whose terms, instead of being
 
 <div class="doc">
 <ul class="doclist">
-<li> Does a strong progress theorem hold? Write yes or no and
-     briefly (1 sentence) explain your answer.
+<li> 强可进性定理成立吗？写「是」或「否」，并用一句话简要解释
+     你的答案。
 
 <div class="paragraph"> </div>
 
-     Optional: prove your answer correct in Rocq.
+     可选：在 Rocq 中证明你的答案正确。
 
 </li>
 </ul>
@@ -1264,10 +1188,9 @@ Here is another very simple language whose terms, instead of being
 
 <div class="doc">
 <ul class="doclist">
-<li> In general, is there any way we could cause strong progress to
-     fail if we took away one or more constructors from the original
-     step relation? Write yes or no and briefly (1 sentence) explain
-     your answer.
+<li> 一般而言，如果我们从原步进关系中拿掉一个或多个构造子，
+     是否有办法使强可进性失败？写「是」或「否」，并用一句话
+     简要解释你的答案。
 
 </li>
 </ul>
@@ -1290,48 +1213,44 @@ Here is another very simple language whose terms, instead of being
 </div>
 
 <div class="doc">
-<a id="lab160"></a><h1 class="section">Multi-Step Reduction</h1>
+<a id="lab161"></a><h1 class="section">多步归约</h1>
 
 <div class="paragraph"> </div>
 
- We've been working so far with the <i>single-step reduction</i>
-    relation <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span>, which formalizes the individual steps of an
-    abstract machine for executing programs.
+ 到目前为止我们一直在使用_单步归约_关系 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span>。
+    它形式化了执行程序的抽象机的各个步骤。
 
 <div class="paragraph"> </div>
 
-    We can use the same machine to reduce programs to completion -- to
-    find out what final result they yield.  This can be formalized as
-    follows:
+    我们可以用同一台机器把程序归约到完成，以找出它们产生什么
+    最终结果。这可以形式化如下：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> First, we define a <i>multi-step reduction relation</i> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span>, which
-      relates terms <span class="inlinecode"><span class="id" title="var">t</span></span> and <span class="inlinecode"><span class="id" title="var">t'</span></span> if <span class="inlinecode"><span class="id" title="var">t</span></span> can reach <span class="inlinecode"><span class="id" title="var">t'</span></span> by any number
-      (including zero) of single reduction steps.
+<li> 首先，我们定义【多步归约|Multi-Step Reduction】关系
+      <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span>。若 <span class="inlinecode"><span class="id" title="var">t</span></span> 能经任意步数（包括零步）的单步归约到达
+      <span class="inlinecode"><span class="id" title="var">t'</span></span>，它就把项 <span class="inlinecode"><span class="id" title="var">t</span></span> 与 <span class="inlinecode"><span class="id" title="var">t'</span></span> 联系起来。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Then we define a "result" of a term <span class="inlinecode"><span class="id" title="var">t</span></span> as a normal form that
-      <span class="inlinecode"><span class="id" title="var">t</span></span> can reach by multi-step reduction. 
+<li> 然后我们把项 <span class="inlinecode"><span class="id" title="var">t</span></span> 的「结果」定义为 <span class="inlinecode"><span class="id" title="var">t</span></span> 能经多步归约到达的
+      正规式。 
 
 </li>
 </ul>
 </div>
 
 <div class="doc">
-Since we'll want to reuse the idea of multi-step reduction many
-    times with many different single-step relations, let's pause and
-    define the concept generically.
+因为我们想在许多不同的单步关系上多次重用多步归约的想法，
+    让我们暂停一下，泛化地定义这个概念。
 
 <div class="paragraph"> </div>
 
-    Given a relation <span class="inlinecode"><span class="id" title="var">R</span></span> (e.g., the step relation <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span>), we define a
-    new relation <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span>, called the <i>multi-step closure of <span class="inlinecode"><span class="id" title="var">R</span></span></i> as
-    follows. 
+    给定关系 <span class="inlinecode"><span class="id" title="var">R</span></span>（例如步进关系 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span>），我们定义新关系 <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span>，
+    称为【<span class="inlinecode"><span class="id" title="var">R</span></span> 的多步闭包|Multi-Step Closure of <span class="inlinecode"><span class="id" title="var">R</span></span>】，如下所示。 
 </div>
 <div class="code">
 
@@ -1344,25 +1263,23 @@ Since we'll want to reuse the idea of multi-step reduction many
 </div>
 
 <div class="doc">
-(In the <a href="https://softwarefoundations.cis.upenn.edu/lf-current/Rel.html"><span class="inlineref">Rel</span></a> chapter of <i>Logical Foundations</i> and in
-    the Rocq standard library, this relation is called
-    <span class="inlinecode"><span class="id" title="var">clos_refl_trans_1n</span></span>.  We give it a shorter name here for the sake
-    of readability.) 
+（在【《逻辑基础》】的 <a href="https://softwarefoundations.cis.upenn.edu/lf-current/Rel.html"><span class="inlineref">Rel</span></a> 一章和 Rocq 标准库中，
+    这个关系叫 <span class="inlinecode"><span class="id" title="var">clos_refl_trans_1n</span></span>。为可读起见，我们这里给它一个
+    更短的名字。） 
 <div class="paragraph"> </div>
 
- The effect of this definition is that <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span> relates two
-    elements <span class="inlinecode"><span class="id" title="var">x</span></span> and <span class="inlinecode"><span class="id" title="var">y</span></span> if
+ 这一定义的效果是，<span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span> 把 <span class="inlinecode"><span class="id" title="var">x</span></span> 与 <span class="inlinecode"><span class="id" title="var">y</span></span> 联系起来，如果
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">y</span></span>, or
+<li> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">y</span></span>，或
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">R</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span>, or
+<li> <span class="inlinecode"><span class="id" title="var">R</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span>，或
 
 </li>
-<li> there is some nonempty sequence <span class="inlinecode"><span class="id" title="var">z<sub>1</sub></span></span>, <span class="inlinecode"><span class="id" title="var">z<sub>2</sub></span></span>, ..., <span class="inlinecode"><span class="id" title="var">zn</span></span> such that
+<li> 存在某个非空序列 <span class="inlinecode"><span class="id" title="var">z<sub>1</sub></span></span>, <span class="inlinecode"><span class="id" title="var">z<sub>2</sub></span></span>, ..., <span class="inlinecode"><span class="id" title="var">zn</span></span> 使得
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">R</span> <span class="id" title="var">x</span> <span class="id" title="var">z<sub>1</sub></span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">R</span> <span class="id" title="var">z<sub>1</sub></span> <span class="id" title="var">z<sub>2</sub></span><br/>
@@ -1371,12 +1288,11 @@ Since we'll want to reuse the idea of multi-step reduction many
 </span>
 </li>
 </ul>
-    Intuitively, if <span class="inlinecode"><span class="id" title="var">R</span></span> describes a single-step of computation, then
-    <span class="inlinecode"><span class="id" title="var">z<sub>1</sub></span></span> ... <span class="inlinecode"><span class="id" title="var">zn</span></span> are the intermediate steps of computation that get
-    us from <span class="inlinecode"><span class="id" title="var">x</span></span> to <span class="inlinecode"><span class="id" title="var">y</span></span>. 
+    直观地说，若 <span class="inlinecode"><span class="id" title="var">R</span></span> 描述单步计算，则 <span class="inlinecode"><span class="id" title="var">z<sub>1</sub></span></span> ... <span class="inlinecode"><span class="id" title="var">zn</span></span> 是中间步骤。
+    它们把我们从 <span class="inlinecode"><span class="id" title="var">x</span></span> 带到 <span class="inlinecode"><span class="id" title="var">y</span></span>。 
 <div class="paragraph"> </div>
 
- We write <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> for the <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">step</span></span> relation on terms. 
+ 我们用 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> 表示项上的 <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">step</span></span> 关系。 
 </div>
 <div class="code">
 
@@ -1384,20 +1300,17 @@ Since we'll want to reuse the idea of multi-step reduction many
 </div>
 
 <div class="doc">
-The relation <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span> has several crucial properties.
+关系 <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span> 有若干关键性质。
 
 <div class="paragraph"> </div>
 
-    First, it is obviously <i>reflexive</i> (that is, <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>,</span> <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>
-    <span class="inlinecode"><span class="id" title="var">x</span></span>).  In the case of the <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> (i.e., <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">step</span></span>) relation, the
-    intuition is that a term can execute to itself by taking zero
-    steps of reduction. 
+    首先，它显然是【自反|Reflexive】（即 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>,</span> <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>）。
+    对 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span>（即 <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">step</span></span>）关系而言，直观上一个项可以通过
+    零步归约执行到自身。 
 <div class="paragraph"> </div>
 
- Second, it contains <span class="inlinecode"><span class="id" title="var">R</span></span> -- that is, single-step reductions are a
-    particular case of multi-step executions.  (It is this fact that
-    justifies the word "closure" in the term "multi-step closure of
-    <span class="inlinecode"><span class="id" title="var">R</span></span>.") 
+ 其次，它包含 <span class="inlinecode"><span class="id" title="var">R</span></span>，即单步归约是多步执行的特例。
+    （正是这一事实为「<span class="inlinecode"><span class="id" title="var">R</span></span> 的多步闭包」中「闭包」一词提供了依据。） 
 </div>
 <div class="code">
 
@@ -1415,7 +1328,7 @@ The relation <span class="inlinecode"><span class="id" title="var">multi</span><
 </div>
 
 <div class="doc">
-Third, <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span> is <i>transitive</i>. 
+第三，<span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">R</span></span> 是【传递|Transitive】。 
 </div>
 <div class="code">
 
@@ -1439,13 +1352,13 @@ Third, <span class="inlinecode"><span class="id" title="var">multi</span></span>
 </div>
 
 <div class="doc">
-In particular, for the <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">step</span></span> relation on terms, if
-    <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>3</sub></span></span>, then <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>3</sub></span></span>. 
+特别地，对项上的 <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">step</span></span> 关系，若 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 且
+    <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>3</sub></span></span>，则 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>3</sub></span></span>。 
 </div>
 
 <div class="doc">
-<a id="lab161"></a><h2 class="section">Examples</h2>
- Here's a specific instance of the <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">step</span></span> relation: 
+<a id="lab162"></a><h2 class="section">示例</h2>
+ 这是 <span class="inlinecode"><span class="id" title="var">multi</span></span> <span class="inlinecode"><span class="id" title="var">step</span></span> 关系的一个具体实例： 
 </div>
 <div class="code">
 
@@ -1475,8 +1388,7 @@ In particular, for the <span class="inlinecode"><span class="id" title="var">mul
 </div>
 
 <div class="doc">
-Here's an alternate proof of the same fact that uses <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> to
-    avoid explicitly constructing all the intermediate terms. 
+这是同一事实的另一个证明，用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> 避免显式构造所有中间项。 
 </div>
 <div class="code">
 
@@ -1497,7 +1409,7 @@ Here's an alternate proof of the same fact that uses <span class="inlinecode"><s
 </div>
 
 <div class="doc">
-<a id="lab162"></a><h4 class="section">Exercise: 1 star, standard, optional (test_multistep_2)</h4>
+<a id="lab163"></a><h4 class="section">Exercise: 1 star, standard, optional (test_multistep_2)</h4>
 
 </div>
 <div class="code">
@@ -1511,7 +1423,7 @@ Here's an alternate proof of the same fact that uses <span class="inlinecode"><s
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab163"></a><h4 class="section">Exercise: 1 star, standard, optional (test_multistep_3)</h4>
+<a id="lab164"></a><h4 class="section">Exercise: 1 star, standard, optional (test_multistep_3)</h4>
 
 </div>
 <div class="code">
@@ -1527,7 +1439,7 @@ Here's an alternate proof of the same fact that uses <span class="inlinecode"><s
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab164"></a><h4 class="section">Exercise: 2 stars, standard (test_multistep_4)</h4>
+<a id="lab165"></a><h4 class="section">Exercise: 2 stars, standard (test_multistep_4)</h4>
 
 </div>
 <div class="code">
@@ -1548,12 +1460,12 @@ Here's an alternate proof of the same fact that uses <span class="inlinecode"><s
 
 
 <div class="doc">
-<a id="lab165"></a><h2 class="section">Normal Forms Again</h2>
+<a id="lab166"></a><h2 class="section">再谈正规式</h2>
 
 <div class="paragraph"> </div>
 
- If <span class="inlinecode"><span class="id" title="var">t</span></span> reduces to <span class="inlinecode"><span class="id" title="var">t'</span></span> in zero or more steps and <span class="inlinecode"><span class="id" title="var">t'</span></span> is a
-    normal form, we say that "<span class="inlinecode"><span class="id" title="var">t'</span></span> is a normal form of <span class="inlinecode"><span class="id" title="var">t</span></span>." 
+ 若 <span class="inlinecode"><span class="id" title="var">t</span></span> 在零步或多步内归约到 <span class="inlinecode"><span class="id" title="var">t'</span></span> 且 <span class="inlinecode"><span class="id" title="var">t'</span></span> 是正规式，
+    我们就说「<span class="inlinecode"><span class="id" title="var">t'</span></span> 是 <span class="inlinecode"><span class="id" title="var">t</span></span> 的正规式」。 
 </div>
 <div class="code">
 
@@ -1562,18 +1474,17 @@ Here's an alternate proof of the same fact that uses <span class="inlinecode"><s
 </div>
 
 <div class="doc">
-We have already seen that, for our language, single-step
-    reduction is deterministic -- i.e., a given term can take a single
-    step in at most one way.  It follows from this that, if <span class="inlinecode"><span class="id" title="var">t</span></span> can
-    reach a normal form, then this normal form is unique.
+我们已经看到，对我们语言而言，单步归约是确定的，
+    即给定的项至多只能以一种方式步进一次。由此可知，若 <span class="inlinecode"><span class="id" title="var">t</span></span> 能到达
+    某个正规式，则该正规式唯一。
 
 <div class="paragraph"> </div>
 
-    In other words, we can actually pronounce <span class="inlinecode"><span class="id" title="var">normal_form</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span> as
-    "<span class="inlinecode"><span class="id" title="var">t'</span></span> is <i>the</i> normal form of <span class="inlinecode"><span class="id" title="var">t</span></span>." 
+    换句话说，我们实际上可以把 <span class="inlinecode"><span class="id" title="var">normal_form</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span> 读作
+    「<span class="inlinecode"><span class="id" title="var">t'</span></span> 是 <span class="inlinecode"><span class="id" title="var">t</span></span> 的_那个_正规式」。 
 <div class="paragraph"> </div>
 
-<a id="lab166"></a><h4 class="section">Exercise: 3 stars, standard, optional (normal_forms_unique)</h4>
+<a id="lab167"></a><h4 class="section">Exercise: 3 stars, standard, optional (normal_forms_unique)</h4>
 
 </div>
 <div class="code">
@@ -1582,7 +1493,7 @@ We have already seen that, for our language, single-step
 <div class="togglescript" id="proofcontrol12" onclick="toggleDisplay('proof12');toggleDisplay('proofcontrol12')"><span class="show"></span></div>
 <div class="proofscript" id="proof12" onclick="toggleDisplay('proof12');toggleDisplay('proofcontrol12')">
 <span class="id" title="keyword">Proof</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;We&nbsp;recommend&nbsp;using&nbsp;this&nbsp;initial&nbsp;setup&nbsp;as-is!&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;我们建议原样使用这个初始设置！&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">unfold</span> <a class="idref" href="Smallstep.html#deterministic"><span class="id" title="definition">deterministic</span></a>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Smallstep.html#normal_form_of"><span class="id" title="definition">normal_form_of</span></a>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">x</span> <span class="id" title="var">y<sub>1</sub></span> <span class="id" title="var">y<sub>2</sub></span> <span class="id" title="var">P<sub>1</sub></span> <span class="id" title="var">P<sub>2</sub></span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">P<sub>1</sub></span> <span class="id" title="keyword">as</span> [<span class="id" title="var">P<sub>11</sub></span> <span class="id" title="var">P<sub>12</sub></span>].<br/>
@@ -1595,11 +1506,11 @@ We have already seen that, for our language, single-step
 <font size=-2>&#9744;</font> 
 <div class="paragraph"> </div>
 
- Indeed, something stronger is true for this language (though
-    not for all the languages we will see): the reduction of <i>any</i>
-    term <span class="inlinecode"><span class="id" title="var">t</span></span> will eventually reach a normal form in a finite number of steps-- i.e.,
-    <span class="inlinecode"><span class="id" title="var">normal_form_of</span></span> is a <i>total</i> function.  We say the <span class="inlinecode"><span class="id" title="var">step</span></span>
-    relation is <i>normalizing</i>. 
+ 实际上，对这个语言有更强的结论成立。
+    _任何_项 <span class="inlinecode"><span class="id" title="var">t</span></span> 的归约都将在有限步内最终到达正规式。
+    也就是 <span class="inlinecode"><span class="id" title="var">normal_form_of</span></span> 是_全函数_。
+    我们说 <span class="inlinecode"><span class="id" title="var">step</span></span> 关系是【正规化|Normalizing】。
+    （对我们将见到的并非所有语言都如此。） 
 </div>
 <div class="code">
 
@@ -1608,12 +1519,11 @@ We have already seen that, for our language, single-step
 </div>
 
 <div class="doc">
-To prove that <span class="inlinecode"><span class="id" title="var">step</span></span> is normalizing, we need a couple of lemmas.
-    First, we observe that, if <span class="inlinecode"><span class="id" title="var">t</span></span> reduces to <span class="inlinecode"><span class="id" title="var">t'</span></span> in many steps, then
-    the same sequence of reduction steps within <span class="inlinecode"><span class="id" title="var">t</span></span> is also possible
-    when <span class="inlinecode"><span class="id" title="var">t</span></span> appears as the first argument to <span class="inlinecode"><span class="id" title="var">P</span></span>, and
-    similarly when <span class="inlinecode"><span class="id" title="var">t</span></span> appears as the second argument to <span class="inlinecode"><span class="id" title="var">P</span></span>
-    (and the first argument is a value). 
+为了证明 <span class="inlinecode"><span class="id" title="var">step</span></span> 是正规化的，我们需要几个引理。
+    首先我们注意到：若 <span class="inlinecode"><span class="id" title="var">t</span></span> 在多步内归约到 <span class="inlinecode"><span class="id" title="var">t'</span></span>，那么当 <span class="inlinecode"><span class="id" title="var">t</span></span> 出现在
+    <span class="inlinecode"><span class="id" title="var">P</span></span> 的第一个参数位置时，<span class="inlinecode"><span class="id" title="var">t</span></span> 内部同样的归约步序列也是可能的。
+    当 <span class="inlinecode"><span class="id" title="var">t</span></span> 出现在 <span class="inlinecode"><span class="id" title="var">P</span></span> 的第二个参数位置（且第一个参数是值）时，
+    同样如此。 
 </div>
 <div class="code">
 
@@ -1633,7 +1543,7 @@ To prove that <span class="inlinecode"><span class="id" title="var">step</span><
 </div>
 
 <div class="doc">
-<a id="lab167"></a><h4 class="section">Exercise: 2 stars, standard (multistep_congr_2)</h4>
+<a id="lab168"></a><h4 class="section">Exercise: 2 stars, standard (multistep_congr_2)</h4>
 
 </div>
 <div class="code">
@@ -1652,45 +1562,40 @@ To prove that <span class="inlinecode"><span class="id" title="var">step</span><
 <font size=-2>&#9744;</font> 
 <div class="paragraph"> </div>
 
- With these lemmas in hand, the main proof is a straightforward
-    induction.
+ 有了这些引理，主证明就是直接的归纳。
 
 <div class="paragraph"> </div>
 
-    <i>Theorem</i>: The <span class="inlinecode"><span class="id" title="var">step</span></span> function is normalizing -- i.e., for every
-    <span class="inlinecode"><span class="id" title="var">t</span></span> there exists some <span class="inlinecode"><span class="id" title="var">t'</span></span> such that <span class="inlinecode"><span class="id" title="var">t</span></span> reduces to <span class="inlinecode"><span class="id" title="var">t'</span></span> and <span class="inlinecode"><span class="id" title="var">t'</span></span>
-    is a normal form.
+    _定理_：<span class="inlinecode"><span class="id" title="var">step</span></span> 函数是正规化的，即对每个 <span class="inlinecode"><span class="id" title="var">t</span></span> 存在某个 <span class="inlinecode"><span class="id" title="var">t'</span></span>
+    使得 <span class="inlinecode"><span class="id" title="var">t</span></span> 归约到 <span class="inlinecode"><span class="id" title="var">t'</span></span> 且 <span class="inlinecode"><span class="id" title="var">t'</span></span> 是正规式。
 
 <div class="paragraph"> </div>
 
-    <i>Proof sketch</i>: By induction on terms.  There are two cases to
-    consider:
+    _证明草稿_：对项归纳。有两种情况要考虑：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> for some <span class="inlinecode"><span class="id" title="var">n</span></span>.  Here <span class="inlinecode"><span class="id" title="var">t</span></span> doesn't take a step, and we
-      have <span class="inlinecode"><span class="id" title="var">t'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t</span></span>.  We can derive the left-hand side by reflexivity
-      and the right-hand side by observing (a) that values are normal
-      forms (by <span class="inlinecode"><span class="id" title="var">nf_same_as_value</span></span>) and (b) that <span class="inlinecode"><span class="id" title="var">t</span></span> is a value (by
-      <span class="inlinecode"><span class="id" title="var">v_C</span></span>).
+<li> 对某个 <span class="inlinecode"><span class="id" title="var">n</span></span>，<span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>。此时 <span class="inlinecode"><span class="id" title="var">t</span></span> 不能步进，取 <span class="inlinecode"><span class="id" title="var">t'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t</span></span>。
+      左边可由自反性得出，右边则由以下观察得出：(a) 值是正规式
+      （由 <span class="inlinecode"><span class="id" title="var">nf_same_as_value</span></span>），(b) <span class="inlinecode"><span class="id" title="var">t</span></span> 是值（由 <span class="inlinecode"><span class="id" title="var">v_C</span></span>）。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> for some <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>.  By the IH, <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>
-      reduce to normal forms <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>.  Recall that normal
-      forms are values (by <span class="inlinecode"><span class="id" title="var">nf_same_as_value</span></span>); we therefore know that
-      <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span></span>, for some <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span></span>.  We can
-      combine the <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> derivations for <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> using
-      <span class="inlinecode"><span class="id" title="var">multi_congr_1</span></span> and <span class="inlinecode"><span class="id" title="var">multi_congr_2</span></span> to prove that <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>
-      reduces in many steps to <span class="inlinecode"><span class="id" title="var">t'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode">(<span class="id" title="var">n<sub>1</sub></span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>)</span>.
+<li> 对某个 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 和 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>，<span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>。由归纳假设，<span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>
+      归约到正规式 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span> 与 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>。回想正规式就是值
+      （由 <span class="inlinecode"><span class="id" title="var">nf_same_as_value</span></span>）；因此对某个 <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span></span>，
+      <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span></span> 且 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span></span>。我们可以用
+      <span class="inlinecode"><span class="id" title="var">multi_congr_1</span></span> 与 <span class="inlinecode"><span class="id" title="var">multi_congr_2</span></span> 结合 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 和 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 的
+      <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> 导出式，证明 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 在多步内归约到
+      <span class="inlinecode"><span class="id" title="var">t'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode">(<span class="id" title="var">n<sub>1</sub></span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>)</span>。
 
 <div class="paragraph"> </div>
 
-      Finally, <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode">(<span class="id" title="var">n<sub>1</sub></span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>)</span> is a value, which is in turn a normal
-      form by <span class="inlinecode"><span class="id" title="var">nf_same_as_value</span></span>. <font size=-2>&#9744;</font> 
+      最后，<span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode">(<span class="id" title="var">n<sub>1</sub></span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>)</span> 是值，而由 <span class="inlinecode"><span class="id" title="var">nf_same_as_value</span></span> 它又是
+      正规式。<font size=-2>&#9744;</font> 
 
 </li>
 </ul>
@@ -1709,8 +1614,8 @@ To prove that <span class="inlinecode"><span class="id" title="var">step</span><
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">split</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;l&nbsp;*)</span> <span class="id" title="tactic">apply</span> <a class="idref" href="Smallstep.html#multi_refl"><span class="id" title="constructor">multi_refl</span></a>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;r&nbsp;*)</span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;We&nbsp;can&nbsp;use&nbsp;<span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>&nbsp;with&nbsp;"iff"&nbsp;statements,&nbsp;not<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;just&nbsp;equalities:&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;我们可以用&nbsp;<span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>&nbsp;处理&nbsp;"iff"&nbsp;语句，<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而不只是等式：&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Smallstep.html#nf_same_as_value"><span class="id" title="lemma">nf_same_as_value</span></a>. <span class="id" title="tactic">apply</span> <a class="idref" href="Smallstep.html#v_C"><span class="id" title="constructor">v_C</span></a>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;- <span class="comment">(*&nbsp;P&nbsp;case&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">IHt1</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">t<sub>1</sub>'</span> [<span class="id" title="var">Hsteps1</span> <span class="id" title="var">Hnormal1</span>] ].<br/>
@@ -1736,21 +1641,20 @@ To prove that <span class="inlinecode"><span class="id" title="var">step</span><
 </div>
 
 <div class="doc">
-<a id="lab168"></a><h2 class="section">Equivalence of Big-Step and Small-Step</h2>
+<a id="lab169"></a><h2 class="section">大步与小步的等价性</h2>
 
 <div class="paragraph"> </div>
 
- Having defined the operational semantics of our tiny programming
-    language in two different ways (big-step and small-step), it makes
-    sense to ask whether these definitions actually define the same
-    thing! 
+ 已经用两种不同方式（大步与小步）定义了这个小程序设计语言的
+    【操作语义|Operational Semantics】。
+    那么，问问这些定义是否真的定义了同一件事，就很自然！ 
 <div class="paragraph"> </div>
 
- They do, though it takes a little work to show it.  The
-    details are left as an exercise.  We consider the two implications separately. 
+ 它们确实定义了同一件事，尽管要花点功夫来表明这一点。
+    细节留作练习。  我们分别考虑两个蕴含方向。 
 <div class="paragraph"> </div>
 
-<a id="lab169"></a><h4 class="section">Exercise: 3 stars, standard (eval__multistep)</h4>
+<a id="lab170"></a><h4 class="section">Exercise: 3 stars, standard (eval__multistep)</h4>
 
 </div>
 <div class="code">
@@ -1759,7 +1663,7 @@ To prove that <span class="inlinecode"><span class="id" title="var">step</span><
 </div>
 
 <div class="doc">
-The key ideas in the proof can be seen in the following picture:
+证明中的关键想法可以从下图看出：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">P</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">t<sub>2</sub></span> <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>            (<span class="id" title="tactic">by</span> <span class="id" title="var">ST_P<sub>1</sub></span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">P</span> <span class="id" title="var">t<sub>1</sub>'</span> <span class="id" title="var">t<sub>2</sub></span> <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>           (<span class="id" title="tactic">by</span> <span class="id" title="var">ST_P<sub>1</sub></span>)<br/>
@@ -1771,31 +1675,28 @@ The key ideas in the proof can be seen in the following picture:
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;...<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">P</span> (<span class="id" title="var">C</span> <span class="id" title="var">n<sub>1</sub></span>) (<span class="id" title="var">C</span> <span class="id" title="var">n<sub>2</sub></span>) <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>    (<span class="id" title="tactic">by</span> <span class="id" title="var">ST_PCC</span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">C</span> (<span class="id" title="var">n<sub>1</sub></span> + <span class="id" title="var">n<sub>2</sub></span>)
-</span>    That is, the multi-step reduction of a term of the form <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>
-    proceeds in three phases:
+</span>    形如 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 的项的多步归约分三个阶段进行：
 <ul class="doclist">
-<li> First, we use <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> some number of times to reduce <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span>
-         to a normal form, which must (by <span class="inlinecode"><span class="id" title="var">nf_same_as_value</span></span>) be a
-         term of the form <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span></span> for some <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span></span>.
+<li> 首先，我们用若干次 <span class="inlinecode"><span class="id" title="var">ST_P<sub>1</sub></span></span> 把 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 归约到正规式。
+         它（由 <span class="inlinecode"><span class="id" title="var">nf_same_as_value</span></span>）必须是形如 <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span></span>
+         （对某个 <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span></span>）的项。
 
 </li>
-<li> Next, we use <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> some number of times to reduce <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>
-         to a normal form, which must again be a term of the form <span class="inlinecode"><span class="id" title="var">C</span></span>
-         <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span></span> for some <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span></span>.
+<li> 接着，我们用若干次 <span class="inlinecode"><span class="id" title="var">ST_P<sub>2</sub></span></span> 把 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 归约到正规式。
+         它同样必须是形如 <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span></span>（对某个 <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span></span>）的项。
 
 </li>
-<li> Finally, we use <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span> one time to reduce <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(<span class="id" title="var">C</span></span>
-         <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span>)</span> <span class="inlinecode">(<span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>)</span> to <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode">(<span class="id" title="var">n<sub>1</sub></span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>)</span>. 
+<li> 最后，我们用一次 <span class="inlinecode"><span class="id" title="var">ST_PCC</span></span> 把 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(<span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span>)</span> <span class="inlinecode">(<span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>)</span>
+         归约到 <span class="inlinecode"><span class="id" title="var">C</span></span> <span class="inlinecode">(<span class="id" title="var">n<sub>1</sub></span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>)</span>。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- To formalize this intuition, you'll need to use the congruence
-    lemmas from above (you might want to review them now, so that
-    you'll be able to recognize when they are useful), plus some basic
-    properties of <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> (that it is reflexive, transitive, and
-    includes <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span>). 
+ 为了形式化这一直觉，你需要使用上面的【合同|Congruence】
+    引理。你现在可能想复习它们，以便能识别它们何时有用。
+    你还需要 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> 的一些基本性质：
+    它是自反的、传递的，并包含 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span>。 
 </div>
 <div class="code">
 
@@ -1807,8 +1708,8 @@ The key ideas in the proof can be seen in the following picture:
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab170"></a><h4 class="section">Exercise: 3 stars, advanced, optional (eval__multistep_inf)</h4>
- Write a detailed informal version of the proof of <span class="inlinecode"><span class="id" title="var">eval__multistep</span></span>.
+<a id="lab171"></a><h4 class="section">Exercise: 3 stars, advanced, optional (eval__multistep_inf)</h4>
+ 为 <span class="inlinecode"><span class="id" title="var">eval__multistep</span></span> 写一个详细的非形式化证明版本。
 
 <div class="paragraph"> </div>
 
@@ -1825,11 +1726,11 @@ The key ideas in the proof can be seen in the following picture:
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- For the other direction, we need one lemma, which establishes a
-    relation between single-step reduction and big-step evaluation. 
+ 对另一个方向，我们需要一个引理，它在单步归约与大步求值之间
+    建立联系。 
 <div class="paragraph"> </div>
 
-<a id="lab171"></a><h4 class="section">Exercise: 3 stars, standard (step__eval)</h4>
+<a id="lab172"></a><h4 class="section">Exercise: 3 stars, standard (step__eval)</h4>
 
 </div>
 <div class="code">
@@ -1846,20 +1747,18 @@ The key ideas in the proof can be seen in the following picture:
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- The fact that small-step reduction implies big-step evaluation is now
-    straightforward to prove.
+ 小步归约蕴含大步求值这一事实现在容易证明。
 
 <div class="paragraph"> </div>
 
-    The proof proceeds by induction on the multi-step reduction
-    sequence that is buried in the hypothesis <span class="inlinecode"><span class="id" title="var">normal_form_of</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span>. 
+    证明对埋在假设 <span class="inlinecode"><span class="id" title="var">normal_form_of</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span> 中的多步归约序列
+    进行归纳。 
 <div class="paragraph"> </div>
 
- Make sure you understand the statement before you start to
-    work on the proof.  
+ 开始做证明之前，确保你理解了语句。 
 <div class="paragraph"> </div>
 
-<a id="lab172"></a><h4 class="section">Exercise: 3 stars, standard (multistep__eval)</h4>
+<a id="lab173"></a><h4 class="section">Exercise: 3 stars, standard (multistep__eval)</h4>
 
 </div>
 <div class="code">
@@ -1872,16 +1771,15 @@ The key ideas in the proof can be seen in the following picture:
 
 
 <div class="doc">
-<a id="lab173"></a><h2 class="section">Additional Exercises</h2>
+<a id="lab174"></a><h2 class="section">附加练习</h2>
 
 <div class="paragraph"> </div>
 
-<a id="lab174"></a><h4 class="section">Exercise: 3 stars, standard, optional (interp_tm)</h4>
- Remember that we also defined big-step evaluation of terms as a
-    function <span class="inlinecode"><span class="id" title="var">evalF</span></span>.  Prove that it is equivalent to the existing
-    semantics.  (Hint: we just proved that <span class="inlinecode"><span class="id" title="tactic">eval</span></span> and <span class="inlinecode"><span class="id" title="var">multistep</span></span> are
-    equivalent, so logically it doesn't matter which you choose.
-    One will be easier than the other, though!) 
+<a id="lab175"></a><h4 class="section">Exercise: 3 stars, standard, optional (interp_tm)</h4>
+ 回想我们还把项的大步求值定义为函数 <span class="inlinecode"><span class="id" title="var">evalF</span></span>。证明它与现有语义
+    等价。（提示：我们刚证明了 <span class="inlinecode"><span class="id" title="tactic">eval</span></span> 与 <span class="inlinecode"><span class="id" title="var">multistep</span></span> 等价，
+    所以从逻辑上讲选哪一个都无关紧要。不过其中一个会比另一个
+    更容易！） 
 </div>
 <div class="code">
 
@@ -1895,8 +1793,8 @@ The key ideas in the proof can be seen in the following picture:
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- We've considered arithmetic and conditional expressions
-    separately.  This exercise explores how the two interact. 
+ 我们分别考虑了算术表达式与条件表达式。这个练习探讨二者
+    如何交互。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Module</span> <a id="Combined" class="idref" href="#Combined"><span class="id" title="module">Combined</span></a>.<br/><hr class='doublespaceincode'/>
@@ -1934,30 +1832,28 @@ The key ideas in the proof can be seen in the following picture:
 </div>
 
 <div class="doc">
-Earlier, we separately proved for both plus- and if-expressions...
+早先我们分别为加法表达式与 if 表达式证明了……
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> that the step relation was deterministic, and
+<li> 步进关系是确定的，以及
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> a strong progress lemma, stating that every term is either a
-      value or can take a step.
+<li> 一个强可进性引理，它断言每个项要么是值、要么能步进。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    Formally prove or disprove these two properties for the combined
-    language. 
+    请为合并后的语言形式化地证明或否证这两条性质。 
 <div class="paragraph"> </div>
 
-<a id="lab175"></a><h4 class="section">Exercise: 3 stars, standard (combined_step_deterministic)</h4>
+<a id="lab176"></a><h4 class="section">Exercise: 3 stars, standard (combined_step_deterministic)</h4>
 
 </div>
 <div class="code">
@@ -1970,7 +1866,7 @@ Earlier, we separately proved for both plus- and if-expressions...
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab176"></a><h4 class="section">Exercise: 3 stars, standard (combined_strong_progress)</h4>
+<a id="lab177"></a><h4 class="section">Exercise: 3 stars, standard (combined_strong_progress)</h4>
 
 </div>
 <div class="code">
@@ -1988,19 +1884,17 @@ Earlier, we separately proved for both plus- and if-expressions...
 </div>
 
 <div class="doc">
-<a id="lab177"></a><h1 class="section">Small-Step Imp</h1>
+<a id="lab178"></a><h1 class="section">Imp 的小步语义</h1>
 
 <div class="paragraph"> </div>
 
- Now for a more serious example: a small-step version of the Imp
-    operational semantics. 
+ 现在来看一个更严肃的示例：Imp 【操作语义|Operational Semantics】
+    的小步版本。 
 <div class="paragraph"> </div>
 
- The small-step reduction relations for arithmetic and
-    boolean expressions are straightforward extensions of the tiny
-    language we've been working up to now.  To make them easier to
-    read, we introduce the symbolic notations <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">a</span></span> and <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">b</span></span> for
-    the arithmetic and boolean step relations. 
+ 算术表达式与布尔表达式的小步归约关系是我们至今所用微型语言
+    的直接扩展。为便于阅读，我们为算术与布尔步进关系引入符号记号
+    <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">a</span></span> 与 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">b</span></span>。 
 </div>
 <div class="code">
 
@@ -2009,10 +1903,9 @@ Earlier, we separately proved for both plus- and if-expressions...
 </div>
 
 <div class="doc">
-We are not actually going to bother to define boolean
-    values, since they aren't needed in the definition of <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">b</span></span>
-    below (why?), though they might be if our language were a bit
-    more complicated (why?). 
+我们实际上不打算费心定义布尔值，因为下面 <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">b</span></span> 的定义
+    不需要它们（为什么？）；不过若我们的语言更复杂一些，
+    可能就需要了（为什么？）。 
 </div>
 <div class="code">
 
@@ -2089,29 +1982,24 @@ We are not actually going to bother to define boolean
 </div>
 
 <div class="doc">
-The semantics of commands is the interesting part.  We need two
-    small tricks to make it work:
+命令的语义才是真正有趣的部分。我们需要两个小技巧让它工作：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> We use <span class="inlinecode"><span class="id" title="var">skip</span></span> as a "command value" -- i.e., a command that
-         has reached a normal form.
+<li> 我们用 <span class="inlinecode"><span class="id" title="var">skip</span></span> 作「命令值」，即已到达正规式的命令。
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> An assignment command reduces to <span class="inlinecode"><span class="id" title="var">skip</span></span> (and an updated
-              state).
+<li> 赋值命令归约到 <span class="inlinecode"><span class="id" title="var">skip</span></span>（以及更新后的状态）。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> The sequencing command waits until its left-hand
-              subcommand has reduced to <span class="inlinecode"><span class="id" title="var">skip</span></span>, then throws it away so
-              that reduction can continue with the right-hand
-              subcommand.
+<li> 串连命令等待其左侧子命令归约到 <span class="inlinecode"><span class="id" title="var">skip</span></span>，然后把它丢弃，
+              使归约得以在右侧子命令上继续。
 
 <div class="paragraph"> </div>
 
@@ -2120,17 +2008,16 @@ The semantics of commands is the interesting part.  We need two
 </ul>
 
 </li>
-<li> We reduce a <span class="inlinecode"><span class="id" title="var">while</span></span> command a single step by transforming it
-         into a conditional followed by the same <span class="inlinecode"><span class="id" title="var">while</span></span>. 
+<li> 我们把 <span class="inlinecode"><span class="id" title="var">while</span></span> 命令通过变换成一个条件后接同一个 <span class="inlinecode"><span class="id" title="var">while</span></span>，
+         来归约一步。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- (There are other ways of achieving the effect of the latter
-    trick, but they all share the feature that the original <span class="inlinecode"><span class="id" title="var">while</span></span>
-    command is stashed away somewhere while a single copy of the loop body is
-    being reduced.) 
+ （还有别的办法达到后一技巧的效果。但它们都有一个共同点：
+    当循环体的一份副本正在被归约时，原来的 <span class="inlinecode"><span class="id" title="var">while</span></span> 命令被藏在
+    某处。） 
 </div>
 <div class="code">
 
@@ -2163,28 +2050,25 @@ The semantics of commands is the interesting part.  We need two
 </div>
 
 <div class="doc">
-<a id="lab178"></a><h1 class="section">Concurrent Imp</h1>
+<a id="lab179"></a><h1 class="section">并发 Imp</h1>
 
 <div class="paragraph"> </div>
 
- Finally, to show the power of this definitional style, let's
-    enrich Imp with a new form of command that runs two subcommands in
-    parallel and terminates when both have terminated.  To reflect the
-    unpredictability of scheduling, the actions of the subcommands may
-    be interleaved in any order, but they share the same memory and
-    can communicate by reading and writing the same variables. 
+ 最后，为了展示这种定义风格的威力，我们给 Imp 增添一种新的
+    命令形式：它并行运行两个子命令，并在二者都终止时终止。
+    为反映调度的不可预测性，子命令的动作可以按任意顺序交错执行。
+    但它们共享同一内存，并可通过读写同一变量来通信。 
 <div class="paragraph"> </div>
 
- For example:
+ 例如：
 <ul class="doclist">
-<li> This program sets <span class="inlinecode"><span class="id" title="var">X</span></span> to <span class="inlinecode">0</span> in one thread and <span class="inlinecode">1</span> in another,
-       leaving it set to either <span class="inlinecode">0</span> or <span class="inlinecode">1</span> at the end:
+<li> 这个程序在一个线程中把 <span class="inlinecode"><span class="id" title="var">X</span></span> 置为 <span class="inlinecode">0</span>、在另一个中置为 <span class="inlinecode">1</span>。
+       最终 <span class="inlinecode"><span class="id" title="var">X</span></span> 为 <span class="inlinecode">0</span> 或 <span class="inlinecode">1</span> 之一：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span> := 0 || <span class="id" title="var">X</span> := 1
 </span>
 </li>
-<li> This one leaves <span class="inlinecode"><span class="id" title="var">X</span></span> set to one of <span class="inlinecode">0</span>, <span class="inlinecode">1</span>, <span class="inlinecode">2</span>, or <span class="inlinecode">3</span> at the
-       end:
+<li> 这个程序最终使 <span class="inlinecode"><span class="id" title="var">X</span></span> 为 <span class="inlinecode">0</span>、<span class="inlinecode">1</span>、<span class="inlinecode">2</span> 或 <span class="inlinecode">3</span> 之一：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span> := 0; (<span class="id" title="var">X</span> := <span class="id" title="var">X</span>+2 || <span class="id" title="var">X</span> := <span class="id" title="var">X</span>+1 || <span class="id" title="var">X</span> := 0)
 </span>
@@ -2262,9 +2146,8 @@ The semantics of commands is the interesting part.  We need two
 </div>
 
 <div class="doc">
-Among the many interesting properties of this language is the fact
-    that the following program can terminate with the variable <span class="inlinecode"><span class="id" title="var">X</span></span> set
-    to any value. 
+这个语言的众多有趣性质之一是：下列程序可以停机，且停机时
+    变量 <span class="inlinecode"><span class="id" title="var">X</span></span> 被置为任意值。 
 </div>
 <div class="code">
 
@@ -2277,7 +2160,7 @@ Among the many interesting properties of this language is the fact
 </div>
 
 <div class="doc">
-In particular, it can terminate with <span class="inlinecode"><span class="id" title="var">X</span></span> set to <span class="inlinecode">0</span>: 
+特别地，它可以停机时把 <span class="inlinecode"><span class="id" title="var">X</span></span> 置为 <span class="inlinecode">0</span>： 
 </div>
 <div class="code">
 
@@ -2311,19 +2194,15 @@ In particular, it can terminate with <span class="inlinecode"><span class="id" t
 </div>
 
 <div class="doc">
-It can also terminate with <span class="inlinecode"><span class="id" title="var">X</span></span> set to <span class="inlinecode">2</span>: 
+它也可以停机时把 <span class="inlinecode"><span class="id" title="var">X</span></span> 置为 <span class="inlinecode">2</span>： 
 <div class="paragraph"> </div>
 
- The following proofs are particularly "deep" -- they require
-    following the small step semantics in a particular strategy to
-    exhibit the desired behavior. For that reason, they are a bit
-    awkward to write with "forced bullets". Nevertheless, we keep them
-    because they emphasize that the witness for an evaluation by
-    small-step semantics has a size that is proportional to the number
-    of steps taken.  It would be an interesting exercise to write Rocq
-    tactics that can help automate the construction of such proofs,
-    but such a tactic would need to "search" among the many
-    possibilities. 
+ 下面的证明特别「深」，它们要求按特定策略跟随小步语义才能
+    展现出所需行为。因此，用「强制子弹」来写它们有点别扭。
+    尽管如此，我们还是保留它们，因为它们强调了：
+    小步语义下一次求值的见证，其规模与所走步数成正比。
+    写一些能帮助自动构造这类证明的 Rocq 策略会是个有趣的练习，
+    但这样的策略需要在众多可能性中「搜索」。 
 </div>
 <div class="code">
 
@@ -2399,10 +2278,10 @@ It can also terminate with <span class="inlinecode"><span class="id" title="var"
 </div>
 
 <div class="doc">
-More generally... 
+更一般地…… 
 <div class="paragraph"> </div>
 
-<a id="lab179"></a><h4 class="section">Exercise: 3 stars, standard, optional (par_body_n__Sn)</h4>
+<a id="lab180"></a><h4 class="section">Exercise: 3 stars, standard, optional (par_body_n__Sn)</h4>
 
 </div>
 <div class="code">
@@ -2417,7 +2296,7 @@ More generally...
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab180"></a><h4 class="section">Exercise: 3 stars, standard, optional (par_body_n)</h4>
+<a id="lab181"></a><h4 class="section">Exercise: 3 stars, standard, optional (par_body_n)</h4>
 
 </div>
 <div class="code">
@@ -2433,8 +2312,7 @@ More generally...
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- ... the above loop can exit with <span class="inlinecode"><span class="id" title="var">X</span></span> having any value
-    whatsoever. 
+ ……上面的循环可以在 <span class="inlinecode"><span class="id" title="var">X</span></span> 为任意值时退出。 
 </div>
 <div class="code">
 
@@ -2480,12 +2358,12 @@ More generally...
 </div>
 
 <div class="doc">
-<a id="lab181"></a><h1 class="section">A Small-Step Stack Machine</h1>
+<a id="lab182"></a><h1 class="section">小步堆栈机</h1>
 
 <div class="paragraph"> </div>
 
- Our last example is a small-step semantics for the stack machine
-    example from the <a href="https://softwarefoundations.cis.upenn.edu/lf-current/Imp.html"><span class="inlineref">Imp</span></a> chapter of <i>Logical Foundations</i>. 
+ 我们的最后一个示例是【《逻辑基础》】<a href="https://softwarefoundations.cis.upenn.edu/lf-current/Imp.html"><span class="inlineref">Imp</span></a> 一章中
+    堆栈机示例的小步语义。 
 </div>
 <div class="code">
 
@@ -2517,20 +2395,20 @@ More generally...
 </div>
 
 <div class="doc">
-<a id="lab182"></a><h4 class="section">Exercise: 3 stars, advanced (compiler_is_correct)</h4>
- Remember the definition of <span class="inlinecode"><span class="id" title="var">compile</span></span> for <span class="inlinecode"><span class="id" title="var">aexp</span></span> given in the
-    <a href="https://softwarefoundations.cis.upenn.edu/lf-current/Imp.html"><span class="inlineref">Imp</span></a> chapter of <i>Logical Foundations</i>. We want now to
-    prove <span class="inlinecode"><span class="id" title="var">s_compile</span></span> correct with respect to the stack machine.
+<a id="lab183"></a><h4 class="section">Exercise: 3 stars, advanced (compiler_is_correct)</h4>
+ 回想【《逻辑基础》】<a href="https://softwarefoundations.cis.upenn.edu/lf-current/Imp.html"><span class="inlineref">Imp</span></a> 一章中给出的 <span class="inlinecode"><span class="id" title="var">aexp</span></span> 的
+    <span class="inlinecode"><span class="id" title="var">compile</span></span> 定义。我们现在想证明 <span class="inlinecode"><span class="id" title="var">s_compile</span></span> 相对于堆栈机是
+    正确的。
 
 <div class="paragraph"> </div>
 
-    Copy your definition of <span class="inlinecode"><span class="id" title="var">s_compile</span></span> from Imp here, then state
-    what it means for the compiler to be correct according to the
-    stack machine small step semantics, and then prove it. 
+    把你在 Imp 中的 <span class="inlinecode"><span class="id" title="var">s_compile</span></span> 定义复制到这里。
+    然后陈述：按堆栈机小步语义，何为编译器正确。
+    最后证明它。 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;...Put&nbsp;your&nbsp;definition&nbsp;of&nbsp;s_compile&nbsp;here...&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;……把你的&nbsp;s_compile&nbsp;定义放在这里……&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Definition</span> <a id="compiler_is_correct_statement" class="idref" href="#compiler_is_correct_statement"><span class="id" title="definition">compiler_is_correct_statement</span></a> : <span class="id" title="keyword">Prop</span><br/>
 &nbsp;&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Theorem</span> <a id="compiler_is_correct" class="idref" href="#compiler_is_correct"><span class="id" title="lemma">compiler_is_correct</span></a> : <a class="idref" href="Smallstep.html#compiler_is_correct_statement"><span class="id" title="axiom">compiler_is_correct_statement</span></a>.<br/>
@@ -2541,17 +2419,15 @@ More generally...
 
 
 <div class="doc">
-<a id="lab183"></a><h1 class="section">Aside: A <span class="inlinecode"><span class="id" title="var">normalize</span></span> Tactic</h1>
+<a id="lab184"></a><h1 class="section">旁论：<span class="inlinecode"><span class="id" title="var">normalize</span></span> 策略</h1>
 
 <div class="paragraph"> </div>
 
- When experimenting with definitions of programming languages
-    in Rocq, we often want to see what a particular concrete term steps
-    to -- i.e., we want to find proofs for goals of the form <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span>
-    <span class="inlinecode"><span class="id" title="var">t'</span></span>, where <span class="inlinecode"><span class="id" title="var">t</span></span> is a completely concrete term and <span class="inlinecode"><span class="id" title="var">t'</span></span> is unknown.
-    These proofs are quite tedious to do by hand.  Consider, for
-    example, reducing an arithmetic expression using the small-step
-    relation <span class="inlinecode"><span class="id" title="var">astep</span></span>. 
+ 在 Rocq 中试验编程语言定义时，我们常常想看某个具体项
+    步进到什么。也就是想为形如 <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> <span class="inlinecode"><span class="id" title="var">t'</span></span> 的目标找证明，
+    其中 <span class="inlinecode"><span class="id" title="var">t</span></span> 是完全具体的项，而 <span class="inlinecode"><span class="id" title="var">t'</span></span> 未知。
+    这些证明手工做起来相当乏味。
+    例如考虑用小步关系 <span class="inlinecode"><span class="id" title="var">astep</span></span> 归约一个算术表达式。 
 </div>
 <div class="code">
 
@@ -2570,10 +2446,9 @@ More generally...
 </div>
 
 <div class="doc">
-Proofs that one term normalizes to another must repeatedly apply
-    <span class="inlinecode"><span class="id" title="var">multi_step</span></span> until the term reaches a normal form.  Fortunately,
-    the sub-proofs for the intermediate steps are simple enough that
-    <span class="inlinecode"><span class="id" title="tactic">auto</span></span>, with appropriate hints, can solve them. 
+证明一个项正规化到另一个，必须反复应用 <span class="inlinecode"><span class="id" title="var">multi_step</span></span> 直到项到达
+    正规式。幸运的是，中间步骤的子证明足够简单，配上适当提示后
+    <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 就能解决。 
 </div>
 <div class="code">
 
@@ -2589,9 +2464,8 @@ Proofs that one term normalizes to another must repeatedly apply
 </div>
 
 <div class="doc">
-The following custom <span class="inlinecode"><span class="id" title="keyword">Tactic</span></span> <span class="inlinecode"><span class="id" title="keyword">Notation</span></span> definition captures this
-    pattern.  In addition, before each step, we print out the current
-    goal, so that we can follow how the term is being reduced. 
+下面的自定义 <span class="inlinecode"><span class="id" title="keyword">Tactic</span></span> <span class="inlinecode"><span class="id" title="keyword">Notation</span></span> 定义捕捉了这一模式。此外，
+    在每步之前我们打印当前目标，以便跟踪项是如何被归约的。 
 </div>
 <div class="code">
 
@@ -2606,8 +2480,8 @@ The following custom <span class="inlinecode"><span class="id" title="keyword">T
 &nbsp;&nbsp;<a class="idref" href="Smallstep.html#a781e4b1e2c022f0326182a9bd099911"><span class="id" title="notation"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span></a> <a class="idref" href="Smallstep.html#a781e4b1e2c022f0326182a9bd099911"><span class="id" title="notation">(</span></a><a class="idref" href="Smallstep.html#C"><span class="id" title="constructor">C</span></a> 10<a class="idref" href="Smallstep.html#a781e4b1e2c022f0326182a9bd099911"><span class="id" title="notation">)</span></a>.<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="var">normalize</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;The&nbsp;<span class="inlinecode"><span class="id" title="var">print_goal</span></span>&nbsp;in&nbsp;the&nbsp;<span class="inlinecode"><span class="id" title="var">normalize</span></span>&nbsp;tactic&nbsp;shows<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a&nbsp;trace&nbsp;of&nbsp;how&nbsp;the&nbsp;expression&nbsp;reduced...<br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">normalize</span></span>&nbsp;策略中的&nbsp;<span class="inlinecode"><span class="id" title="var">print_goal</span></span>&nbsp;显示出表达式<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如何归约的轨迹……<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(P&nbsp;(C&nbsp;3)&nbsp;(P&nbsp;(C&nbsp;3)&nbsp;(C&nbsp;4))&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span>&nbsp;C&nbsp;10)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(P&nbsp;(C&nbsp;3)&nbsp;(C&nbsp;7)&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span>&nbsp;C&nbsp;10)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(C&nbsp;10&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span>&nbsp;C&nbsp;10)<br/>
@@ -2616,9 +2490,8 @@ The following custom <span class="inlinecode"><span class="id" title="keyword">T
 </div>
 
 <div class="doc">
-The <span class="inlinecode"><span class="id" title="var">normalize</span></span> tactic also provides a simple way to calculate the
-    normal form of a term, by starting with a goal with an existentially
-    bound variable. 
+<span class="inlinecode"><span class="id" title="var">normalize</span></span> 策略还提供了一种计算项的正规式的简单办法：
+    从带存在绑定变量的目标出发。 
 </div>
 <div class="code">
 
@@ -2631,15 +2504,15 @@ The <span class="inlinecode"><span class="id" title="var">normalize</span></span
 </div>
 
 <div class="doc">
-This time, the trace is:
+这次的轨迹是：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="var">P</span> (<span class="id" title="var">C</span> 3) (<span class="id" title="var">P</span> (<span class="id" title="var">C</span> 3) (<span class="id" title="var">C</span> 4)) <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span> ?<span class="id" title="var">e'</span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="var">P</span> (<span class="id" title="var">C</span> 3) (<span class="id" title="var">C</span> 7) <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span> ?<span class="id" title="var">e'</span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="var">C</span> 10 <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span> ?<span class="id" title="var">e'</span>)
-</span>   where <span class="inlinecode">?<span class="id" title="var">e'</span></span> is the variable ``guessed'' by eapply. 
+</span>   其中 <span class="inlinecode">?<span class="id" title="var">e'</span></span> 是 eapply 「猜出」的变量。 
 <div class="paragraph"> </div>
 
-<a id="lab184"></a><h4 class="section">Exercise: 1 star, standard (normalize_ex)</h4>
+<a id="lab185"></a><h4 class="section">Exercise: 1 star, standard (normalize_ex)</h4>
 
 </div>
 <div class="code">
@@ -2654,8 +2527,8 @@ This time, the trace is:
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab185"></a><h4 class="section">Exercise: 1 star, standard, optional (normalize_ex')</h4>
- For comparison, prove it using <span class="inlinecode"><span class="id" title="tactic">apply</span></span> instead of <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>. 
+<a id="lab186"></a><h4 class="section">Exercise: 1 star, standard, optional (normalize_ex')</h4>
+ 作为对比，用 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 而非 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> 来证明它。 
 </div>
 <div class="code">
 
@@ -2669,7 +2542,7 @@ This time, the trace is:
 
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-06-19&nbsp;18:14&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-11-26&nbsp;07:19&nbsp;*)</span><br/>
 </div>
 </div>
 

@@ -1,38 +1,36 @@
-(** * PE: Partial Evaluation *)
+(** * PE: 部分求值 *)
 
-(* Chapter written and maintained by Chung-chieh Shan *)
+(* 本章由單中杰（Chung-chieh Shan）撰写并维护。 *)
 
-(** The [Equiv] chapter introduced constant folding as an example of a
-    program transformation and proved that it preserves the meaning of
-    programs.  Constant folding operates on manifest constants such as
-    [ANum] expressions.  For example, it simplifies the command [Y :=
-    3 + 1] to the command [Y := 4].  However,
-    it does not propagate known constants along data flow.  For
-    example, it does not simplify the sequence
+(** [Equiv] 一章介绍了【常量折叠|Constant Folding】作为
+    程序变换的一个示例，并证明了它保持程序的含义。
+    常量折叠作用于显式常量，例如 [ANum] 表达式。
+    比如，它把命令 [Y := 3 + 1] 化简为 [Y := 4]。
+    然而，它不会顺着数据流传播已知常量。
+    例如，它不会把语句序列
 
       X := 3; Y := X + 1
 
-    to
+    化简为
 
       X := 3; Y := 4
 
-    because it forgets that [X] is [3] by the time it gets to [Y].
+    因为处理到 [Y] 时它已经忘记 [X] 是 [3]。
 
-    We might naturally want to enhance constant folding so that it
-    propagates known constants and uses them to simplify programs.
-    Doing so constitutes a rudimentary form of _partial evaluation_.
-    As we will see, partial evaluation is so called because it is like
-    running a program, except only part of the program can be
-    evaluated because only part of the input to the program is known.
-    For example, we can only simplify the program
+    我们自然想改进常量折叠，让它传播已知常量并用它们化简程序。
+    这样做就构成了【部分求值|Partial Evaluation】的一种初级形式。
+    部分求值之所以得名，是因为它就像在运行程序。
+    只是程序只有一部分可被求值，
+    因为只有一部分输入是已知的。
+    例如，在不知道 [Y] 初始值的情况下，我们只能把程序
 
       X := 3; Y := (X + 1) - Y
 
-    to
+    化简为
 
       X := 3; Y := 4 - Y
 
-    without knowing the initial value of [Y]. *)
+    。 *)
 
 From PLF Require Import Maps.
 From Stdlib Require Import Bool.
@@ -49,34 +47,32 @@ From PLF Require Import Smallstep.
 From PLF Require Import Imp.
 
 (* ################################################################# *)
-(** * Generalizing Constant Folding *)
+(** * 一般化的常量折叠 *)
 
-(** The starting point of partial evaluation is to represent our
-    partial knowledge about the state.  For example, between the two
-    assignments above, the partial evaluator may know only that [X] is
-    [3] and nothing about any other variable. *)
+(** 部分求值的出发点是表示我们关于状态的部分知识。
+    例如，在上面两个赋值之间，部分求值器可能只知道 [X] 是 [3]，
+    而对其他变量一无所知。 *)
 
 (* ================================================================= *)
-(** ** Partial States *)
+(** ** 【部分状态|Partial State】 *)
 
-(** Conceptually speaking, we can think of such partial states as the
-    type [string -> option nat] (as opposed to the type [string -> nat] of
-    concrete, full states).  However, in addition to looking up and
-    updating the values of individual variables in a partial state, we
-    may also want to compare two partial states to see if and where
-    they differ, to handle conditional control flow.  It is not possible
-    to compare two arbitrary functions in this way, so we represent
-    partial states in a more concrete format: as a list of [string * nat]
-    pairs. *)
+(** 从概念上讲，我们可以把这样的部分状态看作类型
+    [string -> option nat]（相对于具体全状态的类型 [string -> nat]）。
+    除了查找与更新部分状态中各变量的值，
+    还想比较两个部分状态。
+    看它们是否以及在何处不同，
+    以处理条件控制流。
+    无法以这种方式比较两个任意函数。
+    因此用更具体的格式表示部分状态：
+    作为 [string * nat] 序对的列表。 *)
 
 Definition pe_state := list (string * nat).
 
-(** The idea is that a variable (of type [string]) appears in the list if and only
-    if we know its current [nat] value.  The [pe_lookup] function thus
-    interprets this concrete representation.  (If the same variable
-    appears multiple times in the list, the first occurrence
-    wins, but we will define our partial evaluator to never construct
-    such a [pe_state].) *)
+(** 其思想是：一个（类型为 [string] 的）变量出现在列表中，
+    当且仅当我们知道它当前的 [nat] 值。
+    [pe_lookup] 函数由此解释这一具体表示。
+    （若同一变量在列表中出现多次，以第一次出现为准；
+    但我们会把部分求值器定义为永不构造这样的 [pe_state]。） *)
 
 Fixpoint pe_lookup (pe_st : pe_state) (V:string) : option nat :=
   match pe_st with
@@ -85,21 +81,20 @@ Fixpoint pe_lookup (pe_st : pe_state) (V:string) : option nat :=
                       else pe_lookup pe_st V
   end.
 
-(** For example, [empty_pe_state] represents complete ignorance about
-    every variable -- the function that maps every identifier to [None]. *)
+(** 例如，[empty_pe_state] 表示对每个变量完全无知，
+    即把每个标识符都映射到 [None] 的函数。 *)
 
 Definition empty_pe_state : pe_state := [].
 
-(** More generally, if the [list] representing a [pe_state] does not
-    contain some identifier, then that [pe_state] must map that identifier to
-    [None].  Before we prove this fact, we first define a useful
-    tactic for reasoning with [string] equality.  The tactic
+(** 更一般地，若表示 [pe_state] 的 [list] 不含某个标识符，
+    则该 [pe_state] 必须把该标识符映射到 [None]。
+    在证明这一事实之前，我们先定义一个对 [string] 等式推理的有用策略。
+    策略
 
       compare V V'
 
-    means to reason by cases over [String.eqb V V'].
-    In the case where [V = V'], the tactic
-    substitutes [V] for [V'] throughout. *)
+    表示对 [String.eqb V V'] 分情形推理。
+    在 [V = V'] 的情形下，该策略会把 [V'] 处处替换为 [V]。 *)
 
 Tactic Notation "compare" ident(i) ident(j) :=
   let H := fresh "Heq" i j in
@@ -113,8 +108,8 @@ Proof. intros pe_st V n H. induction pe_st as [| [V' n'] pe_st].
   - (* [] *) inversion H.
   - (* :: *) simpl in H. simpl. compare V V'; auto. Qed.
 
-(** In what follows, we will make heavy use of the [In] property from
-    the standard library, also defined in [Logic.v]: *)
+(** 接下来，我们会大量使用标准库中的 [In] 性质
+    （它也在 [Logic.v] 中定义过）： *)
 
 Print In.
 (* ===> Fixpoint In {A:Type} (a: A) (l:list A) : Prop :=
@@ -124,17 +119,15 @@ Print In.
             end
         : forall A : Type, A -> list A -> Prop *)
 
-(** Besides the various lemmas about [In] that we've already come
-    across, the following one (taken from the standard library) will
-    also be useful: *)
+(** 除了我们已见过的关于 [In] 的各种引理之外，
+    下面这条（取自标准库）也会有用： *)
 
 Check filter_In.
 (* ===> filter_In : forall (A : Type) (f : A -> bool) (x : A) (l : list A),
             In x (filter f l) <-> In x l /\ f x = true  *)
 
-(** If a type [A] has an operator [eqb] for testing equality of its
-    elements, we can compute a boolean [inb eqb a l] for testing
-    whether [In a l] holds or not. *)
+(** 若类型 [A] 有测试元素相等的运算符 [eqb]，
+    我们就可以计算布尔值 [inb eqb a l] 来测试 [In a l] 是否成立。 *)
 
 Fixpoint inb {A : Type} (eqb : A -> A -> bool) (a : A) (l : list A) :=
   match l with
@@ -142,7 +135,7 @@ Fixpoint inb {A : Type} (eqb : A -> A -> bool) (a : A) (l : list A) :=
   | a'::l' => eqb a a' || inb eqb a l'
   end.
 
-(** It is easy to relate [inb] to [In] with the [reflect] property: *)
+(** 用 [reflect] 性质容易把 [inb] 与 [In] 联系起来： *)
 
 Lemma inbP : forall A : Type, forall eqb : A->A->bool,
   (forall a1 a2, reflect (a1 = a2) (eqb a1 a2)) ->
@@ -159,12 +152,12 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Arithmetic Expressions *)
+(** ** 【算术表达式|Arithmetic Expression】 *)
 
-(** Partial evaluation of [aexp] is straightforward -- it is basically
-    the same as constant folding, [fold_constants_aexp], except that
-    sometimes the partial state tells us the current value of a
-    variable and we can replace it by a constant expression. *)
+(** 对 [aexp] 的部分求值很直接。
+    它基本与常量折叠 [fold_constants_aexp] 相同。
+    只是有时部分状态会告诉我们某变量的当前值，
+    于是可用常量表达式替换它。 *)
 
 Fixpoint pe_aexp (pe_st : pe_state) (a : aexp) : aexp :=
   match a with
@@ -190,8 +183,7 @@ Fixpoint pe_aexp (pe_st : pe_state) (a : aexp) : aexp :=
       end
   end.
 
-(** This partial evaluator folds constants but does not apply the
-    associativity of addition. *)
+(** 这个部分求值器折叠常量，但不运用加法的结合律。 *)
 
 Example test_pe_aexp1:
   pe_aexp [(X,3)] <{X + 1 + Y}>
@@ -203,13 +195,15 @@ Example text_pe_aexp2:
   = <{X + 1 + 3}>.
 Proof. reflexivity. Qed.
 
-(** Now, in what sense is [pe_aexp] correct?  It is reasonable to
-    define the correctness of [pe_aexp] as follows: whenever a full
-    state [st:state] is _consistent_ with a partial state
-    [pe_st:pe_state] (in other words, every variable to which [pe_st]
-    assigns a value is assigned the same value by [st]), evaluating
-    [a] and evaluating [pe_aexp pe_st a] in [st] yields the same
-    result.  This statement is indeed true. *)
+(** 现在，[pe_aexp] 在何种意义上是正确的？
+    把 [pe_aexp] 的正确性定义如下是合理的：
+    只要全状态 [st:state]
+    与部分状态 [pe_st:pe_state] 相容，
+    在 [st] 中对 [a] 求值
+    与对 [pe_aexp pe_st a] 求值结果相同。
+    这里相容是指：[pe_st] 赋了值的每个变量，
+    在 [st] 中都被赋了相同的值。
+    这一陈述确实成立。 *)
 
 Definition pe_consistent (st:state) (pe_st:pe_state) :=
   forall V n, Some n = pe_lookup pe_st V -> st V = n.
@@ -222,52 +216,51 @@ Proof. unfold pe_consistent. intros st pe_st H a.
     try (destruct (pe_aexp pe_st a1);
          destruct (pe_aexp pe_st a2);
          rewrite IHa1; rewrite IHa2; reflexivity).
-  (* Compared to fold_constants_aexp_sound,
-     the only interesting case is AId *)
+  (* 与 fold_constants_aexp_sound 相比，
+     唯一有趣的情形是 AId *)
   - (* AId *)
     remember (pe_lookup pe_st x) as l. destruct l.
     + (* Some *) rewrite H with (n:=n) by apply Heql. reflexivity.
     + (* None *) reflexivity.
 Qed.
 
-(** However, we will soon want our partial evaluator to remove
-    assignments.  For example, it will simplify
+(** 然而，我们很快会希望部分求值器能消去赋值。
+    例如，它会把
 
     X := 3; Y := X - Y; X := 4
 
-    to just
+    化简为
 
     Y := 3 - Y; X := 4
 
-    by delaying the assignment to [X] until the end.  To accomplish
-    this simplification, we need the result of partial evaluating
+    做法是把对 [X] 的赋值推迟到末尾。为完成这一化简，
+    我们需要对
 
     pe_aexp [(X,3)] (X - Y)
 
-    to be equal to [3 - Y] and _not_ the original
-    expression [X - Y].  After all, it would be
-    incorrect, not just inefficient, to transform
+    做部分求值的结果等于 [3 - Y]，而非原表达式 [X - Y]。
+    毕竟，把
 
     X := 3; Y := X - Y; X := 4
 
-    to
+    变换成
 
     Y := X - Y; X := 4
 
-    even though the output expressions [3 - Y] and
-    [X - Y] both satisfy the correctness criterion
-    that we just proved.  Indeed, if we were to just define [pe_aexp
-    pe_st a = a] then the theorem [pe_aexp_correct_weak] would already
-    trivially hold.
+    会是不正确的，而不只是低效。
+    输出表达式 [3 - Y] 与 [X - Y]
+    都满足我们刚证明的正确性标准。
+    确实，若我们只是定义 [pe_aexp pe_st a = a]，
+    定理 [pe_aexp_correct_weak] 本已平凡地成立。
 
-    Instead, we want to prove that the [pe_aexp] is correct in a
-    stronger sense: evaluating the expression produced by partial
-    evaluation ([aeval st (pe_aexp pe_st a)]) must not depend on those
-    parts of the full state [st] that are already specified in the
-    partial state [pe_st].  To be more precise, let us define a
-    function [pe_override], which updates [st] with the contents of
-    [pe_st].  In other words, [pe_override] carries out the
-    assignments listed in [pe_st] on top of [st]. *)
+    取而代之，想在更强的意义上证明 [pe_aexp] 正确。
+    对部分求值产生的表达式求值
+    （[aeval st (pe_aexp pe_st a)]），
+    不得依赖全状态 [st] 中
+    已被部分状态 [pe_st] 指定的那些部分。
+    更精确地说，我们定义函数 [pe_override]，它用 [pe_st] 的内容
+    更新 [st]。换言之，[pe_override] 把 [pe_st] 中列出的赋值
+    施加到 [st] 之上。 *)
 
 Fixpoint pe_update (st:state) (pe_st:pe_state) : state :=
   match pe_st with
@@ -280,11 +273,10 @@ Example test_pe_update:
   = (X !-> 3 ; Z !-> 2 ; Y !-> 1).
 Proof. reflexivity. Qed.
 
-(** Although [pe_update] operates on a concrete [list] representing
-    a [pe_state], its behavior is defined entirely by the [pe_lookup]
-    interpretation of the [pe_state]. *)
+(** 尽管 [pe_update] 操作的是表示 [pe_state] 的具体 [list]，
+    其行为完全由 [pe_lookup] 对 [pe_state] 的解释决定。 *)
 
-(* A handy consequence of [eqb_neq] *)
+(* [eqb_neq] 的一个方便推论 *)
 Theorem false_eqb_string : forall x y : string,
    x <> y -> String.eqb x y = false.
 Proof.
@@ -301,11 +293,10 @@ Proof. intros. induction pe_st as [| [V n] pe_st]. reflexivity.
   simpl in *. unfold t_update.
   compare V0 V; auto. rewrite String.eqb_refl; auto. rewrite false_eqb_string; auto. Qed.
 
-(** We can relate [pe_consistent] to [pe_update] in two ways.
-    First, overriding a state with a partial state always gives a
-    state that is consistent with the partial state.  Second, if a
-    state is already consistent with a partial state, then overriding
-    the state with the partial state gives the same state. *)
+(** 我们可以用两种方式把 [pe_consistent] 与 [pe_update] 联系起来。
+    其一，用部分状态覆写一个状态，总是得到与该部分状态相容的状态。
+    其二，若某状态已与部分状态相容，则再用该部分状态覆写它，
+    得到的仍是同一状态。 *)
 
 Theorem pe_update_consistent: forall st pe_st,
   pe_consistent (pe_update st pe_st) pe_st.
@@ -317,19 +308,17 @@ Theorem pe_consistent_update: forall st pe_st,
 Proof. intros st pe_st H V. rewrite pe_update_correct.
   remember (pe_lookup pe_st V) as l. destruct l; auto. Qed.
 
-(** Now we can state and prove that [pe_aexp] is correct in the
-    stronger sense that will help us define the rest of the partial
-    evaluator.
+(** 现在我们可以陈述并证明 [pe_aexp] 在更强意义下正确，
+    这将帮助我们定义部分求值器的其余部分。
 
-    Intuitively, running a program using partial evaluation is a
-    two-stage process.  In the first, _static_ stage, we partially
-    evaluate the given program with respect to some partial state to
-    get a _residual_ program.  In the second, _dynamic_ stage, we
-    evaluate the residual program with respect to the rest of the
-    state.  This dynamic state provides values for those variables
-    that are unknown in the static (partial) state.  Thus, the
-    residual program should be equivalent to _prepending_ the
-    assignments listed in the partial state to the original program. *)
+    直观上，用部分求值运行程序是两阶段过程。
+    第一阶段（_静态_阶段）针对某部分状态
+    对给定程序做部分求值，得到_剩余_程序。
+    第二阶段（_动态_阶段）
+    针对状态的其余部分对剩余程序求值。
+    动态状态为静态（部分）状态中未知的变量提供值。
+    因此，剩余程序应等价于把部分状态中列出的赋值
+    _前置_到原程序之前。 *)
 
 Theorem pe_aexp_correct: forall (pe_st:pe_state) (a:aexp) (st:state),
   aeval (pe_update st pe_st) a = aeval st (pe_aexp pe_st a).
@@ -340,17 +329,16 @@ Proof.
     try (destruct (pe_aexp pe_st a1);
          destruct (pe_aexp pe_st a2);
          rewrite IHa1; rewrite IHa2; reflexivity).
-  (* Compared to fold_constants_aexp_sound, the only
-     interesting case is AId. *)
+  (* 与 fold_constants_aexp_sound 相比，
+     唯一有趣的情形是 AId。 *)
   rewrite pe_update_correct. destruct (pe_lookup pe_st x); reflexivity.
 Qed.
 
 (* ================================================================= *)
-(** ** Boolean Expressions *)
+(** ** 【布尔表达式|Boolean Expression】 *)
 
-(** The partial evaluation of boolean expressions is similar.  (In
-    fact, it is entirely analogous to the constant folding of boolean
-    expressions, because our language has no boolean variables.) *)
+(** 对布尔表达式的部分求值与之相似。（事实上，它与布尔表达式的
+    常量折叠完全类似，因为我们的语言没有布尔变量。） *)
 
 Fixpoint pe_bexp (pe_st : pe_state) (b : bexp) : bexp :=
   match b with
@@ -402,8 +390,7 @@ Example test_pe_bexp2: forall b:bexp,
   pe_bexp [] b = b.
 Proof. intros b H. rewrite -> H. reflexivity. Qed.
 
-(** The correctness of [pe_bexp] is analogous to the correctness of
-    [pe_aexp] above. *)
+(** [pe_bexp] 的正确性与上面 [pe_aexp] 的正确性类似。 *)
 
 Theorem pe_bexp_correct: forall (pe_st:pe_state) (b:bexp) (st:state),
   beval (pe_update st pe_st) b = beval st (pe_bexp pe_st b).
@@ -426,71 +413,67 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Partial Evaluation of Commands, Without Loops *)
+(** * 无循环命令的部分求值 *)
 
-(** What about the partial evaluation of commands?  The analogy
-    between partial evaluation and full evaluation continues: Just as
-    full evaluation of a command turns an initial state into a final
-    state, partial evaluation of a command turns an initial partial
-    state into a final partial state.  The difference is that, because
-    the state is partial, some parts of the command may not be
-    executable at the static stage.  Therefore, just as [pe_aexp]
-    returns a residual [aexp] and [pe_bexp] returns a residual [bexp]
-    above, partially evaluating a command yields a residual command.
+(** 那命令的部分求值呢？
+    部分求值与完全求值的类比继续成立。
+    完全求值把初始状态变成最终状态；
+    部分求值把初始部分状态变成最终部分状态。
+    区别在于状态是部分的，
+    命令的某些部分在静态阶段可能无法执行。
+    正如 [pe_aexp] 返回剩余 [aexp]、
+    [pe_bexp] 返回剩余 [bexp]，
+    对命令做部分求值会产生剩余命令。
 
-    Another way in which our partial evaluator is similar to a full
-    evaluator is that it does not terminate on all commands.  It is
-    not hard to build a partial evaluator that terminates on all
-    commands; what is hard is building a partial evaluator that
-    terminates on all commands yet automatically performs desired
-    optimizations such as unrolling loops.  Often a partial evaluator
-    can be coaxed into terminating more often and performing more
-    optimizations by writing the source program differently so that
-    the separation between static and dynamic information becomes more
-    apparent.  Such coaxing is the art of _binding-time improvement_.
-    The binding time of a variable tells when its value is known --
-    either "static", or "dynamic."
+    部分求值器与完全求值器还有一处相似：
+    它并不对所有命令都停机。
+    构造一个对所有命令都停机的部分求值器并不难。
+    难的是构造一个既对所有命令都停机、
+    又自动执行所需优化（如循环展开）的求值器。
+    通常，换一种方式书写源程序，
+    让静态与动态信息的分界更明显，
+    就能诱使求值器更常停机并做更多优化。
+    这种诱导就是_绑定时间改进（Binding-Time Improvement）_的艺术。
+    变量的绑定时间说明它的值何时已知，即「静态」还是「动态」。
 
-    Anyway, for now we will just live with the fact that our partial
-    evaluator is not a total function from the source command and the
-    initial partial state to the residual command and the final
-    partial state.  To model this non-termination, just as with the
-    full evaluation of commands, we use an inductively defined
-    relation.  We write
+    目前先接受这一事实：
+    部分求值器并非从源命令与初始部分状态
+    到剩余命令与最终部分状态的全函数。
+    为对这种非终止建模，与命令的完全求值一样，
+    我们使用归纳定义的关系。我们写
 
       c1 / st ==> c1' / st'
 
-    to mean that partially evaluating the source command [c1] in the
-    initial partial state [st] yields the residual command [c1'] and
-    the final partial state [st'].  For example, we want something like
+    表示在初始部分状态 [st] 中对源命令 [c1] 做部分求值，
+    得到剩余命令 [c1'] 与最终部分状态 [st']。
+    例如，我们希望类似
 
       [] / (X := 3 ; Y := Z * (X + X)) ==> (Y := Z * 6) / [(X,3)]
 
-    to hold.  The assignment to [X] appears in the final partial state,
-    not the residual command.
+    的式子成立。对 [X] 的赋值出现在最终部分状态中，
+    而非剩余命令中。
 
-    (Writing something like [st =[ c1 ]=> c1' / st'] would be closer to
-    the notation used in [Imp]; perhaps this should be changed!)
+    （写成 [st =[ c1 ]=> c1' / st'] 之类会更接近
+    [Imp] 中使用的记法；也许该改一改！）
 *)
 
 (* ================================================================= *)
-(** ** Assignment *)
+(** ** 【赋值|Assignment】 *)
 
-(** Let's start by considering how to partially evaluate an
-    assignment.  The two assignments in the source program above needs
-    to be treated differently.  The first assignment [X := 3],
-    is _static_: its right-hand-side is a constant (more generally,
-    simplifies to a constant), so we should update our partial state
-    at [X] to [3] and produce no residual code.  (Actually, we produce
-    a residual [skip].)  The second assignment [Y := Z * (X + X)]
-    is _dynamic_: its right-hand-side does
-    not simplify to a constant, so we should leave it in the residual
-    code and remove [Y], if present, from our partial state.  To
-    implement these two cases, we define the functions [pe_add] and
-    [pe_remove].  Like [pe_update] above, these functions operate on
-    a concrete [list] representing a [pe_state], but the theorems
-    [pe_add_correct] and [pe_remove_correct] specify their behavior by
-    the [pe_lookup] interpretation of the [pe_state]. *)
+(** 首先考虑如何对赋值做部分求值。
+    上面源程序中的两个赋值需要区别对待。
+    第一个赋值 [X := 3] 是_静态_的。
+    其右部是常量（更一般地，可化简为常量）。
+    因此应把部分状态中 [X] 更新为 [3]，
+    且不产生剩余代码。（实际上会产生剩余 [skip]。）
+    第二个赋值 [Y := Z * (X + X)] 是_动态_的。
+    其右部不能化简为常量。
+    因此应把它留在剩余代码中，
+    并从部分状态中移除 [Y]（若在其中）。
+    为实现这两种情形，我们定义函数 [pe_add] 与 [pe_remove]。
+    与上面的 [pe_update] 一样，这些函数操作表示 [pe_state] 的
+    具体 [list]，但定理 [pe_add_correct] 与 [pe_remove_correct]
+    通过 [pe_lookup] 对 [pe_state] 的解释来指定它们的行为。 *)
 
 Fixpoint pe_remove (pe_st:pe_state) (V:string) : pe_state :=
   match pe_st with
@@ -505,12 +488,12 @@ Theorem pe_remove_correct: forall pe_st V V0,
 Proof. intros pe_st V V0. induction pe_st as [| [V' n'] pe_st].
   - (* [] *) destruct (String.eqb V V0); reflexivity.
   - (* :: *) simpl. compare V V'.
-    + (* equal *) rewrite IHpe_st.
+    + (* 相等 *) rewrite IHpe_st.
       destruct (String.eqb_spec V V0).  reflexivity.
       rewrite false_eqb_string; auto.
-    + (* not equal *) simpl. compare V0 V'.
-      * (* equal *) rewrite false_eqb_string; auto.
-      * (* not equal *) rewrite IHpe_st. reflexivity.
+    + (* 不相等 *) simpl. compare V0 V'.
+      * (* 相等 *) rewrite false_eqb_string; auto.
+      * (* 不相等 *) rewrite IHpe_st. reflexivity.
 Qed.
 
 Definition pe_add (pe_st:pe_state) (V:string) (n:nat) : pe_state :=
@@ -521,14 +504,13 @@ Theorem pe_add_correct: forall pe_st V n V0,
   = if String.eqb V V0 then Some n else pe_lookup pe_st V0.
 Proof. intros pe_st V n V0. unfold pe_add. simpl.
   compare V V0.
-  - (* equal *) rewrite String.eqb_refl; auto.
-  - (* not equal *) rewrite pe_remove_correct.
+  - (* 相等 *) rewrite String.eqb_refl; auto.
+  - (* 不相等 *) rewrite pe_remove_correct.
     repeat rewrite false_eqb_string; auto.
 Qed.
 
-(** We will use the two theorems below to show that our partial
-    evaluator correctly deals with dynamic assignments and static
-    assignments, respectively. *)
+(** 我们将用下面两条定理分别表明部分求值器
+    正确处理动态赋值与静态赋值。 *)
 
 Theorem pe_update_update_remove: forall st pe_st V n,
   t_update (pe_update st pe_st) V n =
@@ -546,16 +528,17 @@ Proof. intros st pe_st V n. apply functional_extensionality. intros V0.
   destruct (String.eqb V V0); reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Conditional *)
+(** ** 【条件|Conditional】 *)
 
-(** Trickier than assignments to partially evaluate is the
-    conditional, [if b1 then c1 else c2 end].  If [b1] simplifies to
-    [BTrue] or [BFalse] then it's easy: we know which branch will be
-    taken, so just take that branch.  If [b1] does not simplify to a
-    constant, then we need to take both branches, and the final
-    partial state may differ between the two branches!
+(** 比赋值更难做部分求值的是条件
+    [if b1 then c1 else c2 end]。
+    若 [b1] 化简为 [BTrue] 或 [BFalse]，那就容易：
+    我们知道会走哪个分支，直接走该分支即可。
+    若 [b1] 不能化简为常量，
+    就需要对两个分支都做部分求值。
+    而两个分支的最终部分状态可能不同！
 
-    The following program illustrates the difficulty:
+    下面的程序说明了这一困难：
 
       X := 3;
       if Y <= 4 then
@@ -563,21 +546,18 @@ Proof. intros st pe_st V n. apply functional_extensionality. intros V0.
           if X <= Y then Y := 999 else skip end
       else skip end
 
-    Suppose the initial partial state is empty.  We don't know
-    statically how [Y] compares to [4], so we must partially evaluate
-    both branches of the (outer) conditional.  On the [then] branch,
-    we know that [Y] is set to [4] and can even use that knowledge to
-    simplify the code somewhat.  On the [else] branch, we still don't
-    know the exact value of [Y] at the end.  What should the final
-    partial state and residual program be?
+    设初始部分状态为空。我们静态地不知道 [Y] 与 [4] 的比较结果，
+    因此必须对（外层）条件的两个分支都做部分求值。
+    在 [then] 分支上，我们知道 [Y] 被置为 [4]，
+    甚至可以利用这一知识稍微化简代码。
+    在 [else] 分支上，到最后我们仍不知道 [Y] 的确切值。
+    最终部分状态与剩余程序应当是什么？
 
-    One way to handle such a dynamic conditional is to take the
-    intersection of the final partial states of the two branches.  In
-    this example, we take the intersection of [(Y,4),(X,3)] and
-    [(X,3)], so the overall final partial state is [(X,3)].  To
-    compensate for forgetting that [Y] is [4], we need to add an
-    assignment [Y := 4] to the end of the [then] branch.  So,
-    the residual program will be something like
+    处理这种动态条件的一种方法是取两个分支最终部分状态的交。
+    在本例中，我们取 [(Y,4),(X,3)] 与 [(X,3)] 的交，
+    因此整体最终部分状态是 [(X,3)]。
+    为补偿忘记 [Y] 是 [4]，我们需要在 [then] 分支末尾
+    添加赋值 [Y := 4]。于是，剩余程序会类似
 
       skip;
       if Y <= 4 then
@@ -586,14 +566,13 @@ Proof. intros st pe_st V n. apply functional_extensionality. intros V0.
           Y := 4
       else skip end
 
-    Programming this case in Rocq calls for several auxiliary
-    functions: we need to compute the intersection of two [pe_state]s
-    and turn their difference into sequences of assignments.
+    在 Rocq 中为这种情形编程需要若干辅助函数。
+    我们需要计算两个 [pe_state] 的交，
+    并把它们的差变成赋值序列。
 
-    First, we show how to compute whether two [pe_state]s to disagree
-    at a given variable.  In the theorem [pe_disagree_domain], we
-    prove that two [pe_state]s can only disagree at variables that
-    appear in at least one of them. *)
+    首先，我们说明如何计算两个 [pe_state] 是否在给定变量上不一致。
+    在定理 [pe_disagree_domain] 中，我们证明两个 [pe_state]
+    只能在至少其中一个出现过的变量上不一致。 *)
 
 Definition pe_disagree_at (pe_st1 pe_st2 : pe_state) (V:string) : bool :=
   match pe_lookup pe_st1 V, pe_lookup pe_st2 V with
@@ -613,12 +592,12 @@ Proof. unfold pe_disagree_at. intros pe_st1 pe_st2 V H.
   destruct lookup2 as [n2|]. right. apply pe_domain with n2. auto.
   inversion H. Qed.
 
-(** We define the [pe_compare] function to list the variables where
-    two given [pe_state]s disagree.  This list is exact, according to
-    the theorem [pe_compare_correct]: a variable appears on the list
-    if and only if the two given [pe_state]s disagree at that
-    variable.  Furthermore, we use the [pe_unique] function to
-    eliminate duplicates from the list. *)
+(** 我们定义 [pe_compare] 函数，
+    用来列出两个给定 [pe_state] 不一致的变量。
+    定理 [pe_compare_correct] 表明这个列表是精确的：
+    一个变量出现在列表中，
+    当且仅当两个 [pe_state] 在该变量上不一致。
+    此外，用 [pe_unique] 函数消除列表中的重复。 *)
 
 Fixpoint pe_unique (l : list string) : list string :=
   match l with
@@ -662,7 +641,7 @@ Proof. intros pe_st1 pe_st2 V.
     inversion H0.
   - (* <- *)
     assert (Hagree: pe_disagree_at pe_st1 pe_st2 V = false).
-    { (* Proof of assertion *)
+    { (* 断言的证明 *)
       remember (pe_disagree_at pe_st1 pe_st2 V) as disagree.
       destruct disagree; [| reflexivity].
       apply  pe_disagree_domain in Heqdisagree.
@@ -674,19 +653,15 @@ Proof. intros pe_st1 pe_st2 V.
     rewrite negb_false_iff in Hagree.
     apply eqb_eq in Hagree. subst. reflexivity. Qed.
 
-(** The intersection of two partial states is the result of removing
-    from one of them all the variables where the two disagree.  We
-    define the function [pe_removes], in terms of [pe_remove] above,
-    to perform such a removal of a whole list of variables at once.
+(** 两个部分状态的交，是从其中一个移除二者不一致的全部变量后的结果。
+    我们用上面的 [pe_remove] 定义函数 [pe_removes]，
+    以便一次移除一整列变量。
 
-    The theorem [pe_compare_removes] testifies that the [pe_lookup]
-    interpretation of the result of this intersection operation is the
-    same no matter which of the two partial states we remove the
-    variables from.  Because [pe_update] only depends on the
-    [pe_lookup] interpretation of partial states, [pe_update] also
-    does not care which of the two partial states we remove the
-    variables from; that theorem [pe_compare_update] is used in the
-    correctness proof shortly. *)
+    定理 [pe_compare_removes] 表明：无论我们从两个部分状态中的
+    哪一个移除变量，该交运算结果的 [pe_lookup] 解释都相同。
+    由于 [pe_update] 只依赖部分状态的 [pe_lookup] 解释，
+    它也不在乎从哪一个移除变量；定理 [pe_compare_update]
+    随后会用在正确性证明中。 *)
 
 Fixpoint pe_removes (pe_st:pe_state) (ids : list string) : pe_state :=
   match ids with
@@ -720,10 +695,9 @@ Proof. intros. apply functional_extensionality. intros V.
   rewrite !pe_update_correct. rewrite pe_compare_removes. reflexivity.
 Qed.
 
-(** Finally, we define an [assign] function to turn the difference
-    between two partial states into a sequence of assignment commands.
-    More precisely, [assign pe_st ids] generates an assignment command
-    for each variable listed in [ids]. *)
+(** 最后，我们定义 [assign] 函数，把两个部分状态之间的差
+    变成一串赋值命令。更精确地，[assign pe_st ids] 为 [ids]
+    中列出的每个变量生成一条赋值命令。 *)
 
 Fixpoint assign (pe_st : pe_state) (ids : list string) : com :=
   match ids with
@@ -734,12 +708,10 @@ Fixpoint assign (pe_st : pe_state) (ids : list string) : com :=
               end
   end.
 
-(** The command generated by [assign] always terminates, because it is
-    just a sequence of assignments.  The (total) function [assigned]
-    below computes the effect of the command on the (dynamic state).
-    The theorem [assign_removes] then confirms that the generated
-    assignments perfectly compensate for removing the variables from
-    the partial state. *)
+(** [assign] 生成的命令总是终止，因为它只是一串赋值。
+    下面的（全）函数 [assigned] 计算该命令对（动态状态）的作用。
+    定理 [assign_removes] 随后确认：生成的赋值恰好补偿了
+    从部分状态中移除的变量。 *)
 
 Definition assigned (pe_st:pe_state) (ids : list string) (st:state) : state :=
   fun V => if inb String.eqb V ids then
@@ -771,24 +743,22 @@ Proof. intros pe_st ids st. induction ids as [| V ids]; simpl.
     + (* Some *) eapply E_Seq. apply IHids. unfold assigned. simpl.
       eapply ceval_extensionality. apply E_Asgn. simpl. reflexivity.
       intros V0. unfold t_update.  compare V V0.
-      * (* equal *) rewrite <- Heqlookup. rewrite String.eqb_refl. reflexivity.
-      * (* not equal *) rewrite false_eqb_string; simpl; congruence.
+      * (* 相等 *) rewrite <- Heqlookup. rewrite String.eqb_refl. reflexivity.
+      * (* 不相等 *) rewrite false_eqb_string; simpl; congruence.
     + (* None *) eapply ceval_extensionality. apply IHids.
       unfold assigned. intros V0. simpl. compare V V0.
-      * (* equal *) rewrite <- Heqlookup.
+      * (* 相等 *) rewrite <- Heqlookup.
         rewrite String.eqb_refl.
         destruct (inbP _ _ String.eqb_spec V ids); reflexivity.
-      * (* not equal *) rewrite false_eqb_string; simpl; congruence.
+      * (* 不相等 *) rewrite false_eqb_string; simpl; congruence.
 Qed.
 
 (* ================================================================= *)
-(** ** The Partial Evaluation Relation *)
+(** ** 【部分求值关系|Partial Evaluation Relation】 *)
 
-(** At long last, we can define a partial evaluator for commands
-    without loops, as an inductive relation!  The inequality
-    conditions in [PE_AsgnDynamic] and [PE_If] are just to keep the
-    partial evaluator deterministic; they are not required for
-    correctness. *)
+(** 终于，我们可以把无循环命令的部分求值器定义为归纳关系了！
+    [PE_AsgnDynamic] 与 [PE_If] 中的不等式条件只是为了
+    保持部分求值器的确定性；正确性并不需要它们。 *)
 
 Reserved Notation "c1 '/' st '==>' c1' '/' st'"
   (at level 40, st at level 39, c1' at level 39).
@@ -832,12 +802,12 @@ Local Hint Constructors pe_com : core.
 Local Hint Constructors ceval : core.
 
 (* ================================================================= *)
-(** ** Examples *)
+(** ** 【示例|Example】 *)
 
-(** Below are some examples of using the partial evaluator.  To make
-    the [pe_com] relation actually usable for automatic partial
-    evaluation, we would need to define more automation tactics in
-    Rocq.  That is not hard to do, but it is not needed here. *)
+(** 下面是一些使用部分求值器的示例。
+    要让 [pe_com] 关系真正可用于自动部分求值，
+    我们需要在 Rocq 中定义更多自动化策略。
+    这不难做，但这里不需要。 *)
 
 Example pe_example1:
   <{X := 3 ; Y := Z * (X + X)}>
@@ -871,9 +841,9 @@ Proof. erewrite f_equal2 with (f := fun c st => _ / _ ==> c / st).
   reflexivity. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Correctness of Partial Evaluation *)
+(** ** 部分求值的正确性 *)
 
-(** Finally let's prove that this partial evaluator is correct! *)
+(** 最后，让我们证明这个部分求值器是正确的！ *)
 
 Reserved Notation "c' '/' pe_st' '/' st '==>' st''"
   (at level 40, pe_st' at level 39, st at level 39).
@@ -951,7 +921,7 @@ Proof. intros c pe_st pe_st' c' Hpe.
       rewrite <- assign_removes. eauto.
 Qed.
 
-(** The main theorem. Thanks to David Menendez for this formulation! *)
+(** 主定理。感谢 David Menendez 给出这一表述！ *)
 
 Corollary pe_com_correct:
   forall c pe_st pe_st' c', c / pe_st ==> c' / pe_st' ->
@@ -964,35 +934,32 @@ Proof. intros c pe_st pe_st' c' H st st''. split.
 Qed.
 
 (* ################################################################# *)
-(** * Partial Evaluation of Loops *)
+(** * 循环的部分求值 *)
 
-(** It may seem straightforward at first glance to extend the partial
-    evaluation relation [pe_com] above to loops.  Indeed, many loops
-    are easy to deal with.  Considered this repeated-squaring loop,
-    for example:
+(** 初看起来，把上面的部分求值关系 [pe_com] 扩展到循环似乎很直接。
+    确实，许多循环容易处理。比如考虑下面反复平方的循环：
 
       while 1 <= X do
           Y := Y * Y;
           X := X - 1
       end
 
-    If we know neither [X] nor [Y] statically, then the entire loop is
-    dynamic and the residual command should be the same.  If we know
-    [X] but not [Y], then the loop can be unrolled all the way and the
-    residual command should be, for example,
+    若静态地既不知道 [X] 也不知道 [Y]，
+    则整个循环是动态的，剩余命令应与之相同。
+    若知道 [X] 但不知道 [Y]，循环可以一路展开。
+    例如当 [X] 初始为 [3]（最终为 [0]）时，
+    剩余命令应是
 
       Y := Y * Y;
       Y := Y * Y;
       Y := Y * Y
 
-    if [X] is initially [3] (and finally [0]).  In general, a loop is
-    easy to partially evaluate if the final partial state of the loop
-    body is equal to the initial state, or if its guard condition is
-    static.
+    一般地，若循环体的最终部分状态等于初始状态，
+    或守卫条件是静态的，
+    则该循环容易做部分求值。
 
-    But there are other loops for which it is hard to express the
-    residual program we want in Imp.  For example, take this program
-    for checking whether [Y] is even or odd:
+    但还有另一些循环，我们很难在 Imp 中表达出所需的剩余程序。
+    例如，取下面检查 [Y] 是偶还是奇的程序：
 
       X := 0;
       while 1 <= Y do
@@ -1000,9 +967,9 @@ Qed.
           X := 1 - X
       end
 
-    The value of [X] alternates between [0] and [1] during the loop.
-    Ideally, we would like to unroll this loop, not all the way but
-    _two-fold_, into something like
+    在循环过程中 [X] 的值在 [0] 与 [1] 之间交替。
+    理想情况下，我们希望把这个循环展开（不是一路，而是）_两次_，
+    得到类似
 
       while 1 <= Y do
           Y := Y - 1;
@@ -1014,15 +981,14 @@ Qed.
       end;
       X := 0
 
-    Unfortunately, there is no [EXIT] command in Imp.  Without
-    extending the range of control structures available in our
-    language, the best we can do is to repeat loop-guard tests or add
-    flag variables.  Neither option is terribly attractive.
+    的程序。不幸的是，Imp 中没有 [EXIT] 命令。
+    不扩展语言可用控制结构的话，
+    最多只能重复循环守卫测试或添加标志变量。
+    两者都不太理想。
 
-    Still, as a digression, below is an attempt at performing partial
-    evaluation on Imp commands.  We add one more command argument
-    [c''] to the [pe_com] relation, which keeps track of a loop to
-    roll up. *)
+    不过，作为离题，下面是对 Imp 命令做部分求值的一次尝试。
+    我们给 [pe_com] 关系再加一个命令参数 [c'']，
+    用来记录一个待收卷的循环。 *)
 
 Module Loop.
 
@@ -1095,8 +1061,7 @@ Inductive pe_com : com -> pe_state -> com -> pe_state -> com -> Prop :=
       pe_compare pe_st pe_st'' = [] ->
       <{while b1 do c1 end}> / pe_st
         ==> <{while true do skip end}> / pe_st / <{skip}>
-      (* Because we have an infinite loop, we should actually
-         start to throw away the rest of the program:
+      (* 因为这里是无限循环，我们实际上应开始丢弃程序的其余部分：
          (while b1 do c1 end) / pe_st
          ==> skip / pe_st / (while true do skip end) *)
   | PE_WhileFixed : forall pe_st pe_st' pe_st'' b1 c1 c1' c2',
@@ -1114,7 +1079,7 @@ Inductive pe_com : com -> pe_state -> com -> pe_state -> com -> Prop :=
 Local Hint Constructors pe_com : core.
 
 (* ================================================================= *)
-(** ** Examples *)
+(** ** 【示例|Example】 *)
 
 Ltac step i :=
   (eapply i; intuition eauto; try solve_by_invert);
@@ -1195,13 +1160,13 @@ Proof. erewrite f_equal2 with (f := fun c st => _ / _ ==> c / st / <{skip}>).
   inversion H. reflexivity. reflexivity. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Correctness *)
+(** ** 【正确性|Correctness】 *)
 
-(** Because this partial evaluator can unroll a loop n-fold where n is
-    a (finite) integer greater than one, in order to show it correct
-    we need to perform induction not structurally on dynamic
-    evaluation but on the number of times dynamic evaluation enters a
-    loop body. *)
+(** 该部分求值器能把循环展开 n 次，
+    其中 n 是大于一的（有限）整数。
+    为证明其正确性，
+    归纳应对动态求值进入循环体的次数进行，
+    而非对动态求值作结构归纳。 *)
 
 Reserved Notation "c1 '/' st '==>' st' '#' n"
   (at level 40, st at level 39, st' at level 39).
@@ -1458,27 +1423,24 @@ Qed.
 End Loop.
 
 (* ################################################################# *)
-(** * Partial Evaluation of Flowchart Programs *)
+(** * 流程图程序的部分求值 *)
 
-(** Instead of partially evaluating [while] loops directly, the
-    standard approach to partially evaluating imperative programs is
-    to convert them into _flowcharts_.  In other words, it turns out
-    that adding labels and jumps to our language makes it much easier
-    to partially evaluate.  The result of partially evaluating a
-    flowchart is a residual flowchart.  If we are lucky, the jumps in
-    the residual flowchart can be converted back to [while] loops, but
-    that is not possible in general; we do not pursue it here. *)
+(** 除了直接对 [while] 循环做部分求值，
+    标准做法是把命令式程序转换成_流程图_。
+    给语言加上标签与跳转，
+    会让部分求值容易得多。
+    对流程图做部分求值得到剩余流程图。
+    运气好的话，其中的跳转可以变回 [while] 循环。
+    但一般做不到；我们在这里不追求这一点。 *)
 
 (* ================================================================= *)
-(** ** Basic blocks *)
+(** ** 【基本块|Basic Block】 *)
 
-(** A flowchart is made of _basic blocks_, which we represent with the
-    inductive type [block].  A basic block is a sequence of
-    assignments (the constructor [Assign]), concluding with a
-    conditional jump (the constructor [If]) or an unconditional jump
-    (the constructor [Goto]).  The destinations of the jumps are
-    specified by _labels_, which can be of any type.  Therefore, we
-    parameterize the [block] type by the type of labels. *)
+(** 流程图由_基本块_构成，我们用归纳类型 [block] 表示它。
+    基本块是一串赋值（构造子 [Assign]），
+    以条件跳转（构造子 [If]）或无条件跳转（构造子 [Goto]）结束。
+    跳转的目的地由_标签_指定，标签可以是任意类型。
+    因此，我们用标签的类型来参数化 [block] 类型。 *)
 
 Inductive block (Label:Type) : Type :=
   | Goto : Label -> block Label
@@ -1489,9 +1451,8 @@ Arguments Goto {Label} _.
 Arguments If   {Label} _ _ _.
 Arguments Assign {Label} _ _ _.
 
-(** We use the "even or odd" program, expressed above in Imp, as our
-    running example.  Converting this program into a flowchart turns
-    out to require 4 labels, so we define the following type. *)
+(** 我们用上面在 Imp 中表达的「奇或偶」程序作为贯穿示例。
+    把这个程序转换成流程图需要 4 个标签，因此我们定义如下类型。 *)
 
 Inductive parity_label : Type :=
   | entry : parity_label
@@ -1499,19 +1460,16 @@ Inductive parity_label : Type :=
   | body  : parity_label
   | done  : parity_label.
 
-(** The following [block] is the basic block found at the [body] label
-    of the example program. *)
+(** 下面的 [block] 是示例程序中 [body] 标签处的基本块。 *)
 
 Definition parity_body : block parity_label :=
   Assign Y <{Y - 1}>
    (Assign X <{1 - X}>
      (Goto loop)).
 
-(** To evaluate a basic block, given an initial state, is to compute
-    the final state and the label to jump to next.  Because basic
-    blocks do not _contain_ loops or other control structures,
-    evaluation of basic blocks is a total function -- we don't need to
-    worry about non-termination. *)
+(** 给定初始状态，对基本块求值就是计算最终状态与下一跳标签。
+    由于基本块不_包含_循环或其他控制结构，
+    对基本块的求值是全函数，我们无需担心不终止。 *)
 
 Fixpoint keval {L:Type} (st:state) (k : block L) : state * L :=
   match k with
@@ -1526,13 +1484,12 @@ Example keval_example:
 Proof. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Flowchart programs *)
+(** ** 【流程图程序|Flowchart Program】 *)
 
-(** A flowchart program is simply a lookup function that maps labels
-    to basic blocks.  Actually, some labels are _halting states_ and
-    do not map to any basic block.  So, more precisely, a flowchart
-    [program] whose labels are of type [L] is a function from [L] to
-    [option (block L)]. *)
+(** 流程图程序就是一个把标签映射到基本块的查找函数。
+    实际上，有些标签是_停机状态_，不映射到任何基本块。
+    因此更精确地，标签类型为 [L] 的流程图 [program]
+    是从 [L] 到 [option (block L)] 的函数。 *)
 
 Definition program (L:Type) : Type := L -> option (block L).
 
@@ -1544,9 +1501,9 @@ Definition parity : program parity_label := fun l =>
   | done => None (* halt *)
   end.
 
-(** Unlike a basic block, a program may not terminate, so we model the
-    evaluation of programs by an inductive relation [peval] rather
-    than a recursive function. *)
+(** 与基本块不同，程序可能不终止，
+    因此我们用归纳关系 [peval] 而非递归函数
+    来对程序求值建模。 *)
 
 Inductive peval {L:Type} (p : program L)
   : state -> L -> state -> L -> Prop :=
@@ -1568,16 +1525,16 @@ Proof. erewrite f_equal with (f := fun st => peval _ _ _ st _).
 Qed.
 
 (* ================================================================= *)
-(** ** Partial Evaluation of Basic Blocks and Flowchart Programs *)
+(** ** 基本块与流程图程序的部分求值 *)
 
-(** Partial evaluation changes the label type in a systematic way: if
-    the label type used to be [L], it becomes [pe_state * L].  So the
-    same label in the original program may be unfolded, or blown up,
-    into multiple labels by being paired with different partial
-    states.  For example, the label [loop] in the [parity] program
-    will become two labels: [([(X,0)], loop)] and [([(X,1)], loop)].
-    This change of label type is reflected in the types of [pe_block]
-    and [pe_program] defined presently. *)
+(** 部分求值以系统的方式改变标签类型：
+    若标签类型原为 [L]，则变为 [pe_state * L]。
+    于是原程序中的同一标签可能被展开（或膨胀）成
+    与不同部分状态配对的多个标签。
+    例如，[parity] 程序中的标签 [loop] 会变成两个标签：
+    [([(X,0)], loop)] 与 [([(X,1)], loop)]。
+    这一标签类型的变化反映在随后定义的 [pe_block]
+    与 [pe_program] 的类型中。 *)
 
 Fixpoint pe_block {L:Type} (pe_st:pe_state) (k : block L)
   : block (pe_state * L) :=
@@ -1674,4 +1631,4 @@ Proof. intros.
       eapply E_Some; eauto. apply pe_block_correct. apply Hkeval.
 Qed.
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

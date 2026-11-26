@@ -1,7 +1,7 @@
-(** * Spec_triang: VSU specification of the Triang module *)
+(** * Spec_triang: Triang 模块的 VSU 规约 *)
 
-(** We will now write the ASI (abstract specification interface) of
-  the [triang2] module. *)
+(** 现在我们来写出 [triang2] 模块的
+  ASI（抽象规约接口）。 *)
 
 (* ----------------------------------------------------------------- *)
 (** *** triang2.h
@@ -9,8 +9,8 @@
 #include <stddef.h>
 int triang (int n);
 
-This header file suggests that the [triang] module exports just one function,
-that computes the triangular number of its input, that is, 1+2+...+n.
+这个头文件表明 [triang] 模块只导出一个函数：
+它计算输入的【三角数|Triangular Number】，即 1+2+...+n。
 *)
 
 (* ----------------------------------------------------------------- *)
@@ -42,20 +42,20 @@ int triang(int n) {
   return s;
 }
 
-In the file [triang2.c], the functions [push_increasing] and [pop_and_add]
-are identical to the ones in [Verif_stack].  These are _internal_
-functions to the module, not exported.  In a typical C program, you
-might make these functions _static_ to restrict visibility, but we won't
-do that here, for two reasons:
- - We will use VSU's specification facilities to enforce locality in the proof;
- - One might build the [triang] module from more than one .c file, with
-    the different .c files referencing "internal" functions from each other.
-    In this case, _static_ won't work in C, but our VSU can still specify
-    the module structure.
+在文件 [triang2.c] 中，函数 [push_increasing] 与
+[pop_and_add] 与 [Verif_stack] 中的完全相同。
+它们是模块的_内部_函数，不导出。
+在典型的 C 程序中，通常会把这些函数声明为 _static_
+以限制可见性。但这里我们不这样做，原因有二：
+ - 我们将使用 VSU 的规约设施在证明中强制局部性；
+ - [triang] 模块也可能由多个 .c 文件构成，
+   其中不同的 .c 文件相互引用「内部」函数。
+   这种情况下 C 的 _static_ 不起作用，
+   但 VSU 仍能规约该模块结构。
 *)
 
 (* ################################################################# *)
-(** * Let's verify! *)
+(** * 来验证吧！ *)
 
 Require Import VST.floyd.proofauto.
 Require Import VC.triang2.
@@ -63,37 +63,38 @@ Require Import VC.Spec_stdlib.
 Require Import VC.Spec_stack.
 
 (* ================================================================= *)
-(** ** Abstract Predicate Declaration (APD) *)
+(** ** 抽象谓词声明（APD） *)
 
-(** This module does not use any abstract data types in its
-  external interface.  The only type used in [int triang (int n)] is
-  the [int] type.  So this module does not need any APDs at all.
+(** 本模块的外部接口不使用任何抽象数据类型。
+  [int triang (int n)] 中用到的唯一类型是 [int]。
+  因此本模块根本不需要任何 APD。
 
-  Conversely, a module whose API uses more than one abstract
-  data type might have more than one APD.  There is no 1-1
-  matching between APDs and ASIs. *)
+  反过来，API 用到多个抽象数据类型的模块，
+  可能有多个 APD。
+  APD 与 ASI 之间没有一一对应关系。 *)
 
 (* ================================================================= *)
-(** ** Abstract Specification Interface (ASI) *)
+(** ** 抽象规约接口（ASI） *)
 
-(** As usual, we make a Section to introduce the APD parameters *)
+(** 与通常一样，我们用一个 Section 引入 APD 参数 *)
 
 Section TriangASI.
 
-(** We need to mention the MallocFreeAPD because the [triang]
-  function uses [mem_mgr] in its pre and postconditions. *)
+(** 我们需要提到 MallocFreeAPD，
+  因为 [triang] 函数在其前置与后置条件中
+  使用了 [mem_mgr]。 *)
 Variable M: MallocFreeAPD.
 
-(** Although the _implementation_ of this module uses the StackAPD,
-  that use is purely internal, and does not need to be mentioned
-  in the external interface specification. *)
+(** 尽管本模块的_实现_使用了 StackAPD，
+  那种使用完全是内部的，
+  不必在外层接口规约中提及。 *)
 
 (** **** Exercise: 2 stars, standard (triang_spec)
 
-    Adjust this funspec until it properly specifies the triang function.
-   Suggestion: the PROP clause of the precondition could very reasonably
-   limit the size of the input to approximately the square root of the
-   maxium integer, so that the triangular number does not overflow. *)
+    调整这个函数规约，直到它恰当地规约 triang 函数。
+   建议：前置条件的 PROP 子句可以
+   把输入大小限制在最大整数的平方根左右，
+   这样三角数就不会溢出。 *)
 Definition triang_spec : ident * funspec :=
  DECLARE _triang
  WITH gv: globals (*... more WITH variables... *)
@@ -110,8 +111,7 @@ Definition triang_spec : ident * funspec :=
     GLOBALS(gv)
     SEP (mem_mgr M gv)
  POST [ tint ]
-    (* Suggestion: this postcondition does not need an EX, but you
-       may add one if you wish to. *)
+    (* 建议：这个后置条件不需要 EX，但如果你想加也可以。 *)
     PROP (
 (* FILL IN HERE *)
     )
@@ -120,31 +120,31 @@ Definition triang_spec : ident * funspec :=
     )
     SEP (mem_mgr M gv).
 
-(** If you don't get this quite right, you will notice it either when
-  you prove [VSU_triang] (verification of [triang.c]) or when
-  you prove [VSU_main] (verification of the client).  In that case,
-  just come back here and adjust the funspec. *)
+(** 如果没写对，你会在证明 [VSU_triang]
+  （[triang.c] 的验证）或 [VSU_main]
+  （客户端的验证）时发现。到那时，
+  回到这里调整函数规约即可。 *)
 
 (** [] *)
 
-(** Because the functions [push_increasing] and [pop_and_add] are not
-  exported from the module -- they are used only internally by [triang],
-  their funspecs need not be mentioned here. *)
+(** 函数 [push_increasing] 与 [pop_and_add]
+  不从模块导出，仅供 [triang] 内部使用。
+  因此它们的函数规约无需在此提及。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Completing the Triang ASI *)
+(** *** 完成 Triang ASI *)
 
-(** Now the "Triang Abstract Specification Interface" is just a list of the
-   exported funspecs *)
+(** 现在「Triang 抽象规约接口」
+    只是导出函数规约的列表 *)
 
 Definition TriangASI : funspecs := [  triang_spec ].
 
 End TriangASI.
 
-(** And remember that StackASI is parameterized by the Variables of the Section: *)
+(** 还要记住，TriangASI 被 Section 的 Variable 参数化： *)
 Check TriangASI.  (*   : MallocFreeAPD -> funspecs *)
 
 (* ================================================================= *)
-(** ** Next Chapter: [Spec_stdlib] *)
+(** ** 下一章：[Spec_stdlib] *)
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

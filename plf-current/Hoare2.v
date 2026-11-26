@@ -1,4 +1,4 @@
-(** * Hoare2: Hoare Logic, Part II *)
+(** * Hoare2: 霍尔逻辑，第二部分 *)
 
 Set Warnings "-notation-overridden".
 Ltac intuition_solver ::= auto.
@@ -15,19 +15,18 @@ From PLF Require Import Hoare.
 Definition FILL_IN_HERE := <{True}>.
 
 (* ################################################################# *)
-(** * Decorated Programs *)
+(** * 装饰程序 *)
 
-(** The beauty of Hoare Logic is that it is _syntax directed: the
-    structure of proofs exactly follows the structure of programs.
+(** 【霍尔逻辑|Hoare Logic】的美妙之处在于它是【语法导向|Syntax Directed】的：
+    证明的结构与程序的结构完全对应。
 
-    We can record the essential ideas of a Hoare-logic proof --
-    omitting low-level calculational details -- by "decorating" a
-    program with appropriate assertions on each of its commands.
+    我们可以给程序的每条命令配上适当的【断言|Assertion】来「装饰」它。
+    这样就记录了霍尔证明的本质思想，同时略去底层的演算细节。
 
-    Such a _decorated program_ carries within itself an argument for
-    its own correctness. *)
+    这样一个【装饰程序|Decorated Program】自身就携带着
+    其正确性的一个论证。 *)
 
-(** For example, consider the program:
+(** 例如，考虑程序：
 
     X := m;
     Z := p;
@@ -36,8 +35,7 @@ Definition FILL_IN_HERE := <{True}>.
       X := X - 1
     end
 *)
-(** Here is one possible specification for this program, in the
-    form of a Hoare triple:
+(** 下面是这个程序的一种可能规约，写成霍尔三元组的形式：
 
     {{ True }}
     X := m;
@@ -48,12 +46,10 @@ Definition FILL_IN_HERE := <{True}>.
     end
     {{ Z = p - m }}
 *)
-(** (Note the _parameters_ [m] and [p], which stand for
-   fixed-but-arbitrary numbers.  Formally, they are simply Rocq
-   variables of type [nat].) *)
+(** （注意【参数|Parameter】[m] 和 [p]，它们代表固定但任意的数。
+    形式化地说，它们不过是类型为 [nat] 的 Rocq 变量。） *)
 
-(** Here is a decorated version of this program, embodying a
-    proof of this specification:
+(** 下面是这个程序的一个装饰版本，体现了这条规约的一个证明：
 
     {{ True }} ->>
     {{ m = m }}
@@ -75,40 +71,35 @@ Definition FILL_IN_HERE := <{True}>.
     {{ Z = p - m }}
 *)
 
-(** Concretely, a decorated program consists of the program's text
-    interleaved with assertions (sometimes multiple assertions
-    separated by ->>). *)
+(** 具体地说，装饰程序由程序的文本与断言交织而成
+    （有时多条断言之间用 ->> 分隔）。 *)
 
-(** A decorated program can be viewed as a compact representation of a
-    proof in Hoare Logic: the assertions surrounding each command
-    specify the Hoare triple to be proved for that part of the program
-    using one of the Hoare Logic rules, and the structure of the
-    program itself shows how to assemble all these individual steps
-    into a proof for the whole program. *)
+(** 装饰程序可以看作霍尔逻辑中一个证明的紧凑表示。
+    环绕每条命令的断言指定了要用哪条霍尔规则，
+    为程序的这一部分证明的霍尔三元组。
+    程序本身的结构则表明如何把这些单独的步骤
+    组装成整个程序的证明。 *)
 
-(** Our goal is to verify such decorated programs "mostly
-    automatically."  But, before we can verify anything, we need to be
-    able to _find_ a proof for a given specification, and for this we
-    need to discover the right assertions. This can be done in an
-    almost mechanical way, with the exception of finding loop
-    invariants. In the remainder of this section, we explain in detail
-    how to construct decorations for several short programs, all of
-    which are loop free or have simple loop invariants. We'll return
-    to finding more interesting loop invariants later in the chapter. *)
+(** 我们的目标是「基本自动地」验证这类装饰程序。
+    不过，在能够验证任何东西之前，我们首先需要为给定的规约
+    _找到_一个证明。而这需要我们发现正确的断言。
+    除寻找【循环不变式|Loop Invariant】外，这件事几乎可以机械地完成。
+    本节余下的部分将详细解释如何为几个短程序构造装饰。
+    这些程序要么没有循环，要么循环不变式很简单。
+    本章稍后会回到寻找更有意思的循环不变式上来。 *)
 
 (* ================================================================= *)
-(** ** Example: Swapping *)
+(** ** 示例：交换 *)
 
-(** Consider the following program, which swaps the values of two
-    variables using addition and subtraction, instead of by assigning
-    to a temporary variable.
+(** 考虑下面的程序，它用加法和减法（而非赋值给临时变量）
+    来交换两个变量的值。
 
        X := X + Y;
        Y := X - Y;
        X := X - Y
 
-    We can give a proof, in the form of decorations, that this program is
-    correct -- i.e., it really swaps [X] and [Y] -- as follows.
+    我们可以给出一个装饰形式的证明，表明这个程序是正确的，
+    即它确实交换了 [X] 和 [Y]，如下所示。
 
     (1)    {{ X = m /\ Y = n }} ->>
     (2)    {{ (X + Y) - ((X + Y) - Y) = n /\ (X + Y) - Y = m }}
@@ -119,32 +110,30 @@ Definition FILL_IN_HERE := <{True}>.
              X := X - Y
     (5)    {{ X = n /\ Y = m }}
 
-    The decorations can be constructed as follows:
+    装饰可以按如下方式构造：
 
-      - We begin with the undecorated program (the unnumbered lines).
+      - 我们从无装饰的程序（未编号的行）开始。
 
-      - We add the specification -- i.e., the outer precondition (1)
-        and postcondition (5). In the precondition, we use parameters
-        [m] and [n] to remember the initial values of variables [X]
-        and [Y] so that we can refer to them in the postcondition (5).
+      - 我们加上规约，即最外层的【前置条件|Precondition】(1)
+        和【后置条件|Postcondition】(5)。在前置条件中，我们用参数
+        [m] 和 [n] 记住变量 [X] 和 [Y] 的初始值，
+        以便在后置条件 (5) 中引用它们。
 
-      - We work backwards, mechanically, starting from (5) and
-        proceeding until we get to (2). At each step, we obtain the
-        precondition of the assignment from its postcondition by
-        substituting the assigned variable with the right-hand-side of
-        the assignment. For instance, we obtain (4) by substituting
-        [X] with [X - Y] in (5), and we obtain (3) by substituting [Y]
-        with [X - Y] in (4).
+      - 我们从 (5) 出发机械地倒推，一直做到 (2)。
+        每一步中，我们通过把被赋值的变量替换成赋值语句的
+        右边部分，由赋值的后置条件得到其前置条件。
+        例如，我们在 (5) 中把 [X] 替换为 [X - Y] 得到 (4)，
+        再在 (4) 中把 [Y] 替换为 [X - Y] 得到 (3)。
 
-      - Finally, we verify that (1) logically implies (2) -- i.e., that
-        the step from (1) to (2) is a valid use of the law of
-        consequence -- by doing a bit of high-school algebra.
+      - 最后，我们做一点初等代数，验证 (1) 在逻辑上蕴含 (2)，
+        即从 (1) 到 (2) 是【后果规则|Rule of Consequence】
+        的一次合法使用。
  *)
 
 (* ================================================================= *)
-(** ** Example: Simple Conditionals *)
+(** ** 示例：简单条件 *)
 
-(** Here is a simple decorated program using conditionals:
+(** 下面是一个使用条件的简单装饰程序：
 
       (1)   {{ True }}
               if X <= Y then
@@ -160,37 +149,33 @@ Definition FILL_IN_HERE := <{True}>.
               end
       (8)   {{ Z + X = Y \/ Z + Y = X }}
 
-These decorations can be constructed as follows:
+这些装饰可以按如下方式构造：
 
-  - We start with the outer precondition (1) and postcondition (8).
+  - 我们从最外层的前置条件 (1) 和后置条件 (8) 开始。
 
-  - Following the format dictated by the [hoare_if] rule, we copy the
-    postcondition (8) to (4) and (7). We conjoin the precondition (1)
-    with the guard of the conditional to obtain (2). We conjoin (1)
-    with the negated guard of the conditional to obtain (5).
+  - 按照 [hoare_if] 规则规定的格式，我们把后置条件 (8)
+    复制到 (4) 和 (7)。我们把前置条件 (1) 与条件的【守卫|Guard】合取
+    得到 (2)；把 (1) 与条件守卫的否定合取得到 (5)。
 
-  - In order to use the assignment rule and obtain (3), we substitute
-    [Z] by [Y - X] in (4). To obtain (6) we substitute [Z] by [X - Y]
-    in (7).
+  - 为了使用【赋值规则|Assignment Rule】得到 (3)，我们在 (4) 中把 [Z]
+    替换为 [Y - X]；为了得到 (6)，我们在 (7) 中把 [Z]
+    替换为 [X - Y]。
 
-  - Finally, we verify that (2) implies (3) and (5) implies (6). Both
-    of these implications crucially depend on the ordering of [X] and
-    [Y] obtained from the guard. For instance, knowing that [X <= Y]
-    ensures that subtracting [X] from [Y] and then adding back [X]
-    produces [Y], as required by the first disjunct of (3). Similarly,
-    knowing that [~ (X <= Y)] ensures that subtracting [Y] from [X]
-    and then adding back [Y] produces [X], as needed by the second
-    disjunct of (6). Note that [n - m + m = n] does _not_ hold for
-    arbitrary natural numbers [n] and [m] (for example, [3 - 5 + 5 =
-    5]). *)
+  - 最后，我们验证 (2) 蕴含 (3) 以及 (5) 蕴含 (6)。
+    这两条蕴含都关键性地依赖于守卫给出的 [X] 与 [Y] 的大小关系。
+    例如，由 [X <= Y] 可知，从 [Y] 中减去 [X] 再加回 [X]
+    得到 [Y]。这正是 (3) 的第一个析取支所要求的。
+    类似地，由 [~ (X <= Y)] 可知，从 [X] 中减去 [Y]
+    再加回 [Y] 得到 [X]。这正是 (6) 的第二个析取支所需要的。
+    注意 [n - m + m = n] 并_不_对任意自然数 [n] 和 [m] 成立
+    （例如 [3 - 5 + 5 = 5]）。 *)
 
 (** **** Exercise: 2 stars, standard, optional (if_minus_plus_reloaded)
 
-    N.b.: Although this exercise is marked optional, it is an
-    excellent warm-up for the (non-optional) [if_minus_plus_correct]
-    exercise below!
+    注意：虽然这个练习标为可选，但它是下面（非可选的）
+    [if_minus_plus_correct] 练习的绝佳热身！
 
-    Fill in valid decorations for the following program: *)
+    为下列程序填入合法的装饰： *)
 (*
   {{ True }}
     if X <= Y then
@@ -207,52 +192,50 @@ These decorations can be constructed as follows:
   {{ Y = X + Z }}
 *)
 (**
-    Briefly justify each use of [->>].
+    简要说明每次 [->>] 的使用。
 *)
 
 (** [] *)
 
 (* ================================================================= *)
-(** ** Example: Reduce to Zero *)
+(** ** 示例：递减至零 *)
 
-(** Here is a [while] loop that is so simple that [True] suffices
-    as a loop invariant.
+(** 这个 [while] 循环如此简单，以至于 [True] 就足以
+    充当循环不变式。
 
         (1)    {{ True }}
                  while X <> 0 do
         (2)                  {{ True /\ X <> 0 }} ->>
         (3)                  {{ True }}
-                   X := X - 1
+                  X := X - 1
         (4)                  {{ True }}
                  end
         (5)    {{ True /\ ~(X <> 0) }} ->>
         (6)    {{ X = 0 }}
 
-   The decorations can be constructed as follows:
+   装饰可以按如下方式构造：
 
-     - Start with the outer precondition (1) and postcondition (6).
+     - 从最外层的前置条件 (1) 和后置条件 (6) 开始。
 
-     - Following the format dictated by the [hoare_while] rule, we copy
-       (1) to (4). We conjoin (1) with the guard to obtain (2). We also
-       conjoin (1) with the negation of the guard to obtain (5).
+     - 按照 [hoare_while] 规则规定的格式，我们把 (1)
+       复制到 (4)。我们把 (1) 与守卫合取得到 (2)，
+       也把 (1) 与守卫的否定合取得到 (5)。
 
-     - Because the final postcondition (6) does not syntactically match (5),
-       we add an implication between them.
+     - 由于最终的后置条件 (6) 与 (5) 在语法上不匹配，
+       我们在它们之间加上一条蕴含。
 
-     - Using the assignment rule with assertion (4), we trivially substitute
-       and obtain assertion (3).
+     - 对断言 (4) 使用赋值规则，平凡地替换即可得到断言 (3)。
 
-     - We add the implication between (2) and (3).
+     - 我们在 (2) 和 (3) 之间加上这条蕴含。
 
-   Finally we check that the implications do hold; both are trivial. *)
+   最后我们检查这些蕴含确实成立；两者都是平凡的。 *)
 
 (* ================================================================= *)
-(** ** Example: Division *)
+(** ** 示例：除法 *)
 
-(** Let's do one more example of simple reasoning about a loop.
+(** 再来看一个关于循环的简单推理的示例。
 
-    The following Imp program calculates the integer quotient and
-    remainder of parameters [m] and [n].
+    下面的 Imp 程序计算参数 [m] 和 [n] 的整数商和余数。
 
        X := m;
        Y := 0;
@@ -261,18 +244,17 @@ These decorations can be constructed as follows:
          Y := Y + 1
        end;
 
-    If we replace [m] and [n] by concrete numbers and execute the program, it
-    will terminate with the variable [X] set to the remainder when [m]
-    is divided by [n] and [Y] set to the quotient. *)
+    如果我们把 [m] 和 [n] 换成具体的数并执行程序，
+    它将终止，此时变量 [X] 是 [m] 除以 [n] 的余数，
+    [Y] 是商。 *)
 
-(** In order to give a specification to this program we need to
-    remember that dividing [m] by [n] produces a remainder [X] and a
-    quotient [Y] such that [n * Y + X = m /\ X < n].
+(** 为了给出这个程序的规约，我们需要记住：
+    把 [m] 除以 [n] 得到余数 [X] 和商 [Y]，
+    满足 [n * Y + X = m /\ X < n]。
 
-    It turns out that we get lucky with this program and don't have to
-    think very hard about the loop invariant: the loop invariant is just
-    the first conjunct, [n * Y + X = m], and we can use this to
-    decorate the program.
+    事实上我们在这个程序上很走运，不必对循环不变式
+    苦思冥想。循环不变式就是第一个合取支 [n * Y + X = m]。
+    我们可以用它来装饰程序。
 
       (1)  {{ True }} ->>
       (2)  {{ n * 0 + m = m }}
@@ -291,39 +273,33 @@ These decorations can be constructed as follows:
       (9)  {{ n * Y + X = m /\ ~ (n <= X) }} ->>
      (10)  {{ n * Y + X = m /\ X < n }}
 
-    Assertions (4), (5), (8), and (9) are derived mechanically from
-    the loop invariant and the loop's guard.  Assertions (8), (7), and (6)
-    are derived using the assignment rule going backwards from (8)
-    to (6).  Assertions (4), (3), and (2) are again backwards
-    applications of the assignment rule.
+    断言 (4)、(5)、(8) 和 (9) 由循环不变式和循环的守卫机械地导出。
+    断言 (8)、(7) 和 (6) 是从 (8) 到 (6) 倒着使用赋值规则导出的。
+    断言 (4)、(3) 和 (2) 又是赋值规则的反向应用。
 
-    Now that we've decorated the program it only remains to check that
-    the uses of the consequence rule are correct -- i.e., that (1)
-    implies (2), that (5) implies (6), and that (9) implies (10). This
-    is indeed the case:
-      - (1) ->> (2):  trivial, by algebra.
-      - (5) ->> (6):  because [n <= X], we are guaranteed that the
-        subtraction in (6) does not get zero-truncated.  We can
-        therefore rewrite (6) as [n * Y + n + X - n] and cancel the
-        [n]s, which results in the left conjunct of (5).
-      - (9) ->> (10):  if [~ (n <= X)] then [X < n].  That's
-        straightforward from high-school algebra.
-    So, we have a valid decorated program. *)
+    现在程序已经装饰好了。剩下的只是检查后果规则的使用是否正确，
+    即 (1) 蕴含 (2)、(5) 蕴含 (6)、(9) 蕴含 (10)。确实如此：
+      - (1) ->> (2)：由代数，平凡。
+      - (5) ->> (6)：由于 [n <= X]，我们有保证 (6) 中的减法
+        不会被截断为零。因此可以把 (6) 改写为 [n * Y + n + X - n]
+        并消去 [n]，结果正是 (5) 的左合取支。
+      - (9) ->> (10)：若 [~ (n <= X)] 则 [X < n]。
+        由初等代数立得。
+    于是我们得到了一个合法的装饰程序。 *)
 
 (* ================================================================= *)
-(** ** From Decorated Programs to Formal Proofs *)
+(** ** 从装饰程序到形式化证明 *)
 
-(** From an informal proof in the form of a decorated program, it is
-    "easy in principle" to read off a formal proof using the Rocq
-    theorems corresponding to the Hoare Logic rules, but these proofs
-    can be a bit long and fiddly. *)
+(** 从装饰程序这种非形式化证明出发，
+    「原则上很容易」读出一个形式化证明：
+    它使用与霍尔逻辑规则对应的 Rocq 定理。
+    不过这些证明可能有点长、有点繁琐。 *)
 
-(** Note that we do _not_ unfold the definition of [valid_hoare_triple]
-    anywhere in this proof: the point of the game we're playing now
-    is to use the Hoare rules as a self-contained logic for reasoning
-    about programs. *)
+(** 注意我们在整个证明中都_不_展开 [valid_hoare_triple]
+    的定义。我们现在所玩的游戏的要点，
+    正是把霍尔规则当作一个自足的逻辑来推理程序。 *)
 
-(** For example... *)
+(** 例如…… *)
 Definition reduce_to_zero : com :=
   <{ while X <> 0 do
        X := X - 1
@@ -335,38 +311,35 @@ Theorem reduce_to_zero_correct' :
   {{X = 0}}.
 Proof.
   unfold reduce_to_zero.
-  (* First we need to transform the postcondition so
-     that hoare_while will apply. *)
+  (* 首先需要变换后置条件，
+     以便 hoare_while 能够适用。 *)
   eapply hoare_consequence_post.
   - apply hoare_while.
-    + (* Loop body preserves loop invariant *)
-      (* Massage precondition so [hoare_asgn] applies *)
+    + (* 循环体保持循环不变式 *)
+      (* 调整前置条件使 [hoare_asgn] 适用 *)
       eapply hoare_consequence_pre.
       * apply hoare_asgn.
-      * (* Proving trivial implication (2) ->> (3) *)
+      * (* 证明平凡的蕴含 (2) ->> (3) *)
         unfold assertion_sub, "->>". simpl. intros.
         exact I.
-  - (* Loop invariant and negated guard imply post *)
+  - (* 循环不变式与守卫的否定共同蕴含后置条件 *)
     intros st [Inv GuardFalse].
-    unfold bassertion in GuardFalse. simpl in GuardFalse.
-    rewrite not_true_iff_false in GuardFalse.
-    rewrite negb_false_iff in GuardFalse.
-    apply eqb_eq in GuardFalse.
-    apply GuardFalse.
+    simpl in *.
+    destruct (eqb_spec (st X) 0); lia.
 Qed.
 
-(** In [Hoare] we introduced a series of tactics named
-    [assertion_auto] to automate proofs involving assertions.
+(** 在 [Hoare] 中，我们引入了一系列名为
+    [assertion_auto] 的策略来自动化涉及断言的证明。
 
-    The following declaration introduces a more sophisticated tactic
-    that will help with proving assertions throughout the rest of this
-    chapter.  You don't need to understand the details, but briefly:
-    it uses [split] repeatedly to turn all the conjunctions into
-    separate subgoals, tries to use several theorems about booleans
-    and (in)equalities, then uses [eauto] and [lia] to finish off as
-    many subgoals as possible. What's left after [verify_assertion] does
-    its thing should be just the "interesting parts" of the proof
-    (which, if we're lucky, might be nothing at all!). *)
+    下面的声明引入了一个更精细的策略，
+    它将在本章余下部分帮助我们证明断言。
+    你无需理解其细节。简要地说：它反复用 [split]
+    把所有合取拆成单独的子目标。
+    然后尝试使用若干关于布尔值和（不）等式的定理，
+    再用 [eauto] 和 [lia] 尽可能多地完成子目标。
+    [verify_assertion] 处理完之后剩下的，
+    应当只是证明中「有意思的部分」
+    （运气好的话，可能什么也不剩！）。 *)
 
 Ltac verify_assertion :=
   repeat split;
@@ -381,30 +354,19 @@ Ltac verify_assertion :=
   simpl in *;
   repeat match goal with [H : _ /\ _ |- _] =>
                          destruct H end;
-  repeat rewrite not_true_iff_false in *;
-  repeat rewrite not_false_iff_true in *;
-  repeat rewrite negb_true_iff in *;
-  repeat rewrite negb_false_iff in *;
-  repeat rewrite eqb_eq in *;
-  repeat rewrite eqb_neq in *;
-  repeat rewrite leb_iff in *;
-  repeat rewrite leb_iff_conv in *;
-  try subst;
-  simpl in *;
-  repeat
-    match goal with
-      [st : state |- _] =>
-        match goal with
-        | [H : st _ = _ |- _] =>
-            rewrite -> H in *; clear H
-        | [H : _ = st _ |- _] =>
-            rewrite <- H in *; clear H
-        end
+  repeat match goal with
+  | |- context [ ?X =? ?Y] => destruct (eqb_spec X Y)
+  | |- context [ ?X <? ?Y] => destruct (ltb_spec0 X Y)
+  | |- context [ ?X <=? ?Y] => destruct (leb_spec0 X Y)
+  | H: context [ ?X =? ?Y] |- _ => destruct (eqb_spec X Y)
+  | H: context [ ?X <? ?Y] |- _ => destruct (ltb_spec0 X Y)
+  | H: context [ ?X <=? ?Y] |- _ => destruct (leb_spec0 X Y)
     end;
+  subst;
   try eauto;
   try lia.
 
-(** This makes it pretty easy to verify [reduce_to_zero]: *)
+(** 这让验证 [reduce_to_zero] 变得相当容易： *)
 
 Theorem reduce_to_zero_correct''' :
   {{True}}
@@ -420,36 +382,34 @@ Proof.
   - verify_assertion.
 Qed.
 
-(** This example shows that it is conceptually straightforward to read
-    off the main elements of a formal proof from a decorated program.
-    Indeed, the process is so straightforward that it can be
-    automated, as we will see next. *)
+(** 这个示例表明，从装饰程序读出形式化证明的主要成分
+    在概念上是直截了当的。
+    事实上，这个过程如此直截了当，以至于可以自动化，
+    我们接下来就会看到。 *)
 
 (* ################################################################# *)
-(** * Formal Decorated Programs *)
+(** * 形式化装饰程序 *)
 
-(** Our informal conventions for decorated programs amount to a
-    way of "displaying" Hoare triples, in which commands are annotated
-    with enough embedded assertions that checking the validity of a
-    triple is reduced to simple logical and algebraic calculations
-    showing that some assertions imply others.
+(** 我们关于装饰程序的非形式化约定，
+    实质上是一种「展示」霍尔三元组的方式。
+    其中命令带有足够多的内嵌断言，
+    使得检查三元组的成立性归结为简单的逻辑与代数演算：
+    表明某些断言蕴含另一些断言。
 
-    In this section, we show that this presentation style can be made
-    completely formal -- and indeed that checking the validity of
-    decorated programs can be largely automated.  *)
+    本节表明，这种展示风格可以完全形式化。
+    而且检查装饰程序的成立性确实可以在很大程度上自动化。 *)
 
 (* ================================================================= *)
-(** ** Syntax *)
+(** ** 语法 *)
 
-(** The first thing we need to do is to formalize a variant of the
-    syntax of Imp commands that includes embedded assertions, which
-    we'll call "decorations."  We call the new commands _decorated
-    commands_, or [dcom]s.
+(** 我们需要做的第一件事，是把 Imp 命令语法的一个变体形式化。
+    其中包含内嵌的断言，我们称之为「装饰」。
+    我们把新的命令叫做【装饰命令|Decorated Command】，
+    或 [dcom]。
 
-    The choice of exactly where to put assertions in the definition of
-    [dcom] is a bit subtle.  The simplest thing to do would be to
-    annotate every [dcom] with a precondition and postcondition --
-    something like this... *)
+    在 [dcom] 的定义中究竟把断言放在哪里，有点微妙。
+    最简单的做法是给每个 [dcom] 都标注前置条件和后置条件，
+    大致像这样…… *)
 
 Module DComFirstTry.
 
@@ -471,81 +431,72 @@ Inductive dcom : Type :=
 
 End DComFirstTry.
 
-(** But this would result in _very_ verbose decorated programs with a
-    lot of repeated annotations: a simple program like
-    [skip;skip] would be decorated like this,
+(** 但这样得到的装饰程序将_非常_冗长，
+    有大量重复的标注。像 [skip;skip] 这样的简单程序
+    会被装饰成这样，
 
         {{P}} ({{P}} skip {{P}}) ; ({{P}} skip {{P}}) {{P}}
 
-    with pre- and post-conditions around each [skip], plus identical
-    pre- and post-conditions on the semicolon! *)
+    每个 [skip] 前后都有前置和后置条件，
+    分号前后还有完全相同的前置和后置条件！ *)
 
-(** In other words, we don't want both preconditions and
-    postconditions on each command, because a sequence of two commands
-    would contain redundant decorations--the postcondition of the
-    first likely being the same as the precondition of the second.
+(** 换句话说，我们不希望每条命令都既有前置条件又有后置条件。
+    在两条命令的序列中，这会产生冗余的装饰：
+    第一条的后置条件很可能与第二条的前置条件相同。
 
-    Instead, our formal syntax of decorated commands will omit
-    preconditions whenever possible and embed just postconditions. *)
+    相反，我们的形式化装饰命令语法将尽可能省略前置条件，
+    只内嵌后置条件。 *)
 
-(** - The [skip] command, for example, is decorated only with its
-      postcondition
+(** - 例如，[skip] 命令只用它的后置条件装饰
 
       skip {{ Q }}
 
-      on the assumption that the precondition will be provided by
-      somebody else.
+      前提是前置条件将由别人提供。
 
-      We carry the same assumption through the other syntactic forms:
-      each decorated command is assumed to carry its own postcondition
-      within itself but take its precondition from its context in
-      which it is used. *)
+      我们把同样的假设贯穿到其他语法形式中。
+      每个装饰命令都被认为在自身内部带有自己的后置条件，
+      而前置条件则从它所处的使用语境中获得。 *)
 
-(** - Sequences [d1 ; d2] need no additional decorations.
+(** - 序列 [d1 ; d2] 不需要额外的装饰。
 
-      Why?
+      为什么？
 
-      Because inside [d2] there will be a postcondition, which also
-      serves as the postcondition of [d1;d2].
+      因为 [d2] 内部会有一个后置条件，
+      它同时也充当 [d1;d2] 的后置条件。
 
-      Similarly, inside [d1] there will also be a postcondition, which
-      additionally serves as the _precondition_ for [d2]. *)
+      类似地，[d1] 内部也会有一个后置条件，
+      它还充当 [d2] 的【前置条件】。 *)
 
-(** - An assignment [X := a] is decorated only with its postcondition:
+(** - 赋值 [X := a] 只用它的后置条件装饰：
 
       X := a {{ Q }}
 *)
 
-(** - A conditional [if b then d1 else d2] is decorated with a
-      postcondition for the entire statement, as well as preconditions
-      for each branch:
+(** - 条件 [if b then d1 else d2] 带有整个语句的后置条件，
+      以及每个分支的前置条件：
 
       if b then {{ P1 }} d1 else {{ P2 }} d2 end {{ Q }}
 *)
 
-(** - A loop [while b do d end] is decorated with its final
-      postcondition plus a precondition for the body:
+(** - 循环 [while b do d end] 带有它的最终后置条件
+      以及循环体的前置条件：
 
       while b do {{ P }} d end {{ Q }}
 
-      The postcondition embedded in [d] serves as the loop invariant. *)
+      内嵌在 [d] 中的后置条件充当循环不变式。 *)
 
-(** - Implications [->>] can be added as decorations either for a
-      precondition...
+(** - 蕴含 [->>] 可以作为装饰加上，或为前置条件……
 
       ->> {{ P }} d
 
-      ...or for a postcondition:
+      ……或为后置条件：
 
       d ->> {{ Q }}
 
-      The former is waiting for another precondition to be supplied by
-      the context; the latter relies on the postcondition already
-      embedded in [d]. *)
+      前者在等待语境提供的另一个前置条件；
+      后者则依赖于已经内嵌在 [d] 中的后置条件。 *)
 
-(** Putting this all together gives us the formal syntax of decorated
-    commands: *)
-
+(** 把这些合在一起，就得到装饰命令的形式化语法： *)
 Inductive dcom : Type :=
 | DCSkip (Q : Assertion)
   (* skip {{ Q }} *)
@@ -564,15 +515,14 @@ Inductive dcom : Type :=
 | DCPost (d : dcom) (Q : Assertion)
   (* d ->> {{ Q }} *).
 
-(** To provide the initial precondition that goes at the very top of a
-    decorated program, we introduce a new type [decorated]: *)
+(** 为了提供位于装饰程序最顶端的初始前置条件，
+    我们引入一个新类型 [decorated]： *)
 
 Inductive decorated : Type :=
   | Decorated : Assertion -> dcom -> decorated.
 
-(** To avoid clashing with the existing [Notation]s for ordinary
-    commands, we introduce these notations in a new grammar scope
-    called [dcom]. *)
+(** 为了避免与普通命令已有的 [Notation] 冲突，
+    我们在一个名为 [dcom] 的新文法作用域中引入这些记号。 *)
 
 Declare Scope dcom_scope.
 Notation "'skip' '{{' P '}}'" := (DCSkip P)
@@ -623,13 +573,13 @@ Example dec0 : dcom :=
 Example dec1 : dcom :=
   <{ while true do {{ True }} skip {{ True }} end {{ True }} }>.
 
-(** Recall that you can [Set Printing All] to see how all that
-    notation is desugared. *)
+(** 回想一下，你可以用 [Set Printing All] 查看
+    所有那些记号脱糖后的样子。 *)
 Set Printing All.
 Print dec1.
 Unset Printing All.
 
-(** An example [decorated] program that decrements [X] to [0]: *)
+(** 一个把 [X] 递减到 [0] 的 [decorated] 程序示例： *)
 
 Example dec_while : decorated :=
   <{
@@ -643,8 +593,7 @@ Example dec_while : decorated :=
   {{ True /\  X = 0}} ->>
   {{ X = 0 }} }>.
 
-(** It is easy to go from a [dcom] to a [com] by erasing all
-    annotations. *)
+(** 通过抹掉所有标注，从 [dcom] 得到 [com] 是很容易的。 *)
 
 Fixpoint erase (d : dcom) : com :=
   match d with
@@ -670,8 +619,7 @@ Proof.
   reflexivity.
 Qed.
 
-(** It is also straightforward to extract the precondition and
-    postcondition from a decorated program. *)
+(** 从装饰程序中提取前置条件和后置条件也很直接。 *)
 
 Definition precondition_from (dec : decorated) : Assertion :=
   match dec with
@@ -700,13 +648,12 @@ Proof. reflexivity. Qed.
 Example postcondition_from_while : postcondition_from dec_while = {{ X = 0 }}.
 Proof. reflexivity. Qed.
 
-(** We can then express what it means for a decorated program to be
-    correct as follows: *)
+(** 于是我们可以把装饰程序的正确性含义表述如下： *)
 
 Definition outer_triple_valid (dec : decorated) :=
   {{$(precondition_from dec)}} erase_d dec {{$(postcondition_from dec)}}.
 
-(** For example: *)
+(** 例如： *)
 
 Example dec_while_triple_correct :
      outer_triple_valid dec_while
@@ -716,86 +663,81 @@ Example dec_while_triple_correct :
      {{ X = 0 }}.
 Proof. reflexivity. Qed.
 
-(** The outer Hoare triple of a decorated program is just a [Prop];
-    thus, to show that it is _valid_, we need to produce a proof of
-    this proposition.
+(** 装饰程序的最外层霍尔三元组只是一个 [Prop]；
+    因此，要表明它_成立_，我们需要给出这个命题的一个证明。
 
-    We will do this by extracting "proof obligations" from the
-    decorations sprinkled throughout the program.
+    我们将通过从散布在整个程序中的装饰里
+    提取【证明义务|Proof Obligation】来做到这一点。
 
-    These obligations are often called _verification conditions_,
-    because they are the facts that must be verified to see that the
-    decorations are locally consistent and thus constitute a proof of
-    validity of the outer triple. *)
+    这些义务通常称为【验证条件|Verification Condition】。
+    它们是必须验证的事实，
+    用以表明这些装饰在局部是一致的。
+    由此构成最外层三元组成立性的一个证明。 *)
 
 (* ================================================================= *)
-(** ** Extracting Verification Conditions *)
+(** ** 提取验证条件 *)
 
-(** The function [verification_conditions] takes a decorated command
-    [d] together with a precondition [P] and returns a _proposition_
-    that, if it can be proved, implies that the triple
+(** 函数 [verification_conditions] 接受一个装饰命令 [d]
+    和一个前置条件 [P]，返回一个_命题_。
+    若能证明该命题，则蕴含三元组
 
      {{P}} erase d {{post d}}
 
-    is valid.
+    是成立的。
 
-    It does this by walking over [d] and generating a big conjunction
-    that includes
+    它的做法是遍历 [d] 并生成一个大合取，其中包含
 
-    - local consistency checks for each form of command, plus
+    - 每种命令形式的【局部一致性|Local Consistency】检查，以及
 
-    - uses of [->>] to bridge the gap between the assertions found
-      inside a decorated command and the assertions imposed by the
-      external precondition; these uses correspond to applications
-      of the consequence rule. *)
+    - 用 [->>] 来弥合装饰命令内部发现的断言
+      与外部前置条件所施加的断言之间的间隙。
+      这些使用对应于后果规则的应用。 *)
 
-(** _Local consistency_ is defined as follows... *)
+(** 局部一致性定义如下…… *)
 
-(** - The decorated command
+(** - 装饰命令
 
         skip {{Q}}
 
-      is locally consistent with respect to a precondition [P] if
-      [P ->> Q].
+      关于前置条件 [P] 是局部一致的，若 [P ->> Q]。
 *)
 
-(** - The sequential composition of [d1] and [d2] is locally
-      consistent with respect to [P] if [d1] is locally consistent with
-      respect to [P] and [d2] is locally consistent with respect to
-      the postcondition of [d1]. *)
+(** - [d1] 与 [d2] 的顺序组合关于 [P] 是局部一致的，
+      若 [d1] 关于 [P] 是局部一致的，
+      且 [d2] 关于 [d1] 的后置条件是局部一致的。 *)
 
-(** - An assignment
+(** - 赋值
 
         X := a {{Q}}
 
-      is locally consistent with respect to a precondition [P] if:
+      关于前置条件 [P] 是局部一致的，若：
 
         P ->> Q [X |-> a]
 *)
 
-(** - A conditional
+(** - 条件
 
         if b then {{P1}} d1 else {{P2}} d2 end {{Q}}
 
-      is locally consistent with respect to precondition [P] if
+      关于前置条件 [P] 是局部一致的，若
 
          (1) [P /\ b ->> P1]
 
          (2) [P /\ ~b ->> P2]
 
-         (3) [d1] is locally consistent with respect to [P1]
+         (3) [d1] 关于 [P1] 是局部一致的
 
-         (4) [d2] is locally consistent with respect to [P2]
+         (4) [d2] 关于 [P2] 是局部一致的
 
          (5) [post d1 ->> Q]
 
          (6) [post d2 ->> Q]
 *)
-(** - A loop
+(** - 循环
 
         while b do {{Q}} d end {{R}}
 
-      is locally consistent with respect to precondition [P] if:
+      关于前置条件 [P] 是局部一致的，若：
 
          (1) [P ->> post d]
 
@@ -803,39 +745,38 @@ Proof. reflexivity. Qed.
 
          (3) [post d /\ ~b ->> R]
 
-         (4) [d] is locally consistent with respect to [Q]
+         (4) [d] 关于 [Q] 是局部一致的
 *)
 
-(** - A command with an extra assertion at the beginning
+(** - 开头带额外断言的命令
 
          ->> {{Q}} d
 
-      is locally consistent with respect to a precondition [P] if:
+      关于前置条件 [P] 是局部一致的，若：
 
         (1) [P ->> Q]
 
-        (2) [d] is locally consistent with respect to [Q]
+        (2) [d] 关于 [Q] 是局部一致的
 *)
 
-(** - A command with an extra assertion at the end
+(** - 结尾带额外断言的命令
 
          d ->> {{Q}}
 
-      is locally consistent with respect to a precondition [P] if:
+      关于前置条件 [P] 是局部一致的，若：
 
-        (1) [d] is locally consistent with respect to [P]
+        (1) [d] 关于 [P] 是局部一致的
 
         (2) [post d ->> Q]
 *)
 
-(** With all this in mind, we can write a _verification condition
-    generator_ that takes a decorated command and reads off a
-    proposition saying that all its decorations are locally
-    consistent.
+(** 考虑到这一切，我们可以写一个
+    【验证条件生成器|Verification Condition Generator】。
+    它接受一个装饰命令并读出一个命题，
+    表明它的所有装饰都是局部一致的。
 
-    Formally, since a decorated command is "waiting for its
-    precondition" the main VC generator takes a [dcom] plus a given
-    preondition as arguments. *)
+    形式化地说，由于装饰命令「在等待它的前置条件」，
+    主 VC 生成器以一个 [dcom] 加上给定的前置条件作为参数。 *)
 
 Fixpoint verification_conditions (P : Assertion) (d : dcom) : Prop :=
   match d with
@@ -853,8 +794,7 @@ Fixpoint verification_conditions (P : Assertion) (d : dcom) : Prop :=
       /\ verification_conditions P1 d1
       /\ verification_conditions P2 d2
   | DCWhile b Q d R =>
-      (* (post d) is both the loop invariant and the initial
-         precondition *)
+      (* (post d) 同时是循环不变式和初始前置条件 *)
          (P ->> post d)
       /\ {{ $(post d) /\ b }} ->> Q
       /\ {{ $(post d) /\ ~ b }} ->> R
@@ -867,9 +807,9 @@ Fixpoint verification_conditions (P : Assertion) (d : dcom) : Prop :=
       /\ (post d ->> Q)
   end.
 
-(** The following key theorem states that [verification_conditions]
-    does its job correctly.  Not surprisingly, each of the Hoare Logic
-    rules plays a critical role at some point in the proof. *)
+(** 下面的关键定理表明 [verification_conditions]
+    正确地完成了它的工作。毫不意外，
+    霍尔逻辑的每条规则都在证明的某个地方起着关键作用。 *)
 
 Theorem verification_correct : forall d P,
   verification_conditions P d -> {{P}} erase d {{ $(post d) }}.
@@ -908,8 +848,8 @@ Proof.
     eapply hoare_consequence_post; eauto.
 Qed.
 
-(** Now that all the pieces are in place, we can define what it means
-    to verify an entire program. *)
+(** 现在所有部件都已就位，我们可以定义
+    验证整个程序意味着什么。 *)
 
 Definition verification_conditions_from
               (dec : decorated) : Prop :=
@@ -917,7 +857,7 @@ Definition verification_conditions_from
   | Decorated P d => verification_conditions P d
   end.
 
-(** And this brings us to the main theorem of this section: *)
+(** 这就引出了本节的主定理： *)
 
 Corollary verification_conditions_correct : forall dec,
   verification_conditions_from dec ->
@@ -927,10 +867,10 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** More Automation *)
+(** ** 更多自动化 *)
 
-(** The propositions generated by [verification_conditions] are fairly
-    big and contain many conjuncts that are essentially trivial. *)
+(** [verification_conditions] 生成的命题相当大，
+    其中包含许多本质上平凡的合取支。 *)
 
 Eval simpl in verification_conditions_from dec_while.
 (* ==>
@@ -947,28 +887,28 @@ Eval simpl in verification_conditions_from dec_while.
 : Prop
 *)
 
-(** Fortunately, our [verify_assertion] tactic can generally take care of
-    most (or sometimes all) of them. *)
+(** 幸运的是，我们的 [verify_assertion] 策略
+    通常能处理其中的大多数（有时是全部）。 *)
 Example vc_dec_while : verification_conditions_from dec_while.
 Proof. verify_assertion. Qed.
 
-(** To automate the overall process of verification, we can use
-    [verification_correct] to extract the verification conditions, use
-    [verify_assertion] to verify them as much as it can, and finally tidy
-    up any remaining bits by hand.  *)
+(** 为了自动化整体的验证过程，我们可以用
+    [verification_correct] 提取验证条件。
+    用 [verify_assertion] 尽可能多地验证它们，
+    最后手工整理剩下的零星部分。  *)
 Ltac verify :=
   intros;
   apply verification_correct;
   verify_assertion.
 
-(** Here's the final, formal proof that dec_while is correct. *)
+(** 这是 dec_while 正确的最终形式化证明。 *)
 
 Theorem dec_while_correct :
   outer_triple_valid dec_while.
 Proof. verify. Qed.
 
-(** Similarly, here is the formal decorated program for the "swapping
-    by adding and subtracting" example that we saw earlier. *)
+(** 类似地，下面是之前见过的「用加减法交换」示例
+    的形式化装饰程序。 *)
 
 Definition swap_dec (m n:nat) : decorated :=
   <{
@@ -986,8 +926,7 @@ Theorem swap_correct : forall m n,
   outer_triple_valid (swap_dec m n).
 Proof. verify. Qed.
 
-(** And here is the formal decorated version of the "positive
-    difference" program from earlier: *)
+(** 下面是之前「正差」程序的形式化装饰版本： *)
 
 Definition positive_difference_dec :=
   <{
@@ -1012,11 +951,10 @@ Proof. verify. Qed.
 
 (** **** Exercise: 2 stars, standard, especially useful (if_minus_plus_correct)
 
-    Here is a skeleton of the formal decorated version of the
-    [if_minus_plus] program that we saw earlier.  Replace all
-    occurrences of [FILL_IN_HERE] with appropriate assertions and fill
-    in the proof (which should be just as straightforward as in the
-    examples above). *)
+    下面是之前见过的 [if_minus_plus] 程序
+    形式化装饰版本的【骨架|Skeleton】。
+    把所有 [FILL_IN_HERE] 出现的地方替换成适当的断言，
+    并补全证明（它应当与上面的示例一样直截了当）。 *)
 
 Definition if_minus_plus_dec :=
   <{
@@ -1042,7 +980,7 @@ Proof.
 
 (** **** Exercise: 2 stars, standard, optional (div_mod_outer_triple_valid)
 
-    Fill in appropriate assertions for the division program from above. *)
+    为上面的除法程序填入适当的断言。 *)
 
 Definition div_mod_dec (a b : nat) : decorated :=
   <{
@@ -1070,33 +1008,30 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Finding Loop Invariants *)
+(** * 寻找循环不变式 *)
 
-(** Once the outermost precondition and postcondition are
-    chosen, the only creative part of a verifying program using Hoare
-    Logic is finding the right loop invariants.  The reason this is
-    difficult is the same as the reason that inductive mathematical
-    proofs are:
+(** 一旦最外层的前置条件和后置条件选定，
+    用霍尔逻辑验证程序时唯一有创造性的部分，
+    就是寻找正确的循环不变式。
+    这很难。原因与归纳数学证明很难的原因相同。
 
-    - Strengthening a _loop invariant_ means that you have a stronger
-      assumption to work with when trying to establish the
-      postcondition of the loop body, but it also means that the loop
-      body's postcondition is harder to prove.
+    - 加强_循环不变式_意味着在试图确立循环体的后置条件时
+      你有更强的假设可用。但这也意味着循环体的后置条件
+      更难证明。
 
-    - Similarly, strengthening an _induction hypothesis_ means that
-      you have a stronger assumption to work with when trying to
-      complete the induction step of the proof, but it also means that
-      the statement being proved inductively is harder to prove.
+    - 类似地，加强_归纳假设_意味着在试图完成证明的归纳步骤时
+      你有更强的假设可用。但这也意味着被归纳证明的语句
+      更难证明。
 
-    This section explains how to approach the challenge of finding
-    loop invariants through a series of examples and exercises. *)
+    本节通过一系列示例和练习，
+    解释如何应对寻找循环不变式这一挑战。 *)
 
 (* ================================================================= *)
-(** ** Example: Slow Subtraction *)
+(** ** 示例：慢速减法 *)
 
-(** The following program subtracts the value of [X] from the value of
-    [Y] by repeatedly decrementing both [X] and [Y].  We want to verify its
-    correctness with respect to the pre- and postconditions shown:
+(** 下面的程序通过反复把 [X] 和 [Y] 各减 1，
+    把 [X] 的值从 [Y] 的值中减去。
+    我们想就所示的前置和后置条件验证它的正确性：
 
            {{ X = m /\ Y = n }}
              while X <> 0 do
@@ -1106,137 +1041,133 @@ Proof.
            {{ Y = n - m }}
 *)
 
-(** To verify this program, we need to find an invariant [Inv] for the
-    loop.  As a first step we can leave [Inv] as an unknown and build a
-    _skeleton_ for the proof by applying the rules for local
-    consistency, working from the end of the program to the beginning,
-    as usual, and without doing any thinking at all yet. *)
+(** 为了验证这个程序，我们需要为循环找到一个不变式 [Inv]。
+    第一步可以把 [Inv] 留作未知。
+    并照例从程序末尾到开头（此时还完全不动脑筋）
+    应用局部一致性规则，搭起证明的_骨架_。 *)
 
-(** This leads to the following skeleton:
+(** 这得到如下骨架：
 
         (1)    {{ X = m /\ Y = n }}  ->>                   (a)
         (2)    {{ Inv }}
                  while X <> 0 do
         (3)              {{ Inv /\ X <> 0 }}  ->>          (c)
         (4)              {{ Inv [X |-> X-1] [Y |-> Y-1] }}
-                   Y := Y - 1;
+                  Y := Y - 1;
         (5)              {{ Inv [X |-> X-1] }}
-                   X := X - 1
+                  X := X - 1
         (6)              {{ Inv }}
                  end
         (7)    {{ Inv /\ ~ (X <> 0) }}  ->>                (b)
         (8)    {{ Y = n - m }}
 *)
-(** Examining this skeleton, we can see that any valid [Inv] will
-    have to respect three conditions:
-    - (a) it must be _weak_ enough to be implied by the loop's
-      precondition, i.e., (1) must imply (2);
-    - (b) it must be _strong_ enough to imply the program's postcondition,
-      i.e., (7) must imply (8);
-    - (c) it must be _preserved_ by a single iteration of the loop, assuming
-      that the loop guard also evaluates to true, i.e., (3) must imply (4). *)
+(** 检查这个骨架，我们可以看到任何合法的 [Inv]
+    都必须满足三个条件：
+    - (a) 它必须足够_弱_，能被循环的前置条件蕴含，
+      即 (1) 必须蕴含 (2)；
+    - (b) 它必须足够_强_，能蕴含程序的后置条件，
+      即 (7) 必须蕴含 (8)；
+    - (c) 在循环守卫也为真的假设下，
+      它必须被循环的一次迭代所_保持_，
+      即 (3) 必须蕴含 (4)。 *)
 
-(** These conditions are actually independent of the particular
-    program and specification we are considering: every loop
-    invariant has to satisfy them.
+(** 这些条件实际上与我们所考虑的具体程序和规约无关：
+    每个循环不变式都必须满足它们。
 
-    One way to find a loop invariant that simultaneously satisfies these
-    three conditions is by using an iterative process: start with a
-    "candidate" invariant (e.g., a guess or a heuristic choice) and
-    check the three conditions above; if any of the checks fails, try
-    to use the information that we get from the failure to produce
-    another -- hopefully better -- candidate invariant, and repeat.
+    找到一个同时满足这三个条件的循环不变式，
+    一种方法是使用迭代过程。
+    从一个「候选」不变式开始（例如一个猜测或启发式的选择），
+    检查上述三个条件。
+    若有检查失败，就利用失败中得到的信息
+    产生另一个（希望更好的）候选不变式，然后重复。
 
-    For instance, in the reduce-to-zero example above, we saw that,
-    for a very simple loop, choosing [True] as a loop invariant did the
-    job.  Maybe it will work here too.  To find out, let's try
-    instantiating [Inv] with [True] in the skeleton above and
-    see what we get...
+    例如，在上面递减至零的示例中我们看到，
+    对一个非常简单的循环，选 [True] 作为循环不变式就管用。
+    也许这里也行。为了弄清楚，让我们在上面的骨架中
+    把 [Inv] 实例化为 [True]，看看得到什么……
 
         (1)    {{ X = m /\ Y = n }} ->>                    (a - OK)
         (2)    {{ True }}
                  while X <> 0 do
         (3)                   {{ True /\ X <> 0 }} ->>     (c - OK)
         (4)                   {{ True }}
-                   Y := Y - 1;
+                  Y := Y - 1;
         (5)                   {{ True }}
-                   X := X - 1
+                  X := X - 1
         (6)                   {{ True }}
                  end
         (7)    {{ True /\ ~(X <> 0) }} ->>                 (b - WRONG!)
         (8)    {{ Y = n - m }}
 
-    While conditions (a) and (c) are trivially satisfied,
-    (b) is wrong: it is not the case that [True /\ X = 0] (7)
-    implies [Y = n - m] (8).  In fact, the two assertions are
-    completely unrelated, so it is very easy to find a counterexample
-    to the implication (say, [Y = X = m = 0] and [n = 1]).
+    条件 (a) 和 (c) 平凡地满足，而 (b) 是错的。
+    [True /\ X = 0]（7）并不蕴含 [Y = n - m]（8）。
+    事实上这两个断言毫不相关，
+    所以很容易为这条蕴含找到反例
+    （比如 [Y = X = m = 0] 且 [n = 1]）。
 
-    If we want (b) to hold, we need to strengthen the loop invariant so
-    that it implies the postcondition (8).  One simple way to do
-    this is to let the loop invariant _be_ the postcondition.  So let's
-    return to our skeleton, instantiate [Inv] with [Y = n - m], and
-    try checking conditions (a) to (c) again.
+    若要让 (b) 成立，我们需要加强循环不变式，
+    使它蕴含后置条件 (8)。一个简单的做法是让循环不变式
+    _就是_后置条件。于是回到骨架，把 [Inv] 实例化为
+    [Y = n - m]，再试着检查条件 (a) 到 (c)。
 
     (1)    {{ X = m /\ Y = n }} ->>                        (a - WRONG!)
     (2)    {{ Y = n - m }}
              while X <> 0 do
     (3)                     {{ Y = n - m /\ X <> 0 }} ->>  (c - WRONG!)
     (4)                     {{ Y - 1 = n - m }}
-               Y := Y - 1;
+              Y := Y - 1;
     (5)                     {{ Y = n - m }}
-               X := X - 1
+              X := X - 1
     (6)                     {{ Y = n - m }}
              end
     (7)    {{ Y = n - m /\ ~(X <> 0) }} ->>                (b - OK)
     (8)    {{ Y = n - m }}
 
-    This time, condition (b) holds trivially, but (a) and (c) are
-    broken. Condition (a) requires that (1) [X = m /\ Y = n]
-    implies (2) [Y = n - m].  If we substitute [Y] by [n] we have to
-    show that [n = n - m] for arbitrary [m] and [n], which is not
-    the case (for instance, when [m = n = 1]).  Condition (c) requires
-    that [n - m - 1 = n - m], which fails, for instance, for [n = 1]
-    and [m = 0]. So, although [Y = n - m] holds at the end of the loop,
-    it does not hold from the start, and it doesn't hold on each
-    iteration; it is not a correct loop invariant.
+    这次条件 (b) 平凡地成立，但 (a) 和 (c) 坏掉了。
+    条件 (a) 要求 (1) [X = m /\ Y = n] 蕴含 (2) [Y = n - m]。
+    若把 [Y] 替换为 [n]，我们就得对任意 [m] 和 [n]
+    证明 [n = n - m]，这并不成立（例如 [m = n = 1] 时）。
+    条件 (c) 要求 [n - m - 1 = n - m]，
+    例如对 [n = 1] 和 [m = 0] 就失败了。
+    所以，尽管 [Y = n - m] 在循环结束时成立，
+    它从一开始就并不成立，每次迭代也不成立；
+    它不是正确的循环不变式。
 
-    This failure is not very surprising: the variable [Y] changes
-    during the loop, while [m] and [n] are constant, so the assertion
-    we chose didn't have much chance of being a loop invariant!
+    这个失败并不令人意外。变量 [Y] 在循环中会变，
+    而 [m] 和 [n] 是常量。
+    所以我们选的断言几乎不可能是循环不变式！
 
-    To do better, we need to generalize (7) to some statement that is
-    equivalent to (8) when [X] is [0], since this will be the case
-    when the loop terminates, and that "fills the gap" in some
-    appropriate way when [X] is nonzero.  Looking at how the loop
-    works, we can observe that [X] and [Y] are decremented together
-    until [X] reaches [0].  So, if [X = 2] and [Y = 5] initially,
-    after one iteration of the loop we obtain [X = 1] and [Y = 4];
-    after two iterations [X = 0] and [Y = 3]; and then the loop stops.
-    Notice that the difference between [Y] and [X] stays constant
-    between iterations: initially, [Y = n] and [X = m], and the
-    difference is always [n - m].  So let's try instantiating [Inv] in
-    the skeleton above with [Y - X = n - m].
+    要做得更好，我们需要把 (7) 推广成某个语句。
+    它在 [X] 为 [0] 时等价于 (8)（循环终止时正是这种情况）。
+    并在 [X] 非零时以某种适当的方式「填补空缺」。
+    观察循环的运作方式，可以看到 [X] 和 [Y]
+    一起递减，直到 [X] 到达 [0]。
+    所以若最初 [X = 2] 且 [Y = 5]，
+    循环一次迭代后我们得到 [X = 1] 和 [Y = 4]；
+    两次迭代后 [X = 0] 和 [Y = 3]；然后循环停止。
+    注意 [Y] 与 [X] 之差在迭代之间保持不变：
+    最初 [Y = n] 且 [X = m]，差总是 [n - m]。
+    于是在上面的骨架中把 [Inv] 实例化为 [Y - X = n - m] 试试。
 
     (1)    {{ X = m /\ Y = n }} ->>                            (a - OK)
     (2)    {{ Y - X = n - m }}
              while X <> 0 do
     (3)                    {{ Y - X = n - m /\ X <> 0 }} ->>   (c - OK)
     (4)                    {{ (Y - 1) - (X - 1) = n - m }}
-               Y := Y - 1;
+              Y := Y - 1;
     (5)                    {{ Y - (X - 1) = n - m }}
-               X := X - 1
+              X := X - 1
     (6)                    {{ Y - X = n - m }}
              end
     (7)    {{ Y - X = n - m /\ ~(X <> 0) }} ->>                (b - OK)
     (8)    {{ Y = n - m }}
 
-    Success!  Conditions (a), (b) and (c) all hold now.  (To
-    verify (c), we need to check that, under the assumption that
-    [X <> 0], we have [Y - X = (Y - 1) - (X - 1)]; this holds for all
-    natural numbers [X] and [Y].)
+    成功！条件 (a)、(b) 和 (c) 现在全都成立。
+    （验证 (c) 时，我们需要检查：在 [X <> 0] 的假设下
+    有 [Y - X = (Y - 1) - (X - 1)]；这对所有自然数
+    [X] 和 [Y] 都成立。）
 
-    Here is the final version of the decorated program: *)
+    下面是装饰程序的最终版本： *)
 
 Example subtract_slowly_dec (m : nat) (n : nat) : decorated :=
   <{
@@ -1256,19 +1187,18 @@ Example subtract_slowly_dec (m : nat) (n : nat) : decorated :=
 Theorem subtract_slowly_outer_triple_valid : forall m n,
   outer_triple_valid (subtract_slowly_dec m n).
 Proof.
-  verify. (* this grinds for a bit! *)
+  verify. (* 这里要磨一阵子！ *)
 Qed.
 
 (* ================================================================= *)
-(** ** Exercise: Slow Assignment *)
+(** ** 练习：慢速赋值 *)
 
 (** **** Exercise: 2 stars, standard (slow_assignment)
 
-    A roundabout way of assigning a number currently stored in [X] to
-    the variable [Y] is to start [Y] at [0], then decrement [X] until
-    it hits [0], incrementing [Y] at each step. Here is a program that
-    implements this idea.  Fill in decorations and prove the decorated
-    program correct. (The proof should be very simple.) *)
+    把当前存放在 [X] 中的数赋给变量 [Y] 的一种迂回方式是：
+    先把 [Y] 置为 [0]，然后把 [X] 递减到 [0]，
+    每步把 [Y] 加 1。下面是一个实现这个想法的程序。
+    填入装饰并证明装饰程序正确。（证明应当非常简单。） *)
 
 Example slow_assignment_dec (m : nat) : decorated :=
   <{
@@ -1294,10 +1224,10 @@ Proof. (* FILL IN HERE *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Example: Parity *)
+(** ** 示例：奇偶性 *)
 
-(** Here is a cute way of computing the parity of a value initially
-    stored in [X], due to Daniel Cristofani.
+(** 下面是计算最初存放在 [X] 中的值的【奇偶性|Parity】的一种巧妙方法，
+    由 Daniel Cristofani 提出。
 
        {{ X = m }}
          while 2 <= X do
@@ -1305,8 +1235,7 @@ Proof. (* FILL IN HERE *) Admitted.
          end
        {{ X = parity m }}
 
-    The [parity] function used in the specification is defined in
-    Rocq as follows: *)
+    规约中使用的 [parity] 函数在 Rocq 中定义如下： *)
 
 Fixpoint parity x :=
   match x with
@@ -1315,15 +1244,16 @@ Fixpoint parity x :=
   | S (S x') => parity x'
   end.
 
-(** The postcondition does not hold at the beginning of the loop,
-    since [m = parity m] does not hold for an arbitrary [m], so we
-    cannot hope to use that as a loop invariant.  To find a loop invariant
-    that works, let's think a bit about what this loop does.  On each
-    iteration it decrements [X] by [2], which preserves the parity of [X].
-    So the parity of [X] does not change, i.e., it is invariant.  The initial
-    value of [X] is [m], so the parity of [X] is always equal to the
-    parity of [m]. Using [parity X = parity m] as an invariant we
-    obtain the following decorated program:
+(** 后置条件在循环开始时并不成立，
+    因为 [m = parity m] 对任意 [m] 并不成立，
+    所以我们不能指望把它用作循环不变式。
+    为了找到可行的循环不变式，
+    让我们稍微想想这个循环做什么。
+    每次迭代它把 [X] 减 [2]，这保持 [X] 的奇偶性。
+    所以 [X] 的奇偶性不变，即它是不变的。
+    [X] 的初始值是 [m]，所以 [X] 的奇偶性总等于 [m] 的奇偶性。
+    用 [parity X = parity m] 作为不变式，
+    我们得到如下装饰程序：
 
       {{ X = m }} ->>                                         (a - OK)
       {{ parity X = parity m }}
@@ -1336,22 +1266,21 @@ Fixpoint parity x :=
       {{ parity X = parity m /\ ~(2 <= X) }} ->>              (b - OK)
       {{ X = parity m }}
 
-    With this loop invariant, conditions (a), (b), and (c) are all
-    satisfied. For verifying (b), we observe that, when [X < 2], we
-    have [parity X = X] (we can easily see this in the definition of
-    [parity]).  For verifying (c), we observe that, when [2 <= X], we
-    have [parity X = parity (X-2)]. *)
+    有了这个循环不变式，条件 (a)、(b) 和 (c) 全都满足。
+    验证 (b) 时我们注意到，当 [X < 2] 时有 [parity X = X]
+    （从 [parity] 的定义容易看出）。
+    验证 (c) 时我们注意到，当 [2 <= X] 时
+    有 [parity X = parity (X-2)]。 *)
 
 (** **** Exercise: 3 stars, standard, optional (parity)
 
-    Translate the above informal decorated program into a formal one
-    and prove it correct.
+    把上面的非形式化装饰程序翻译成形式化的，
+    并证明它正确。
 
-    Hint: There are actually several possible loop invariants that all
-    lead to good proofs; one that leads to a particularly simple proof
-    is [parity X = parity m] -- or more formally, using the
-    [#] syntax to lift the application of the [parity] function
-    into the syntax of assertions, [{{ #parity X = #parity m }}]. *)
+    提示：实际上有好几个都能导出好证明的循环不变式；
+    其中一个导出特别简单证明的是 [parity X = parity m]，
+    或者更形式化地说，用 [#] 语法把 [parity] 函数的应用
+    提升到断言语法中，即 [{{ #parity X = #parity m }}]。 *)
 
 Definition parity_dec (m:nat) : decorated :=
   <{
@@ -1366,8 +1295,9 @@ Definition parity_dec (m:nat) : decorated :=
   {{ FILL_IN_HERE }} ->>
   {{ X = #parity m }} }>.
 
-(** If you use the suggested loop invariant, you may find the following
-    lemmas helpful (as well as [leb_complete] and [leb_correct]). *)
+(** 若你使用建议的循环不变式，
+    下面这些引理（以及 [leb_complete] 和 [leb_correct]）
+    可能会派上用场。 *)
 
 Lemma parity_ge_2 : forall x,
   2 <= x ->
@@ -1399,10 +1329,9 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Example: Finding Square Roots *)
+(** ** 示例：求平方根 *)
 
-(** The following program computes the integer square root of [X]
-    by naive iteration:
+(** 下面的程序用朴素迭代计算 [X] 的整数平方根：
 
     {{ X=m }}
       Z := 0;
@@ -1412,8 +1341,8 @@ Proof.
     {{ Z*Z<=m /\ m<(Z+1)*(Z+1) }}
 *)
 
-(** As we did before, we can try to use the postcondition as a
-    candidate loop invariant, obtaining the following decorated program:
+(** 和以前一样，我们可以尝试把后置条件用作
+    候选的循环不变式，得到如下装饰程序：
 
     (1)  {{ X=m }} ->>                  (a - second conjunct of (2) WRONG!)
     (2)  {{ 0*0 <= m /\ m<(0+1)*(0+1) }}
@@ -1429,20 +1358,18 @@ Proof.
     (7)  {{ Z*Z<=m /\ m<(Z+1)*(Z+1) /\ ~((Z+1)*(Z+1)<=X) }} ->>    (b - OK)
     (8)  {{ Z*Z<=m /\ m<(Z+1)*(Z+1) }}
 
-    This didn't work very well: conditions (a) and (c) both failed.
-    Looking at condition (c), we see that the second conjunct of (4)
-    is almost the same as the first conjunct of (5), except that (4)
-    mentions [X] while (5) mentions [m]. But note that [X] is never
-    assigned in this program, so we should always have [X=m]. We
-    didn't propagate this information from (1) into the loop
-    invariant, but we could!
+    这效果不好：条件 (a) 和 (c) 都失败了。
+    看条件 (c)。(4) 的第二个合取支与 (5) 的第一个合取支
+    几乎相同，只是 (4) 提到 [X] 而 (5) 提到 [m]。
+    但注意这个程序从不给 [X] 赋值，
+    所以我们始终应有 [X=m]。
+    我们没有把这个信息从 (1) 传播进循环不变式，但我们可以！
 
-    Also, we don't need the second conjunct of (8), since we can
-    obtain it from the negation of the guard -- the third conjunct
-    in (7) -- again under the assumption that [X=m].  This allows
-    us to simplify a bit.
+    另外，我们不需要 (8) 的第二个合取支。
+    它可以由守卫的否定得到，即 (7) 的第三个合取支。
+    同样是在 [X=m] 的假设下。这让我们可以简化一点。
 
-    So we now try [X=m /\ Z*Z <= m] as the loop invariant:
+    于是我们试着用 [X=m /\ Z*Z <= m] 作为循环不变式：
 
     {{ X=m }} ->>                                           (a - OK)
     {{ X=m /\ 0*0 <= m }}
@@ -1457,21 +1384,20 @@ Proof.
     {{ X=m /\ Z*Z<=m /\ ~((Z+1)*(Z+1)<=X) }} ->>            (b - OK)
     {{ Z*Z<=m /\ m<(Z+1)*(Z+1) }}
 
-    This works, since conditions (a), (b), and (c) are now all
-    rather trivially satisfied.
+    这行得通，因为条件 (a)、(b) 和 (c) 现在都相当平凡地满足。
 
-    Very often, when a variable is used in a loop in a read-only
-    fashion (i.e., it is referred to by the program or by the
-    specification, and it is not changed by the loop), it is necessary
-    to record the _fact_ that it doesn't change in the loop invariant. *)
+    很多时候，若一个变量在循环中以只读方式使用
+    （即它被程序或规约引用，而循环不改变它），
+    就有必要在循环不变式中记录这一_事实_：
+    它在循环中不变。 *)
 
 (** **** Exercise: 3 stars, standard, optional (sqrt)
 
-    Translate the above informal decorated program into a formal one
-    and prove it correct.
+    把上面的非形式化装饰程序翻译成形式化的，
+    并证明它正确。
 
-    Hint: The loop invariant here must ensure that Z*Z is consistently
-    less than or equal to X. *)
+    提示：这里的循环不变式必须确保 Z*Z 一致地
+    小于等于 X。 *)
 
 Definition sqrt_dec (m:nat) : decorated :=
   <{
@@ -1494,9 +1420,9 @@ Theorem sqrt_correct : forall m,
 Proof. (* FILL IN HERE *) Admitted.
 
 (* ================================================================= *)
-(** ** Example: Squaring *)
+(** ** 示例：平方 *)
 
-(** Here is a program that squares [X] by repeated addition:
+(** 下面是一个用重复加法把 [X] 平方的程序：
 
   {{ X = m }}
     Y := 0;
@@ -1508,12 +1434,12 @@ Proof. (* FILL IN HERE *) Admitted.
   {{ Z = m*m }}
 *)
 
-(** The first thing to note is that the loop reads [X] but doesn't
-    change its value. As we saw in the previous example, it can be a good idea
-    in such cases to add [X = m] to the loop invariant.  The other thing
-    that we know is often useful in the loop invariant is the postcondition,
-    so let's add that too, leading to the candidate loop invariant
-    [Z = m * m /\ X = m].
+(** 首先要注意，循环读取 [X] 但不改变它的值。
+    正如我们在前一个示例中看到的，
+    这种情况下把 [X = m] 加进循环不变式是个好主意。
+    另一件我们知道常常对循环不变式有用的东西是后置条件，
+    所以也把它加上，
+    于是得到候选循环不变式 [Z = m * m /\ X = m]。
 
     {{ X = m }} ->>                                       (a - WRONG)
     {{ 0 = m*m /\ X = m }}
@@ -1532,13 +1458,15 @@ Proof. (* FILL IN HERE *) Admitted.
     {{ Z = m*m /\ X = m /\ ~(Y <> X) }} ->>               (b - OK)
     {{ Z = m*m }}
 
-    Conditions (a) and (c) fail because of the [Z = m*m] part.  While
-    [Z] starts at [0] and works itself up to [m*m], we can't expect
-    [Z] to be [m*m] from the start.  If we look at how [Z] progresses
-    in the loop, after the 1st iteration [Z = m], after the 2nd
-    iteration [Z = 2*m], and at the end [Z = m*m].  Since the variable
-    [Y] tracks how many times we go through the loop, this leads us to
-    derive a new loop invariant candidate: [Z = Y*m /\ X = m].
+    条件 (a) 和 (c) 因为 [Z = m*m] 这部分而失败。
+    虽然 [Z] 从 [0] 开始一路升到 [m*m]，
+    我们不能指望 [Z] 从一开始就等于 [m*m]。
+    若看 [Z] 在循环中如何进展，
+    第 1 次迭代后 [Z = m]，第 2 次迭代后 [Z = 2*m]，
+    结束时 [Z = m*m]。
+    由于变量 [Y] 记录我们经过循环多少次，
+    这引导我们导出一个新的循环不变式候选：
+    [Z = Y*m /\ X = m]。
 
     {{ X = m }} ->>                                        (a - OK)
     {{ 0 = 0*m /\ X = m }}
@@ -1557,26 +1485,26 @@ Proof. (* FILL IN HERE *) Admitted.
     {{ Z = Y*m /\ X = m /\ ~(Y <> X) }} ->>                (b - OK)
     {{ Z = m*m }}
 
-    This new loop invariant makes the proof go through: all three
-    conditions are easy to check.
+    这个新的循环不变式让证明得以通过：
+    三个条件都容易检查。
 
-    It is worth comparing the postcondition [Z = m*m] and the
-    [Z = Y*m] conjunct of the loop invariant. It is often the case
-    that one has to replace parameters with variables -- or with
-    expressions involving both variables and parameters, like
-    [m - Y] -- when going from postconditions to loop invariants. *)
+    值得比较后置条件 [Z = m*m]
+    与循环不变式的 [Z = Y*m] 合取支。
+    从后置条件走到循环不变式时，
+    常常必须把参数换成变量，
+    或换成同时含变量与参数的表达式，如 [m - Y]。 *)
 
 (** [] *)
 
 (* ================================================================= *)
-(** ** Exercise: Factorial *)
+(** ** 练习：阶乘 *)
 
 (** **** Exercise: 4 stars, advanced (factorial_correct)
 
-    Recall that [n!] denotes the factorial of [n] (i.e., [n! =
-    1*2*...*n]).  Formally, the factorial function is defined
-    recursively in the Rocq standard library in a way that is
-    equivalent to the following:
+    回想一下 [n!] 表示 [n] 的【阶乘|Factorial】
+    （即 [n! = 1*2*...*n]）。
+    形式化地说，阶乘函数在 Rocq 标准库中递归定义，
+    等价于以下定义：
 
     Fixpoint fact (n : nat) : nat :=
       match n with
@@ -1587,31 +1515,28 @@ Proof. (* FILL IN HERE *) Admitted.
 
 Compute fact 5. (* ==> 120 *)
 
-(** First, write the Imp program [factorial] that calculates the factorial
-    of the number initially stored in the variable [X] and puts it in
-    the variable [Y]. *)
+(** 首先，写出 Imp 程序 [factorial]，
+    计算最初存放在变量 [X] 中的数的阶乘，
+    并把结果放进变量 [Y]。 *)
 
-(** Using your definition [factorial] and [slow_assignment_dec] as a
-    guide, write a formal decorated program [factorial_dec] that
-    implements the factorial function.  Hint: recall the use of [#]
-    in assertions to apply a function to an Imp variable.
+(** 以你的定义 [factorial] 和 [slow_assignment_dec] 为指南，
+    写出实现阶乘函数的形式化装饰程序 [factorial_dec]。
+    提示：回想断言中用 [#] 把函数作用于 Imp 变量的用法。
 
-    Fill in the blanks and finish the proof of correctness. Bear in mind
-    that we are working with natural numbers, for which both division
-    and subtraction can behave differently than with real numbers.
-    Excluding both operations from your loop invariant is advisable!
+    填空并完成正确性证明。记住我们处理的是自然数，
+    对它们而言除法和减法的行为可能与实数不同。
+    把这两种运算都排除在你的循环不变式之外是明智的！
 
-    Then state a theorem named [factorial_correct] that says
-    [factorial_dec] is correct, and prove the theorem.  If all goes
-    well, [verify] will leave you with just two subgoals, each of
-    which requires establishing some mathematical property of [fact],
-    rather than proving anything about your program.
+    然后陈述一条名为 [factorial_correct] 的定理，
+    表明 [factorial_dec] 正确，并证明该定理。
+    一切顺利的话，[verify] 只会给你留下两个子目标，
+    每个都需要确立 [fact] 的某个性质，
+    而非关于你的程序证明任何东西。
 
-    Hint: if those two subgoals become tedious to prove, give some
-    thought to how you could restate your assertions such that the
-    mathematical operations are more amenable to manipulation in Rocq.
-    For example, recall that [1 + ...] is easier to work with than
-    [... + 1]. *)
+    提示：若那两个子目标证明起来很繁琐，
+    可以想想如何重述你的断言，
+    让其中的数学运算在 Rocq 中更容易摆弄。
+    例如，回想 [1 + ...] 比 [... + 1] 更容易处理。 *)
 
 Example factorial_dec (m:nat) : decorated
 (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -1624,20 +1549,20 @@ Proof. (* FILL IN HERE *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Exercise: Minimum *)
+(** ** 练习：最小值 *)
 
 (** **** Exercise: 3 stars, advanced (minimum_correct)
 
-    Fill in decorations for the following program and prove them
-    correct.  As with [factorial], be careful about mathematical
-    reasoning involving natural numbers, especially subtraction.
+    为下列程序填入装饰并证明它们正确。
+    与 [factorial] 一样，小心涉及自然数的数学推理，
+    尤其是减法。
 
-    Also, remember that applications of Rocq functions in assertions
-    need an [ap] or [ap2] to be parsed correctly.  E.g., [min a b]
-    needs to be written [ap2 min a b] in an assertion.
+    另外记住，Rocq 函数在断言中的应用
+    需要 [ap] 或 [ap2] 才能正确解析。
+    例如 [min a b] 在断言中须写成 [ap2 min a b]。
 
-    You may find [andb_true_eq] useful (perhaps after using symmetry
-    to get an equality the right way around). *)
+    你可能会发现 [andb_true_eq] 有用
+    （也许先用 symmetry 把等式转成正确的方向）。 *)
 
 Definition minimum_dec (a b : nat) : decorated :=
   <{
@@ -1669,11 +1594,11 @@ Proof. (* FILL IN HERE *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Exercise: Two Loops *)
+(** ** 练习：双循环 *)
 
 (** **** Exercise: 3 stars, standard (two_loops)
 
-    Here is a pretty inefficient way of adding 3 numbers:
+    下面是把 3 个数相加的一种相当低效的方式：
 
      X := 0;
      Y := 0;
@@ -1687,8 +1612,7 @@ Proof. (* FILL IN HERE *) Admitted.
        Z := Z + 1
      end
 
-    Show that it does what it should by completing the
-    following decorated program.
+    补全下面的装饰程序，表明它确实做了该做的事。
 *)
 Definition two_loops_dec (a b c : nat) : decorated :=
   <{
@@ -1730,12 +1654,12 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Exercise: Power Series *)
+(** ** 练习：幂级数 *)
 
 (** **** Exercise: 4 stars, standard, optional (dpow2)
 
-    Here is a program that computes the series:
-    [1 + 2 + 2^2 + ... + 2^m = 2^(m+1) - 1]
+    下面是一个计算级数
+    [1 + 2 + 2^2 + ... + 2^m = 2^(m+1) - 1] 的程序：
 
     X := 0;
     Y := 1;
@@ -1746,7 +1670,7 @@ Proof.
       X := X + 1
     end
 
-    Turn this into a decorated program and prove it correct. *)
+    把它变成装饰程序并证明其正确。 *)
 
 Fixpoint pow2 n :=
   match n with
@@ -1778,7 +1702,7 @@ Definition dpow2_dec (n : nat) :=
     {{ Y = #pow2 (n+1) - 1 }}
   }>.
 
-(** Some lemmas that you may find useful... *)
+(** 一些你可能觉得有用的引理…… *)
 
 Lemma pow2_plus_1 : forall n,
   pow2 (n+1) = pow2 n + pow2 n.
@@ -1793,7 +1717,7 @@ Proof.
   induction n; simpl; [constructor | lia].
 Qed.
 
-(** The main correctness theorem: *)
+(** 主正确性定理： *)
 
 Theorem dpow2_down_correct : forall n,
   outer_triple_valid (dpow2_dec n).
@@ -1803,7 +1727,7 @@ Proof.
 
 (** **** Exercise: 2 stars, advanced, optional (fib_eqn)
 
-    The Fibonacci function is usually written like this:
+    斐波那契函数通常写成这样：
 
       Fixpoint fib n :=
         match n with
@@ -1812,8 +1736,8 @@ Proof.
         | _ => fib (pred n) + fib (pred (pred n))
         end.
 
-   This doesn't pass Rocq's termination checker, but here is a
-   slightly clunkier definition that does: *)
+   这通不过 Rocq 的终止检查器，
+   但下面这个稍显笨拙的定义可以通过： *)
 
 Fixpoint fib n :=
   match n with
@@ -1824,8 +1748,8 @@ Fixpoint fib n :=
             end
   end.
 
-(** Prove that [fib] satisfies the following equation.  You will need this
-    as a lemma in the next exercise. *)
+(** 证明 [fib] 满足下面的等式。
+    你会在下一个练习中需要它作为引理。 *)
 
 Lemma fib_eqn : forall n,
   n > 0 ->
@@ -1836,8 +1760,8 @@ Proof.
 
 (** **** Exercise: 4 stars, advanced, optional (fib)
 
-    The following Imp program leaves the value of [fib n] in the
-    variable [Y] when it terminates:
+    下面的 Imp 程序终止时，
+    把 [fib n] 的值留在变量 [Y] 中：
 
     X := 1;
     Y := 1;
@@ -1849,13 +1773,12 @@ Proof.
       X := 1 + X
     end
 
-    Fill in the following definition of [dfib] and prove that it
-    satisfies this specification:
+    补全下面 [dfib] 的定义，并证明它满足这条规约：
 
       {{ True }} dfib {{ Y = fib n }}
 
-    You will need many uses of [ap] in your assertions.
-    If all goes well, your proof will be very brief.
+    你的断言中会需要多次使用 [ap]。
+    一切顺利的话，你的证明会非常简短。
 *)
 
 Definition T : string := "T".
@@ -1894,70 +1817,69 @@ Proof.
 
 (** **** Exercise: 5 stars, advanced, optional (improve_dcom)
 
-    The formal decorated programs defined above are intended
-    to look as similar as possible to the informal ones defined
-    earlier.  If we drop this requirement, we can eliminate almost all
-    annotations, just requiring final postconditions and loop
-    invariants to be provided explicitly.  Do this -- i.e., define a
-    new version of dcom with as few annotations as possible and adapt
-    the rest of the formal development leading up to the
-    [verification_correct] theorem. *)
+    上面定义的形式化装饰程序，
+    本意是尽可能与前面定义的非形式化装饰程序看起来相似。
+    若放弃这一要求，我们几乎可以消除所有标注，
+    只要求显式提供最终后置条件和循环不变式。
+    请做到这一点，即定义一个标注尽可能少的 dcom 新版本，
+    并调整通向 [verification_correct] 定理的
+    其余形式化开发。 *)
 
 (* FILL IN HERE
 
     [] *)
 
 (* ################################################################# *)
-(** * Weakest Preconditions (Optional) *)
+(** * 最弱前置条件（可选） *)
 
-(** Some preconditions are more interesting than others.
-    For example, the Hoare triple
+(** 有些前置条件比另一些更有意思。
+    例如，霍尔三元组
 
       {{ False }}  X := Y + 1  {{ X <= 5 }}
 
-    is _not_ very interesting: although it is perfectly valid , it
-    tells us nothing useful.  Since the precondition isn't
-    satisfied by any state, it doesn't describe any situations where
-    we can use the command [X := Y + 1] to achieve the postcondition
-    [X <= 5].
+    _不_很有意思：虽然它完全成立，
+    却没有告诉我们任何有用的东西。
+    由于没有任何状态满足该前置条件，
+    它没有描述任何我们能用命令 [X := Y + 1]
+    实现后置条件 [X <= 5] 的情形。
 
-    By contrast,
+    相比之下，
 
       {{ Y <= 4 /\ Z = 0 }}  X := Y + 1 {{ X <= 5 }}
 
-    has a useful precondition: it tells us that, if we can somehow
-    create a situation in which we know that [Y <= 4 /\ Z = 0], then
-    running this command will produce a state satisfying the
-    postcondition.  However, this precondition is not as useful as it
-    could be, because the [Z = 0] clause in the precondition actually
-    has nothing to do with the postcondition [X <= 5].
+    有一个有用的前置条件。它告诉我们：
+    若能以某种方式创造出我们知道 [Y <= 4 /\ Z = 0]
+    的情形，那么运行这条命令将产生满足后置条件的状态。
+    不过，这个前置条件还不像它本可以的那样有用。
+    其中的 [Z = 0] 子句
+    实际上与后置条件 [X <= 5] 毫无关系。
 
-    The _most_ useful precondition for this command is this one:
+    对这条命令_最有_用的前置条件是这个：
 
       {{ Y <= 4 }}  X := Y + 1  {{ X <= 5 }}
 
-    The assertion [Y <= 4] is called the _weakest precondition_ of
-    [X := Y + 1] with respect to the postcondition [X <= 5]. *)
+    断言 [Y <= 4] 称为 [X := Y + 1]
+    关于后置条件 [X <= 5] 的【最弱前置条件|Weakest Precondition】。 *)
 
-(** Assertion [Y <= 4] is a _weakest precondition_ of command [X :=
-    Y + 1] with respect to postcondition [X <= 5].  Think of _weakest_
-    here as meaning "easiest to satisfy": a weakest precondition is
-    one that as many states as possible can satisfy. *)
+(** 断言 [Y <= 4] 是命令 [X := Y + 1]
+    关于后置条件 [X <= 5] 的一个最弱前置条件。
+    这里的_最弱_应理解为「最容易满足」：
+    最弱前置条件是能被尽可能多的状态满足的前置条件。 *)
 
-(** [P] is a weakest precondition of command [c] for postcondition [Q]
-    if
+(** [P] 是命令 [c] 关于后置条件 [Q] 的一个最弱前置条件，
+    若
 
-      - [P] is a precondition, that is, [{{P}} c {{Q}}]; and
-      - [P] is at least as weak as all other preconditions, that is,
-        if [{{P'}} c {{Q}}] then [P' ->> P].
+      - [P] 是前置条件，即 [{{P}} c {{Q}}]；且
+      - [P] 至少与所有其他前置条件一样弱，
+        即若 [{{P'}} c {{Q}}] 则 [P' ->> P]。
  *)
 
-(** Note that weakest preconditions need not be unique.  For
-    example, [Y <= 4] was a weakest precondition above, but so are the
-    logically equivalent assertions [Y < 5], [Y <= 2 * 2], etc.
-    It is easy to show that any two weakest preconditions [P] and [P']
-    of a command [c] with respect to postcondition [Q] are logically
-    equivalent; that is, [P <<->> P']. *)
+(** 注意最弱前置条件未必唯一。
+    例如 [Y <= 4] 上面是一个最弱前置条件，
+    但逻辑等价的断言 [Y < 5]、[Y <= 2 * 2] 等也是。
+    容易证明：命令 [c] 关于后置条件 [Q] 的
+    任意两个最弱前置条件 [P] 和 [P'] 都逻辑等价，
+    即 [P <<->> P']。 *)
 
 Definition is_wp P c Q :=
   {{P}} c {{Q}} /\
@@ -1965,8 +1887,7 @@ Definition is_wp P c Q :=
 
 (** **** Exercise: 1 star, standard, optional (wp)
 
-    What are weakest preconditions of the following commands
-    for the following postconditions?
+    下列命令关于下列后置条件的最弱前置条件是什么？
 
   1) {{ ? }}  skip  {{ X = 5 }}
 
@@ -1992,12 +1913,12 @@ Definition is_wp P c Q :=
 
 (** **** Exercise: 3 stars, advanced, optional (is_wp)
 
-    Prove formally, using the definition of [valid_hoare_triple], that [Y <= 4]
-    is indeed a weakest precondition of [X := Y + 1] with respect to
-    postcondition [X <= 5].
+    用 [valid_hoare_triple] 的定义形式化地证明：
+    [Y <= 4] 确实是 [X := Y + 1]
+    关于后置条件 [X <= 5] 的一个最弱前置条件。
 
-    Note: we have to put parentheses around the inputs to [is_wp] to
-    prevent Rocq from parsing those three things as a Hoare triple.
+    注意：我们必须给 [is_wp] 的输入加上括号，
+    以免 Rocq 把那三个东西解析成一个霍尔三元组。
  *)
 
 Theorem is_wp_example :
@@ -2008,8 +1929,8 @@ Proof.
 
 (** **** Exercise: 2 stars, advanced, optional (hoare_asgn_weakest)
 
-    Show that the precondition in the rule [hoare_asgn] is in fact the
-    weakest precondition. *)
+    表明规则 [hoare_asgn] 中的前置条件
+    实际上就是最弱前置条件。 *)
 
 Theorem hoare_asgn_weakest : forall Q X a,
   is_wp ({{ Q [X |-> a] }}) <{ X := a }> Q.
@@ -2019,8 +1940,8 @@ Proof.
 
 (** **** Exercise: 2 stars, advanced, optional (hoare_havoc_weakest)
 
-    Show that your [havoc_pre] function from the [himp_hoare] exercise
-    in the [Hoare] chapter returns a weakest precondition. *)
+    表明你在 [Hoare] 章 [himp_hoare] 练习中的
+    [havoc_pre] 函数返回一个最弱前置条件。 *)
 Module Himp2.
 Import Himp.
 
@@ -2032,4 +1953,4 @@ Proof.
 End Himp2.
 (** [] *)
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

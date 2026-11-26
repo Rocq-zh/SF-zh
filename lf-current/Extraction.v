@@ -1,21 +1,19 @@
-(** * Extraction: Extracting OCaml from Rocq *)
+(** * Extraction: 从 Rocq 中提取 OCaml *)
 
 (* ################################################################# *)
-(** * Basic Extraction *)
+(** * 基本提取 *)
 
-(** In its simplest form, extracting an efficient program from one
-    written in Rocq is completely straightforward.
+(** 在最简单的情形下，从 Rocq 编写的程序中提取高效程序非常直接。
 
-    First we say what language we want to extract into.  Options are
-    OCaml (the most mature), Haskell (mostly works), and Scheme (a bit
-    out of date). *)
+    首先要说明想提取到哪种语言。可选的有 OCaml（最成熟）、
+    Haskell（大体可用）和 Scheme（有点过时）。 *)
 
 From Stdlib Require Extraction.
 Set Extraction Output Directory ".".
 Extraction Language OCaml.
 
-(** Now we load up the Rocq environment with some definitions, either
-    directly or by importing them from other modules. *)
+(** 现在我们把一些定义加载进 Rocq 环境，可以直接写出，
+    也可以从其他模块导入。 *)
 
 Set Warnings "-notation-overridden,-notation-incompatible-prefix".
 From Stdlib Require Import Arith.
@@ -23,79 +21,69 @@ From Stdlib Require Import Init.Nat.
 From Stdlib Require Import EqNat.
 From LF Require Import ImpCEvalFun.
 
-(** Finally, we tell Rocq the name of a definition to extract and the
-    name of a file to put the extracted code into. *)
+(** 最后，我们告诉 Rocq 要提取哪个定义，以及把提取出的代码
+    放进哪个文件。 *)
 
 Extraction "imp1.ml" ceval_step.
 
-(** When Rocq processes this command, it generates a file [imp1.ml]
-    containing an extracted version of [ceval_step], together with
-    everything that it recursively depends on.  Compile the present
-    [.v] file and have a look at [imp1.ml] now. *)
+(** Rocq 处理这条命令时，会生成文件 [imp1.ml]，其中含有
+    [ceval_step] 的提取版本，以及它递归依赖的一切。
+    现在编译本 [.v] 文件，并看看 [imp1.ml]。 *)
 
 (* ################################################################# *)
-(** * Controlling Extraction of Specific Types *)
+(** * 控制特定类型的提取 *)
 
-(** We can tell Rocq to extract certain [Inductive] definitions to
-    specific OCaml types.  For each one, we must say
-      - how the Rocq type itself should be represented in OCaml, and
-      - how each constructor should be translated. *)
+(** 我们可以告诉 Rocq 把某些 [Inductive] 定义提取为特定的 OCaml 类型。
+    对每一项，都必须说明
+      - 该 Rocq 类型本身在 OCaml 中应如何表示，以及
+      - 每个构造子应如何翻译。 *)
 
 Extract Inductive bool => "bool" [ "true" "false" ].
 
-(** Also, for non-enumeration types (where the constructors take
-    arguments), we give an OCaml expression that can be used as a
-    "recursor" over elements of the type.  (Think Church numerals.) *)
+(** 此外，对非枚举类型（构造子带参数），我们给出一个 OCaml 表达式，
+    可用作该类型元素上的「递归器」。（想想【丘奇数|Church Numerals】。） *)
 
 Extract Inductive nat => "int"
   [ "0" "(fun x -> x + 1)" ]
   "(fun zero succ n ->
       if n=0 then zero () else succ (n-1))".
 
-(** We can also extract defined constants to specific OCaml terms or
-    operators. *)
+(** 我们也可以把已定义的常量提取为特定的 OCaml 项或运算符。 *)
 
 Extract Constant plus => "( + )".
 Extract Constant mult => "( * )".
 Extract Constant eqb => "( = )".
 
-(** Important: It is entirely _your responsibility_ to make sure that
-    the translations you're proving make sense.  For example, it might
-    be tempting to include this one
+(** 重要：你所做的翻译是否合理，完全是【你的责任】。
+    例如，加入下面这条可能很诱人
 
       Extract Constant minus => "( - )".
 
-    but doing so could lead to serious confusion!  (Why?)
-*)
+    但这样做会导致严重混乱！（为什么？） *)
 
 Extraction "imp2.ml" ceval_step.
 
-(** Have a look at the file [imp2.ml].  Notice how the fundamental
-    definitions have changed from [imp1.ml]. *)
+(** 看看文件 [imp2.ml]。注意基本定义如何从 [imp1.ml] 变了过来。 *)
 
 (* ################################################################# *)
-(** * A Complete Example *)
+(** * 一个完整示例 *)
 
-(** To use our extracted evaluator to run Imp programs, all we need to
-    add is a tiny driver program that calls the evaluator and prints
-    out the result.
+(** 要用提取出的求值器运行 Imp 程序，只需再加一个很小的驱动程序，
+    调用求值器并打印结果。
 
-    For simplicity, we'll print results by dumping out the first four
-    memory locations in the final state.
+    为简单起见，我们通过输出最终状态中前四个内存位置来打印结果。
 
-    Also, to make it easier to type in examples, let's extract a
-    parser from the [ImpParser] Rocq module.  To do this, we first need
-    to set up the right correspondence between Rocq strings and lists
-    of OCaml characters. *)
+    另外，为便于输入示例，我们从 [ImpParser] Rocq 模块提取一个解析器。
+    为此，首先要正确建立 Rocq 字符串与 OCaml 字符列表之间的对应。 *)
 
 From Stdlib Require Import ExtrOcamlBasic.
 From Stdlib Require Import ExtrOcamlString.
 
-(** We also need one more variant of booleans. *)
+(** 我们还需要布尔值的另一个变体。 *)
 
 Extract Inductive sumbool => "bool" ["true" "false"].
 
-(** The extraction is the same as always. *)
+(** 提取与往常一样。 *)
 
 From LF Require Import Imp.
 From LF Require Import ImpParser.
@@ -103,32 +91,27 @@ From LF Require Import ImpParser.
 From LF Require Import Maps.
 Extraction "imp.ml" empty_st ceval_step parse.
 
-(** Now let's run our generated Imp evaluator.  First, have a look at
-    [impdriver.ml].  (This was written by hand, not extracted.)
+(** 现在运行生成的 Imp 求值器。先看看 [impdriver.ml]。
+    （这是手写的，不是提取出来的。）
 
-    Next, compile the driver together with the extracted code and
-    execute it, as follows.
+    接下来，把驱动程序与提取出的代码一起编译并执行，如下：
 
         ocamlc -w -20 -w -26 -o impdriver imp.mli imp.ml impdriver.ml
         ./impdriver
 
-    (The [-w] flags to [ocamlc] are just there to suppress a few
-    spurious warnings.) *)
+    （[ocamlc] 的 [-w] 标志只是为了抑制若干误报警告。） *)
 
 (* ################################################################# *)
-(** * Discussion *)
+(** * 讨论 *)
 
-(** Since we've proved that the [ceval_step] function behaves the same
-    as the [ceval] relation in an appropriate sense, the extracted
-    program can be viewed as a _certified_ Imp interpreter.  Of
-    course, the parser we're using is not certified, since we didn't
-    prove anything about it! *)
+(** 既然我们已证明 [ceval_step] 函数在适当意义下与 [ceval] 关系
+    行为相同，提取出的程序就可视为【经验证的|Certified】Imp 解释器。
+    当然，我们使用的解析器并未验证，因为我们没对它证明任何东西！ *)
 
 (* ################################################################# *)
-(** * Going Further *)
+(** * 更进一步 *)
 
-(** Further details about extraction can be found in the Extract
-    chapter in _Verified Functional Algorithms_ (_Software
-    Foundations_ volume 3). *)
+(** 关于提取的更多细节，见《已验证的函数式算法》
+    （《软件基础》第 3 卷）中的 Extract 一章。 *)
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

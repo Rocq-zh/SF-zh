@@ -20,6 +20,8 @@ ProofObjects.vo ProofObjects.glob ProofObjects.v.beautified ProofObjects.require
 ProofObjects.vos ProofObjects.vok ProofObjects.required_vos: ProofObjects.v IndProp.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 IndPrinciples.vo IndPrinciples.glob IndPrinciples.v.beautified IndPrinciples.required_vo: IndPrinciples.v ProofObjects.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 IndPrinciples.vos IndPrinciples.vok IndPrinciples.required_vos: IndPrinciples.v ProofObjects.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+CurryHoward.vo CurryHoward.glob CurryHoward.v.beautified CurryHoward.required_vo: CurryHoward.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+CurryHoward.vos CurryHoward.vok CurryHoward.required_vos: CurryHoward.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Rel.vo Rel.glob Rel.v.beautified Rel.required_vo: Rel.v IndProp.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Rel.vos Rel.vok Rel.required_vos: Rel.v IndProp.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Imp.vo Imp.glob Imp.v.beautified Imp.required_vo: Imp.v Maps.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
@@ -30,8 +32,8 @@ ImpCEvalFun.vo ImpCEvalFun.glob ImpCEvalFun.v.beautified ImpCEvalFun.required_vo
 ImpCEvalFun.vos ImpCEvalFun.vok ImpCEvalFun.required_vos: ImpCEvalFun.v Imp.vos Maps.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Extraction.vo Extraction.glob Extraction.v.beautified Extraction.required_vo: Extraction.v Imp.vo ImpCEvalFun.vo ImpParser.vo Maps.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Extraction.vos Extraction.vok Extraction.required_vos: Extraction.v Imp.vos ImpCEvalFun.vos ImpParser.vos Maps.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
-Auto.vo Auto.glob Auto.v.beautified Auto.required_vo: Auto.v Imp.vo Maps.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
-Auto.vos Auto.vok Auto.required_vos: Auto.v Imp.vos Maps.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+Auto.vo Auto.glob Auto.v.beautified Auto.required_vo: Auto.v Imp.vo IndProp.vo Maps.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+Auto.vos Auto.vok Auto.required_vos: Auto.v Imp.vos IndProp.vos Maps.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 AltAuto.vo AltAuto.glob AltAuto.v.beautified AltAuto.required_vo: AltAuto.v IndProp.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 AltAuto.vos AltAuto.vok AltAuto.required_vos: AltAuto.v IndProp.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 Postscript.vo Postscript.glob Postscript.v.beautified Postscript.required_vo: Postscript.v /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
@@ -60,6 +62,8 @@ ProofObjectsTest.vo ProofObjectsTest.glob ProofObjectsTest.v.beautified ProofObj
 ProofObjectsTest.vos ProofObjectsTest.vok ProofObjectsTest.required_vos: ProofObjectsTest.v ProofObjects.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 IndPrinciplesTest.vo IndPrinciplesTest.glob IndPrinciplesTest.v.beautified IndPrinciplesTest.required_vo: IndPrinciplesTest.v IndPrinciples.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 IndPrinciplesTest.vos IndPrinciplesTest.vok IndPrinciplesTest.required_vos: IndPrinciplesTest.v IndPrinciples.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+CurryHowardTest.vo CurryHowardTest.glob CurryHowardTest.v.beautified CurryHowardTest.required_vo: CurryHowardTest.v CurryHoward.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
+CurryHowardTest.vos CurryHowardTest.vok CurryHowardTest.required_vos: CurryHowardTest.v CurryHoward.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 RelTest.vo RelTest.glob RelTest.v.beautified RelTest.required_vo: RelTest.v Rel.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 RelTest.vos RelTest.vok RelTest.required_vos: RelTest.v Rel.vos /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker
 ImpTest.vo ImpTest.glob ImpTest.v.beautified ImpTest.required_vo: ImpTest.v Imp.vo /home/rocq/.opam/4.14.2+flambda/lib/rocq-runtime/rocqworker

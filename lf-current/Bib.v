@@ -1,10 +1,9 @@
-(** * Bib: Bibliography *)
+(** * Bib: 参考文献 *)
 
 (* ################################################################# *)
-(** * Resources cited in this volume *)
+(** * 本卷引用的资源 *)
 
 (**
-
 [Bertot 2004] Interactive Theorem Proving and Program Development:
   Coq'Art: The Calculus of Inductive Constructions, by Yves Bertot and
   Pierre Casteran.  Springer-Verlag, 2004.
@@ -26,10 +25,14 @@
   of the 1991 ACM/IEEE conference on Supercomputing. ACM, 1991.
   {https://dl.acm.org/citation.cfm?id=125848}
 
+[Sørensen and Urzyczyn 2006] M.H. Sørensen and P. Urzyczyn. Lectures on the
+  Curry-Howard Isomorphism. Studies in Logic and the Foundations of Mathematics,
+  vol. 149, ed. Abramsky et al. Elsevier, 2006.
+
 [Wadler 2015] Philip Wadler. "Propositions as types."
   Communications of the ACM 58, no. 12 (2015): 75-84.
   {https://dl.acm.org/citation.cfm?id=2699407}
 
 *)
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

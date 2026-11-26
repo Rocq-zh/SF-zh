@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>VSU_main: linking all the VSUs together with main VSU</title>
+<title>VSU_main: 把所有 VSU 与 main VSU 链接在一起</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -30,61 +30,68 @@
 
 <div id="main">
 
-<h1 class="libtitle">VSU_main<span class="subtitle">linking all the VSUs together with main VSU</span></h1>
+<h1 class="libtitle">VSU_main<span class="subtitle">把所有 VSU 与 main VSU 链接在一起</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- This file is not only a VSU for the "main" function, but also shows
-  how to link all the VSUs together to make a complete verified program.
+ 本文件给出「main」函数的 VSU。
+  它还展示如何把所有 VSU 链接在一起，
+  构成一个完整的经验证程序。
 
 <div class="paragraph"> </div>
 
-  The <span class="inlinecode"><span class="id" title="var">main</span>()</span> function is special, in VST's separation logic, in that the SEP clause
-  of its precondition contains <i>all</i> the global variables of <i>all</i> the modules.
+  在 VST 的分离逻辑中，<span class="inlinecode"><span class="id" title="var">main</span>()</span> 函数很特殊：
+  其前置条件的 SEP 子句包含_所有_模块的_所有_全局变量。
 
 <div class="paragraph"> </div>
 
-  That won't be very noticeable in this example (stdlib/stack/triang/main), because
-  none of the modules has global variables.  But in general, each module has its own
-  "extern" or "static" global variables, initialized or default-zero-initialized.  They
-  constitute the initial footprint (in the separation-logic sense) of the program.
+  在本例（stdlib/stack/triang/main）中这不太明显，
+  因为这些模块都没有全局变量。但一般而言，
+  每个模块有自己的「extern」或「static」全局变量，
+  经过初始化或默认零初始化。
+  它们构成程序的【初始足迹|Initial Footprint】
+  （分离逻辑意义下）。
 
 <div class="paragraph"> </div>
 
-   We might expect that each module -- each .c file, or each VSU -- manages (some
-  subset of) its own global variables as "private with a hidden representation".
-  Clients of the module can refer to this using an abstract predicate, an APD.
+  我们或许会期待每个模块这样管理自己的全局变量。
+  它把自己的某个子集当作「带有隐藏表示的私有数据」。
+  这里的模块即每个 .c 文件，也即每个 VSU。
+  模块的客户可以用一个抽象谓词，
+  即【抽象谓词声明|Abstract Predicate Declaration】（APD），来指称它。
 
 <div class="paragraph"> </div>
 
-   Indeed, the <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> predicate serves exactly this role:  it serves as an
-   abstraction for the data structures that the malloc/free system uses to manage
-   its free-list.  When we write,
+  <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> 谓词恰好扮演这个角色。
+  它是 malloc/free 系统管理其
+  【空闲链表|free list】所用数据结构的一种抽象。
+  当我们写
 <pre>
      Precondition: PROP ... LOCAL ... SEP(mem_mgr M gv; other_stuff)
        p = malloc(n);
      Precondition: PROP ... LOCAL ... SEP(data_at ...; mem_mgr M gv; other_stuff)
 </pre>
-   the <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> in the postcondition stands for a <i>different state</i> of the
-   free-list (with one item removed from it) compared to the <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> in
-   the precondition.
+  后置条件中的 <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> 与前置条件中的不同：
+  它表示空闲链表的_一个不同状态_
+  （其中已移除一项）。
 
 <div class="paragraph"> </div>
 
-   When verifying any program in VST, the precondition of main (written as <span class="inlinecode"><span class="id" title="var">main_pre</span></span>)
-   contains all of these global variables.  The <span class="inlinecode"><span class="id" title="var">start_function</span></span> tactic
-   for VSUs has the job of abstracting these into into module-specific APDs,
-   using the mkInitPred lemma that comes with each VSU, as you will see. 
+  在 VST 中验证任何程序时，main 的前置条件
+  （写作 <span class="inlinecode"><span class="id" title="var">main_pre</span></span>）包含所有这些全局变量。
+  VSU 的 <span class="inlinecode"><span class="id" title="var">start_function</span></span> 策略负责把这些变量
+  抽象成各模块特有的 APD。你会看到，
+  它用的是每个 VSU 随附的 mkInitPred 引理。 
 <div class="paragraph"> </div>
 
-<a id="lab204"></a><h1 class="section">The VSU for main</h1>
+<a id="lab240"></a><h1 class="section">main 的 VSU</h1>
 
 <div class="paragraph"> </div>
 
- This VSU has the standard preamble: 
+ 本 VSU 有标准的前导部分： 
 </div>
 <div class="code">
 
@@ -96,16 +103,17 @@
 </div>
 
 <div class="doc">
-<a id="lab205"></a><h2 class="section">Funspec for main function</h2>
+<a id="lab241"></a><h2 class="section">main 函数的函数规约</h2>
 
 <div class="paragraph"> </div>
 
- Because the funspec for main refers to all the initial values of all
-    the global variables of all the modules, before writing <span class="inlinecode"><span class="id" title="var">main_spec</span></span>
-    we must link all the modules together into a single program. 
+ main 的函数规约涉及所有模块
+    全部全局变量的初始值。
+    因此在写 <span class="inlinecode"><span class="id" title="var">main_spec</span></span> 之前，
+    我们必须把所有模块链接成一个程序。 
 <div class="paragraph"> </div>
 
- First, gain access to the VSUs that we have built. 
+ 首先，引入我们已构造的 VSU。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Require</span> <a class="idref" href="VSU_stdlib.html#"><span class="id" title="library">VC.VSU_stdlib</span></a> <a class="idref" href="VSU_stack.html#"><span class="id" title="library">VC.VSU_stack</span></a> <a class="idref" href="VSU_triang.html#"><span class="id" title="library">VC.VSU_triang</span></a>.<br/><hr class='doublespaceincode'/>
@@ -113,22 +121,24 @@
 </div>
 
 <div class="doc">
-Those VSUs are parametrized by Abstract Predicate Definitions (APDs),
+那些 VSU 由
+  【抽象谓词定义|Abstract Predicate Definitions】（APD）参数化：
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">M</span></span>,  the internal data representation of the malloc/free library, and
+<li> <span class="inlinecode"><span class="id" title="var">M</span></span>，malloc/free 库的内部数据表示；
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">STACK</span></span>, the internal data representation of the stack module.
+<li> <span class="inlinecode"><span class="id" title="var">STACK</span></span>，stack 模块的内部数据表示。
 
 </li>
 </ul>
-  For example, the StackVSU is parametrized by M, and the TriangVSU is
-  parametrized by both M and STACK.
+  例如 StackVSU 由 M 参数化，
+  而 TriangVSU 由 M 与 STACK 参数化。
 
 <div class="paragraph"> </div>
 
- But now in linking the whole program together, we must instantiate those
- parameters with the actual representations defined in their respective VSUs: 
+  但现在要链接整个程序。
+  我们必须用各自 VSU 中定义的实际表示
+  来实例化这些形参： 
 </div>
 <div class="code">
 
@@ -139,35 +149,40 @@ Those VSUs are parametrized by Abstract Predicate Definitions (APDs),
 </div>
 
 <div class="doc">
-Each VSU has
+每个 VSU 有
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">Externs</span></span> :   functions entirely external to the whole C program, such as system calls
-               and assembly-language functions that we won't prove in VST.  The
-               function-specifications (funspecs) that we give for these functions are
-               <i>axioms</i>  (but see "Connecting Higher-Order Separation Logic to a
-               First-Order Outside World" by Mansky et al. 2020 to see how these axioms
-               can be proved as theorems in Rocq).
+<li> <span class="inlinecode"><span class="id" title="var">Externs</span></span>：完全外部于整个 C 程序的函数。
+               例如系统调用，以及我们不会在 VST 中证明的
+               汇编语言函数。这些函数的规约是_公理_。
+               （但可参阅 Mansky 等人 2020 年的
+               〈Connecting Higher-Order Separation Logic to a
+               First-Order Outside World〉，看这些公理
+               如何能在 Rocq 中作为定理被证明。）
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">Imports</span></span>:  functions external to <i>this</i> module, but which will be proved in other VSUs;
-               the <span class="inlinecode"><span class="id" title="var">Imports</span></span> list says what funspecs we assume about them.
+<li> <span class="inlinecode"><span class="id" title="var">Imports</span></span>：外部于_本_模块、但将在其他 VSU 中被证明的
+               函数；<span class="inlinecode"><span class="id" title="var">Imports</span></span> 列表说明我们对它们
+               假定了哪些函数规约。
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">Exports</span></span>:  functions exported from this module, with funspecs guaranteed by proofs.
+<li> <span class="inlinecode"><span class="id" title="var">Exports</span></span>：本模块导出的函数，
+               其函数规约由证明保证。
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">G</span></span>:   funspecs of <i>internal</i> functions of the module.  Since these functions are
-        not exported, not used in other modules, we don't need to "publish" these
-        funspecs; they existed only in support of <span class="inlinecode"><span class="id" title="var">semax_body</span></span> proofs of the exported
-         functions.  Therefore, the <span class="inlinecode"><span class="id" title="var">G</span></span> list is private to the VSU, and hidden by Rocq's
-         opacity mechanisms.
-
-<div class="paragraph"> </div>
-
-   Let's examine the Externs, Imports, and Exports of StackVSU and TriangVSU: 
+<li> <span class="inlinecode"><span class="id" title="var">G</span></span>：模块_内部_函数的函数规约。
+         这些函数不导出，也不被其他模块使用。
+         我们不必「公布」它们的函数规约；
+         它们只为支持导出函数的 <span class="inlinecode"><span class="id" title="var">semax_body</span></span> 证明而存在。
+         因此 <span class="inlinecode"><span class="id" title="var">G</span></span> 列表是 VSU 私有的，
+         由 Rocq 的不透明机制隐藏。
 
 </li>
 </ul>
+
+<div class="paragraph"> </div>
+
+  让我们查看 StackVSU 与 TriangVSU 的
+  【外部函数|Externs】、【导入|Imports】与【导出|Exports】： 
 </div>
 <div class="code">
 
@@ -180,7 +195,8 @@ Each VSU has
 </div>
 
 <div class="doc">
-We link together <span class="inlinecode"><span class="id" title="var">stackVSU</span></span> and <span class="inlinecode"><span class="id" title="var">triangVSU</span></span> to make <span class="inlinecode"><span class="id" title="var">stacktriangVSU1</span></span>: 
+我们把 <span class="inlinecode"><span class="id" title="var">stackVSU</span></span> 与 <span class="inlinecode"><span class="id" title="var">triangVSU</span></span> 链接起来，
+  构成 <span class="inlinecode"><span class="id" title="var">stacktriangVSU1</span></span>： 
 </div>
 <div class="code">
 
@@ -188,15 +204,16 @@ We link together <span class="inlinecode"><span class="id" title="var">stackVSU<
 </div>
 
 <div class="doc">
-When we link VSUs, C=linkVSUs(A,B),  the Imports of C are the union of
-   the Imports of A and B, <i>minus</i> the defined functions (and externs) of A and B.
-   So, for example, newstack,push,pop are imported by triangVSU,
-  but they are not in the Imports of stacktriangVSU because they are provided
-  by stackVSU.
+链接 VSU 时，若 C=linkVSUs(A,B)，
+   则 C 的 Imports 是 A 与 B 的 Imports 的并集，
+   _减去_ A 与 B 已定义的函数（以及 externs）。
+   所以例如 newstack、push、pop 被 triangVSU 导入，
+  但它们不在 stacktriangVSU 的 Imports 中，
+   因为它们由 stackVSU 提供。
 
 <div class="paragraph"> </div>
 
-  Similarly, the Exports of C are the union of the Exports of A and B. 
+  类似地，C 的 Exports 是 A 与 B 的 Exports 的并集。 
 </div>
 <div class="code">
 
@@ -206,17 +223,20 @@ When we link VSUs, C=linkVSUs(A,B),  the Imports of C are the union of
 </div>
 
 <div class="doc">
-If we view stack+triang as a module, then what is the client view?
-   (Hint:  the client is main.c, so what functions does main() call?)
-  The client computes the triangular number of N.  So therefore this module
-  should not export <span class="inlinecode"><span class="id" title="var">newstack</span>,<span class="id" title="var">push</span>,<span class="id" title="var">pop</span></span> to the client; it should export only
-  <span class="inlinecode"><span class="id" title="var">triang</span></span>.  The stack functions are there only to support the triang function.
+若把 stack+triang 视为一个模块，
+   那么客户视角是什么？
+  （提示：客户是 main.c，那么 main() 调用哪些函数？）
+  客户计算 N 的三角形数。因此本模块
+   不应把 <span class="inlinecode"><span class="id" title="var">newstack</span>,<span class="id" title="var">push</span>,<span class="id" title="var">pop</span></span> 导出给客户；
+   它只应导出 <span class="inlinecode"><span class="id" title="var">triang</span></span>。那些 stack 函数
+   只是为了支持 triang 函数而存在。
 
 <div class="paragraph"> </div>
 
-  To make a stack+triang  VSU that exports only triang, we start with
-  stacktriangVSU1, and privatize the three functions that we want to hide
-  from clients.  As follows: 
+  为了构造只导出 triang 的 stack+triang VSU，
+  我们从 stacktriangVSU1 出发，
+  把想要对客户隐藏的三个函数私有化。
+  如下： 
 </div>
 <div class="code">
 
@@ -226,7 +246,7 @@ If we view stack+triang as a module, then what is the client view?
 </div>
 
 <div class="doc">
-Having done that, we can examine the exports of this new VSU: 
+做完之后，我们可以查看这个新 VSU 的导出： 
 </div>
 <div class="code">
 
@@ -234,7 +254,7 @@ Having done that, we can examine the exports of this new VSU:
 </div>
 
 <div class="doc">
-Next, let's examine the MallocFreeVSU:  
+接下来，查看 MallocFreeVSU：  
 </div>
 <div class="code">
 
@@ -244,15 +264,17 @@ Next, let's examine the MallocFreeVSU:
 </div>
 
 <div class="doc">
-What we learn here (which we could have known already by reading VSU_stdlib.v)
-   is that malloc,free,exit are <i>external</i> functions, not implemented within the
-   entire C program we are verifying.  Once the MallocFree module (stdlib.c)
-   re-exports them, the clients (such as stackVSU) will treat them as ordinary Imports,
-   not knowing the difference.  
+这里学到一件事（读 VSU_stdlib.v 也能知道）：
+   malloc、free、exit 是_外部_函数。
+   我们正在验证的整个 C 程序内并未实现它们。
+   一旦 MallocFree 模块（stdlib.c）重新导出它们，
+   客户（如 stackVSU）就把它们当作普通的 Imports 对待，
+   不知道其中的差别。  
 <div class="paragraph"> </div>
 
-  We link the stacktriangVSU with the MallocFreeVSU.   We can do the privateExports
-    step at the same time, without needing a separate Definition. 
+  我们把 stacktriangVSU 与 MallocFreeVSU 链接起来。
+    privateExports 这一步可以同时做，
+    无需单独的 Definition。 
 </div>
 <div class="code">
 
@@ -266,16 +288,18 @@ What we learn here (which we could have known already by reading VSU_stdlib.v)
 </div>
 
 <div class="doc">
-We call this the "core" VSU for a specific reason:  It's everything except main().
-   We have to treat main() specially, because the <span class="inlinecode"><span class="id" title="var">main</span></span> function is the one that
-   receives the initial values of all the global variables -- even the ones in other
-  modules.  This is just a feature of how Separation Logic accounts for these variables.
+我们称之为「核心」VSU 是有具体原因的：
+   它是除 main() 之外的一切。
+   我们必须特殊对待 main()。
+   <span class="inlinecode"><span class="id" title="var">main</span></span> 函数接收所有全局变量的初始值，
+   包括其他模块中的变量。
+   这只是分离逻辑刻画这些变量的方式所带来的特点。
 
 <div class="paragraph"> </div>
 
-   So therefore, the "recipe" is this:  First, construct the coreVSU that includes
-   everything except main;  then construct the whole_prog that's the entire
-   program including main: 
+   所以「做法」是这样的：
+   先构造包含除 main 之外一切的 coreVSU；
+   再构造包含 main 在内的整个程序 whole_prog： 
 </div>
 <div class="code">
 
@@ -283,40 +307,41 @@ We call this the "core" VSU for a specific reason:  It's everything except main(
 </div>
 
 <div class="doc">
-The main point about whole_prog is that it contains the intializers for
-   every global variable <i>including</i> main.
+关于 whole_prog 的要点是，
+   它包含每个全局变量的初始化器，_包括_ main。
 
 <div class="paragraph"> </div>
 
-   The funspec for <span class="inlinecode"><span class="id" title="var">main</span></span> should have precondition <span class="inlinecode"><span class="id" title="var">main_pre</span></span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode"><span class="id" title="var">z</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span>, where
+   <span class="inlinecode"><span class="id" title="var">main</span></span> 的函数规约应有前置条件 <span class="inlinecode"><span class="id" title="var">main_pre</span></span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode"><span class="id" title="var">z</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span>，其中
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">p</span></span> is the program (e.g., all the .c files linked together),
+<li> <span class="inlinecode"><span class="id" title="var">p</span></span> 是程序（例如链接在一起的所有 .c 文件）；
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">z</span></span> is the "external oracle" characterizing the initial state of the outside world,
+<li> <span class="inlinecode"><span class="id" title="var">z</span></span> 是刻画外部世界初始状态的【外部神谕|External Oracle】；
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">gv</span></span> is the usual global-variable mapping.
+<li> <span class="inlinecode"><span class="id" title="var">gv</span></span> 是通常的全局变量映射。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- Because our stacktriang program doesn't interact with the outside world, the type of its
- external oracle can be simply <span class="inlinecode"><span class="id" title="var">unit</span></span>, and for <span class="inlinecode"><span class="id" title="var">z</span></span> we can use <span class="inlinecode"><span class="id" title="var">tt</span></span>.   Which is to say,
- we have been using NullExtension.Espec as the Espec for all our VSUs in this program,
- and <span class="inlinecode">@<span class="id" title="var">OK_ty</span></span> <span class="inlinecode"><span class="id" title="var">NullExtension.Espec</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">tt</span></span>.
+ 我们的 stacktriang 程序不与外部世界交互。
+ 因此外部神谕的类型可取 <span class="inlinecode"><span class="id" title="var">unit</span></span>，<span class="inlinecode"><span class="id" title="var">z</span></span> 可用 <span class="inlinecode"><span class="id" title="var">tt</span></span>。
+ 也就是说，我们一直在本程序的所有 VSU 中
+ 使用 NullExtension.Espec 作为 Espec，
+ 且 <span class="inlinecode">@<span class="id" title="var">OK_ty</span></span> <span class="inlinecode"><span class="id" title="var">NullExtension.Espec</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">tt</span></span>。
 
 <div class="paragraph"> </div>
 
- The definition <span class="inlinecode"><span class="id" title="var">main_pre</span></span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode"><span class="id" title="var">z</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> calculates a separation-logic mpred that characterizes
- all the initialized global variables of the program <span class="inlinecode"><span class="id" title="var">p</span></span>.
+ 定义 <span class="inlinecode"><span class="id" title="var">main_pre</span></span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode"><span class="id" title="var">z</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> 计算出一个分离逻辑 mpred，
+ 刻画程序 <span class="inlinecode"><span class="id" title="var">p</span></span> 中所有已初始化的全局变量。
 
 <div class="paragraph"> </div>
 
- The postcondition of <span class="inlinecode"><span class="id" title="var">main_spec</span></span>, in this case, says that it returns the
- 10th triangular number. 
+ 本例中 <span class="inlinecode"><span class="id" title="var">main_spec</span></span> 的后置条件表明
+ 它返回第 10 个三角形数。 
 </div>
 <div class="code">
 
@@ -331,8 +356,9 @@ The main point about whole_prog is that it contains the intializers for
 </div>
 
 <div class="doc">
-Soon we will prove <span class="inlinecode"><span class="id" title="var">semax_body</span></span> <span class="inlinecode"><span class="id" title="var">V</span></span> <span class="inlinecode"><span class="id" title="var">G</span></span> <span class="inlinecode"><span class="id" title="var">f_main</span></span> <span class="inlinecode"><span class="id" title="var">main_spec</span></span>,  where <span class="inlinecode"><span class="id" title="var">f_main</span></span>
-   is the function-body from main.c, and main_spec is the funspec just above. 
+我们即将证明 <span class="inlinecode"><span class="id" title="var">semax_body</span></span> <span class="inlinecode"><span class="id" title="var">V</span></span> <span class="inlinecode"><span class="id" title="var">G</span></span> <span class="inlinecode"><span class="id" title="var">f_main</span></span> <span class="inlinecode"><span class="id" title="var">main_spec</span></span>，
+   其中 <span class="inlinecode"><span class="id" title="var">f_main</span></span> 来自 main.c 的函数体，
+   main_spec 就是上面的函数规约。 
 </div>
 <div class="code">
 
@@ -340,22 +366,23 @@ Soon we will prove <span class="inlinecode"><span class="id" title="var">semax_b
 </div>
 
 <div class="doc">
-In order to prove a semax_body, we need a CompSpecs (which is an implicit
-  parameter of @semax_body).  We compute this in the ordinary way from
-   VC.main2.prog, just as you would in any module.  
+为了证明 semax_body，我们需要 CompSpecs
+  （它是 @semax_body 的一个隐式形参）。
+  我们照常从 VC.main2.prog 计算它，
+   就像在任何模块中那样。  
 </div>
 <div class="code">
 #[<span class="id" title="var">export</span>] <span class="id" title="keyword">Instance</span> <a id="Compspecs" class="idref" href="#Compspecs"><span class="id" title="instance">Compspecs</span></a>: <span class="id" title="class">compspecs</span>. <span class="id" title="var">make_compspecs</span> <span class="id" title="definition">VC.main2.prog</span>. <span class="id" title="keyword">Defined</span>.<br/>
 </div>
 
 <div class="doc">
-It's important to build this <span class="inlinecode"><span class="id" title="keyword">Instance</span></span> <i>after</i> the <span class="inlinecode"><span class="id" title="keyword">Require</span></span> statements just above,
- so that this is the <span class="inlinecode"><span class="id" title="var">compspecs</span></span> instance that typeclass-resolution will find, instead
- of finding <span class="inlinecode"><span class="id" title="var">VSU_stdlib.CompSpecs</span></span>, <span class="inlinecode"><span class="id" title="var">VSU_stack.CompSpecs</span></span>, etc. 
+要在上面那些 <span class="inlinecode"><span class="id" title="keyword">Require</span></span> 语句_之后_构造这个 <span class="inlinecode"><span class="id" title="keyword">Instance</span></span>，
+ 这一点很重要；这样类型类解析找到的才是这个 <span class="inlinecode"><span class="id" title="var">compspecs</span></span> 实例，
+ 而非 <span class="inlinecode"><span class="id" title="var">VSU_stdlib.CompSpecs</span></span>、<span class="inlinecode"><span class="id" title="var">VSU_stack.CompSpecs</span></span> 等。 
 <div class="paragraph"> </div>
 
- The <span class="inlinecode"><span class="id" title="var">body_main</span></span> lemma will need a Vprog, which in this case must
-  be the <span class="inlinecode"><span class="id" title="var">varspecs</span></span> for the whole program: 
+ <span class="inlinecode"><span class="id" title="var">body_main</span></span> 引理将需要一个 Vprog，
+   本例中它必须是整个程序的 <span class="inlinecode"><span class="id" title="var">varspecs</span></span>： 
 </div>
 <div class="code">
 
@@ -363,8 +390,8 @@ It's important to build this <span class="inlinecode"><span class="id" title="ke
 </div>
 
 <div class="doc">
-The Gprog for main is, as usual, the funspecs of all the functions in this
-   module plus the Imports of this module. 
+main 的 Gprog 照常是本模块所有函数的函数规约
+    加上本模块的 Imports。 
 </div>
 <div class="code">
 
@@ -373,14 +400,15 @@ The Gprog for main is, as usual, the funspecs of all the functions in this
 </div>
 
 <div class="doc">
-<a id="lab206"></a><h1 class="section">Proof of body_main</h1>
+<a id="lab242"></a><h1 class="section">body_main 的证明</h1>
 
 <div class="paragraph"> </div>
 
- The <span class="inlinecode"><span class="id" title="var">semax_body</span></span> proof for <span class="inlinecode"><span class="id" title="var">main</span></span> is <i>almost</i> like any other,
- except that before <span class="inlinecode"><span class="id" title="var">start_function</span></span> we do <span class="inlinecode"><span class="id" title="tactic">pose</span></span> <span class="inlinecode"><span class="id" title="var">proof</span></span> <span class="inlinecode"><span class="id" title="var">Core_VSU</span></span>.
- This signals to <span class="inlinecode"><span class="id" title="var">start_function</span></span> that it can use the <span class="inlinecode"><span class="id" title="var">mkInitPred</span></span>
- lemmas from <span class="inlinecode"><span class="id" title="var">Core_VSU</span></span> to process all the global variables 
+ <span class="inlinecode"><span class="id" title="var">main</span></span> 的 <span class="inlinecode"><span class="id" title="var">semax_body</span></span> 证明与其他证明_几乎_一样，
+  只是在 <span class="inlinecode"><span class="id" title="var">start_function</span></span> 之前我们执行
+  <span class="inlinecode"><span class="id" title="tactic">pose</span></span> <span class="inlinecode"><span class="id" title="var">proof</span></span> <span class="inlinecode"><span class="id" title="var">Core_VSU</span></span>。这向 <span class="inlinecode"><span class="id" title="var">start_function</span></span> 发出信号：
+  它可以使用 <span class="inlinecode"><span class="id" title="var">Core_VSU</span></span> 中的 <span class="inlinecode"><span class="id" title="var">mkInitPred</span></span> 引理
+  来处理所有全局变量 
 </div>
 <div class="code">
 
@@ -388,71 +416,75 @@ The Gprog for main is, as usual, the funspecs of all the functions in this
 <span class="id" title="keyword">Proof</span>.<br/>
 <span class="id" title="tactic">pose</span> <a class="idref" href="VSU_main.html#coreVSU"><span class="id" title="definition">coreVSU</span></a>.<br/>
 <span class="id" title="var">start_function</span>.<br/>
-<span class="id" title="tactic">fold</span> <a class="idref" href="VSU_main.html#M"><span class="id" title="definition">M</span></a>. <span class="comment">(*&nbsp;See&nbsp;"Exercise:&nbsp;Delete"&nbsp;below&nbsp;to&nbsp;see&nbsp;why&nbsp;this&nbsp;is&nbsp;needed&nbsp;*)</span><br/>
+<span class="id" title="tactic">fold</span> <a class="idref" href="VSU_main.html#M"><span class="id" title="definition">M</span></a>. <span class="comment">(*&nbsp;见下方「习题：删除」了解为何需要这一步&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-Now the SEP clause of the precondition is, <span class="inlinecode"></span> <span class="inlinecode">(<span class="id" title="var">Spec_stdlib.mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode"><span class="id" title="var">gv</span>;</span> <span class="inlinecode"><span class="id" title="var">has_ext</span></span> <span class="inlinecode"><span class="id" title="var">tt</span>)</span> <span class="inlinecode"></span>
+现在前置条件的 SEP 子句是
+  <span class="inlinecode"></span> <span class="inlinecode">(<span class="id" title="var">Spec_stdlib.mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode"><span class="id" title="var">gv</span>;</span> <span class="inlinecode"><span class="id" title="var">has_ext</span></span> <span class="inlinecode"><span class="id" title="var">tt</span>)</span> <span class="inlinecode"></span>
 
 <div class="paragraph"> </div>
 
- In general, there will be one clause for each VSU that has a
- state predicate, plus a <span class="inlinecode"><span class="id" title="var">has_ext</span></span> clause to characterize the
- external world.  In this program, which does no I/O, the
- external world is trivial, characterized by the unit value <span class="inlinecode"><span class="id" title="var">tt</span></span>.
- In this program, just one of the modules has a state predicate;
- that's the <span class="inlinecode"><span class="id" title="var">stdlib</span></span> module with its <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> predicate.
- That was put into the SEP clause by <span class="inlinecode"><span class="id" title="var">start_function</span></span>, signalled
- to do so by <span class="inlinecode"><span class="id" title="tactic">pose</span></span> <span class="inlinecode"><span class="id" title="var">proof</span></span> <span class="inlinecode"><span class="id" title="var">Core_VSU</span></span>. 
+ 一般而言，每个带状态谓词的 VSU 对应一个子句。
+  另有一个 <span class="inlinecode"><span class="id" title="var">has_ext</span></span> 子句刻画外部世界。
+  在本不做 I/O 的程序中，外部世界是平凡的，
+  由单元值 <span class="inlinecode"><span class="id" title="var">tt</span></span> 刻画。
+  本程序中只有一个模块有状态谓词，
+  即带 <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> 谓词的 <span class="inlinecode"><span class="id" title="var">stdlib</span></span> 模块。
+  它是被 <span class="inlinecode"><span class="id" title="var">start_function</span></span> 放进 SEP 子句的，
+  由 <span class="inlinecode"><span class="id" title="tactic">pose</span></span> <span class="inlinecode"><span class="id" title="var">proof</span></span> <span class="inlinecode"><span class="id" title="var">Core_VSU</span></span> 发出信号。 
 <div class="paragraph"> </div>
 
- Now, as usual prove correctness of the function body.  Start with a
-  <span class="inlinecode"><span class="id" title="var">forward_call</span>(<span class="id" title="var">XX</span>)</span> to the <span class="inlinecode"><span class="id" title="var">triang</span></span> function.  The parameter XX will
- depend on what you have put in the WITH clause of the <span class="inlinecode"><span class="id" title="var">triang_spec</span></span>
- in <a href="Spec_triang.html"><span class="inlineref">Spec_triang</span></a>. 
+ 现在照常证明函数体的正确性。先对 <span class="inlinecode"><span class="id" title="var">triang</span></span> 函数
+  执行 <span class="inlinecode"><span class="id" title="var">forward_call</span>(<span class="id" title="var">XX</span>)</span>。实参 XX 取决于你在
+  <a href="Spec_triang.html"><span class="inlineref">Spec_triang</span></a> 的 <span class="inlinecode"><span class="id" title="var">triang_spec</span></span> 的
+  WITH 子句中放了什么。 
 </div>
 <div class="code">
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 </div>
 
 <div class="doc">
-Exercise:  Once you've finished the proof of <span class="inlinecode"><span class="id" title="var">body_main</span></span>, go back and delete the
-   <span class="inlinecode"><span class="id" title="tactic">fold</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> near the top of <span class="inlinecode"><span class="id" title="var">body_main</span></span>, and proceed to the point immediately
-  after the <span class="inlinecode"><span class="id" title="var">forward_call</span></span>.  You'll probably see an extra proof obligation here,
-  which is provable by (fold M; cancel).   That suggests why the <span class="inlinecode"><span class="id" title="tactic">fold</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> is
-  useful at the top of the function. 
+习题：完成 <span class="inlinecode"><span class="id" title="var">body_main</span></span> 的证明后，
+   回去删掉 <span class="inlinecode"><span class="id" title="var">body_main</span></span> 顶部附近的 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span>，
+   一直删到 <span class="inlinecode"><span class="id" title="var">forward_call</span></span> 刚结束之处。
+   你大概会在这里看到一条额外的证明义务，
+   它可用 (fold M; cancel) 证明。
+   这说明了为何 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> 在函数顶部有用。 
 <div class="paragraph"> </div>
 
-<a id="lab207"></a><h1 class="section">The Main Component, the Whole Component</h1>
+<a id="lab243"></a><h1 class="section">主组件与整体组件</h1>
 
 <div class="paragraph"> </div>
 
- There are several different concepts (and types) here:
+ 这里有几个不同的概念（与类型）：
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">Clight.program</span></span>   is the Abstract Syntax Tree (AST) of a Clight program
-                as produced by clightgen;
+<li> <span class="inlinecode"><span class="id" title="var">Clight.program</span></span>   是 clightgen 产生的 Clight 程序的
+                【抽象语法树|Abstract Syntax Tree】（AST）；
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">QP.program</span></span>  is an alternate version of that AST that's more
-                efficient to link computationally in Rocq;
+<li> <span class="inlinecode"><span class="id" title="var">QP.program</span></span>  是该 AST 的另一个版本，
+                 在 Rocq 中计算链接起来更高效；
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">Component</span></span> is a set of correctness proofs (and other property proofs) about
-                a QP.program;
+<li> <span class="inlinecode"><span class="id" title="var">Component</span></span> 是关于某个 QP.program 的一组正确性证明
+                （与其他性质证明）；
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">VSU</span></span> is a <span class="inlinecode"><span class="id" title="var">Component</span></span> with its internal funspecs hidden by Rocq's abstraction
-       mechanism (sigT), and with the component's varspecs in a standard form.
+<li> <span class="inlinecode"><span class="id" title="var">VSU</span></span> 是一个 <span class="inlinecode"><span class="id" title="var">Component</span></span>。它的内部函数规约
+       由 Rocq 的抽象机制（sigT）隐藏，
+       且组件的 varspecs 处于标准形式。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-  Unlike ordinary modules, we don't turn main.c (or the module containing main())
-  into a VSU; it's slightly nonstandard because it imports the "varspecs" of all
-  the other modules (i.e., global-variable-initializer specifications).   We make
-  a <span class="inlinecode"><span class="id" title="var">Component</span></span>. 
+  与普通模块不同，我们不把 main.c
+  （或包含 main() 的模块）变成 VSU。
+  它不太标准：它导入所有其他模块的「varspecs」
+  （即全局变量初始化器规约）。
+  我们构造一个 <span class="inlinecode"><span class="id" title="var">Component</span></span>。 
 </div>
 <div class="code">
 
@@ -462,8 +494,9 @@ Exercise:  Once you've finished the proof of <span class="inlinecode"><span clas
 </div>
 
 <div class="doc">
-Now, for each function in the Main module, we have a solve_SF_internal just
-   as we would (for ordinary components) after <span class="inlinecode"><span class="id" title="var">mkVSU</span></span>. 
+现在对 Main 模块中的每个函数，
+    我们都有一个 solve_SF_internal，
+    正如（对普通组件）<span class="inlinecode"><span class="id" title="var">mkVSU</span></span> 之后那样。 
 </div>
 <div class="code">
 - <span class="id" title="var">solve_SF_internal</span> <a class="idref" href="VSU_main.html#body_main"><span class="id" title="axiom">body_main</span></a>.<br/>
@@ -471,34 +504,35 @@ Now, for each function in the Main module, we have a solve_SF_internal just
 </div>
 
 <div class="doc">
-The arguments of MainCompType (above) are,
+MainCompType（上方）的实参是，
 <ul class="doclist">
-<li>  nil,   the Externs of Main, just in case main() calls some system-calls directly
-                  (in this case, there are none);
+<li>  nil，Main 的 Externs，
+                  以防 main() 直接调用某些系统调用
+                  （本例中没有）；
 
 </li>
-<li> (QPprog prog),   the main.c program,
+<li> (QPprog prog)，main.c 程序，
 
 </li>
-<li> coreVSU,   the VSU of the entire program except main.c;
+<li> coreVSU，除 main.c 外整个程序的 VSU；
 
 </li>
-<li> whole_prog,   the whole program including main.c+core;
+<li> whole_prog，包含 main.c+core 的整个程序；
 
 </li>
-<li> snd main_spec,  the funspec of the main function;
+<li> snd main_spec，main 函数的函数规约；
 
 </li>
-<li> emp,   the separation-logic characterization of all the global variables
-                     of main.c (in this case, there are none).
+<li> emp，对 main.c 所有全局变量的分离逻辑刻画
+                     （本例中没有）。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- Having made the Main component, we link it with the coreVSU to form the
-    Component corresponding to the whole program. 
+ 构造好 Main 组件后，我们把它与 coreVSU 链接，
+    构成与整个程序对应的【组件|Component】。 
 </div>
 <div class="code">
 
@@ -507,7 +541,7 @@ The arguments of MainCompType (above) are,
 </div>
 
 <div class="doc">
-<a id="lab208"></a><h1 class="section">Soundness!</h1>
+<a id="lab244"></a><h1 class="section">可靠性！</h1>
 
 </div>
 <div class="code">
@@ -517,15 +551,15 @@ The arguments of MainCompType (above) are,
 </div>
 
 <div class="doc">
-VST's program logic is proved sound with respect to the operational semantics
-   of Clight.  That means,
+VST 的程序逻辑相对于 Clight 的操作语义
+   被证明是可靠的。这意味着：
 <ul class="doclist">
-<li> if you prove in VST that some program satisfies its specification, written
-      as <span class="inlinecode">@<span class="id" title="var">semax_prog</span></span> <span class="inlinecode"><span class="id" title="var">Espec</span></span> <span class="inlinecode"><span class="id" title="var">CompSpecs</span></span> <span class="inlinecode"><span class="id" title="var">prog</span></span> <span class="inlinecode"><span class="id" title="var">init</span></span> <span class="inlinecode"><span class="id" title="var">V</span></span> <span class="inlinecode"><span class="id" title="var">G</span></span>
+<li> 若你在 VST 中证明某程序满足其规约，写作
+       <span class="inlinecode">@<span class="id" title="var">semax_prog</span></span> <span class="inlinecode"><span class="id" title="var">Espec</span></span> <span class="inlinecode"><span class="id" title="var">CompSpecs</span></span> <span class="inlinecode"><span class="id" title="var">prog</span></span> <span class="inlinecode"><span class="id" title="var">init</span></span> <span class="inlinecode"><span class="id" title="var">V</span></span> <span class="inlinecode"><span class="id" title="var">G</span></span>
 
 </li>
-<li> then (in the operational semantics of CompCert Clight) it will behave
-      according to that specification. 
+<li> 那么（在 CompCert Clight 的操作语义中）
+       它将按照该规约行事。 
 
 </li>
 </ul>
@@ -538,38 +572,40 @@ VST's program logic is proved sound with respect to the operational semantics
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">semax_prog</span></span> basically means that all the function-bodies in prog satisfy their
-      funspecs in G, along with some other useful side-conditions. 
+<span class="inlinecode"><span class="id" title="var">semax_prog</span></span> 基本上是说，prog 中所有函数体
+       都满足它们在 G 中的函数规约。
+       另外还有其他一些有用的附加条件。 
 <div class="paragraph"> </div>
 
- If we could just prove <span class="inlinecode"><span class="id" title="var">semax_prog</span></span> about a program, then we could apply
- the following soundness theorem to prove it runs correctly: 
+ 只要对某个程序证明了 <span class="inlinecode"><span class="id" title="var">semax_prog</span></span>，
+ 就可以应用下面的可靠性定理，证明它运行正确： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Check</span> <span class="id" title="lemma">whole_program_sequential_safety_ext</span>.<br/>
 </div>
 
 <div class="doc">
-That's a complicated theorem-statement, but the main premise is
+这条定理陈述很复杂。主要前提是
 <ul class="doclist">
 <li>  <span class="inlinecode"><span class="id" title="var">semax_prog</span></span> <span class="inlinecode"><span class="id" title="var">prog</span></span> <span class="inlinecode"><span class="id" title="var">initial_oracle</span></span> <span class="inlinecode"><span class="id" title="var">V</span></span> <span class="inlinecode"><span class="id" title="var">G</span></span>
 
 </li>
 </ul>
-   meaning "you proved the program correct",  and the main conclusion is
+   意为「你已证明程序正确」。
+   主要结论是
 <ul class="doclist">
 <li>  <span class="inlinecode"><span class="id" title="var">step_lemmas.dry_safeN</span></span> <span class="inlinecode">...</span>
 
 </li>
 </ul>
-   meaning "the program runs safely, interacting correctly as specified
-   with its external environment."
+   意为「程序安全运行，按规约与其外部环境正确交互」。
 
 <div class="paragraph"> </div>
 
-   What we want from the VSU system is a proof that the C program you get by
-   linking all these VSUs together (with the MainComponent) satisfies <span class="inlinecode"><span class="id" title="var">semax_prog</span></span>.
-   And here is that theorem: 
+   我们想从 VSU 系统得到这样一个证明：
+   把所有 VSU（与 MainComponent）链接得到的 C 程序
+   满足 <span class="inlinecode"><span class="id" title="var">semax_prog</span></span>。
+   定理如下： 
 </div>
 <div class="code">
 
@@ -578,7 +614,7 @@ That's a complicated theorem-statement, but the main premise is
 </div>
 
 <div class="doc">
-And you can see what was just proved by unfolding WholeProgSafeType: 
+展开 WholeProgSafeType 就能看到刚刚证明了什么： 
 </div>
 <div class="code">
 
@@ -588,19 +624,19 @@ And you can see what was just proved by unfolding WholeProgSafeType:
 </div>
 
 <div class="doc">
-or in other words, there exists a complete set <span class="inlinecode"><span class="id" title="var">G</span></span> of funspecs (for all the
-    functions in the program) such that the Clight program corresponding to
-    the WholeComponent is proved correct.  Now we could apply
-    <span class="inlinecode"><span class="id" title="var">whole_program_sequential_safety_ext</span></span> to get the corollary that the program
-   runs correctly. 
+换言之，存在一个完整的函数规约集合 <span class="inlinecode"><span class="id" title="var">G</span></span>，
+    它覆盖程序中所有函数。
+    与 WholeComponent 对应的 Clight 程序据此被证明正确。
+    现在我们可以应用 <span class="inlinecode"><span class="id" title="var">whole_program_sequential_safety_ext</span></span>，
+    得到程序运行正确的推论。 
 <div class="paragraph"> </div>
 
-<a id="lab209"></a><h2 class="section">Next Chapter: <a href="VSU_stdlib2.html"><span class="inlineref">VSU_stdlib2</span></a></h2>
+<a id="lab245"></a><h2 class="section">下一章：<a href="VSU_stdlib2.html"><span class="inlineref">VSU_stdlib2</span></a></h2>
 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-06-19&nbsp;18:20&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-11-26&nbsp;07:25&nbsp;*)</span><br/>
 </div>
 </div>
 

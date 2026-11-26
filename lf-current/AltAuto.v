@@ -1,50 +1,42 @@
-(** * AltAuto: A Streamlined Treatment of Automation *)
+(** * AltAuto: 精简的自动化处理 *)
 
-(** So far, we've been doing all our proofs using just a small
-    handful of Rocq's tactics and completely ignoring its powerful
-    facilities for constructing parts of proofs automatically. Getting
-    used to them will take some work -- Rocq's automation is a power
-    tool -- but it will allow us to scale up our efforts to more
-    complex definitions and more interesting properties without
-    becoming overwhelmed by boring, repetitive, low-level details.
+(** 到目前为止，证明只用了 Rocq 的少数几招策略，
+    完全忽略了它自动构造证明片段的强大设施。掌握这些要花些
+    力气（Rocq 的自动化很强大）。但它们能把我们从枯燥、重复、
+    底层的细节中解放出来，把精力投入到更复杂的定义与更有趣
+    的性质上。
 
-    In this chapter, we'll learn about
+    本章将学习
 
-    - _tacticals_, which allow tactics to be combined;
+    - 【泛策略|Tacticals】，允许把策略组合起来；
 
-    - new tactics that make dealing with hypothesis names less fussy
-      and more maintainable;
+    - 让处理假设名不那么繁琐、也更可维护的新策略；
 
-    - _automatic solvers_ that can prove limited classes of theorems
-      without any human assistance;
+    - 无需人工协助即可证明有限类别定理的【自动求解器|Automatic
+      Solver】；
 
-    - _proof search_ with the [auto] tactic; and
+    - 用 [auto] 策略做的【证明搜索|Proof Search】；以及
 
-    - the _Ltac_ language for writing tactics.
+    - 用于编写策略的【Ltac】语言。
 
-    These features enable startlingly short proofs. Used properly,
-    they can also make proofs more maintainable and robust to changes
-    in underlying definitions.
+    这些特性能让证明短得惊人。用得恰当时，它们还能让证明
+    更可维护，也更能经受底层定义的改动。
 
-    This chapter is an alternative to the combination of [Imp]
-    and [Auto], which cover roughly the same material about
-    automation, but in the context of programming language metatheory.
-    A deeper treatment of [auto] can be found in the [UseAuto]
-    chapter in _Programming Language Foundations_.  *)
+    本章是[Imp]与[Auto]的替代方案。那两章在编程
+    语言元理论的语境下，覆盖大致相同的自动化材料。对 [auto]
+    的更深入处理见《编程语言基础》中的[UseAuto]一章。 *)
 
 Set Warnings "-notation-overridden,-notation-incompatible-prefix".
 From Stdlib Require Import Arith List.
 From LF Require Import IndProp.
 
-(** As a simple illustration of the benefits of automation,
-    let's consider another problem on regular expressions, which we
-    formalized in [IndProp].  A given set of strings can be
-    denoted by many different regular expressions.  For example, [App
-    EmptyString re] matches exactly the same strings as [re].  We can
-    write a function that "optimizes" any regular expression into a
-    potentially simpler one by applying this fact throughout the r.e.
-    (Note that, for simplicity, the function does not optimize
-    expressions that arise as the result of other optimizations.) *)
+(** 作为自动化好处的一个简单示例，考虑[IndProp]中
+    形式化的正则表达式上的另一个问题。同一个字符串集合可由
+    许多不同的正则表达式表示。例如 [App EmptyString re]
+    恰好匹配与 [re] 相同的字符串。我们可以写一个函数，
+    把这个事实贯穿到整个正则表达式中，从而把任意正则表达式
+    「优化」成可能更简单的形式。（为简单起见，该函数不优化
+    作为其他优化结果出现的表达式。） *)
 
 Fixpoint re_opt_e {T:Type} (re: reg_exp T) : reg_exp T :=
   match re with
@@ -55,9 +47,8 @@ Fixpoint re_opt_e {T:Type} (re: reg_exp T) : reg_exp T :=
   | _ => re
   end.
 
-(** We would like to show the equivalence of re's with their
-    "optimized" form.  One direction of this equivalence looks like
-    this (the other is similar).  *)
+(** 我们要证明正则表达式与其「优化」形式等价。
+    该等价的一个方向如下（另一个方向类似）。 *)
 
 Lemma re_opt_e_match : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt_e re.
@@ -96,75 +87,68 @@ Proof.
     * apply IH2.
 Qed.
 
-(** The amount of repetition in that proof is annoying.  And if
-    we wanted to extend the optimization function to handle other,
-    similar, rewriting opportunities, it would start to be a real
-    problem. We can streamline the proof with _tacticals_, which we
-    turn to, next. *)
+(** 那个证明里的重复很烦人。若想扩展优化函数、
+    处理其他类似的改写机会，这会成为真问题。
+    我们可以用【泛策略】理顺该证明，接下来就讲。 *)
 
 (* ################################################################# *)
-(** * Tacticals *)
+(** * 泛策略 *)
 
-(** _Tacticals_ are tactics that take other tactics as arguments --
-    "higher-order tactics," if you will.  *)
+(** 【泛策略|Tacticals】是以其他策略为参数的策略，
+    也可以说是「高阶策略」。 *)
 
 (* ================================================================= *)
-(** ** The [try] Tactical *)
+(** ** [try] 泛策略 *)
 
-(** If [T] is a tactic, then [try T] is a tactic that is just like [T]
-    except that, if [T] fails, [try T] _successfully_ does nothing at
-    all instead of failing. *)
+(** 若 [T] 是策略，则 [try T] 与 [T] 几乎相同，只是当 [T] 失败时，
+    [try T] 会【成功地】什么也不做，而非失败。 *)
 
 Theorem silly1 : forall n, 1 + n = S n.
-Proof. try reflexivity. (* this just does [reflexivity] *) Qed.
+Proof. try reflexivity. (* 这就只是做了 [reflexivity] *) Qed.
 
 Theorem silly2 : forall (P : Prop), P -> P.
 Proof.
   intros P HP.
   Fail reflexivity.
-  try reflexivity. (* proof state is unchanged *)
+  try reflexivity. (* 证明状态未变 *)
   apply HP.
 Qed.
 
-(** There is no real reason to use [try] in completely manual
-    proofs like these, but it is very useful for doing automated
-    proofs in conjunction with the [;] tactical, which we show
-    next. *)
+(** 在这类完全手工的证明中没有多少理由用 [try]，但当与
+    下面要讲的 [;] 泛策略一起做自动化证明时，它很有用。 *)
 
 (* ================================================================= *)
-(** ** The Sequence Tactical [;] (Simple Form) *)
+(** ** 序列泛策略 [;]（简单形式） *)
 
-(** In its most common form, the sequence tactical, written with
-    semicolon [;], takes two tactics as arguments.  The compound
-    tactic [T; T'] first performs [T] and then performs [T'] on _each
-    subgoal_ generated by [T]. *)
+(** 最常见的形式中，用分号 [;] 写的序列泛策略接受两个策略作参数。
+    复合策略 [T; T'] 先执行 [T]，再在 [T] 生成的【每个子目标】上
+    执行 [T']。 *)
 
-(** For example, consider the following trivial lemma: *)
+(** 例如，考虑下列平凡引理： *)
 
 Lemma simple_semi : forall n, (n + 1 =? 0) = false.
 Proof.
   intros n.
   destruct n eqn:E.
-    (* Leaves two subgoals, which are discharged identically...  *)
+    (* 留下两个子目标，它们的处理方式相同…… *)
     - (* n=0 *) simpl. reflexivity.
     - (* n=Sn' *) simpl. reflexivity.
 Qed.
 
-(** We can simplify this proof using the [;] tactical: *)
+(** 我们可以用 [;] 泛策略简化这个证明： *)
 
 Lemma simple_semi' : forall n, (n + 1 =? 0) = false.
 Proof.
   intros n.
-  (* [destruct] the current goal *)
+  (* 对当前目标做 [destruct] *)
   destruct n;
-  (* then [simpl] each resulting subgoal *)
+  (* 然后对每个得到的子目标做 [simpl] *)
   simpl;
-  (* and do [reflexivity] on each resulting subgoal *)
+  (* 并对每个得到的子目标做 [reflexivity] *)
   reflexivity.
 Qed.
 
-(** Or even more tersely, [destruct] can do the [intro], and [simpl]
-    can be omitted: *)
+(** 或者更简洁地，[destruct] 可以做 [intro]，而 [simpl] 可以省略： *)
 
 Lemma simple_semi'' : forall n, (n + 1 =? 0) = false.
 Proof.
@@ -173,11 +157,9 @@ Qed.
 
 (** **** Exercise: 3 stars, standard (try_sequence) *)
 
-(** Prove the following theorems using [try] and [;]. Like
-    [simple_semi''] above, each proof script should be a sequence [t1;
-    ...; tn.] of tactics, and there should be only one period in
-    between [Proof.] and [Qed.]. Let's call that a "one shot"
-    proof. *)
+(** 用 [try] 与 [;] 证明下列定理。像上面的 [simple_semi''] 一样，
+    每个证明脚本应是策略序列 [t1; ...; tn.]，且 [Proof.] 与
+    [Qed.] 之间只应有一个句点。我们称这样的证明为「一击」证明。 *)
 
 Theorem andb_eq_orb :
   forall (b c : bool),
@@ -202,8 +184,7 @@ Proof. (* FILL IN HERE *) Admitted.
 
 (** [] *)
 
-(** Using [try] and [;] together, we can improve the proof about
-    regular expression optimization. *)
+(** 把 [try] 与 [;] 一起用，可以改进关于正则表达式优化的证明。 *)
 
 Lemma re_opt_e_match' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt_e re.
@@ -214,20 +195,18 @@ Proof.
         | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2
         | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH
         | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2];
-    (* Do the [simpl] for every case here: *)
+    (* 在此对每种情况做 [simpl]： *)
     simpl.
   - (* MEmpty *) apply MEmpty.
   - (* MChar *) apply MChar.
   - (* MApp *)
     destruct re1;
-    (* Most cases follow by the same formula.  Notice that [apply
-       MApp] gives two subgoals: [try apply IH1] is run on _both_ of
-       them and succeeds on the first but not the second; [apply IH2]
-       is then run on this remaining goal. *)
+    (* 多数情况由同一公式得到。注意 [apply MApp] 给出两个子目标：
+       [try apply IH1] 在【两者】上运行，在第一个上成功而第二个上
+       不成功；随后 [apply IH2] 在剩余目标上运行。 *)
     try (apply MApp; try apply IH1; apply IH2).
-    (* The interesting case, on which [try...] does nothing, is when
-       [re1 = EmptyStr]. In this case, we have to appeal to the fact
-       that [re1] matches only the empty string: *)
+    (* 有趣的情形是 [try...] 什么也不做，即 [re1 = EmptyStr]。
+       此时必须诉诸事实：[re1] 只匹配空串。 *)
     inversion Hmatch1. simpl. apply IH2.
   - (* MUnionL *) apply MUnionL. apply IH.
   - (* MUnionR *) apply MUnionR. apply IH.
@@ -236,25 +215,21 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** The Sequence Tactical [;] (Local Form) *)
+(** ** 序列泛策略 [;]（局部形式） *)
 
-(** The sequence tactical [;] also has a more general form than the
-    simple [T; T'] we saw above.  If [T], [T1], ..., [Tn] are tactics,
-    then
+(** 序列泛策略 [;] 还有比上面简单的 [T; T'] 更一般的形式。
+    若 [T], [T1], ..., [Tn] 是策略，则
 
 [[ T; [T1 | T2 | ... | Tn] ]]
 
-    is a tactic that first performs [T] and then locally performs [T1]
-    on the first subgoal generated by [T], locally performs [T2] on
-    the second subgoal, etc.
-
-    So [T; T'] is just special notation for the case when all of the
-    [Ti]'s are the same tactic; i.e., [T; T'] is shorthand for:
+    是这样的策略：先执行 [T]，再在 [T] 生成的第一个子目标上局部
+    执行 [T1]，在第二个子目标上局部执行 [T2]，等等。因此 [T; T']
+    等价于在所有子目标中局部执行 [T']：
 
       T; [T' | T' | ... | T']
 
-    For example, the following proof makes it clear which tactics are
-    used to solve the base case vs. the inductive case.
+    例如，下面的证明清楚显示了哪些策略解基本情形，
+    哪些解归纳情形。
  *)
 
 Theorem app_length : forall (X : Type) (lst1 lst2 : list X),
@@ -264,9 +239,8 @@ Proof.
     [reflexivity | simpl; rewrite IHlst1; reflexivity].
 Qed.
 
-(** The identity tactic [idtac] always succeeds without changing the
-    proof state. We can use it to factor out [reflexivity] in the
-    previous proof. *)
+(** 恒等策略 [idtac] 总是成功且不改变证明状态。我们可以用它把
+    前一证明中的 [reflexivity] 提取出来。 *)
 
 Theorem app_length' : forall (X : Type) (lst1 lst2 : list X),
     length (lst1 ++ lst2) = (length lst1) + (length lst2).
@@ -278,8 +252,7 @@ Qed.
 
 (** **** Exercise: 1 star, standard (notry_sequence) *)
 
-(** Prove the following theorem with a one-shot proof, but this
-    time, do not use [try]. *)
+(** 用一击证明证明下列定理，但这次不要用 [try]。 *)
 
 Theorem add_assoc' : forall n m p : nat,
     n + (m + p) = (n + m) + p.
@@ -287,9 +260,8 @@ Proof. (* FILL IN HERE *) Admitted.
 
 (** [] *)
 
-(** We can use the local form of the sequence tactical to give a
-    slightly neater version of our optimization proof. Two lines
-    change, as shown below with [<===]. *)
+(** 我们可以用序列泛策略的局部形式给出优化证明的略整洁版本。
+    有两行改动，如下用 [<===] 标出。 *)
 
 Lemma re_opt_e_match'' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt_e re.
@@ -300,7 +272,7 @@ Proof.
         | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2
         | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH
         | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2];
-    (* Do the [simpl] for every case here: *)
+    (* 在此对每种情况做 [simpl]： *)
     simpl.
   - (* MEmpty *) apply MEmpty.
   - (* MChar *) apply MChar.
@@ -314,21 +286,92 @@ Proof.
   - (* MStarApp *)  apply MStarApp; [apply IH1 | apply IH2].  (* <=== *)
 Qed.
 
-(* ================================================================= *)
-(** ** The [repeat] Tactical *)
+(** 局部形式也可在策略列表的中间使用 [..]：
 
-(** The [repeat] tactical takes another tactic and keeps
-    applying this tactic until it fails or stops making progress. Here
-    is an example showing that [10] is in a long list: *)
+[[ T; [T1 .. | Tn] ]]
+
+    这样 [T1] 在第一个子目标上执行，[Tn] 在最后一个上执行，
+    [T1] 还在其余所有子目标上执行。 *)
+
+(** 注意 [T1] 与 [..] 之间没有竖线。不过，竖线也可以补上：
+
+[[ T; [T1 | .. | Tn] ]]
+
+    此时没有任何策略执行于第一个与最后一个之间的子目标。
+
+    其他策略可以出现在列表中 [..] 的前面或后面，策略也可以省略：
+
+    - [T; [T1 | T2 .. | Tn' | Tn]]
+    - [T; [T1 ..]]
+    - [T; [.. | Tn]]
+
+    当然，列表中只能有一个 [..]，否则策略该重复多少次就不明确。 *)
+
+(** 作为例子，下面是我们在 [IndProp] 一章中证明过的一个引理： *)
+
+Lemma star_app': forall T (s1 s2 : list T) (re : reg_exp T),
+  s1 =~ Star re ->
+  s2 =~ Star re ->
+  s1 ++ s2 =~ Star re.
+Proof.
+  intros T s1 s2 re H1.
+  remember (Star re) as re' eqn:Eq.
+  induction H1
+    as [|x'|s1 re1 s2' re2 Hmatch1 IH1 Hmatch2 IH2
+        |s1 re1 re2 Hmatch IH|re1 s2' re2 Hmatch IH
+        |re''|s1 s2' re'' Hmatch1 IH1 Hmatch2 IH2].
+  - (* MEmpty *)  discriminate.
+  - (* MChar *)   discriminate.
+  - (* MApp *)    discriminate.
+  - (* MUnionL *) discriminate.
+  - (* MUnionR *) discriminate.
+  - (* MStar0 *)  intros H. apply H.
+  - (* MStarApp *)
+    intros H1. rewrite <- app_assoc.
+    apply MStarApp.
+    + apply Hmatch1.
+    + apply IH2.
+      * apply Eq.
+      * apply H1.
+Qed.
+
+(** 使用 [..]，我们可以把它缩减如下： *)
+
+Lemma star_app'': forall T (s1 s2 : list T) (re : reg_exp T),
+  s1 =~ Star re ->
+  s2 =~ Star re ->
+  s1 ++ s2 =~ Star re.
+Proof.
+  intros T s1 s2 re H1.
+  remember (Star re) as re' eqn:Eq.
+  induction H1
+    as [|x'|s1 re1 s2' re2 Hmatch1 IH1 Hmatch2 IH2
+        |s1 re1 re2 Hmatch IH|re1 s2' re2 Hmatch IH
+        |re''|s1 s2' re'' Hmatch1 IH1 Hmatch2 IH2];
+    [discriminate .. | intros H; apply H | idtac]. (* <=== *)
+  (* MStarApp *)
+  intros H1. rewrite <- app_assoc.
+  apply MStarApp.
+  + apply Hmatch1.
+  + apply IH2.
+    * apply Eq.
+    * apply H1.
+Qed.
+
+(* ================================================================= *)
+(** ** [repeat] 泛策略 *)
+
+(** [repeat] 泛策略接受另一个策略，并不断应用它，
+    直到它失败或不再取得进展。下面是说明如何在长列表中
+    找到 [10] 的示例： *)
 
 Theorem In10 : In 10 [1;2;3;4;5;6;7;8;9;10].
 Proof.
   repeat (try (left; reflexivity); right).
 Qed.
 
-(** The tactic [repeat T] never fails: if the tactic [T] doesn't apply
-    to the original goal, then [repeat] still succeeds without
-    changing the original goal (i.e., it repeats zero times). *)
+(** 策略 [repeat T] 永不失败：若 [T] 不能作用于原目标，
+    [repeat] 仍成功且不改变原目标（即重复零次）。 *)
 
 Theorem In10' : In 10 [1;2;3;4;5;6;7;8;9;10].
 Proof.
@@ -336,20 +379,16 @@ Proof.
   repeat (right; try (left; reflexivity)).
 Qed.
 
-(** The tactic [repeat T] also does not have any upper bound on the
-    number of times it applies [T].  If [T] is a tactic that always
-    succeeds, then repeat [T] will loop forever (e.g., [repeat simpl]
-    loops, since [simpl] always succeeds). Evaluation in Rocq's term
-    language, Gallina, is guaranteed to terminate, but tactic
-    evaluation is not. This does not affect Rocq's logical consistency,
-    however, since the job of [repeat] and other tactics is to guide
-    Rocq in constructing proofs. If the construction process diverges,
-    it simply means that we have failed to construct a proof, not that
-    we have constructed an incorrect proof. *)
+(** 策略 [repeat T] 对应用 [T] 的次数没有上界。若 [T] 总成功，
+    [repeat T] 会永远循环（例如 [repeat simpl]，因为 [simpl]
+    总成功）。Rocq 项语言 Gallina 的求值保证终止，策略求值则
+    不然。这不影响 Rocq 的逻辑一致性：[repeat] 等策略只是
+    引导 Rocq 构造证明。若构造过程发散，只说明我们没能构造
+    出证明，而非构造了错误的证明。 *)
 
 (** **** Exercise: 1 star, standard (ev100)
 
-    Prove that 100 is even. Your proof script should be quite short. *)
+    证明 100 是偶数。你的证明脚本应相当短。 *)
 
 Theorem ev100: ev 100.
 Proof. (* FILL IN HERE *) Admitted.
@@ -357,11 +396,10 @@ Proof. (* FILL IN HERE *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** An Optimization Exercise  *)
+(** ** 一个优化练习 *)
 (** **** Exercise: 4 stars, standard (re_opt) *)
 
-(** Consider this more powerful version of the regular expression
-    optimizer. *)
+(** 考虑这个更强大的正则表达式优化器版本。 *)
 
 Fixpoint re_opt {T:Type} (re: reg_exp T) : reg_exp T :=
   match re with
@@ -380,8 +418,7 @@ Fixpoint re_opt {T:Type} (re: reg_exp T) : reg_exp T :=
   | Char x => Char x
   end.
 
-(* Here is an incredibly tedious manual proof of (one direction of)
-   its correctness: *)
+(* 下面是其正确性（一个方向）的极其繁琐的手工证明： *)
 
 Lemma re_opt_match : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
@@ -573,16 +610,14 @@ Proof.
      * apply IH2.
 Qed.
 
-(* Use the tacticals described so far to shorten the proof. The proof
-   above is about 200 lines. Reduce it to 50 or fewer lines of similar
-   density. Solve each of the seven top-level bullets with a one-shot
-   proof.
+(* 用到目前为止描述的泛策略缩短证明。上面的证明约 200 行。
+   把它减到 50 行或更少，行密度与原证明相当。
+   七个顶层子弹点各用一击证明解决。
 
-   Hint: use a bottom-up approach. First copy-paste the entire proof
-   below. Then automate the innermost bullets first, proceeding
-   outwards. Frequently double-check that the entire proof still
-   compiles. If it doesn't, undo the most recent changes you made
-   until you get back to a compiling proof. *)
+   提示：用自底向上方法。先把下面整个证明复制下来。
+   先自动化最内层子弹点，再向外推进。
+   不时检查整个证明是否仍能编译。若不能，撤销最近的改动，
+   直到回到能编译的证明。 *)
 
 Lemma re_opt_match' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
@@ -590,57 +625,49 @@ Proof.
 (* FILL IN HERE *) Admitted.
 (* Do not modify the following line: *)
 Definition manual_grade_for_re_opt : option (nat*string) := None.
+
 (** [] *)
 
 (* ################################################################# *)
-(** * Tactics that Make Mentioning Names Unnecessary *)
+(** * 免去提及名字的策略 *)
 
-(** So far we have been dependent on knowing the names of
-    hypotheses.  For example, to prove the following simple theorem,
-    we hardcode the name [HP]: *)
+(** 到目前为止我们依赖于知道假设的名字。例如，为证明下列
+    简单定理，我们硬编码了名字 [HP]： *)
 
 Theorem hyp_name : forall (P : Prop), P -> P.
 Proof.
   intros P HP. apply HP.
 Qed.
 
-(** We took the trouble to invent a name for [HP], then we had
-    to remember that name. If we later change the name in one place,
-    we have to change it everywhere. Likewise, if we were to add new
-    arguments to the theorem, we would have to adjust the [intros]
-    list. That makes it challenging to maintain large proofs. So, Rocq
-    provides several tactics that make it possible to write proof
-    scripts that do not hardcode names. *)
+(** 我们费心为 [HP] 起了名字，之后又必须记住它。
+    若后来在一处改名，就得处处改。同样，若给定理增加新参数，
+    就得调整 [intros] 列表。这让维护大型证明变得困难。
+    因此 Rocq 提供若干策略，让证明脚本不必硬编码名字。 *)
 
 (* ================================================================= *)
-(** ** The [assumption] tactic *)
+(** ** [assumption] 策略 *)
 
-(** The [assumption] tactic is useful to streamline the proof
-    above. It looks through the hypotheses and, if it finds the goal
-    as one them, it uses that to finish the proof. *)
+(** [assumption] 策略有助于理顺上面的证明。它查看诸假设，
+    若发现目标就是其中之一，就用它结束证明。 *)
 
 Theorem no_hyp_name : forall (P : Prop), P -> P.
 Proof.
   intros. assumption.
 Qed.
 
-(** Some might argue to the contrary that hypothesis names
-    improve self-documention of proof scripts. Maybe they do,
-    sometimes. But in the case of the two proofs above, the first
-    mentions unnecessary detail, whereas the second could be
-    paraphrased simply as "the conclusion follows from the
-    assumptions."
+(** 有人可能反对说，假设名能改善证明脚本的自我文档化。
+    有时或许如此。但对上面两个证明，第一个提到不必要的细节，
+    第二个则可简单转述为「结论由诸假设推出」。
 
-    Anyway, unlike informal (good) mathematical proofs, Rocq proof
-    scripts are generally not that illuminating to readers. Worries
-    about rich, self-documenting names for hypotheses might be
-    misplaced. *)
+    无论如何，非形式化的（好的）数学证明能启发读者，
+    Rocq 证明脚本通常不然。担心假设要有丰富、自我文档化
+    的名字，可能放错了地方。 *)
 
 (* ================================================================= *)
-(** ** The [contradiction] tactic *)
+(** ** [contradiction] 策略 *)
 
-(** The [contradiction] tactic handles some ad hoc situations where a
-    hypothesis contains [False], or two hypotheses derive [False]. *)
+(** [contradiction] 策略处理一些特殊情形：某个假设含 [False]，
+    或两个假设推出 [False]。 *)
 
 Theorem false_assumed : False -> 0 = 1.
 Proof.
@@ -663,11 +690,10 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** The [subst] tactic *)
+(** ** [subst] 策略 *)
 
-(** The [subst] tactic substitutes away an identifier, replacing
-    it everywhere and eliminating it from the context. That helps
-    us to avoid naming hypotheses in [rewrite]s. *)
+(** [subst] 策略替换掉一个标识符，处处替换并从语境中消去它。
+    这有助于我们在 [rewrite] 中避免给假设命名。 *)
 
 Theorem many_eq : forall (n m o p : nat),
   n = m ->
@@ -685,21 +711,18 @@ Proof.
   intros. subst. reflexivity.
 Qed.
 
-(** Actually there are two forms of this tactic.
+(** 实际上该策略有两种形式。
 
-     - [subst x] finds an assumption [x = e] or [e = x] in the
-       context, replaces [x] with [e] throughout the context and
-       current goal, and removes the assumption from the context.
+     - [subst x] 在语境中找假设 [x = e] 或 [e = x]，
+       在语境与当前目标中处处把 [x] 换成 [e]，并从语境去掉该假设。
 
-     - [subst] substitutes away _all_ assumptions of the form [x = e]
-       or [e = x]. *)
+     - [subst] 替换掉【所有】形如 [x = e] 或 [e = x] 的假设。 *)
 
 (* ================================================================= *)
-(** ** The [constructor] tactic *)
+(** ** [constructor] 策略 *)
 
-(** The [constructor] tactic tries to find a constructor [c] (from the
-    appropriate [Inductive] definition in the current environment)
-    that can be applied to solve the current goal. *)
+(** [constructor] 策略试图找到一个构造子 [c]（来自当前环境中合适的
+    [Inductive] 定义），应用它以解决当前目标。 *)
 
 Check ev_0 : ev 0.
 Check ev_SS : forall n : nat, ev n -> ev (S (S n)).
@@ -708,61 +731,49 @@ Example constructor_example: forall (n:nat),
     ev (n + n).
 Proof.
   induction n; simpl.
-  - constructor. (* applies ev_0 *)
-  - rewrite add_comm. simpl. constructor. (* applies ev_SS *)
+  - constructor. (* 应用 ev_0 *)
+  - rewrite add_comm. simpl. constructor. (* 应用 ev_SS *)
     assumption.
 Qed.
 
-(** Warning: if more than one constructor can apply,
-    [constructor] picks the first one, in the order in which they were
-    defined in the [Inductive] definition. That might not be the one
-    you want. *)
+(** 警告：若有多个构造子可用，[constructor] 按 [Inductive]
+    定义中的顺序选第一个。那可能不是你想要的。 *)
 
 (* ################################################################# *)
-(** * Automatic Solvers *)
+(** * 自动求解器 *)
 
-(** Rocq has several special-purpose tactics that can solve
-    certain kinds of goals in a completely automated way. These
-    tactics are based on sophisticated algorithms developed for
-    verification in specific mathematical or logical domains.
+(** Rocq 有若干专用策略，能以完全自动化的方式解决某类目标。
+    这些策略基于为特定数学或逻辑领域中的验证而开发的复杂算法。
 
-    Some automatic solvers are _decision procedures_, which are
-    algorithms that always terminate, and always give a correct
-    answer. Here, that means that they always find a correct proof, or
-    correctly determine that the goal is invalid.  Other automatic
-    solvers are _incomplete_: they might fail to find a proof of a
-    valid goal. *)
+    有些自动求解器是【判定过程|Decision Procedure】，即总是终止、
+    总给出正确答案的算法。在这里，这意味着它们总能找到正确证明，
+    或正确断定目标无效。另一些自动求解器是【不完备】的：
+    它们可能找不到合法目标的证明。 *)
 
 (* ================================================================= *)
-(** ** Linear Integer Arithmetic: The [lia] Tactic *)
+(** ** 线性整数算术：[lia] 策略 *)
 
-(** The [lia] tactic implements a decision procedure for integer
-    linear arithmetic, a subset of propositional logic and arithmetic.
-    As input it accepts goals constructed as follows:
+(** [lia] 策略实现整数线性算术的判定过程，这是命题逻辑与
+    算术的一个子集。它接受如下构造的目标作输入：
 
-      - variables and constants of type [nat], [Z], and other integer
-        types;
+      - 类型为 [nat]、[Z] 等整数类型的变量与常量；
 
-      - arithmetic operators [+], [-], [*], and [^];
+      - 算术运算符 [+]、[-]、[*] 与 [^]；
 
-      - equality [=] and ordering [<], [>], [<=], [>=]; and
+      - 相等 [=] 与序 [<]、[>]、[<=]、[>=]；以及
 
-      - the logical connectives [/\], [\/], [~], [->], and [<->]; and
-        constants [True] and [False].
+      - 逻辑联结词 [/\]、[\/]、[~]、[->]、[<->]，以及常量
+        [True] 与 [False]。
 
-    _Linear_ goals involve (in)equalities over expressions of the form
-    [c1 * x1 + ... + cn * xn], where [ci] are constants and [xi] are
-    variables.
+    【线性】目标涉及形如 [c1 * x1 + ... + cn * xn] 的表达式上的
+    （不）等式，其中 [ci] 是常量，[xi] 是变量。
 
-    - For linear goals, [lia] will either solve the goal or fail,
-      meaning that the goal is actually invalid.
+    - 对线性目标，[lia] 要么解决目标，要么失败，意味着目标实际无效。
 
-    - For non-linear goals, [lia] will also either solve the goal or
-      fail. But in this case, the failure does not necessarily mean
-      that the goal is invalid -- it might just be beyond [lia]'s
-      reach to prove because of non-linearity.
+    - 对非线性目标，[lia] 要么解决要么失败。但此时失败不一定
+      意味着目标无效，只是因非线性而超出 [lia] 的证明能力。
 
-    Also, [lia] will do [intros] as necessary. *)
+    另外，[lia] 会按需做 [intros]。 *)
 
 From Stdlib Require Import Lia.
 
@@ -773,24 +784,23 @@ Proof. lia. Qed.
 Theorem lia_succeed2 : forall (n m : nat),
     n * m = m * n.
 Proof.
-  lia. (* solvable though non-linear *)
+  lia. (* 虽非线性但可解 *)
 Qed.
 
 Theorem lia_fail1 : 0 = 1.
 Proof.
-  Fail lia. (* goal is invalid *)
+  Fail lia. (* 目标无效 *)
 Abort.
 
 Theorem lia_fail2 : forall (n : nat),
     n >= 1 -> 2 ^ n = 2 * 2 ^ (n - 1).
 Proof.
-  Fail lia. (*goal is non-linear, valid, but unsolvable by lia *)
+  Fail lia. (* 目标非线性、合法，但 lia 不可解 *)
 Abort.
 
-(** There are other tactics that can solve arithmetic goals.  The
-    [ring] and [field] tactics, for example, can solve equations over
-    the algebraic structures of _rings_ and _fields_, from which the
-    tactics get their names. These tactics do not do [intros]. *)
+(** 还有别的策略能解算术目标。例如 [ring] 与 [field] 能解
+    【环】与【域】这些代数结构上的方程，策略名由此而来。
+    这些策略不做 [intros]。 *)
 
 From Stdlib Require Import Ring.
 
@@ -801,15 +811,12 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Equalities: The [congruence] Tactic *)
+(** ** 相等：[congruence] 策略 *)
 
-(** The [lia] tactic makes use of facts about addition and
-    multiplication to prove equalities. A more basic way of treating
-    such formulas is to regard every function appearing in them as
-    a black box: nothing is known about the function's behavior.
-    Based on the properties of equality itself, it is still possible
-    to prove some formulas. For example, [y = f x -> g y = g (f x)],
-    even if we know nothing about [f] or [g]:
+(** [lia] 策略利用加法与乘法的事实来证明等式。
+    处理这类公式更基本的方式，是把其中出现的每个函数都当作黑盒：
+    对函数行为一无所知。仅凭相等本身的性质，仍可证明某些公式。
+    例如 [y = f x -> g y = g (f x)]，即使对 [f] 或 [g] 一无所知：
  *)
 
 Theorem eq_example1 :
@@ -819,24 +826,21 @@ Proof.
   intros. rewrite H. reflexivity.
 Qed.
 
-(** The essential properties of equality are that it is:
+(** 相等的本质性质是：
 
-    - reflexive
+    - 自反
 
-    - symmetric
+    - 对称
 
-    - transitive
+    - 传递
 
-    - a _congruence_: it respects function and predicate
-      application. *)
+    - 【合同|Congruence】：它尊重函数与谓词应用。 *)
 
-(** It is that congruence property that we're using when we
-    [rewrite] in the proof above: if [a = b] then [f a = f b].  (The
-    [ProofObjects] chapter explores this idea further under the
-    name "Leibniz equality".) *)
+(** 上面证明中 [rewrite] 用的正是这一合同性质：
+    若 [a = b] 则 [f a = f b]。（[ProofObjects]一章以
+    「莱布尼茨相等」之名进一步探讨此思想。） *)
 
-(** The [congruence] tactic is a decision procedure for equality with
-    uninterpreted functions and other symbols.  *)
+(** [congruence] 策略是带未解释函数与其他符号的相等的判定过程。 *)
 
 Theorem eq_example1' :
   forall (A B C : Type) (f : A -> B) (g : B -> C) (x : A) (y : B),
@@ -845,8 +849,8 @@ Proof.
   congruence.
 Qed.
 
-(** The [congruence] tactic is able to work with constructors,
-    even taking advantage of their injectivity and distinctness. *)
+(** [congruence] 策略能处理构造子，甚至利用它们的单射性
+    与互异性。 *)
 
 Theorem eq_example2 : forall (n m o p : nat),
     n = m ->
@@ -863,16 +867,13 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Propositions: The [intuition] Tactic *)
+(** ** 命题：[intuition] 策略 *)
 
-(** A _tautology_ is a logical formula that is always
-    provable. A formula is _propositional_ if it does not use
-    quantifiers -- or at least, if quantifiers do not have to be
-    instantiated to carry out the proof. The [intuition] tactic
-    implements a decision procedure for propositional tautologies in
-    Rocq's constructive (that is, intuitionistic) logic. Even if a goal
-    is not a propositional tautology, [intuition] will still attempt
-    to reduce it to simpler subgoals. *)
+(** 【重言式|Tautology】是总可证的逻辑公式。
+    若公式不含量词，或至少证明时不必实例化量词，则它是【命题式】的。
+    [intuition] 策略在 Rocq 的构造性（即直觉主义）逻辑中实现
+    命题重言式的判定过程。即使目标不是命题重言式，
+    [intuition] 仍会试图把它归约为更简单的子目标。 *)
 
 Theorem intuition_succeed1 : forall (P : Prop),
     P -> P.
@@ -885,24 +886,21 @@ Proof. intuition. Qed.
 Theorem intuition_simplify1 : forall (P : Prop),
     ~~P -> P.
 Proof.
-  intuition. (* not a constructively valid formula *)
+  intuition. (* 不是构造性合法的公式 *)
 Abort.
 
 Theorem intuition_simplify2 : forall (x y : nat) (P Q : nat -> Prop),
   x = y /\ (P x -> Q x) /\ P x -> Q y.
 Proof.
-  Fail congruence. (* the propositions stump it *)
-  intuition. (* the [=] stumps it, but it simplifies the propositions *)
+  Fail congruence. (* 命题把它难住 *)
+  intuition. (* [=] 把它难住，但它简化了命题 *)
   congruence.
 Qed.
 
-(** In the previous example, neither [congruence] nor
-    [intuition] alone can solve the goal. But after [intuition]
-    simplifies the propositions involved in the goal, [congruence] can
-    succeed. For situations like this, [intuition] takes an optional
-    argument, which is a tactic to apply to all the unsolved goals
-    that [intuition] generated. Using that we can offer a shorter
-    proof: *)
+(** 在前例中，[congruence] 或 [intuition] 单独都不能解决
+    目标。但 [intuition] 简化目标中涉及的命题之后，[congruence]
+    可成功。对此类情形，[intuition] 接受可选参数：一个策略，
+    作用于 [intuition] 生成的所有未解目标。据此可给出更短的证明： *)
 
 Theorem intuition_simplify2' : forall (x y : nat) (P Q : nat -> Prop),
   x = y /\ (P x -> Q x) /\ P x -> Q y.
@@ -911,14 +909,12 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Exercises with Automatic Solvers *)
+(** ** 与自动求解器的练习 *)
 
 (** **** Exercise: 2 stars, standard (automatic_solvers)
 
-    The exercises below are gleaned from previous chapters, where they
-    were proved with (relatively) long proof scripts. Each should now
-    be provable with just a single invocation of an automatic
-    solver. *)
+    下列练习摘自前面各章，那里用（相对）长的证明脚本证明过。
+    现在每个都应只需一次自动求解器调用即可证明。 *)
 
 Theorem plus_id_exercise_from_basics : forall n m o : nat,
   n = m -> m = o -> n + m = m + o.
@@ -940,23 +936,19 @@ Proof. (* FILL IN HERE *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
-(** * Search Tactics *)
+(** * 搜索策略 *)
 
-(** The automated solvers we just discussed are capable of finding
-    proofs in specific domains. Some of them might pay attention to
-    local hypotheses, but overall they don't make use of any custom
-    lemmas we've proved, or that are provided by libraries that we
-    load.
+(** 刚讨论的自动求解器能在特定领域找证明。有些可能关注局部假设，
+    但总体上它们不用我们证明的自定义引理，也不用所加载库提供的引理。
 
-    Another kind of automation that Rocq provides does just that: the
-    [auto] tactic and its variants search for proofs that can be
-    assembled out of hypotheses and lemmas. *)
+    Rocq 提供的另一类自动化正是做这件事：[auto] 策略及其变体
+    搜索可由假设与引理拼装出的证明。 *)
 
 (* ================================================================= *)
-(** ** The [auto] Tactic *)
+(** ** [auto] 策略 *)
 
-(** Until this chapter, our proof scripts mostly applied relevant
-    hypotheses or lemmas by name, and one at a time. *)
+(** 直到本章，证明脚本大多按名字应用相关假设或引理，
+    而且一次一个。 *)
 
 Example auto_example_1 : forall (P Q R: Prop),
   (P -> Q) -> (Q -> R) -> P -> R.
@@ -965,8 +957,8 @@ Proof.
   apply H2. apply H1. apply H3.
 Qed.
 
-(** The [auto] tactic frees us from this drudgery by _searching_ for a
-    sequence of applications that will prove the goal: *)
+(** [auto] 策略通过【搜索】能证明目标的应用序列，把我们从苦差中
+    解放出来： *)
 
 Example auto_example_1' : forall (P Q R: Prop),
   (P -> Q) -> (Q -> R) -> P -> R.
@@ -974,15 +966,14 @@ Proof.
   auto.
 Qed.
 
-(** The [auto] tactic solves goals that are solvable by any combination of
-     - [intros] and
-     - [apply] (of hypotheses from the local context, by default). *)
+(** [auto] 策略能解决任何可由下列组合解决的目标：
+     - [intros] 与
+     - [apply]（默认用局部语境中的假设）。 *)
 
-(** Using [auto] is always "safe" in the sense that it will
-    never fail and will never change the proof state: either it
-    completely solves the current goal, or it does nothing. *)
+(** 使用 [auto] 总是「安全」的：它永不失败，也永不改变
+    证明状态。要么完全解决当前目标，要么什么也不做。 *)
 
-(** Here is a more interesting example showing [auto]'s power: *)
+(** 下面是更有趣的示例，展示 [auto] 的威力： *)
 
 Example auto_example_2 : forall P Q R S T U : Prop,
   (P -> Q) ->
@@ -995,8 +986,8 @@ Example auto_example_2 : forall P Q R S T U : Prop,
   U.
 Proof. auto. Qed.
 
-(** Proof search could, in principle, take an arbitrarily long time,
-    so there are limits to how far [auto] will search by default. *)
+(** 原则上，证明搜索可能耗时任意久，因此 [auto] 默认搜索深度有
+    上限。 *)
 
 Example auto_example_3 : forall (P Q R S T U: Prop),
   (P -> Q) ->
@@ -1007,16 +998,15 @@ Example auto_example_3 : forall (P Q R S T U: Prop),
   P ->
   U.
 Proof.
-  (* When it cannot solve the goal, [auto] does nothing *)
+  (* 无法解决目标时，[auto] 什么也不做 *)
   auto.
-  (* Optional argument says how deep to search (default is 5) *)
+  (* 可选参数说明搜索多深（默认为 5） *)
   auto 6.
 Qed.
 
-(** The [auto] tactic considers the hypotheses in the current context
-    together with a _hint database_ of other lemmas and constructors.
-    Some common facts about equality and logical operators are
-    installed in the hint database by default. *)
+(** [auto] 策略同时考虑当前语境中的假设，以及一个包含其他引理与
+    构造子的【提示数据库|Hint Database】。关于相等与逻辑运算符的
+    一些常见事实默认已装入该数据库。 *)
 
 Example auto_example_4 : forall P Q R : Prop,
   Q ->
@@ -1024,19 +1014,16 @@ Example auto_example_4 : forall P Q R : Prop,
   P \/ (Q /\ R).
 Proof. auto. Qed.
 
-(** If we want to see which facts [auto] is using, we can use
-    [info_auto] instead. *)
+(** 若想看 [auto] 用了哪些事实，可改用 [info_auto]。 *)
 
 Example auto_example_5 : 2 = 2.
 Proof.
-  (* [auto] subsumes [reflexivity] because [eq_refl] is in the hint
-     database. *)
+  (* [auto] 包含 [reflexivity]，因为 [eq_refl] 在提示数据库中。 *)
   info_auto.
 Qed.
 
-(** We can extend the hint database with theorem [t] just for the
-    purposes of one application of [auto] by writing [auto using
-    t]. *)
+(** 我们可以只在某一次 [auto] 调用期间用 [auto using t]
+    扩展提示数据库。 *)
 
 Lemma le_antisym : forall n m: nat, (n <= m /\ m <= n) -> n = m.
 Proof. intros. lia. Qed.
@@ -1049,22 +1036,19 @@ Proof.
   auto using le_antisym.
 Qed.
 
-(** Of course, in any given development there will probably be
-    some specific constructors and lemmas that are used very often in
-    proofs.  We can add these to a hint database named [db] by writing
+(** 当然，在任一给定开发中，很可能有些构造子与引理在证明里
+    用得很多。我们可写
 
       Create HintDb db.
 
-    to create the database, then
+    创建名为 [db] 的数据库，再写
 
       Hint Resolve T : db.
 
-    to add [T] to the database, where [T] is a top-level theorem or a
-    constructor of an inductively defined proposition (i.e., anything
-    whose type is an implication). We tell [auto] to use that database
-    by writing [auto with db]. Technically creation of the database
-    is optional; Rocq will create it automatically the first time
-    we use [Hint]. *)
+    把 [T] 加入数据库，其中 [T] 是顶层定理，或归纳定义命题的构造子
+    （即任何类型为蕴含的东西）。我们写 [auto with db] 告诉 [auto]
+    使用该数据库。严格说创建数据库是可选的；Rocq 会在首次使用
+    [Hint] 时自动创建。 *)
 
 Create HintDb le_db.
 Hint Resolve le_antisym : le_db.
@@ -1077,27 +1061,25 @@ Proof.
   auto with le_db.
 Qed.
 
-(** As a shorthand, we can write
+(** 作为简写，可写
 
       Hint Constructors c : db.
 
-    to tell Rocq to do a [Hint Resolve] for _all_ of the constructors
-    from the inductive definition of [c].
+    告诉 Rocq 对 [c] 归纳定义的【所有】构造子都做 [Hint Resolve]。
 
-    It is also sometimes necessary to add
+    有时还需要加入
 
       Hint Unfold d : db.
 
-    where [d] is a defined symbol, so that [auto] knows to expand uses
-    of [d], thus enabling further possibilities for applying lemmas that
-    it knows about. *)
+    其中 [d] 是已定义符号，好让 [auto] 知道何时展开 [d]，
+    从而多一些应用已知引理的机会。 *)
 
 Definition is_fortytwo x := (x = 42).
 
 Example auto_example_7: forall x,
   (x <= 42 /\ 42 <= x) -> is_fortytwo x.
 Proof.
-  auto.  (* does nothing *)
+  auto.  (* 什么也不做 *)
 Abort.
 
 Hint Unfold is_fortytwo : le_db.
@@ -1106,33 +1088,28 @@ Example auto_example_7' : forall x,
   (x <= 42 /\ 42 <= x) -> is_fortytwo x.
 Proof. info_auto with le_db. Qed.
 
-(** The "global" database that [auto] always uses is named [core].
-    You can add your own hints to it, but the Rocq manual discourages
-    that, preferring instead to have specialized databases for
-    specific developments. Many of the important libraries have their
-    own hint databases that you can tag in: [arith], [bool], [datatypes]
-    (including lists), etc. *)
+(** [auto] 总是使用的「全局」数据库名为 [core]。
+    你可以往里加自己的提示，但 Rocq 手册不鼓励这样做，
+    更倾向于为特定开发建专用数据库。许多重要库有自己的提示数据库，
+    你可以挂上：[arith]、[bool]、[datatypes]（含列表）等。 *)
 
 Example auto_example_8 : forall (n m : nat),
     n + m = m + n.
 Proof.
-  auto. (* no progress *)
-  info_auto with arith. (* uses [Nat.add_comm] *)
+  auto. (* 无进展 *)
+  info_auto with arith. (* 使用 [Nat.add_comm] *)
 Qed.
 
 (** **** Exercise: 3 stars, standard (re_opt_match_auto) *)
 
-(** Use [auto] to shorten your proof of [re_opt_match] even
-    more. Eliminate all uses of [apply], thus removing the need to
-    name specific constructors and lemmas about regular expressions.
-    The number of lines of proof script won't decrease that much,
-    because [auto] won't be able to find [induction], [destruct], or
-    [inversion] opportunities by itself.
+(** 用 [auto] 进一步缩短 [re_opt_match] 的证明。去掉所有 [apply]，
+    从而不必命名关于正则表达式特定构造子与引理。证明脚本行数不会减
+    多少，因为 [auto] 自己找不到 [induction]、[destruct] 或
+    [inversion] 的机会。
 
-    Hint: again, use a bottom-up approach. Always keep the proof
-    compiling. You might find it easier to return to the original,
-    very long proof, and shorten it, rather than starting with
-    [re_opt_match']; but, either way can work. *)
+    提示：仍用自底向上方法。始终保持证明能编译。
+    回到原来那个很长的证明再缩短，可能比从 [re_opt_match'] 开始
+    更容易；不过两种方式都可行。 *)
 
 Lemma re_opt_match'' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
@@ -1144,9 +1121,8 @@ Definition manual_grade_for_re_opt_match'' : option (nat*string) := None.
 
 (** **** Exercise: 3 stars, advanced, optional (pumping_redux)
 
-    Use [auto], [lia], and any other useful tactics from this chapter
-    to shorten your proof (or the "official" solution proof) of the
-    weak Pumping Lemma exercise from [IndProp]. *)
+    用 [auto]、[lia] 与本章其他有用策略，缩短 [IndProp] 中
+    弱抽泵引理练习的证明（或「官方」解答证明）。 *)
 
 Import Pumping.
 
@@ -1166,9 +1142,8 @@ Definition manual_grade_for_pumping_redux : option (nat*string) := None.
 
 (** **** Exercise: 3 stars, advanced, optional (pumping_redux_strong)
 
-    Use [auto], [lia], and any other useful tactics from this chapter
-    to shorten your proof (or the "official" solution proof) of the
-    stronger Pumping Lemma exercise from [IndProp]. *)
+    用 [auto]、[lia] 与本章其他有用策略，缩短[IndProp]中
+    更强抽泵引理练习的证明（或「官方」解答证明）。 *)
 
 Lemma pumping : forall T (re : reg_exp T) s,
     s =~ re ->
@@ -1186,12 +1161,10 @@ Definition manual_grade_for_pumping_redux_strong : option (nat*string) := None.
 (** [] *)
 
 (* ================================================================= *)
-(** ** The [eauto] variant *)
+(** ** [eauto] 变体 *)
 
-(** There is a variant of [auto] (and other tactics, such as
-    [apply]) that makes it possible to delay instantiation of
-    quantifiers. To motivate this feature, consider again this simple
-    example: *)
+(** [auto]（以及 [apply] 等其他策略）有一个变体，
+    能推迟量词的实例化。先看这个简单示例： *)
 
 Example trans_example1:  forall a b c d,
     a <= b + b * c  ->
@@ -1200,27 +1173,25 @@ Example trans_example1:  forall a b c d,
 Proof.
   intros a b c d H1 H2.
   apply Nat.le_trans with (b + b * c).
-    (* ^ We must supply the intermediate value *)
+    (* ^ 我们必须给出中间值 *)
   - apply H1.
   - simpl in H2. rewrite mul_comm. apply H2.
 Qed.
 
-(** In the first step of the proof, we had to explicitly provide a
-    longish expression to help Rocq instantiate a "hidden" argument to
-    the [le_trans] constructor. This was needed because the definition
-    of [le_trans]...
+(** 证明的第一步必须显式给出一个偏长的表达式，
+    帮 Rocq 为 [le_trans] 实例化「隐藏」参数。原因是
+    [le_trans] 的定义……
 
     le_trans : forall m n o : nat, m <= n -> n <= o -> m <= o
 
-    is quantified over a variable, [n], that does not appear in its
-    conclusion, so unifying its conclusion with the goal state doesn't
-    help Rocq find a suitable value for this variable.  If we leave
-    out the [with], this step fails ("Error: Unable to find an
-    instance for the variable [n]").
+    对不在结论中出现的变量 [n] 做了量化。因此把结论与目标
+    统一，并不能帮 Rocq 找到该变量的取值。若省略 [with]，
+    此步会失败（"Error: Unable to find an instance for the variable
+    [n]"）。
 
-    We already know one way to avoid an explicit [with] clause, namely
-    to provide [H1] as the (first) explicit argument to [le_trans].
-    But here's another way, using the [eapply tactic]: *)
+    我们已知一种避免显式 [with] 子句的办法：把 [H1] 作为
+    [le_trans] 的（第一个）显式参数给出。还有另一种办法：
+    用 [eapply] 策略： *)
 
 Example trans_example1':  forall a b c d,
     a <= b + b * c  ->
@@ -1233,23 +1204,18 @@ Proof.
   - simpl in H2. rewrite mul_comm. apply H2.
 Qed.
 
-(** The [eapply H] tactic behaves just like [apply H] except
-    that, after it finishes unifying the goal state with the
-    conclusion of [H], it does not bother to check whether all the
-    variables that were introduced in the process have been given
-    concrete values during unification.
+(** [eapply H] 与 [apply H] 行为相同，只有一点不同：
+    把目标与 [H] 的结论统一后，它不检查统一过程中引入的
+    变量是否都已得到具体取值。
 
-    If you step through the proof above, you'll see that the goal
-    state at position [1] mentions the _existential variable_ [?n] in
-    both of the generated subgoals.  The next step (which gets us to
-    position [2]) replaces [?n] with a concrete value.  When we start
-    working on the second subgoal (position [3]), we observe that the
-    occurrence of [?n] in this subgoal has been replaced by the value
-    that it was given during the first subgoal. *)
+    若单步走完上面的证明，位置 [1] 的目标在两个子目标中
+    都提到【存在性变量|Existential Variable】[?n]。
+    下一步（位置 [2]）把 [?n] 换成具体值。
+    开始处理第二个子目标（位置 [3]）时，其中的 [?n]
+    已换成第一个子目标中得到的取值。 *)
 
-(** Several of the tactics that we've seen so far, including
-    [exists], [constructor], and [auto], have [e...] variants.  For
-    example, here's a proof using [eauto]: *)
+(** 迄今见过的若干策略，包括 [exists]、[constructor] 与
+    [auto]，都有 [e...] 变体。例如，下面用 [eauto] 的证明： *)
 
 Example trans_example2:  forall a b c d,
     a <= b + b * c  ->
@@ -1260,46 +1226,38 @@ Proof.
   info_eauto using Nat.le_trans.
 Qed.
 
-(** The [eauto] tactic works just like [auto], except that it
-    uses [eapply] instead of [apply].
+(** [eauto] 策略与 [auto] 相同，只是它用 [eapply] 而非
+    [apply]。
 
-    Pro tip: One might think that, since [eapply] and [eauto] are more
-    powerful than [apply] and [auto], it would be a good idea to use
-    them all the time.  Unfortunately, they are also significantly
-    slower -- especially [eauto].  Rocq experts tend to use [apply] and
-    [auto] most of the time, only switching to the [e] variants when
-    the ordinary variants don't do the job. *)
+    专业提示：有人可能以为，既然 [eapply] 与 [eauto] 比 [apply]
+    与 [auto] 更强，就该一直用它们。不幸的是，它们也明显更慢，
+    尤其是 [eauto]。Rocq 专家多数时候仍用 [apply] 与 [auto]，
+    只在普通变体不够用时才切换到带 [e] 的变体。 *)
 
 (* ################################################################# *)
-(** * Ltac: The Tactic Language *)
+(** * Ltac：策略语言 *)
 
-(** Most of the tactics we have been using are implemented in
-    OCaml, where they are able to use an API to access Rocq's internal
-    structures at a low level. But this is seldom worth the trouble
-    for ordinary Rocq users.
+(** 我们一直在用的多数策略用 OCaml 实现，经 API 在底层
+    访问 Rocq 内部结构。但对普通用户，这很少值得麻烦。
 
-    Rocq has a high-level language called Ltac for programming new
-    tactics in Rocq itself, without having to escape to OCaml.
-    Actually we've been using Ltac all along -- anytime we are in
-    proof mode, we've been writing Ltac programs. At their most basic,
-    those programs are just invocations of built-in tactics.  The
-    tactical constructs we learned at the beginning of this chapter
-    are also part of Ltac.
+    Rocq 有高层语言 Ltac，可在 Rocq 自身中编程新策略，
+    而不必逃到 OCaml。其实我们一直在用 Ltac：处于证明模式时，
+    写的便是 Ltac 程序。最简单时，这些程序只是对内建策略
+    的调用。本章开头学的泛策略构造也是 Ltac 的一部分。
 
-    What we turn to, next, is ways to use Ltac to reduce the amount of
-    proof script we have to write ourselves. *)
+    接下来讲如何用 Ltac 减少必须亲笔写的证明脚本量。 *)
 
 (* ================================================================= *)
-(** ** Ltac Functions *)
+(** ** Ltac 函数 *)
 
-(** Here is a simple [Ltac] example: *)
+(** 这里有个简单的 [Ltac] 示例： *)
 
 Ltac simpl_and_try tac := simpl; try tac.
 
-(** This defines a new tactic called [simpl_and_try] that takes one
-    tactic [tac] as an argument and is defined to be equivalent to
-    [simpl; try tac]. Now writing "[simpl_and_try reflexivity.]" in a
-    proof will be the same as writing "[simpl; try reflexivity.]" *)
+(** 这定义了名为 [simpl_and_try] 的新策略，它以一个策略 [tac]
+    为参数，定义为等价于 [simpl; try tac]。现在在证明中写
+    "[simpl_and_try reflexivity.]" 等同于写
+    "[simpl; try reflexivity.]" *)
 
 Example sat_ex1 : 1 + 1 = 2.
 Proof. simpl_and_try reflexivity. Qed.
@@ -1307,14 +1265,12 @@ Proof. simpl_and_try reflexivity. Qed.
 Example sat_ex2 : forall (n : nat), 1 - 1 + n + 1 = 1 + n.
 Proof. simpl_and_try reflexivity. lia. Qed.
 
-(** Of course, that little tactic is not so useful. But it
-    demonstrates that we can parameterize Ltac-defined tactics, and
-    that their bodies are themselves tactics that will be run in the
-    context of a proof. So Ltac can be used to create functions on
-    tactics. *)
+(** 当然，那个小策略没那么有用。但它表明：我们可以参数化
+    Ltac 定义的策略，且它们的体本身是在证明语境中运行的策略。
+    因此 Ltac 可用来创建作用于策略的函数。 *)
 
-(** For a more useful tactic, consider these three proofs from
-    [Basics], and how structurally similar they all are: *)
+(** 为得到更有用的策略，考虑[Basics]中的三个证明，
+    以及它们在结构上何等相似： *)
 
 Theorem plus_1_neq_0 : forall n : nat,
   (n + 1) =? 0 = false.
@@ -1343,11 +1299,11 @@ Proof.
     + reflexivity.
 Qed.
 
-(** We can factor out the common structure:
+(** 我们可以提取公共结构：
 
-    - Do a destruct.
+    - 做一次 destruct。
 
-    - For each branch, finish with [reflexivity] -- if possible. *)
+    - 对每个分支，若可能则用 [reflexivity] 收尾。 *)
 
 Ltac destructpf x :=
   destruct x; try reflexivity.
@@ -1367,8 +1323,8 @@ Qed.
 
 (** **** Exercise: 1 star, standard (andb3_exchange)
 
-    Re-prove the following theorem from [Basics], using only
-    [intros] and [destructpf]. You should have a one-shot proof. *)
+    只用 [intros] 与 [destructpf] 重新证明[Basics]中的
+    下列定理。你应得到一击证明。 *)
 
 Theorem andb3_exchange :
   forall b c d, andb (andb b c) d = andb (andb b d) c.
@@ -1377,8 +1333,7 @@ Proof. (* FILL IN HERE *) Admitted.
 
 (** **** Exercise: 2 stars, standard (andb_true_elim2)
 
-    The following theorem from [Basics] can't be proved with
-    [destructpf]. *)
+    [Basics]中的下列定理不能用 [destructpf] 证明。 *)
 
 Theorem andb_true_elim2 : forall b c : bool,
   andb b c = true -> c = true.
@@ -1390,24 +1345,22 @@ Proof.
     + rewrite H. reflexivity.
 Qed.
 
-(** Uncomment the definition of [destructpf'], below, and define your
-    own, improved version of [destructpf]. Use it to prove the
-    theorem. *)
+(** 取消下面 [destructpf'] 定义的注释，并定义你自己改进版的
+    [destructpf]。用它证明该定理。 *)
 
 (*
 Ltac destructpf' x := ...
 *)
 
-(** Your one-shot proof should need only [intros] and
-    [destructpf']. *)
+(** 你的一击证明应只需 [intros] 与 [destructpf']。 *)
 
 Theorem andb_true_elim2' : forall b c : bool,
     andb b c = true -> c = true.
 Proof. (* FILL IN HERE *) Admitted.
 
-(** Double-check that [intros] and your new [destructpf'] still
-    suffice to prove this earlier theorem -- i.e., that your improved
-    tactic is general enough to still prove it in one shot: *)
+(** 再检查 [intros] 与新的 [destructpf'] 是否仍足以证明
+    更早的那个定理。也就是说，改进后的策略是否仍足够一般、
+    能一击证明它： *)
 
 Theorem andb3_exchange' :
   forall b c d, andb (andb b c) d = andb (andb b d) c.
@@ -1415,10 +1368,9 @@ Proof. (* FILL IN HERE *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Ltac Pattern Matching *)
+(** ** Ltac 模式匹配 *)
 
-(** Here is another common proof pattern that we have seen in
-    many simple proofs by induction: *)
+(** 这是许多简单归纳证明中见过的另一个常见证明模式： *)
 
 Theorem app_nil_r : forall (X : Type) (lst : list X),
     lst ++ [] = lst.
@@ -1428,14 +1380,12 @@ Proof.
   - simpl. rewrite IHt. reflexivity.
 Qed.
 
-(** At the point we [rewrite], we can't substitute away [t]: it
-    is present on both sides of the equality in the inductive
-    hypothesis [IHt : t ++ [] = t]. How can we pick out which
-    hypothesis to rewrite in an Ltac tactic?
+(** 在 [rewrite] 处我们不能替换掉 [t]：它出现在归纳假设
+    [IHt : t ++ [] = t] 中等式的两边。如何在 Ltac 中挑出
+    该改写哪个假设？
 
-    To solve this and other problems, Ltac contains a pattern-matching
-    tactic [match goal].  It allows us to match against the _proof
-    state_ rather than against a program. *)
+    为解决这类问题，Ltac 含模式匹配策略 [match goal]。
+    它允许我们对【证明状态】匹配，而非对程序匹配。 *)
 
 Theorem match_ex1 : True.
 Proof.
@@ -1444,37 +1394,29 @@ Proof.
   end.
 Qed.
 
-(** The syntax is similar to a [match] in Gallina (Rocq's term
-    language), but has some new features:
+(** 语法类似 Gallina（Rocq 项语言）中的 [match]，
+    但有一些新特点：
 
-    - The word [goal] here is a keyword, rather than an expression
-      being matched. It means to match against the proof state, rather
-      than a program term.
+    - 这里的 [goal] 是关键字，而非被匹配的表达式。它表示对证明状态
+      匹配，而非对程序项匹配。
 
-    - The square brackets around the pattern can often be omitted, but
-      they do make it easier to visually distinguish which part of the
-      code is the pattern.
+    - 模式周围的方括号常可省略，但它们确实便于视觉区分代码中
+      哪部分是模式。
 
-    - The turnstile [|-] separates the hypothesis patterns (if any)
-      from the conclusion pattern. It represents the big horizontal
-      line shown by your IDE in the proof state: the hypotheses are to
-      the left of it, the conclusion is to the right.
+    - 推演符号 [|-] 把假设模式（若有的）与结论模式分开。
+      它表示 IDE 在证明状态中显示的大横线：假设在其左，结论在其右。
 
-    - The hypotheses in the pattern need not completely describe all
-      the hypotheses present in the proof state. It is fine for there
-      to be additional hypotheses in the proof state that do not match
-      any of the patterns. The point is for [match goal] to pick out
-      particular hypotheses of interest, rather than fully specify the
-      proof state.
+    - 模式中的假设不必完全描述证明状态中的全部假设。
+      证明状态中另有不匹配任何模式的假设也没关系。
+      要点是让 [match goal] 挑出感兴趣的特定假设，
+      而非完全指定证明状态。
 
-    - The right-hand side of a branch is a tactic to run, rather than
-      a program term.
+    - 分支右侧是要运行的策略，而非程序项。
 
-    The single branch above therefore specifies to match a goal whose
-    conclusion is the term [True] and whose hypotheses may be anything.
-    If such a match occurs, it will run [apply I]. *)
+    因此，上面的单个分支匹配这样的目标：结论为 [True]，
+    假设可以是任何东西。匹配成功时运行 [apply I]。 *)
 
-(** There may be multiple branches, which are tried in order. *)
+(** 可能有多个分支，按顺序尝试。 *)
 
 Theorem match_ex2 : True /\ True.
 Proof.
@@ -1484,9 +1426,8 @@ Proof.
   end.
 Qed.
 
-(** To see what branches are being tried, it can help to insert calls
-    to the identity tactic [idtac]. It optionally accepts an argument
-    to print out as debugging information. *)
+(** 为查看正在尝试哪些分支，可插入恒等策略 [idtac] 的调用。
+    它可选接受一个参数，打印为调试信息。 *)
 
 Theorem match_ex2' : True /\ True.
 Proof.
@@ -1496,14 +1437,11 @@ Proof.
   end.
 Qed.
 
-(** Only the second branch was tried. The first one did not match the
-    goal. *)
+(** 只尝试了第二个分支。第一个未匹配目标。 *)
 
-(** The semantics of the tactic [match goal] have a big
-    difference with the semantics of the term [match].  With the
-    latter, the first matching pattern is chosen, and later branches
-    are never considered. In fact, an error is produced if later
-    branches are known to be redundant. *)
+(** 策略 [match goal] 的语义与项 [match] 的语义很不同。
+    对后者，选中第一个匹配模式后，其后的分支永不再考虑。
+    若其后分支已知冗余，还会报错。 *)
 
 Fail Definition redundant_match (n : nat) : nat :=
   match n with
@@ -1511,9 +1449,9 @@ Fail Definition redundant_match (n : nat) : nat :=
   | 0 => 1
   end.
 
-(** But with [match goal], if the tactic for the branch fails,
-    pattern matching continues with the next branch, until a branch
-    succeeds, or all branches have failed. *)
+(** 但对 [match goal]，若某分支的策略失败，
+    模式匹配会继续尝试下一分支，直到某分支成功，
+    或所有分支都失败。 *)
 
 Theorem match_ex2'' : True /\ True.
 Proof.
@@ -1523,9 +1461,8 @@ Proof.
   end.
 Qed.
 
-(** The first branch was tried but failed, then the second
-    branch was tried and succeeded. If all the branches fail, the
-    [match goal] fails. *)
+(** 第一个分支被尝试但失败，随后第二个分支被尝试并成功。
+    若所有分支都失败，则 [match goal] 失败。 *)
 
 Theorem match_ex2''' : True /\ True.
 Proof.
@@ -1535,9 +1472,8 @@ Proof.
   end.
 Abort.
 
-(** Next, let's try matching against hypotheses. We can bind a
-    hypothesis name, as with [H] below, and use that name on the
-    right-hand side of the branch. *)
+(** 接下来试着对假设匹配。我们可以绑定假设名，
+    如下面的 [H]，并在分支右侧使用该名字。 *)
 
 Theorem match_ex3 : forall (P : Prop), P -> P.
 Proof.
@@ -1547,10 +1483,8 @@ Proof.
   end.
 Qed.
 
-(** The actual name of the hypothesis is of course [HP], but the
-    pattern binds it as [H]. Using [idtac], we can even observe the
-    actual name: stepping through the following proof causes "HP" to
-    be printed. *)
+(** 假设的实际名字当然是 [HP]，但模式把它绑定为 [H]。
+    用 [idtac] 甚至能观察实际名字：单步走下面的证明会打印 "HP"。 *)
 
 Theorem match_ex3' : forall (P : Prop), P -> P.
 Proof.
@@ -1560,14 +1494,12 @@ Proof.
   end.
 Qed.
 
-(** We'll keep using [idtac] for awhile to observe the behavior
-    of [match goal], but, note that it isn't necessary for the
-    successful proof of any of the following examples.
+(** 我们会继续用一阵 [idtac] 以观察 [match goal] 的行为，
+    但注意：它对下列各例的成功证明并非必需。
 
-    If there are multiple hypotheses that match, which one does Ltac
-    choose? Here is a big difference with regular [match] against
-    terms: Ltac will try all possible matches until one succeeds (or
-    all have failed). *)
+    若有多个匹配的假设，Ltac 选哪一个？这与对项的普通 [match]
+    有很大不同：Ltac 会尝试所有可能的匹配，直到某个成功
+    （或全部失败）。 *)
 
 Theorem match_ex4 : forall (P Q : Prop), P -> Q -> P.
 Proof.
@@ -1577,14 +1509,11 @@ Proof.
   end.
 Qed.
 
-(** That example prints "HQ" followed by "HP". Ltac first
-    matched against the most recently introduced hypothesis [HQ] and
-    tried applying it. That did not solve the goal. So Ltac
-    _backtracks_ and tries the next most-recent matching hypothesis,
-    which is [HP]. Applying that does succeed. *)
+(** 该例先打印 "HQ" 再打印 "HP"。Ltac 先匹配最近引入的
+    假设 [HQ] 并尝试应用。那没有解决目标。于是 Ltac【回溯】，
+    尝试次近的匹配假设 [HP]。应用它成功了。 *)
 
-(** But if there were no successful hypotheses, the entire match
-    would fail: *)
+(** 但若没有成功的假设，整个匹配会失败： *)
 
 Theorem match_ex5 : forall (P Q R : Prop), P -> Q -> R.
 Proof.
@@ -1594,10 +1523,9 @@ Proof.
   end.
 Abort.
 
-(** So far we haven't been very demanding in how to match
-    hypotheses. The _wildcard_ (aka _joker_) pattern we've used
-    matches everything. We could be more specific by using
-    _metavariables_: *)
+(** 到目前为止我们对如何匹配假设要求不高。
+    用过的【通配符】（又称【百搭】）模式匹配一切。
+    可以用【元变量】更具体一些： *)
 
 Theorem match_ex5 : forall (P Q : Prop), P -> Q -> P.
 Proof.
@@ -1607,25 +1535,19 @@ Proof.
   end.
 Qed.
 
-(** Note that this time, the only hypothesis printed by [idtac]
-    is [HP]. The [HQ] hypothesis is ruled out, because it does not
-    have the form [?X |- ?X].
+(** 注意这次 [idtac] 打印的唯一假设是 [HP]。
+    [HQ] 被排除，因为它不具有 [?X |- ?X] 形式。
 
-    The occurrences of [?X] in that pattern are as _metavariables_
-    that stand for the same term appearing both as the type of
-    hypothesis [H] and as the conclusion of the goal.
+    该模式中 [?X] 的出现作为【元变量】，代表同一项：
+    它既是假设 [H] 的类型，也是目标的结论。
 
-    (The syntax of [match goal] requires that [?] to distinguish
-    metavariables from other identifiers that might be in
-    scope. However, the [?] is used only in the pattern. On the
-    right-hand side of the branch, it's actually required to drop the
-    [?].) *)
+    （[match goal] 的语法用 [?] 区分元变量与作用域中可能
+    出现的其他标识符。[?] 只用在模式中；分支右侧必须去掉
+    [?]。） *)
 
-(** Now we have seen yet another difference between [match goal]
-    and regular [match] against terms: [match goal] allows a
-    metavariable to be used multiple times in a pattern, each time
-    standing for the same term.  The regular [match] does not allow
-    that: *)
+(** 现在又看到 [match goal] 与对项的普通 [match]
+    的另一处不同：[match goal] 允许元变量在模式中多次出现，
+    每次都代表同一项。普通 [match] 不允许： *)
 
 Fail Definition dup_first_two_elts (lst : list nat) :=
   match lst with
@@ -1633,14 +1555,11 @@ Fail Definition dup_first_two_elts (lst : list nat) :=
   | _ => false
   end.
 
-(** The technical term for this is _linearity_: regular [match]
-    requires pattern variables to be _linear_, meaning that they are
-    used only once. Tactic [match goal] permits _non-linear_
-    metavariables, meaning that they can be used multiple times in a
-    pattern and must bind the same term each time. *)
+(** 术语是【线性】：普通 [match] 要求模式变量是【线性】的，
+    即只使用一次。策略 [match goal] 允许【非线性】元变量，
+    即可在模式中多次使用，且每次必须绑定同一项。 *)
 
-(** Now that we've learned a bit about [match goal], let's return
-    to the proof pattern of some simple inductions: *)
+(** 既然已了解一点 [match goal]，回到一些简单归纳的证明模式： *)
 
 Theorem app_nil_r' : forall (X : Type) (lst : list X),
     lst ++ [] = lst.
@@ -1650,7 +1569,7 @@ Proof.
   - simpl. rewrite IHt. reflexivity.
 Qed.
 
-(** With [match goal], we can automate that proof pattern: *)
+(** 用 [match goal]，可以自动化该证明模式： *)
 
 Ltac simple_induction t :=
   induction t; simpl;
@@ -1665,8 +1584,7 @@ Proof.
   intros X lst. simple_induction lst.
 Qed.
 
-(** That works great! Here are two other proofs that follow the same
-    pattern. *)
+(** 效果很好！下面是遵循同一模式的另外两个证明。 *)
 
 Theorem add_assoc'' : forall n m p : nat,
     n + (m + p) = (n + m) + p.
@@ -1697,15 +1615,13 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Using [match goal] to Prove Tautologies *)
+(** ** 用 [match goal] 证明重言式 *)
 
-(** The Ltac source code of [intuition] can be found in the GitHub
-    repo for Rocq in [theories/Init/Tauto.v]. At heart, it is a big
-    loop that runs [match goal] to find propositions it can [apply]
-    and [destruct].
+(** [intuition] 的 Ltac 源码可在 Rocq 的 GitHub 仓库
+    [theories/Init/Tauto.v] 中找到。本质上它是个大循环，
+    运行 [match goal] 以找出可 [apply] 与 [destruct] 的命题。
 
-    Let's build our own simplified "knock off" of [intuition]. Here's
-    a start on implication: *)
+    我们来构建自己简化版的 [intuition]。从蕴含开始： *)
 
 Ltac imp_intuition :=
   repeat match goal with
@@ -1714,26 +1630,21 @@ Ltac imp_intuition :=
          | [ H1 : ?P -> ?Q, H2 : ?P |- _ ] => apply H1 in H2
          end.
 
-(** That tactic repeatedly matches against the goal until the match
-    fails to make progress. At each step, the [match goal] does one of
-    three things:
+(** 该策略反复对目标匹配，直到匹配不再取得进展。每一步中，
+    [match goal] 做三件事之一：
 
-    - Finds that the conclusion is already in the hypotheses, in which
-      case the goal is finished.
+    - 发现结论已在假设中，此时目标完成。
 
-    - Finds that the conclusion is a quantification, in which case it
-      is introduced. Since implication [P -> Q] is itself a
-      quantification [forall (_ : P), Q], this case handles introduction of
-      implications, too.
+    - 发现结论是量化句，此时引入它。由于蕴含 [P -> Q] 本身
+      是量化句 [forall (_ : P), Q]，该情形也处理蕴含的引入。
 
-    - Finds that two formulas of the form [?P -> ?Q] and [?P] are in
-      the hypotheses. This is the first time we've seen an example of
-      matching against two hypotheses simultaneously.  Note that the
-      metavariable [?P] is once more non-linear: the same formula must
-      occur in two different hypotheses.  In this case, the tactic
-      uses forward reasoning to change hypothesis [H2] into [?Q].
+    - 发现假设中有形如 [?P -> ?Q] 与 [?P] 的两个公式。
+      这是我们第一次同时对两个假设做匹配。
+      注意元变量 [?P] 再次是非线性的：同一公式必须出现在
+      两个不同假设中。此时策略用正向推理把假设 [H2]
+      变成 [?Q]。
 
-    Already we can prove many theorems with this tactic: *)
+    我们已能用该策略证明许多定理： *)
 
 Example imp1 : forall (P : Prop), P -> P.
 Proof. imp_intuition. Qed.
@@ -1744,14 +1655,10 @@ Proof. imp_intuition. Qed.
 Example imp3 : forall (P Q R : Prop), (P -> Q -> R) -> (Q -> P -> R).
 Proof. imp_intuition. Qed.
 
-(** Suppose we were to add a new logical connective: [nor], the "not
-    or" connective. *)
+(** 假设要加一个新的逻辑联结词：[nor]，即「非或」联结词。 *)
 
 Inductive nor (P Q : Prop) :=
 | stroke : ~P -> ~Q -> nor P Q.
-
-(** Classically, [nor P Q] would be equivalent to [~(P \/ Q)].  But
-    constructively, only one direction of that is provable. *)
 
 Theorem nor_not_or : forall (P Q : Prop),
     nor P Q -> ~ (P \/ Q).
@@ -1759,8 +1666,7 @@ Proof.
   intros. destruct H. unfold not. intros. destruct H. auto. auto.
 Qed.
 
-(** Some other usual theorems about [nor] are still provable,
-    though. *)
+(** 不过关于 [nor] 的其他常见定理仍可证。 *)
 
 Theorem nor_comm : forall (P Q : Prop),
     nor P Q <-> nor Q P.
@@ -1780,20 +1686,17 @@ Qed.
 
 (** **** Exercise: 4 stars, advanced (nor_intuition) *)
 
-(** Create your own tactic [nor_intuition]. It should be able to
-    prove the three theorems above -- [nor_not_and], [nor_comm], and
-    [nor_not] -- fully automatically. You may not use [intuition] or
-    any other automated solvers in your solution.
+(** 创建你自己的策略 [nor_intuition]。它应能全自动证明上面三个
+    定理，[nor_not_and]、[nor_comm] 与 [nor_not]。解答中不得使用
+    [intuition] 或任何其他自动求解器。
 
-    Begin by copying the code from [imp_intuition]. You will then need
-    to expand it to handle conjunctions, negations, bi-implications,
-    and [nor]. *)
+    先从 [imp_intuition] 的代码复制开始。然后需要扩展它以处理
+    合取、否定、双蕴含与 [nor]。 *)
 
 (* Ltac nor_intuition := ... *)
 
-(** Each of the three theorems below, and many others involving these
-    logical connectives, should be provable with just
-    [Proof. nor_intuition. Qed.] *)
+(** 下面三个定理，以及涉及这些逻辑联结词的许多其他定理，
+    应只需 [Proof. nor_intuition. Qed.] 即可证明。 *)
 
 Theorem nor_comm' : forall (P Q : Prop),
     nor P Q <-> nor Q P.
@@ -1811,18 +1714,18 @@ Definition manual_grade_for_nor_intuition : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
-(** * Review *)
+(** * 复习 *)
 
-(** We've learned a lot of new features and tactics in this chapter:
+(** 本章学了许多新特性与策略：
 
-    - [try], [;], [repeat]
+    - [try]、[;]、[repeat]
 
-    - [assumption], [contradiction], [subst], [constructor]
+    - [assumption]、[contradiction]、[subst]、[constructor]
 
-    - [lia], [congruence], [intuition]
+    - [lia]、[congruence]、[intuition]
 
-    - [auto], [eauto], [eapply]
+    - [auto]、[eauto]、[eapply]
 
-    - Ltac functions and [match goal] *)
+    - Ltac 函数与 [match goal] *)
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

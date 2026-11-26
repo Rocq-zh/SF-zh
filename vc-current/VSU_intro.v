@@ -1,68 +1,81 @@
-(** * VSU_intro: Introduction to Verified Software Units *)
+(** * VSU_intro: 经验证软件单元导论 *)
 
 (* ################################################################# *)
-(** * Looking back: single-module programs *)
+(** * 回顾：单模块程序 *)
 
-(** You've now seen how to verify programs that use many of C's data
-  structures (arrays, pointers, structs, integers) and control
-  structures (functions, if-then-else, loops), and abstraction
-  structures (data abstraction, module interfaces).  The capstone exercise
-  (hash tables) demonstrated all of these at once, in addition to a
-  key concept: layering the proof using a functional model,
-  so that proofs about the properties of the functional model ([Hashfun])
-  cleanly separate from the implementation proof ([Verif_hash]) showing
-  that the C program refines the functional model. *)
+(** 你现在已经见过许多 C 程序的验证。
+  它们用到的数据结构有数组、指针、结构体与整数；
+  控制结构有函数、if-then-else 与循环；
+  还有抽象结构，如数据抽象与模块接口。
+  综合习题（哈希表）一次演示了以上全部内容，
+  外加一个关键概念：用【函数模型|Functional Model】
+  给证明分层。关于函数模型性质的证明（[Hashfun]）
+  与实现证明（[Verif_hash]）因此分开，
+  后者表明 C 程序【精化|Refinement】了该函数模型。 *)
 
 (* ################################################################# *)
-(** * Next: modular verification of modular programs *)
+(** * 接下来：模块化程序的模块化验证 *)
 
-(** VST's facility for verifying modular programs is called "Verified
-   Software Units,"  designed and implemented by Lennart Beringer.
+(** VST 用于验证模块化程序的设施称为
+   「【经验证软件单元|Verified Software Unit】」，
+   由 Lennart Beringer 设计与实现。
 
-   A program module in C
-  - is implemented in one or more .c files;
-  - exports some set of functions (an API) described in a .h file
-  - (perhaps) has some private functions that are not exported
-  - imports from other modules, various sets of functions described in .h files
-  - (perhaps) manipulates data structures whose representations should be kept private from client modules
-  - (perhaps) has global variables of its own that (perhaps) other modules should not directly manipulate
+   C 中的程序模块
+  - 实现于一个或多个 .c 文件；
+  - 导出由 .h 文件描述的某些函数（一个 API）
+  - （或许）有一些不导出的私有函数
+  - 从其他模块导入若干组函数，也由 .h 文件描述
+  - （或许）操作这样的数据结构：
+    其表示应对客户端模块保密
+  - （或许）拥有自己的全局变量，
+    而其他模块（或许）不应直接操作这些变量
 
-  Although the C programming language has the notion of [static] functions
-  and variables that are "global" only within a .c file, and not exported from
-  that .c file, we will not rely on this feature;
-  - in part because a single "module" may be implemented in more than one .c file, to which the [static] keyword does not generalize;
-  - in part because we will use Verifiable C's  "VSU" facility to enforce this kind of locality.
+  C 有 [static] 函数与变量的概念。
+  它们仅在某个 .c 文件内部「全局」，不从该文件导出。
+  但我们并不依赖这一特性：
+  - 一个「模块」可能分散在多个 .c 文件中，
+    [static] 关键字无法覆盖这种情况；
+  - 我们将用可验证 C 的「VSU」设施
+    强制这种【局部性|Locality】。
 
-  Therefore the private functions and private variables of a module will
-  be [extern] in the C sense.
+  因此，模块的私有函数与私有变量
+  在 C 的意义上将是 [extern] 的。
 
-  The C programs you have already seen in previous chapters -- stack, strlib, hash --
-  are already written as program modules in this sense.  But the VST
-  verifications in [Verif_stack], [Verif_hash], don't enforce
-  data abstraction, and don't show you how to link the modules together.
-  That is a job for VSU - Verified Software Units -- and the next chapters
-  show how to verify those same .c programs in the VSU style.
+  你在前面各章已经见过的 C 程序
+  （stack、strlib、hash）在此意义上
+  已经写成了程序模块。但 [Verif_stack]、
+  [Verif_hash] 中的 VST 验证
+  并未强制【数据抽象|Data Abstraction】，
+  也没教你如何把模块链接在一起。
+  这是 VSU（经验证软件单元）的工作。
+  接下来的各章将展示如何以 VSU 风格
+  验证同样那些 .c 程序。
 
-   VSU verification of a module (for example, "Stack") usually comprises these separate files:
-   - [Model_stack.v],  the functional model, just in the sense that [hash.v] is the
-       functional model for our hash table.  But the functional model for stacks
-       is so simple -- just Rocq lists -- that we will merge that into Spec_stack.v.
-   - [Spec_stack.v], the API specification of the stack module.  This is the one that
-       clients import; it contains (for example) funspecs and the names of
-       abstract data types (ADTs).  The important thing is that it contains
-       nothing about the _implementation_ of the function bodies, or
-       the representations of ADTs, or any mention of internal functions
-       that are not meant to be exported through the API.
-   - [VSU_stack.v] is the proof that the implementation of the stack module,
-        [stack.c], correctly implements the API spec in [Spec_stack.v].
+   对一个模块（例如「Stack」）的 VSU 验证
+   通常包含这些独立文件：
+   - [Model_stack.v]，函数模型。
+     正如 [hash.v] 是哈希表的函数模型，
+     它是栈的函数模型。
+     但栈的函数模型很简单（就是 Rocq 列表），
+     我们将把它并入 Spec_stack.v。
+   - [Spec_stack.v]，栈模块的 API 规约。
+     客户端导入的就是这个文件。它包含（例如）
+     函数规约与抽象数据类型（ADT）的名字。
+     它不含函数体_实现_的任何内容，
+     不含 ADT 的表示，
+     也不提及任何不打算经 API 导出的内部函数。
+   - [VSU_stack.v] 是这样的证明：
+         栈模块的实现 [stack.c]
+         正确实现了 [Spec_stack.v] 中的 API 规约。
 *)
 
 (* ################################################################# *)
-(** * A Stack/Triang program to verify *)
+(** * 待验证的 Stack/Triang 程序 *)
 
-(** As an exercise in VSU verification, we will use the [stack.c] program
-  that was introduced in [Verif_stack] and [Verif_triang].
-  But first we'll break it up into modules: *)
+(** 作为 VSU 验证的练习，我们将使用
+  [Verif_stack] 与 [Verif_triang]
+  中引入的 [stack.c] 程序。
+  但首先我们会把它拆成模块： *)
 (* ----------------------------------------------------------------- *)
 (** *** stdlib.h
 
@@ -91,24 +104,24 @@
   int main(void) { return triang(10); }
 *)
 
-(** With, of course, stack2.c and triang2.c that implement
- modules corresponding to stack2.h and triang2.h. *)
+(** 当然，还有实现与 stack2.h、triang2.h
+ 对应模块的 stack2.c 与 triang2.c。 *)
 
 (* ================================================================= *)
-(** ** Let's verify!
+(** ** 来验证吧！
 
-    And with that preamble, you can move on to the next chapter,
-   [Spec_stack].
+    有了这段铺垫，你可以继续阅读下一章
+   [Spec_stack]。
 *)
 
 (* ================================================================= *)
-(** ** Warning *)
+(** ** 警告 *)
 
-(** VSU is still a new feature, and some of the VSU tactics don't give
-   very good error diagnostics when something goes wrong.
+(** VSU 仍是一项较新的特性。某些 VSU 策略
+   出问题时，给出的错误诊断并不好。
 *)
 
 (* ================================================================= *)
-(** ** Next Chapter: [Spec_stack] *)
+(** ** 下一章：[Spec_stack] *)
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

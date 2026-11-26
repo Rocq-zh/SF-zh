@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Verif_strlib: String functions</title>
+<title>Verif_strlib: 字符串函数</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -30,19 +30,19 @@
 
 <div id="main">
 
-<h1 class="libtitle">Verif_strlib<span class="subtitle">String functions</span></h1>
+<h1 class="libtitle">Verif_strlib<span class="subtitle">字符串函数</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
-  In this chapter we show how to prove the correctness of C programs
- that use null-terminated character strings.
+  本章展示如何证明一类 C 程序的正确性：
+ 这些程序使用空字符结尾的字符串。
 
 <div class="paragraph"> </div>
 
- Here are some functions from the C standard library, <span class="inlinecode"><span class="id" title="var">strlib.c</span></span>
+ 下面是一些来自 C 标准库的函数，<span class="inlinecode"><span class="id" title="var">strlib.c</span></span>
 
 <div class="paragraph"> </div>
 
@@ -78,27 +78,27 @@
 
 <div class="paragraph"> </div>
 
-<a id="lab103"></a><h1 class="section">Standard boilerplate</h1>
+<a id="lab103"></a><h1 class="section">标准样板</h1>
 
 </div>
 <div class="code">
 
-<span class="id" title="keyword">Require</span> <a class="idref" href="Preface.html#"><span class="id" title="library">VC.Preface</span></a>. <span class="comment">(*&nbsp;Check&nbsp;for&nbsp;the&nbsp;right&nbsp;version&nbsp;of&nbsp;VST&nbsp;*)</span><br/>
+<span class="id" title="keyword">Require</span> <a class="idref" href="Preface.html#"><span class="id" title="library">VC.Preface</span></a>. <span class="comment">(*&nbsp;检查&nbsp;VST&nbsp;的正确版本&nbsp;*)</span><br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VST.floyd.proofauto</span>.<br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.strlib</span>.<br/>
 #[<span class="id" title="var">export</span>] <span class="id" title="keyword">Instance</span> <a id="CompSpecs" class="idref" href="#CompSpecs"><span class="id" title="instance">CompSpecs</span></a> : <span class="id" title="class">compspecs</span>. <span class="id" title="var">make_compspecs</span> <span class="id" title="definition">prog</span>. <span class="id" title="keyword">Defined</span>.<br/>
 <span class="id" title="keyword">Definition</span> <a id="Vprog" class="idref" href="#Vprog"><span class="id" title="definition">Vprog</span></a> : <span class="id" title="definition">varspecs</span>. <span class="id" title="var">mk_varspecs</span> <span class="id" title="definition">prog</span>. <span class="id" title="keyword">Defined</span>.<br/>
-<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.hints</span>. <span class="comment">(*&nbsp;Import&nbsp;special&nbsp;hints&nbsp;for&nbsp;this&nbsp;tutorial.&nbsp;*)</span><br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.hints</span>. <span class="comment">(*&nbsp;为本教程导入特殊提示。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.Ascii.html#"><span class="id" title="library">Stdlib.Strings.Ascii</span></a>.<br/>
 </div>
 
 <div class="doc">
-<a id="lab104"></a><h1 class="section">Representation of null-terminated strings.</h1>
+<a id="lab104"></a><h1 class="section">空字符结尾字符串的表示</h1>
 
 <div class="paragraph"> </div>
 
- Rocq represents a string as a list-like Inductive of Ascii
-    characters: 
+ Rocq 把字符串表示为类似列表的 Ascii
+    字符【归纳类型|Inductive】： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Locate</span> <span class="id" title="var">string</span>. <span class="comment">(*&nbsp;Coq.Strings.String.string&nbsp;*)</span><br/>
@@ -108,31 +108,29 @@
 </div>
 
 <div class="doc">
-The C programming language represents a <i>character</i> as
-   a byte, that is, an 8-bit signed or unsigned integer.
-   In Rocq represent the 8-bit integers using the <span class="inlinecode"><span class="id" title="var">byte</span></span> type. 
+C 编程语言把【字符|Character】表示为
+   一个字节，即 8 位有符号或无符号整数。
+   在 Rocq 中我们用 <span class="inlinecode"><span class="id" title="var">byte</span></span> 类型表示 8 位整数。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Print</span> <span class="id" title="var">byte</span>. <span class="comment">(*&nbsp;Notation&nbsp;byte&nbsp;:=&nbsp;Byte.int&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-CompCert's <span class="inlinecode"><span class="id" title="var">Byte</span></span> module is an 8-bit instantiation of
-   the n-bit integers, just as the <span class="inlinecode"><span class="id" title="var">Int</span></span> module is a 32-bit
-   instantiation.
+CompCert 的 <span class="inlinecode"><span class="id" title="var">Byte</span></span> 模块，是 n 位整数的一个
+   8 位实例；<span class="inlinecode"><span class="id" title="var">Int</span></span> 模块则是 32 位实例。
 
 <div class="paragraph"> </div>
 
-   Here, we can ask what <span class="inlinecode"><span class="id" title="var">Byte</span></span> knows about the theory of 8-bit
-   modular integers: 
+   我们可以问问 <span class="inlinecode"><span class="id" title="var">Byte</span></span> 对 8 位模整数理论都知道些什么： 
 </div>
 <div class="code">
 
-<span class="id" title="keyword">Search</span> <span class="id" title="abbreviation">byte</span>. <span class="comment">(*&nbsp;Too&nbsp;long&nbsp;a&nbsp;list&nbsp;of&nbsp;theorems&nbsp;to&nbsp;reproduce&nbsp;here!&nbsp;*)</span><br/>
+<span class="id" title="keyword">Search</span> <span class="id" title="abbreviation">byte</span>. <span class="comment">(*&nbsp;定理列表太长，此处不复现！&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-We can convert a Rocq string to a list of bytes: 
+我们可以把 Rocq 字符串转换为字节列表： 
 </div>
 <div class="code">
 
@@ -148,12 +146,12 @@ We can convert a Rocq string to a list of bytes:
 &nbsp;<span class="comment">(*&nbsp;=&nbsp;<span class="inlinecode"><span class="id" title="var">Byte.repr</span></span> <span class="inlinecode">72;</span> <span class="inlinecode"><span class="id" title="var">Byte.repr</span></span> <span class="inlinecode">101;</span> <span class="inlinecode"><span class="id" title="var">Byte.repr</span></span> <span class="inlinecode">108;</span>
       <span class="inlinecode"><span class="id" title="var">Byte.repr</span></span> <span class="inlinecode">108;</span> <span class="inlinecode"><span class="id" title="var">Byte.repr</span></span> <span class="inlinecode">111</span>&nbsp;&nbsp;&nbsp;:&nbsp;&nbsp;&nbsp;list&nbsp;byte&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Section</span> <a id="StringDemo" class="idref" href="#StringDemo"><span class="id" title="section">StringDemo</span></a>.<br/><hr class='doublespaceincode'/>
-&nbsp;&nbsp;<span class="id" title="keyword">Variable</span> <a id="StringDemo.p" class="idref" href="#StringDemo.p"><span class="id" title="variable">p</span></a> : <span class="id" title="inductive">val</span>. <span class="comment">(*&nbsp;Suppose&nbsp;we&nbsp;have&nbsp;an&nbsp;address&nbsp;in&nbsp;memory&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">Variable</span> <a id="StringDemo.p" class="idref" href="#StringDemo.p"><span class="id" title="variable">p</span></a> : <span class="id" title="inductive">val</span>. <span class="comment">(*&nbsp;假设我们在内存中有一个地址&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-To describe a single byte in memory, we can use <span class="inlinecode"><span class="id" title="var">data_at</span></span>
-   with the signed-character type: 
+要描述内存中的单个字节，我们可以使用带
+   有符号字符类型的 <span class="inlinecode"><span class="id" title="var">data_at</span></span>： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Print</span> <span class="id" title="var">tschar</span>. <span class="comment">(*&nbsp;=&nbsp;Tint&nbsp;I<sub>8</sub>&nbsp;Signed&nbsp;noattr&nbsp;:&nbsp;type&nbsp;*)</span><br/>
@@ -161,12 +159,13 @@ To describe a single byte in memory, we can use <span class="inlinecode"><span c
 </div>
 
 <div class="doc">
-This <span class="inlinecode"><span class="id" title="var">data_at</span></span> <span class="inlinecode"><span class="id" title="var">Tsh</span></span> <span class="inlinecode"><span class="id" title="var">tschar</span></span> <span class="inlinecode">(<span class="id" title="var">Vint</span></span> <span class="inlinecode">(<span class="id" title="var">Int.repr</span></span> <span class="inlinecode">72))</span> <span class="inlinecode"><span class="id" title="var">p</span></span> is an <span class="inlinecode"><span class="id" title="var">mpred</span></span>, that is,
- a memory predicate in separation logic.  It says, at address <span class="inlinecode"><span class="id" title="var">p</span></span> in memory
- there is a sequence of bytes whose length is appropriate for type <span class="inlinecode"><span class="id" title="var">tschar</span></span>;
- that is, one byte.  The contents of this sequence of bytes (one byte) is a
- representation of the integer 72. The ownership share (access permission)
- of memory at address <span class="inlinecode"><span class="id" title="var">p</span></span> is the "top share" <span class="inlinecode"><span class="id" title="var">Tsh</span></span> 
+<span class="inlinecode"><span class="id" title="var">data_at</span></span> <span class="inlinecode"><span class="id" title="var">Tsh</span></span> <span class="inlinecode"><span class="id" title="var">tschar</span></span> <span class="inlinecode">(<span class="id" title="var">Vint</span></span> <span class="inlinecode">(<span class="id" title="var">Int.repr</span></span> <span class="inlinecode">72))</span> <span class="inlinecode"><span class="id" title="var">p</span></span> 是一个 <span class="inlinecode"><span class="id" title="var">mpred</span></span>，
+ 即分离逻辑中的一个【内存谓词|Memory Predicate】。
+ 它说的是：内存地址 <span class="inlinecode"><span class="id" title="var">p</span></span> 处有一串字节，
+ 长度与类型 <span class="inlinecode"><span class="id" title="var">tschar</span></span> 相称，这里就是一个字节。
+ 这个字节的内容是整数 72 的一种表示。
+ 地址 <span class="inlinecode"><span class="id" title="var">p</span></span> 处内存的【所有权份额|Ownership Share】
+ （即访问权限）是「最大份额」<span class="inlinecode"><span class="id" title="var">Tsh</span></span>。 
 </div>
 <div class="code">
 
@@ -174,8 +173,8 @@ This <span class="inlinecode"><span class="id" title="var">data_at</span></span>
 </div>
 
 <div class="doc">
-We can express the same thing using <span class="inlinecode"><span class="id" title="var">Vbyte</span></span> <span class="inlinecode">(<span class="id" title="var">Byte.repr</span></span> <span class="inlinecode">72)</span>. In fact,
- <span class="inlinecode"><span class="id" title="var">Vbyte</span></span> is not a primitive CompCert value, it is a definition: 
+我们可以用 <span class="inlinecode"><span class="id" title="var">Vbyte</span></span> <span class="inlinecode">(<span class="id" title="var">Byte.repr</span></span> <span class="inlinecode">72)</span> 表达同样的东西。
+ <span class="inlinecode"><span class="id" title="var">Vbyte</span></span> 并非 CompCert 的原始值，它只是一个定义： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Print</span> <span class="id" title="var">Vbyte</span>. <span class="comment">(*&nbsp;=&nbsp;fun&nbsp;c&nbsp;:&nbsp;byte&nbsp;=&gt;&nbsp;Vint&nbsp;(Int.repr&nbsp;(Byte.signed&nbsp;c))<br/>
@@ -192,9 +191,9 @@ We can express the same thing using <span class="inlinecode"><span class="id" ti
 </div>
 
 <div class="doc">
-The C programming language represents a string of length <span class="inlinecode"><span class="id" title="var">k</span></span> as an array
-   of nonnull characters (bytes), terminated by a null character.  We represent
-   this in separation logic using the <span class="inlinecode"><span class="id" title="var">cstring</span></span> memory-predicate: 
+C 把长度为 <span class="inlinecode"><span class="id" title="var">k</span></span> 的字符串表示成
+   一个非空字符（字节）数组，末尾是空字符。
+   分离逻辑里用 <span class="inlinecode"><span class="id" title="var">cstring</span></span> 内存谓词表示它： 
 </div>
 <div class="code">
 
@@ -206,8 +205,8 @@ The C programming language represents a string of length <span class="inlinecode
 </div>
 
 <div class="doc">
-Here is an example of a <span class="inlinecode"><span class="id" title="var">cstring</span></span> predicate that says, At address
-   <span class="inlinecode"><span class="id" title="var">p</span></span> there is a null-terminated string representing "Hello".  
+这是一个 <span class="inlinecode"><span class="id" title="var">cstring</span></span> 谓词的例子：
+ 在地址 <span class="inlinecode"><span class="id" title="var">p</span></span> 处有一个空字符结尾字符串，内容是「Hello」。 
 </div>
 <div class="code">
 
@@ -215,7 +214,7 @@ Here is an example of a <span class="inlinecode"><span class="id" title="var">cs
 </div>
 
 <div class="doc">
-By unfolding the definition of <span class="inlinecode"><span class="id" title="var">cstring</span></span> this is equivalent to, 
+展开 <span class="inlinecode"><span class="id" title="var">cstring</span></span> 的定义后，这等价于： 
 </div>
 <div class="code">
 
@@ -225,16 +224,17 @@ By unfolding the definition of <span class="inlinecode"><span class="id" title="
 </div>
 
 <div class="doc">
-This says, no element of the list <span class="inlinecode"><span class="id" title="var">Hello'</span></span> is equal to <span class="inlinecode"><span class="id" title="var">Byte.zero</span></span>.
- In memory at address <span class="inlinecode"><span class="id" title="var">p</span></span> there is an array of 6 bytes, whose contents are
- the contents of <span class="inlinecode"><span class="id" title="var">Hello'</span></span> with a <span class="inlinecode"><span class="id" title="var">Byte.zero</span></span> appended at the end.
+它断言列表 <span class="inlinecode"><span class="id" title="var">Hello'</span></span> 中没有元素等于 <span class="inlinecode"><span class="id" title="var">Byte.zero</span></span>。
+ 在内存地址 <span class="inlinecode"><span class="id" title="var">p</span></span> 处有一个 6 字节的数组，
+ 内容是 <span class="inlinecode"><span class="id" title="var">Hello'</span></span>，末尾再添一个 <span class="inlinecode"><span class="id" title="var">Byte.zero</span></span>。
 
 <div class="paragraph"> </div>
 
- Sometimes we know that there is a null-terminated string inside an  array of
- length <span class="inlinecode"><span class="id" title="var">n</span></span>.  That is, there are <span class="inlinecode"><span class="id" title="var">k</span></span> nonnull characters (where <span class="inlinecode"><span class="id" title="var">k</span>&lt;<span class="id" title="var">n</span></span>),
- followed by a null character, followed by <span class="inlinecode"><span class="id" title="var">n</span>-(<span class="id" title="var">k</span>+1)</span> uninitialized (or
- don't-care) characters.  We represent this with the <span class="inlinecode"><span class="id" title="var">cstringn</span></span> predicate. 
+ 有时已知长度 <span class="inlinecode"><span class="id" title="var">n</span></span> 的数组里藏着一个空字符结尾字符串。
+ 它由三部分组成：先是 <span class="inlinecode"><span class="id" title="var">k</span></span> 个非空字符（<span class="inlinecode"><span class="id" title="var">k</span>&lt;<span class="id" title="var">n</span></span>），
+ 接着一个空字符，
+ 再是 <span class="inlinecode"><span class="id" title="var">n</span>-(<span class="id" title="var">k</span>+1)</span> 个未初始化（或不必关心）的字符。
+ 我们用 <span class="inlinecode"><span class="id" title="var">cstringn</span></span> 谓词表示它。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Print</span> <span class="id" title="var">cstringn</span>. <span class="comment">(*&nbsp;=<br/>
@@ -248,12 +248,12 @@ This says, no element of the list <span class="inlinecode"><span class="id" titl
 </div>
 
 <div class="doc">
-<a id="lab105"></a><h1 class="section">Reasoning about the contents of C strings</h1>
+<a id="lab105"></a><h1 class="section">关于 C 字符串内容的推理</h1>
 
 <div class="paragraph"> </div>
 
- In separation logic proofs about C strings, we often find
-  proof goals similar to the one exemplified by this lemma: 
+ C 字符串的分离逻辑证明中，
+  常会遇到与下列引理类似的证明目标： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="demonstrate_cstring1" class="idref" href="#demonstrate_cstring1"><span class="id" title="lemma">demonstrate_cstring1</span></a>:<br/>
@@ -267,50 +267,46 @@ This says, no element of the list <span class="inlinecode"><span class="id" titl
 </div>
 
 <div class="doc">
-   A null-terminated string is an array of characters with three parts:
+   空字符结尾字符串是包含三部分的字符数组：
 <ul class="doclist">
-<li> The contents of the string, none of which is the '\0' character;
+<li> 字符串的内容，其中没有 '\0' 字符；
 
 </li>
-<li> The null termination character, equal to Byte.zero;
+<li> 空终止字符，等于 Byte.zero；
 
 </li>
-<li> the remaining garbage in the array, after the null.
+<li> 空字符之后数组里剩下的垃圾。
 
 </li>
 </ul>
-   When processing a string, you should maintain three kinds of
-   assumptions above the line:
+   处理字符串时，横线上方要维持三类假设：
 <ul class="doclist">
-<li> Hypothesis <span class="inlinecode"><span class="id" title="var">H</span></span> above the line says that none of the
+<li> <span class="inlinecode"><span class="id" title="var">H</span></span> 说内容中没有空字符；
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></span></span> 通常来自循环测试 <span class="inlinecode"><span class="id" title="var">s</span>[<span class="id" title="var">i</span>]!=0</span>；
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> 通常来自循环不变式：循环迭代变量
 
 </li>
 </ul>
-  contents is the null character;
-<ul class="doclist">
-<li> Hypothesis <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></span></span> typically comes from a loop test, <span class="inlinecode"><span class="id" title="var">s</span>[<span class="id" title="var">i</span>]!=0</span>
-
-</li>
-<li> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> typically comes from a loop invariant:  suppose a
-
-</li>
-</ul>
-  a loop iteration variable <span class="inlinecode"><span class="id" title="var">_i</span></span> (with value <span class="inlinecode"><span class="id" title="var">i</span></span>)
-  is traversing the array.  We expect that loop to go up to but
-  no farther than the null character, that is, one past the contents.
+   <span class="inlinecode"><span class="id" title="var">_i</span></span>（取值 <span class="inlinecode"><span class="id" title="var">i</span></span>）正遍历数组。
+   我们希望循环走到空字符为止，不再越过它，
+   即停在内容之后的那一格。
 
 <div class="paragraph"> </div>
 
-  The <span class="inlinecode"><span class="id" title="var">cstring</span></span> tactic processes all three of these hypotheses to conclude
-  that <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">Zlength</span></span> <span class="inlinecode"><span class="id" title="var">contents</span></span>. 
+   <span class="inlinecode"><span class="id" title="var">cstring</span></span> 策略会同时用上这三个假设，
+   由此得出 <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">Zlength</span></span> <span class="inlinecode"><span class="id" title="var">contents</span></span>。 
 </div>
 <div class="code">
 <span class="id" title="tactic">assert</span> (<span class="id" title="var">H<sub>7</sub></span>: <span class="id" title="var">i</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#::Z_scope:x_'&lt;'_x"><span class="id" title="notation">&lt;</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.Zcomplements.html#Zlength"><span class="id" title="definition">Zlength</span></a> <span class="id" title="var">contents</span>) <span class="id" title="tactic">by</span> <span class="id" title="var">cstring</span>.<br/>
 </div>
 
 <div class="doc">
-But actually, <span class="inlinecode"><span class="id" title="var">cstring</span></span> tactic will prove any rep_lia consequence
-   of that fact.  For example: 
+其实 <span class="inlinecode"><span class="id" title="var">cstring</span></span> 能证明该事实的
+   任何 rep_lia 推论。例如： 
 </div>
 <div class="code">
 <span class="id" title="tactic">clear</span> <span class="id" title="var">H<sub>7</sub></span>.<br/>
@@ -320,9 +316,9 @@ But actually, <span class="inlinecode"><span class="id" title="var">cstring</spa
 </div>
 
 <div class="doc">
-Here is another demonstration.  When your loop on the string
-   contents reaches the end, the loop test <span class="inlinecode"><span class="id" title="var">s</span>[<span class="id" title="var">i</span>]!=0</span> is false, so
-   therefore <span class="inlinecode"><span class="id" title="var">s</span>[<span class="id" title="var">i</span>]=0</span>. 
+再看一个例子。当遍历字符串内容的循环
+   走到末尾，测试 <span class="inlinecode"><span class="id" title="var">s</span>[<span class="id" title="var">i</span>]!=0</span> 为假，
+   于是 <span class="inlinecode"><span class="id" title="var">s</span>[<span class="id" title="var">i</span>]=0</span>。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="demonstrate_cstring2" class="idref" href="#demonstrate_cstring2"><span class="id" title="lemma">demonstrate_cstring2</span></a>:<br/>
@@ -336,8 +332,8 @@ Here is another demonstration.  When your loop on the string
 </div>
 
 <div class="doc">
-Hypothesis <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></span></span> expresses that the loop test determined <span class="inlinecode"><span class="id" title="var">s</span>[<span class="id" title="var">i</span>]=0</span>.
-   The <span class="inlinecode"><span class="id" title="var">cstring</span></span> can then prove that <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">Zlength</span></span> <span class="inlinecode"><span class="id" title="var">contents</span></span>.  
+假设 <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></span></span> 表达了循环测试判定 <span class="inlinecode"><span class="id" title="var">s</span>[<span class="id" title="var">i</span>]=0</span>。
+   <span class="inlinecode"><span class="id" title="var">cstring</span></span> 便能证明 <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">Zlength</span></span> <span class="inlinecode"><span class="id" title="var">contents</span></span>。 
 </div>
 <div class="code">
 <span class="id" title="var">cstring</span>.<br/>
@@ -345,11 +341,11 @@ Hypothesis <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></
 </div>
 
 <div class="doc">
-<a id="lab106"></a><h1 class="section">Function specs</h1>
+<a id="lab106"></a><h1 class="section">函数规约</h1>
 
 <div class="paragraph"> </div>
 
- <span class="inlinecode"><span class="id" title="var">strlen</span>(<span class="id" title="var">s</span>)</span> returns the length of the string <span class="inlinecode"><span class="id" title="var">s</span></span>. 
+ <span class="inlinecode"><span class="id" title="var">strlen</span>(<span class="id" title="var">s</span>)</span> 返回字符串 <span class="inlinecode"><span class="id" title="var">s</span></span> 的长度。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="strlen_spec" class="idref" href="#strlen_spec"><span class="id" title="definition">strlen_spec</span></a> :=<br/>
@@ -366,15 +362,15 @@ Hypothesis <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></
 </div>
 
 <div class="doc">
-<a id="lab107"></a><h2 class="section">A digression about size_t</h2>
- Vptrofs?  Ptrofs.repr?  What's that?
+<a id="lab107"></a><h2 class="section">关于 size_t 的题外话</h2>
+ Vptrofs？Ptrofs.repr？那是什么？
 
 <div class="paragraph"> </div>
 
-  Programmers use <span class="inlinecode"><span class="id" title="var">size_t</span></span> when writing C programs that are
-  portable to 64-bit and 32-bit installations; this typedef stands for
-  whatever size of unsigned (long) integer is the same size as a pointer.
-  In Verifiable C, size_t is the corresponding C unsigned type: 
+  要写同时移植到 64 位与 32 位平台的 C 程序时，
+  程序员会用 <span class="inlinecode"><span class="id" title="var">size_t</span></span>。这个 typedef 代表
+  与指针同大小的无符号（long）整数类型。
+  可验证 C 中，size_t 对应的 C 无符号类型是： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Print</span> <span class="id" title="var">size_t</span>.<br/>
@@ -384,10 +380,10 @@ Hypothesis <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></
 </div>
 
 <div class="doc">
-Then, in the RETURN clause, instead of returning the value
-    <span class="inlinecode"><span class="id" title="var">Vlong</span></span> <span class="inlinecode">(<span class="id" title="var">Int64.repr</span></span> <span class="inlinecode">(<span class="id" title="var">Zlength</span></span> <span class="inlinecode"><span class="id" title="var">s</span>))</span> or  <span class="inlinecode"><span class="id" title="var">Vint</span></span> <span class="inlinecode">(<span class="id" title="var">Int.repr</span></span> <span class="inlinecode">(<span class="id" title="var">Zlength</span></span> <span class="inlinecode"><span class="id" title="var">s</span>))</span>,
-   which would not be portable, we use Vptrofs, which stands
-   for either Vlong or Vint, depending: 
+所以 RETURN 子句不返回
+    <span class="inlinecode"><span class="id" title="var">Vlong</span></span> <span class="inlinecode">(<span class="id" title="var">Int64.repr</span></span> <span class="inlinecode">(<span class="id" title="var">Zlength</span></span> <span class="inlinecode"><span class="id" title="var">s</span>))</span> 或
+    <span class="inlinecode"><span class="id" title="var">Vint</span></span> <span class="inlinecode">(<span class="id" title="var">Int.repr</span></span> <span class="inlinecode">(<span class="id" title="var">Zlength</span></span> <span class="inlinecode"><span class="id" title="var">s</span>))</span> 这类不可移植的值，
+   而用 Vptrofs，它视平台给出 Vlong 或 Vint： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Print</span> <span class="id" title="var">Vptrofs</span>.<br/>
@@ -398,12 +394,12 @@ Then, in the RETURN clause, instead of returning the value
 </div>
 
 <div class="doc">
-The unpronounceable "ptrofs" stands for "pointer offset".
-    It's a CompCert thing.  Don't ask.
-    The argument of Vptrofs is a <span class="inlinecode"><span class="id" title="var">ptrofs</span></span>, that is <span class="inlinecode"><span class="id" title="var">Ptrofs.int</span></span>.
-    The module Ptrofs is isomorphic to Int64 in a 64-bit configuration,
-    and isomorphic to Int in a 32-bit configuration.  Isomorphic,
-    but not identical; there are lemmas relating them: 
+「ptrofs」不好发音，它是「pointer offset」
+    （指针偏移）的缩写。CompCert 的东西，别深究。
+    Vptrofs 的实参是 <span class="inlinecode"><span class="id" title="var">ptrofs</span></span>，即 <span class="inlinecode"><span class="id" title="var">Ptrofs.int</span></span>。
+    64 位配置下模块 Ptrofs 与 Int64 同构，
+    32 位配置下与 Int 同构。同构却不相同，
+    两者之间有引理相连： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Search</span> <span class="id" title="record">Ptrofs.int</span> <span class="id" title="record">Int64.int</span>.<br/>
@@ -411,17 +407,17 @@ The unpronounceable "ptrofs" stands for "pointer offset".
 </div>
 
 <div class="doc">
- VST-Floyd has proof automation tactics that try to help you
-      by applying these lemmas where appropriate.  For example,
-      in the proofs in this chapter, you don't have to do much
-      special to deal with the Vptrofs.  
+ VST-Floyd 有自动化策略，
+      会在合适处替你应用这些引理。
+      比如本章的证明里，你不必为 Vptrofs
+      做太多特殊处理。 
 <div class="paragraph"> </div>
 
-<a id="lab108"></a><h3 class="section">End of digression about size_t</h3>
+<a id="lab108"></a><h3 class="section">关于 size_t 的题外话结束</h3>
 
 <div class="paragraph"> </div>
 
- <span class="inlinecode"><span class="id" title="var">strcpy</span>(<span class="id" title="var">dest</span>,<span class="id" title="var">src</span>)</span> copies the string <span class="inlinecode"><span class="id" title="var">src</span></span> to the array <span class="inlinecode"><span class="id" title="var">dest</span></span>. 
+ <span class="inlinecode"><span class="id" title="var">strcpy</span>(<span class="id" title="var">dest</span>,<span class="id" title="var">src</span>)</span> 把字符串 <span class="inlinecode"><span class="id" title="var">src</span></span> 复制到数组 <span class="inlinecode"><span class="id" title="var">dest</span></span>。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="strcpy_spec" class="idref" href="#strcpy_spec"><span class="id" title="definition">strcpy_spec</span></a> :=<br/>
@@ -438,9 +434,9 @@ The unpronounceable "ptrofs" stands for "pointer offset".
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">strcmp</span>(<span class="id" title="var">s<sub>1</sub></span>,<span class="id" title="var">s<sub>2</sub></span>)</span> compares strings s<sub>1</sub> and s<sub>2</sub> for lexicographic
-  order.  This funspec is an underspecification of the actual
-  behavior, in that it specifies equality testing only. 
+<span class="inlinecode"><span class="id" title="var">strcmp</span>(<span class="id" title="var">s<sub>1</sub></span>,<span class="id" title="var">s<sub>2</sub></span>)</span> 按【字典序|Lexicographic Order】
+  比较字符串 s<sub>1</sub> 与 s<sub>2</sub>。这个 funspec 对实际行为是
+  【规约不足|Underspecification】：它只规约了相等性测试。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="strcmp_spec" class="idref" href="#strcmp_spec"><span class="id" title="definition">strcmp_spec</span></a> :=<br/>
@@ -460,7 +456,7 @@ The unpronounceable "ptrofs" stands for "pointer offset".
 </div>
 
 <div class="doc">
-<a id="lab109"></a><h1 class="section">Proof of the <span class="inlinecode"><span class="id" title="var">strlen</span></span> function</h1>
+<a id="lab109"></a><h1 class="section"><span class="inlinecode"><span class="id" title="var">strlen</span></span> 函数的证明</h1>
 
 <div class="paragraph"> </div>
 
@@ -474,30 +470,31 @@ The unpronounceable "ptrofs" stands for "pointer offset".
 </div>
 
 <div class="doc">
-Look at the proof goal below the line.  We have the assertion,
+看横线下方的证明目标。断言是
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;<span class="id" title="var">PROP</span> ( )  <span class="id" title="var">LOCAL</span> (<span class="id" title="var">temp</span> <span class="id" title="var">_str</span> <span class="id" title="var">str</span>)  <span class="id" title="var">SEP</span> (<span class="id" title="var">cstring</span> <span class="id" title="var">sh</span> <span class="id" title="var">s</span> <span class="id" title="var">str</span>))
-</span> When proving things about a string-manipulating function, the
-  first decision is:  Does this function treat the string <i>abstractly</i>
-  or does it subscript the array and look at the individual characters?
+</span> 证明字符串处理函数时，先要决定一件事。
+  该函数是_抽象地_处理字符串，
+  还是下标访问数组、逐个查看字符？
 <ul class="doclist">
-<li> If abstract, then we should <i>not</i> unfold the definition <span class="inlinecode"><span class="id" title="var">cstring</span></span>.
+<li> 若是抽象处理，我们_不_应展开 <span class="inlinecode"><span class="id" title="var">cstring</span></span> 的定义。
 
 </li>
-<li> If we subscript the array directly, we <i>must</i> unfold <span class="inlinecode"><span class="id" title="var">cstring</span></span>.
+<li> 若直接下标访问数组，就_必须_展开 <span class="inlinecode"><span class="id" title="var">cstring</span></span>。
 
 </li>
 </ul>
-  Since this <span class="inlinecode"><span class="id" title="var">strlen</span></span> function does access the array contents, we
-  start by unfolding <span class="inlinecode"><span class="id" title="var">cstring</span></span>.
+  <span class="inlinecode"><span class="id" title="var">strlen</span></span> 确实会读数组内容，
+  所以我们先展开 <span class="inlinecode"><span class="id" title="var">cstring</span></span>。
 </div>
 <div class="code">
 <span class="id" title="tactic">unfold</span> <span class="id" title="definition">cstring</span> <span class="id" title="keyword">in</span> ×.<br/>
 </div>
 
 <div class="doc">
-Now, we have a <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>osition  <span class="inlinecode">¬</span> <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">Byte.zero</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> in the <span class="inlinecode"><span class="id" title="var">SEP</span></span>
-    clause of our assertion; we can move it above the line by <span class="inlinecode"><span class="id" title="var">Intros</span></span>. 
+现在 <span class="inlinecode"><span class="id" title="var">SEP</span></span> 子句里有一个 <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>osition
+    <span class="inlinecode">¬</span> <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">Byte.zero</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span>。用 <span class="inlinecode"><span class="id" title="var">Intros</span></span>
+    把它移到横线上方。 
 </div>
 <div class="code">
 <span class="id" title="var">Intros</span>.<br/>
@@ -505,34 +502,34 @@ Now, we have a <span class="inlinecode"><span class="id" title="keyword">Prop</s
 </div>
 
 <div class="doc">
-Now we are at a for-loop.  Unlike a simple while-loop, a for-loop may:
+现在到了一个 for 循环。它与简单 while 循环不同：
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">break</span>;</span> (prematurely terminate the loop)
+<li> <span class="inlinecode"><span class="id" title="var">break</span>;</span>（提前终止整个循环）
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">continue</span>;</span> (prematurely terminate the body, skipping to the increment)
+<li> <span class="inlinecode"><span class="id" title="var">continue</span>;</span>（提前结束本轮，跳到自增步骤）
 
 </li>
 </ul>
- So therefore the simple Hoare-logic <i>while</i> rule is not always applicable.
- The general form of Verifiable C's loop tactic is:
+ 简单的霍尔逻辑 <i>while</i> 规则因此并不总能用。
+ 可验证 C 的 loop 策略一般长这样：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;<span class="id" title="var">forward_loop</span> <span class="id" title="var">Inv1</span>  <span class="id" title="var">continue</span>: <span class="id" title="var">Inv2</span> <span class="id" title="var">break</span>: <span class="id" title="var">Inv3</span>
-</span> where <span class="inlinecode"><span class="id" title="var">Inv1</span></span> is the invariant that holds right before the loop test,
- <span class="inlinecode"><span class="id" title="var">Inv2</span></span> is the invariant that holds right before the increment, and
- <span class="inlinecode"><span class="id" title="var">Inv3</span></span> is the postcondition of the loop.
+</span> <span class="inlinecode"><span class="id" title="var">Inv1</span></span> 是循环测试前成立的不变式；
+ <span class="inlinecode"><span class="id" title="var">Inv2</span></span> 是自增步骤前成立的不变式；
+ <span class="inlinecode"><span class="id" title="var">Inv3</span></span> 是循环的后置条件。
 
 <div class="paragraph"> </div>
 
- Providing  <span class="inlinecode"><span class="id" title="var">continue</span>:</span> <span class="inlinecode"><span class="id" title="var">Inv2</span></span> is optional, as is <span class="inlinecode"><span class="id" title="var">break</span>:</span> <span class="inlinecode"><span class="id" title="var">Inv3</span></span>.
- In many cases the <span class="inlinecode"><span class="id" title="var">forward_loop</span></span> tactic can figure out that the <span class="inlinecode"><span class="id" title="var">continue</span>:</span>
- invariant is not needed (if the loop doesn't contain a <span class="inlinecode"><span class="id" title="var">continue</span></span> statement),
- or the <span class="inlinecode"><span class="id" title="var">break</span>:</span> postcondition is not needed (if there's no <span class="inlinecode"><span class="id" title="var">break</span></span>
- statement, or if there are no commands after the loop).
+ <span class="inlinecode"><span class="id" title="var">continue</span>:</span> <span class="inlinecode"><span class="id" title="var">Inv2</span></span> 可以省略，<span class="inlinecode"><span class="id" title="var">break</span>:</span> <span class="inlinecode"><span class="id" title="var">Inv3</span></span> 也可以。
+ 很多情况下，<span class="inlinecode"><span class="id" title="var">forward_loop</span></span> 能自己判断：
+ 循环没有 <span class="inlinecode"><span class="id" title="var">continue</span></span> 语句，就不要 <span class="inlinecode"><span class="id" title="var">continue</span>:</span> 不变式；
+ 没有 <span class="inlinecode"><span class="id" title="var">break</span></span> 语句、循环之后也没有命令，
+ 就不要 <span class="inlinecode"><span class="id" title="var">break</span>:</span> 后置条件。
 
 <div class="paragraph"> </div>
 
-  So let's try this loop with only a single loop invariant: 
+  先用单个循环不变式来试这个循环： 
 </div>
 <div class="code">
 <span class="id" title="var">forward_loop</span>  (<span class="id" title="notation">EX</span> <a id="i:47" class="idref" href="#i:47"><span class="id" title="binder"><span id="i:48" class="id">i</span></span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a><span class="id" title="notation">,</span><br/>
@@ -543,32 +540,31 @@ Now we are at a for-loop.  Unlike a simple while-loop, a for-loop may:
 </div>
 
 <div class="doc">
-Look at the <span class="inlinecode"><span class="id" title="var">LOCAL</span></span> clause that binds <span class="inlinecode"><span class="id" title="var">temp</span></span> <span class="inlinecode"><span class="id" title="var">_i</span></span> to the value
-   <span class="inlinecode"><span class="id" title="var">Vptrofs</span></span> <span class="inlinecode">(<span class="id" title="var">Ptrofs.repr</span></span> <span class="inlinecode"><span class="id" title="var">i</span>)</span>.  What is that?  The answer is,
-   in reasoning about C programs, we need:
+看把 <span class="inlinecode"><span class="id" title="var">temp</span></span> <span class="inlinecode"><span class="id" title="var">_i</span></span> 绑定到值
+   <span class="inlinecode"><span class="id" title="var">Vptrofs</span></span> <span class="inlinecode">(<span class="id" title="var">Ptrofs.repr</span></span> <span class="inlinecode"><span class="id" title="var">i</span>)</span> 的 <span class="inlinecode"><span class="id" title="var">LOCAL</span></span> 子句。
+   为什么？推理 C 程序时，我们需要：
 <ul class="doclist">
-<li> 8-bit integers, <span class="inlinecode"><span class="id" title="var">Byte.int</span></span> or simply <span class="inlinecode"><span class="id" title="var">byte</span></span>
+<li> 8 位整数，<span class="inlinecode"><span class="id" title="var">Byte.int</span></span> 或简写 <span class="inlinecode"><span class="id" title="var">byte</span></span>
 
 </li>
-<li> 32-bit integers, <span class="inlinecode"><span class="id" title="var">Int.int</span></span> or simply <span class="inlinecode"><span class="id" title="var">int</span></span>
+<li> 32 位整数，<span class="inlinecode"><span class="id" title="var">Int.int</span></span> 或简写 <span class="inlinecode"><span class="id" title="var">int</span></span>
 
 </li>
-<li> 64-bit integers, <span class="inlinecode"><span class="id" title="var">Int64.int</span></span>
+<li> 64 位整数，<span class="inlinecode"><span class="id" title="var">Int64.int</span></span>
 
 </li>
 </ul>
-  But there is also the concept expressed in C as <span class="inlinecode"><span class="id" title="var">size_t</span></span>, that is,
-  <i>The integer type with the same number of bits as a pointer</i>.
-  In this might be the same as 32-bit int, or it might be the same
-  as 64-bit int.
+  还有一个 C 中写作 <span class="inlinecode"><span class="id" title="var">size_t</span></span> 的概念，
+  即_与指针同位数的整数类型_。
+  它可能与 32 位 int 相同，也可能与 64 位 int 相同。
 
 <div class="paragraph"> </div>
 
-  So, just as CompCert has the <span class="inlinecode"><span class="id" title="var">Int</span></span> module for reasoning about 32-bit
-  integers and the Int64 module for 64-bit integers, it has also
-  the <span class="inlinecode"><span class="id" title="var">Ptrofs</span></span> module for reasoning about <i>pointer offsets</i>.  <span class="inlinecode"><span class="id" title="var">Ptrofs</span></span>
-  is isomorphic to (but not identical to) either <span class="inlinecode"><span class="id" title="var">Int64</span></span> or <span class="inlinecode"><span class="id" title="var">Int</span></span>,
-  depending on the boolean value <span class="inlinecode"><span class="id" title="var">Archi.ptr64</span></span>. 
+  CompCert 有推理 32 位整数的 <span class="inlinecode"><span class="id" title="var">Int</span></span> 模块，
+  也有推理 64 位整数的 Int64 模块；
+  同样地，它有推理_指针偏移_的 <span class="inlinecode"><span class="id" title="var">Ptrofs</span></span> 模块。
+  <span class="inlinecode"><span class="id" title="var">Ptrofs</span></span> 与 <span class="inlinecode"><span class="id" title="var">Int64</span></span> 或 <span class="inlinecode"><span class="id" title="var">Int</span></span> 之一同构（但不相同），
+  取决于布尔值 <span class="inlinecode"><span class="id" title="var">Archi.ptr64</span></span>。 
 </div>
 <div class="code">
 
@@ -576,12 +572,11 @@ Look at the <span class="inlinecode"><span class="id" title="var">LOCAL</span></
 </div>
 
 <div class="doc">
-If this computes <span class="inlinecode"><span class="id" title="var">false</span></span>, then this installation of Verifiable C is
- configured for 32-bit pointers; if <span class="inlinecode"><span class="id" title="var">true</span></span>, then this Verifiable C is
- configured for 64-bit.  But either way, to turn a <span class="inlinecode"><span class="id" title="var">Ptrofs.int</span></span> value into a
- CompCert <span class="inlinecode"><span class="id" title="var">val</span></span>, we have <span class="inlinecode"><span class="id" title="var">Vptrofs</span></span>. And -- just as we can write C programs
- that are portable to 32-bit or 64-bit pointers using <span class="inlinecode"><span class="id" title="var">size_t</span></span>, we can write
- proofs scripts portable by using <span class="inlinecode"><span class="id" title="var">Ptrofs</span></span>.  
+算出 <span class="inlinecode"><span class="id" title="var">false</span></span>，说明这份可验证 C 装的是 32 位指针；
+ 算出 <span class="inlinecode"><span class="id" title="var">true</span></span> 则是 64 位。
+ 无论哪种，把 <span class="inlinecode"><span class="id" title="var">Ptrofs.int</span></span> 变成 CompCert <span class="inlinecode"><span class="id" title="var">val</span></span> 都靠 <span class="inlinecode"><span class="id" title="var">Vptrofs</span></span>。
+ 正如 <span class="inlinecode"><span class="id" title="var">size_t</span></span> 能写出兼容 32/64 位指针的 C 程序，
+ <span class="inlinecode"><span class="id" title="var">Ptrofs</span></span> 也能写出可移植的证明脚本。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Print</span> <span class="id" title="var">Vptrofs</span>. <span class="comment">(*&nbsp;=<br/>
@@ -592,16 +587,17 @@ If this computes <span class="inlinecode"><span class="id" title="var">false</sp
 </div>
 
 <div class="doc">
-And therefore, <span class="inlinecode"><span class="id" title="var">_i</span></span> is a C variable of type <span class="inlinecode"><span class="id" title="var">size_t</span></span>,
-  <span class="inlinecode"><span class="id" title="var">i</span></span> is a Rocq variable of type <span class="inlinecode"><span class="id" title="var">Z</span></span>, and and <span class="inlinecode"><span class="id" title="var">Vptrofs</span></span> <span class="inlinecode">(<span class="id" title="var">Ptrofs.repr</span></span> <span class="inlinecode"><span class="id" title="var">i</span>)</span>
-  is a CompCert <span class="inlinecode"><span class="id" title="var">val</span></span> that <i>represents</i> <span class="inlinecode"><span class="id" title="var">i</span></span> as a <span class="inlinecode"><span class="id" title="var">val</span></span>. 
+于是 <span class="inlinecode"><span class="id" title="var">_i</span></span> 是类型 <span class="inlinecode"><span class="id" title="var">size_t</span></span> 的 C 变量，
+  <span class="inlinecode"><span class="id" title="var">i</span></span> 是类型 <span class="inlinecode"><span class="id" title="var">Z</span></span> 的 Rocq 变量；
+  <span class="inlinecode"><span class="id" title="var">Vptrofs</span></span> <span class="inlinecode">(<span class="id" title="var">Ptrofs.repr</span></span> <span class="inlinecode"><span class="id" title="var">i</span>)</span> 是 CompCert <span class="inlinecode"><span class="id" title="var">val</span></span>，
+  把 <span class="inlinecode"><span class="id" title="var">i</span></span> _表示_成 <span class="inlinecode"><span class="id" title="var">val</span></span>。 
 </div>
 <div class="code">
 
 <span class="id" title="tactic">assert</span> (<span class="id" title="keyword">Example</span>: <span class="id" title="definition">Archi.ptr64</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="n:49" class="idref" href="#n:49"><span class="id" title="binder"><span id="n:50" class="id">n</span></span></a>, <span class="id" title="definition">Vptrofs</span> (<span class="id" title="definition">Ptrofs.repr</span> <a class="idref" href="Verif_strlib.html#n:49"><span class="id" title="variable">n</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <span class="id" title="constructor">Vint</span> (<span class="id" title="definition">Int.repr</span> <a class="idref" href="Verif_strlib.html#n:49"><span class="id" title="variable">n</span></a>)). {<br/>
-&nbsp;<span class="id" title="tactic">intro</span> <span class="id" title="var">Hx</span>; <span class="id" title="tactic">try</span> <span class="id" title="tactic">discriminate</span> <span class="id" title="var">Hx</span>. <span class="comment">(*&nbsp;in&nbsp;case&nbsp;Archi.ptr64&nbsp;=&nbsp;true&nbsp;*)</span><br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;In&nbsp;a&nbsp;32-bit&nbsp;C&nbsp;system:&nbsp;*)</span><br/>
+&nbsp;<span class="id" title="tactic">intro</span> <span class="id" title="var">Hx</span>; <span class="id" title="tactic">try</span> <span class="id" title="tactic">discriminate</span> <span class="id" title="var">Hx</span>. <span class="comment">(*&nbsp;以防&nbsp;Archi.ptr64&nbsp;=&nbsp;true&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;在&nbsp;32&nbsp;位&nbsp;C&nbsp;系统中：&nbsp;*)</span><br/>
 <span class="id" title="var">all</span>:  <span class="id" title="tactic">intros</span>.<br/>
 <span class="id" title="var">all</span>:  <span class="id" title="var">hint</span>.<br/>
 <span class="id" title="var">all</span>:  <span class="id" title="tactic">autorewrite</span> <span class="id" title="keyword">with</span> <span class="id" title="var">norm</span>.<br/>
@@ -610,12 +606,12 @@ And therefore, <span class="inlinecode"><span class="id" title="var">_i</span></
 </div>
 
 <div class="doc">
-Now it's time to prove all the subgoals of <span class="inlinecode"><span class="id" title="var">forward_loop</span></span>. 
+现在来证明 <span class="inlinecode"><span class="id" title="var">forward_loop</span></span> 的所有子目标。 
 </div>
 <div class="code">
-× <span class="comment">(*&nbsp;Prove&nbsp;the&nbsp;precondition&nbsp;entails&nbsp;the&nbsp;loop&nbsp;invariant&nbsp;*)</span><br/>
+× <span class="comment">(*&nbsp;证明前置条件蕴含循环不变式&nbsp;*)</span><br/>
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
-× <span class="comment">(*&nbsp;Prove&nbsp;the&nbsp;loop&nbsp;body&nbsp;preserves&nbsp;the&nbsp;invariant&nbsp;*)</span><br/>
+× <span class="comment">(*&nbsp;证明循环体保持不变式&nbsp;*)</span><br/>
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
@@ -624,13 +620,13 @@ Now it's time to prove all the subgoals of <span class="inlinecode"><span class=
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab111"></a><h1 class="section">Proof of the <span class="inlinecode"><span class="id" title="var">strcpy</span></span> function</h1>
+<a id="lab111"></a><h1 class="section"><span class="inlinecode"><span class="id" title="var">strcpy</span></span> 函数的证明</h1>
 
 <div class="paragraph"> </div>
 
 <a id="lab112"></a><h4 class="section">Exercise: 2 stars, standard (strcpy_then_clause)</h4>
- The next lemma, or some variation of it, will be useful in the proof of
- the <span class="inlinecode"><span class="id" title="var">strcpy</span></span> function (in the <i>then</i> clause of the <i>if</i> statement). 
+ 下一条引理（或其某种变体）在 <span class="inlinecode"><span class="id" title="var">strcpy</span></span>
+ 函数的证明中会用到（在 <i>if</i> 语句的 <i>then</i> 子句中）。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="strcpy_then_clause" class="idref" href="#strcpy_then_clause"><span class="id" title="lemma">strcpy_then_clause</span></a>:<br/>
@@ -650,11 +646,11 @@ Now it's time to prove all the subgoals of <span class="inlinecode"><span class=
 <span class="id" title="tactic">intros</span>.<br/>
 <span class="id" title="tactic">apply</span> <span class="id" title="lemma">derives_refl'</span>.<br/>
 <span class="id" title="tactic">f_equal</span>.<br/>
-<span class="id" title="keyword">Check</span> <span class="id" title="lemma">Zrepeat_app</span>. <span class="comment">(*&nbsp;Hint:&nbsp;this&nbsp;lemma&nbsp;will&nbsp;be&nbsp;useful.&nbsp;*)</span><br/>
-<span class="id" title="keyword">Check</span> <span class="id" title="lemma">upd_Znth_app1</span>. <span class="comment">(*&nbsp;Hint:&nbsp;this&nbsp;lemma&nbsp;will&nbsp;be&nbsp;useful.&nbsp;*)</span><br/>
-<span class="id" title="keyword">Check</span> <span class="id" title="lemma">app_Znth2</span>. <span class="comment">(*&nbsp;Hint:&nbsp;this&nbsp;lemma&nbsp;will&nbsp;be&nbsp;useful.&nbsp;*)</span><br/>
-<span class="id" title="keyword">Check</span> <span class="id" title="lemma">Znth_0_cons</span>. <span class="comment">(*&nbsp;Hint:&nbsp;this&nbsp;lemma&nbsp;will&nbsp;be&nbsp;useful.&nbsp;*)</span><br/>
-<span class="comment">(*&nbsp;Other&nbsp;useful&nbsp;lemmas&nbsp;will&nbsp;be&nbsp;map_app,&nbsp;app_assoc&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <span class="id" title="lemma">Zrepeat_app</span>. <span class="comment">(*&nbsp;提示：这条引理会用到。&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <span class="id" title="lemma">upd_Znth_app1</span>. <span class="comment">(*&nbsp;提示：这条引理会用到。&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <span class="id" title="lemma">app_Znth2</span>. <span class="comment">(*&nbsp;提示：这条引理会用到。&nbsp;*)</span><br/>
+<span class="id" title="keyword">Check</span> <span class="id" title="lemma">Znth_0_cons</span>. <span class="comment">(*&nbsp;提示：这条引理会用到。&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;其他有用的引理有&nbsp;map_app、app_assoc&nbsp;*)</span><br/>
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
@@ -685,8 +681,8 @@ Now it's time to prove all the subgoals of <span class="inlinecode"><span class=
 </div>
 
 <div class="doc">
-Useful lemmas here will be: upd_Znth_app2, sublist_split,
-repeat_app', app_Znth1, map_app, app_assoc, sublist_len_1. 
+这里有用的引理有：upd_Znth_app2、sublist_split、
+repeat_app'、app_Znth1、map_app、app_assoc、sublist_len_1。 
 </div>
 <div class="code">
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
@@ -696,9 +692,9 @@ repeat_app', app_Znth1, map_app, app_assoc, sublist_len_1.
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab114"></a><h2 class="section">data_at is not injective!</h2>
- The <span class="inlinecode"><span class="id" title="var">Vundef</span></span> value means <i>uninitialized</i> or <i>undefined</i> or
-   <i>defined but don't care</i>.  Consider this lemma: 
+<a id="lab114"></a><h2 class="section">data_at 不是单射的！</h2>
+ <span class="inlinecode"><span class="id" title="var">Vundef</span></span> 值表示_未初始化_、_未定义_，
+   或_已定义但不关心_。考虑这条引理： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="data_at_Vundef_example" class="idref" href="#data_at_Vundef_example"><span class="id" title="lemma">data_at_Vundef_example</span></a>:<br/>
@@ -716,14 +712,14 @@ repeat_app', app_Znth1, map_app, app_assoc, sublist_len_1.
 </div>
 
 <div class="doc">
-The proof goal means: If cells <span class="inlinecode">0</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">j</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">i</span>+1</span> are zero and cells
-   <span class="inlinecode"><span class="id" title="var">i</span>+1</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">j</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">n</span></span> are don't care, that implies the weaker statement that
-   cells <span class="inlinecode">0</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">j</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">i</span></span> are zero and cells <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">j</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">n</span></span> are don't-care.
+这个目标在说：单元 <span class="inlinecode">0</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">j</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">i</span>+1</span> 全为零，
+   单元 <span class="inlinecode"><span class="id" title="var">i</span>+1</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">j</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">n</span></span> 不必关心。
+   由此可得一个较弱的陈述：单元 <span class="inlinecode">0</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">j</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">i</span></span> 全为零，
+   单元 <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">j</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">n</span></span> 不必关心。
 
 <div class="paragraph"> </div>
 
-   Now, let's try to prove it using the same technique as in
-   <span class="inlinecode"><span class="id" title="var">strcpy_then_clause</span></span>: 
+   证法与 <span class="inlinecode"><span class="id" title="var">strcpy_then_clause</span></span> 中的相同： 
 </div>
 <div class="code">
 <span class="id" title="tactic">apply</span> <span class="id" title="lemma">derives_refl'</span>.<br/>
@@ -737,8 +733,8 @@ The proof goal means: If cells <span class="inlinecode">0</span> <span class="in
 </div>
 
 <div class="doc">
-Oops!  The current proof goal is False!  The problem was
-that we should not have applied <span class="inlinecode"><span class="id" title="var">derives_refl'</span></span>. 
+哎呀！当前的证明目标是 False！
+ 问题在于我们不应应用 <span class="inlinecode"><span class="id" title="var">derives_refl'</span></span>。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Abort</span>.<br/><hr class='doublespaceincode'/>
@@ -777,7 +773,7 @@ that we should not have applied <span class="inlinecode"><span class="id" title=
 </div>
 
 <div class="doc">
-Why did that work?  Let's look at a simpler example. 
+为什么这行得通？看个更简单的例子。 
 </div>
 <div class="code">
 
@@ -790,14 +786,14 @@ Why did that work?  Let's look at a simpler example.
 </div>
 
 <div class="doc">
-Uncomment the following line, and notice that it solves the goal. 
+取消下面这行的注释，看看它解决了目标。 
 </div>
 <div class="code">
 <span class="comment">(*&nbsp;cancel.&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">cancel</span></span> breaks this into two subgoals: 
+<span class="inlinecode"><span class="id" title="var">cancel</span></span> 把目标分成两个子目标： 
 </div>
 <div class="code">
 <span class="id" title="tactic">apply</span> <span class="id" title="method">sepcon_derives</span>.<br/>
@@ -805,7 +801,7 @@ Uncomment the following line, and notice that it solves the goal.
 </div>
 
 <div class="doc">
-In the first subgoal, we use the fact that <span class="nowrap">&vert;--</span> is reflexive 
+第一个子目标用到 <span class="nowrap">&vert;--</span> 是自反的 
 </div>
 <div class="code">
 <span class="id" title="tactic">apply</span> <span class="id" title="method">derives_refl</span>.<br/>
@@ -813,9 +809,9 @@ In the first subgoal, we use the fact that <span class="nowrap">&vert;--</span> 
 </div>
 
 <div class="doc">
-In the second subgoal, we use the fact that <i>any</i> value
-  implies a Vundef, or more generally, <i>any</i> value implies
-  <span class="inlinecode"><span class="id" title="var">default_val</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> for any CompCert type t. 
+第二个子目标用到：_任何_值都蕴含 Vundef。
+  更一般地，_任何_值都蕴含 CompCert 类型 t 的
+  <span class="inlinecode"><span class="id" title="var">default_val</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span>。 
 </div>
 <div class="code">
 <span class="id" title="tactic">apply</span> <span class="id" title="lemma">stronger_default_val</span>.<br/>
@@ -823,13 +819,13 @@ In the second subgoal, we use the fact that <i>any</i> value
 </div>
 
 <div class="doc">
-The moral of the story is:  When proving
+这个例子说明：要证明
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;<span class="id" title="var">data_at</span> <span class="id" title="var">sh</span> <span class="id" title="var">t</span> <span class="id" title="var">a</span> <span class="id" title="var">p</span> <span class="nowrap">&vert;--</span> <span class="id" title="var">data_at</span> <span class="id" title="var">sh</span> <span class="id" title="var">t</span> <span class="id" title="var">b</span> <span class="id" title="var">p</span>
-</span>   if (a=b) you can simplify the goal using
+</span>   当 (a=b) 时，可以用下列方式简化目标
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">derives_refl'</span>; <span class="id" title="tactic">f_equal</span>.
-</span>   but if a is strictly more defined than b, then derives_refl' is not appropriate. 
+</span>   但若 a 比 b 严格更有定义，derives_refl' 就不合适。 
 <div class="paragraph"> </div>
 
 <a id="lab115"></a><h4 class="section">Exercise: 3 stars, standard (body_strcpy)</h4>
@@ -842,8 +838,9 @@ The moral of the story is:  When proving
 </div>
 
 <div class="doc">
-Because this function subscripts the strings, it does <i>not</i>
-  treat the strings abstractly, we must unfold <span class="inlinecode"><span class="id" title="var">cstring</span></span> and <span class="inlinecode"><span class="id" title="var">cstringn</span></span>. 
+这个函数下标访问字符串，
+  并非_抽象地_处理字符串，
+  所以必须展开 <span class="inlinecode"><span class="id" title="var">cstring</span></span> 与 <span class="inlinecode"><span class="id" title="var">cstringn</span></span>。 
 </div>
 <div class="code">
 <span class="id" title="tactic">unfold</span> <span class="id" title="definition">cstring</span>,<span class="id" title="definition">cstringn</span> <span class="id" title="keyword">in</span> ×.<br/>
@@ -855,16 +852,16 @@ Because this function subscripts the strings, it does <i>not</i>
 &nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><span class="id" title="definition">data_at</span> <span class="id" title="var">wsh</span> (<span class="id" title="definition">tarray</span> <span class="id" title="definition">tschar</span> <span class="id" title="var">n</span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Lists.ListDef.html#map"><span class="id" title="definition">map</span></a> <span class="id" title="definition">Vbyte</span> (<span class="id" title="definition">sublist</span> 0 <a class="idref" href="Verif_strlib.html#i:73"><span class="id" title="variable">i</span></a> <span class="id" title="var">s</span>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">++</span></a> <span class="id" title="definition">Zrepeat</span> <span class="id" title="constructor">Vundef</span> (<span class="id" title="var">n</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#::Z_scope:x_'-'_x"><span class="id" title="notation">-</span></a> <a class="idref" href="Verif_strlib.html#i:73"><span class="id" title="variable">i</span></a>)) <span class="id" title="var">dest</span><span class="id" title="notation">;</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="definition">data_at</span> <span class="id" title="var">rsh</span> (<span class="id" title="definition">tarray</span> <span class="id" title="definition">tschar</span> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.Zcomplements.html#Zlength"><span class="id" title="definition">Zlength</span></a> <span class="id" title="var">s</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#46584eddd5fdb16176a10a2843177d3a"><span class="id" title="notation">+</span></a> 1)) (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Lists.ListDef.html#map"><span class="id" title="definition">map</span></a> <span class="id" title="definition">Vbyte</span> (<span class="id" title="var">s</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">[</span></a><span class="id" title="definition">Byte.zero</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">]</span></a>)) <span class="id" title="var">src</span><span class="id" title="notation">)</span>).<br/>
-+ <span class="comment">(*&nbsp;Prove&nbsp;the&nbsp;precondition&nbsp;implies&nbsp;the&nbsp;loop&nbsp;invariant&nbsp;*)</span><br/>
++ <span class="comment">(*&nbsp;证明前置条件蕴含循环不变式&nbsp;*)</span><br/>
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
-+ <span class="comment">(*&nbsp;Prove&nbsp;the&nbsp;loop&nbsp;body&nbsp;*)</span><br/>
++ <span class="comment">(*&nbsp;证明循环体&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-In the <span class="inlinecode"><span class="id" title="keyword">then</span></span> clause of this proof, you may reach a proof goal similar to
- Lemma strcpy_then_clause, but not identical.  In that case you may want to
- use the same proof techniques you used in that exercise.  Ditto for the else
- clause, and strcpy_else_clause. 
+这个证明的 <span class="inlinecode"><span class="id" title="keyword">then</span></span> 子句里，你可能会遇到
+  与 Lemma strcpy_then_clause 相似、却不完全相同的目标。
+  那时不妨套用那道练习中的技术。
+  else 子句同理，对应 strcpy_else_clause。 
 </div>
 <div class="code">
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
@@ -875,7 +872,7 @@ In the <span class="inlinecode"><span class="id" title="keyword">then</span></sp
 <div class="paragraph"> </div>
 
 <a id="lab116"></a><h4 class="section">Exercise: 3 stars, standard (example_call_strcpy)</h4>
- Prove the correctness of a function that calls <span class="inlinecode"><span class="id" title="var">strcpy</span></span>.
+ 证明一个调用 <span class="inlinecode"><span class="id" title="var">strcpy</span></span> 的函数的正确性。
 <pre>
   int example_call_strcpy(void) {
     char buf[10];
@@ -906,15 +903,15 @@ In the <span class="inlinecode"><span class="id" title="keyword">then</span></sp
 </div>
 
 <div class="doc">
-This proof is fairly straightforward.  First, figure out what WITH
- witness to give for forward_call.  Hint: look at the SEP clause of the
- precondition of strcpy_spec, and see how the <span class="inlinecode"><span class="id" title="var">data_at</span></span> and <span class="inlinecode"><span class="id" title="var">cstring</span></span>
- conjuncts must match your current assertion.
+这个证明相当直截了当。先弄清传给 forward_call
+ 的 WITH 见证是什么。提示：看 strcpy_spec 前置条件的
+ SEP 子句，看 <span class="inlinecode"><span class="id" title="var">data_at</span></span> 与 <span class="inlinecode"><span class="id" title="var">cstring</span></span> 合取项
+ 要怎样与当前断言匹配。
 
 <div class="paragraph"> </div>
 
- Second, after the forward_call, don't forget to unfold <span class="inlinecode"><span class="id" title="var">cstringn</span></span>; this is
- necessary because after the call we subscript the <span class="inlinecode"><span class="id" title="var">_buf</span></span> array directly. 
+ 调用之后别忘了展开 <span class="inlinecode"><span class="id" title="var">cstringn</span></span>。必须如此，
+ 因为紧接着我们要下标访问 <span class="inlinecode"><span class="id" title="var">_buf</span></span> 数组。 
 </div>
 <div class="code">
 <span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
@@ -935,7 +932,7 @@ This proof is fairly straightforward.  First, figure out what WITH
 
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-06-19&nbsp;18:20&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-11-26&nbsp;07:25&nbsp;*)</span><br/>
 </div>
 </div>
 

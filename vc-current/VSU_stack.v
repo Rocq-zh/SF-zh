@@ -1,11 +1,13 @@
-(** * VSU_stack: VSU verification of the Stack module *)
+(** * VSU_stack: Stack 模块的 VSU 验证 *)
 
 (* ================================================================= *)
 (** ** stack2.c
 
-    The module stack2.c is slightly adjusted from stack.c; it uses an
-  internal function surely_malloc, just to illustrate how to handle
-  local functions that are not exported in the ASI module interface.
+    模块 stack2.c 相对 stack.c 作了少许调整。
+  它使用内部函数 surely_malloc，只为说明
+  如何处理这样的局部函数：
+  它未在【抽象规约接口|Abstract Specification Interface】
+  （ASI）模块接口中导出。
 
     #include <stddef.h>
     #include "stdlib.h"
@@ -48,63 +50,65 @@
 *)
 
 (* ################################################################# *)
-(** * Building the VSU
+(** * 构造 VSU
 
-    Now we can verify the implementations of the individual modules.
-  That is, for each module, we produce a VSU, a Verified Software Unit.
+    现在我们可以验证各个模块的实现。
+  对每个模块，我们产出一个 VSU，
+  即一个【经验证软件单元|Verified Software Unit】。
 
-  Each of these verifications imports only ASIs (abstract specification
-  interfaces), not other VSUs; that is, the verification of a module
-  depends only on interfaces, not on the implementations (or
-  verifications) of other modules.
+  这些验证各自只导入 ASI（抽象规约接口），
+  而非其他 VSU。一个模块的验证
+  只依赖接口，不依赖其他模块的实现（或验证）。
 
-  We start by importing floyd.proofauto, as usual, but also
-  the floyd.VSU support. *)
+  我们照常先导入 floyd.proofauto，
+  同时也导入 floyd.VSU 支持。 *)
 
 Require Import VST.floyd.proofauto.
 Require Import VST.floyd.VSU.
 
-(** Next, we import the ASIs of the imported modules, and of this
-  module.  Since [stack2.c] uses the malloc/free library (exported
-  from our stdlib module), we import [Spec_stdlib] as well
-  as [Spec_stack]. *)
+(** 接下来，我们导入被导入模块以及本模块的 ASI。
+  由于 [stack2.c] 使用 malloc/free 库
+  （由我们的 stdlib 模块导出），
+  我们既导入 [Spec_stdlib] 也导入 [Spec_stack]。 *)
 
 Require Import VC.Spec_stdlib.
 Require Import VC.Spec_stack.
 
-(** Next, as usual we import a C program file (as parsed by clightgen).
-  But we can import just this module: *)
+(** 接下来，照常我们导入一个 C 程序文件
+  （由 clightgen 解析而来）。但我们可以只导入这个模块： *)
 Require Import VC.stack2.
 
-(** _CompSpecs_ stands for "composite specifications", that is,
-  CompCert's description of the struct and union types defined
-  in this module.  The different modules of a program, that is,
-  the different .c files that will be linked together,  may have
-  different structs and unions.  Here we process the compspecs
-  of _this_ module. Here, [prog] is really VC.stack2.prog.  *)
+(** _CompSpecs_ 表示「复合类型规约」
+  （composite specifications）。
+  它是 CompCert 对本模块中定义的
+  结构体与联合类型的描述。
+  一个程序的不同模块可能有不同的
+  结构体与联合类型。不同模块即不同的 .c 文件，
+  它们将来会被链接在一起。
+  这里我们处理_本_模块的 compspecs。
+  此处的 [prog] 实际上是 VC.stack2.prog。  *)
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 
-(** Recall that our ASIs are parameterized by the APDs they use;
-  and we used a Section for that purpose in [Spec_stack].
-  The StackASI was parameterized by (M: MallocFreeAPD) and
-  (STACK: StackAPD).
+(** 回想一下，我们的 ASI 由它们所使用的 APD 参数化；
+  为此我们在 [Spec_stack] 中使用了一个 Section。
+  StackASI 由 (M: MallocFreeAPD) 与
+  (STACK: StackAPD) 参数化。
 
-  The Stack VSU will use the same two APDs.  As before, M will
-  be a parameter.  But STACK will not be a parameter: we will
-  build and instantiate that APD in this verification.  So our
-  [Section Stack_VSU] is only for the purpose of parameterizing by M. *)
+  Stack VSU 将使用同样这两个 APD。与之前一样，M 将是一个形参。
+  但 STACK 不会是形参：我们将在本次验证中
+  构造并实例化那个 APD。因此 [Section Stack_VSU]
+  只为按 M 参数化而设。 *)
 
 Section Stack_VSU.
 Variable M: MallocFreeAPD.
 
 (* ================================================================= *)
-(** ** First, instantiate the APD *)
+(** ** 首先，实例化 APD *)
 
-(** Now it's time to build an instance of StackAPD.  To do that,
-  we need to construct the same [stack] mpred that we constructed
-  in [Verif_stack].  In this exercise, you will paste in
-  your solutions to the corresponding exercises in [Verif_stack],
-  leading up to the definition of a StackAPD. *)
+(** 现在来构造 StackAPD 的一个实例。为此，
+  我们需要构造与 [Verif_stack] 中相同的 [stack] mpred。
+  在本练习中，你将粘贴自己在 [Verif_stack]
+  中相应练习的解答，最终得到 StackAPD 的定义。 *)
 
 (** **** Exercise: 2 stars, standard (STACK) *)
 
@@ -147,19 +151,18 @@ Lemma stack_valid_pointer:
 Local Hint Resolve stack_valid_pointer : valid_pointer.
 (** [] *)
 
-(** Now we can construct STACK, an instance of StackAPD, by
-  gluing together the [stack] predicate with the two lemmas
-  about it. *)
+(** 现在我们可以把 [stack] 谓词与关于它的两条引理
+  粘合起来，构造 StackAPD 的实例 STACK。 *)
 
 Definition STACK : StackAPD :=
     Build_StackAPD stack stack_local_prop stack_valid_pointer.
 
 (* ################################################################# *)
-(** * Internal functions *)
+(** * 内部函数 *)
 
-(** Each internal function needs a funspec.  Unlike the exported
-  functions, whose funspecs go in the ASI (such as [Spec_stack]),
-  funspecs for internal functions go here in the VSU. *)
+(** 每个内部函数都需要一个函数规约。
+  导出函数的规约放在 ASI 中（如 [Spec_stack]），
+  内部函数的规约放在 VSU 中。 *)
 
 Definition surely_malloc_spec :=
   DECLARE _surely_malloc
@@ -176,33 +179,34 @@ Definition surely_malloc_spec :=
        SEP (mem_mgr M gv; malloc_token M Ews t p * data_at_ Ews t p).
 
 (* ================================================================= *)
-(** ** Constructing Vprog and Gprog *)
+(** ** 构造 Vprog 与 Gprog *)
 
-(** Imports of a VSU is just the concatenation of all the
-   ASIs of the modules that it's importing: *)
+(** VSU 的【导入|Imports】就是它所导入各模块的
+    全部 ASI 的连接： *)
 Definition Stack_imports : funspecs := MallocFreeASI M.
 
-(** Privates of a module are the funspecs of locally defined
-  functions that are _not_ to be exported for client use *)
+(** 模块的【私有|Privates】部分由局部定义函数的
+  函数规约组成；这些函数_不_导出给客户使用。 *)
 Definition Stack_private : funspecs := [surely_malloc_spec].
 
-(** Internals are just the Privates and the other internal funspecs.
-  _IF_ the module does not re-export any imported functions, then that's
-  just the same as the Privates plus the Exports, as shown here: *)
+(** 【内部|Internals】部分就是私有部分加上其余内部函数规约。
+  _如果_模块不重新导出任何导入的函数，
+  它就等于私有部分加上【导出|Exports】部分，
+  如下所示： *)
 Definition Stack_internals : funspecs := Stack_private ++ (StackASI M STACK).
 
-(** Gprog is the basis on which to prove each semax_body;
-  it is always the Imports plus the Internals *)
+(** Gprog 是证明每条 semax_body 的基础；
+  它总是导入部分加上内部部分 *)
 Definition Stack_Gprog : funspecs := Stack_imports ++ Stack_internals.
 
-(** For every module except Main, the Vprog is computed as, *)
+(** 除 Main 外的每个模块，Vprog 按如下方式计算： *)
 Definition Stack_Vprog : varspecs.  mk_varspecs prog. Defined.
 
 (* ================================================================= *)
-(** ** Proofs of the function bodies *)
+(** ** 函数体的证明 *)
 (** **** Exercise: 2 stars, standard (stack_bodies)
 
-    Copy and adapt these proofs from [Verif_stack]. *)
+    从 [Verif_stack] 复制并改编这些证明。 *)
 
 Lemma body_pop: semax_body Stack_Vprog Stack_Gprog f_pop (pop_spec M STACK).
 Proof.
@@ -230,49 +234,49 @@ forward_call (malloc_spec_sub M t) gv.
 (** [] *)
 
 (* ################################################################# *)
-(** * Construction of the VSU *)
+(** * 构造 VSU *)
 
-(** Programs that do input/output need an "External Specification"
-  (or [Espec]) that characterizes the interaction.  All the VSUs of the
-  program must use the same Espec.   Since this program doesn't do
-  any I/O, it can use the standard trivial Espec, as follows: *)
+(** 做输入输出的程序需要一个「外部规约」
+  （或 [Espec]）来刻画这种交互。本程序的所有 VSU
+  必须使用同一个 Espec。由于本程序不做任何 I/O，
+  它可以使用标准的平凡 Espec，如下： *)
 #[export] Existing Instance NullExtension.Espec.
 
-(** Notice that all the [semax_body] proofs above didn't depend at all
-  on which Espec we use, so they're portable to any Espec.  That wouldn't
-  be true if some of them did I/O. *)
+(** 上面所有 [semax_body] 证明都不依赖
+  所用的 Espec，因此可移植到任何 Espec。
+  如果其中某些证明做了 I/O，情况就不是这样了。 *)
 
-(** To construct the StackVSU, we first define its _type_, as follows: *)
+(** 为了构造 StackVSU，我们首先定义它的_类型_，如下： *)
 Lemma StackVSU: VSU nil Stack_imports ltac:(QPprog stack2.prog)
                                            (StackASI M STACK) emp.
-(** That is,
- - nil,  the Externs of this module;
- - [Stack_imports], the Imports of this module;
- - [prog], the _program_ of this module, but transformed into a [QP.program]
-   by the [QPprog] tactic;
- - [StackASI], the Exports of this module;
- - [emp] is the global-variable specifier, since this implementation
-      of the stack module has no global variables of its own.
+(** 也就是说，
+ - nil，本模块的【外部函数|Externs】；
+ - [Stack_imports]，本模块的【导入|Imports】；
+ - [prog]，本模块的_程序_，但由 [QPprog] 策略
+   转换为 [QP.program]；
+ - [StackASI]，本模块的导出；
+ - [emp] 是全局变量说明符，因为该 stack 模块的实现
+       没有自己的全局变量。
      *)
 
-(**  Having specified the StackVSU lemma, we now prove it.
-  The [mkVSU] line has two arguments: The C program (stack2.prog),
-  and the Internals (that were not mentioned in the _type_ of the VSU).
-  Then, there is one subgoal for each function-body defined in the .c file.
-  In each subgoal,  [solve_SF_internal] solves the goal, using the
-  appropriate [semax_body] lemma that you have proved. *)
+(**  指定了 StackVSU 引理之后，我们现在来证明它。
+  [mkVSU] 行有两个实参：C 程序（stack2.prog），
+  以及【内部|Internals】（未在 VSU 的_类型_中提及）。
+  随后，.c 文件中定义的每个函数体对应一个子目标。
+  在每个子目标中，[solve_SF_internal] 用你已证明的
+  相应 [semax_body] 引理解决目标。 *)
 
 Proof.
   mkVSU prog Stack_internals.
   + solve_SF_internal body_surely_malloc.
   + solve_SF_internal body_newstack.
   +
-(** How do you know which [semax_body] proof to supply for
-   each subgoal?  It's easy -- the subgoal has the form,
-  [SF Gprog name fundef funspec], where in this case
-  name is [_surely_malloc] and fundef is [Internal f_surely_malloc],
-  so it's pretty clear that [body_surely_malloc] is what we want to
- provide here. *)
+(** 如何知道每个子目标该提供哪条 [semax_body] 证明？
+    这很简单：子目标形如
+   [SF Gprog name fundef funspec]。
+   本例中 name 是 [_surely_malloc]，
+   fundef 是 [Internal f_surely_malloc]，
+   所以这里要提供的是 [body_surely_malloc]。 *)
       solve_SF_internal body_push.
   + solve_SF_internal body_pop.
 Qed.
@@ -280,6 +284,6 @@ Qed.
 End Stack_VSU.
 
 (* ================================================================= *)
-(** ** Next Chapter: [VSU_triang] *)
+(** ** 下一章：[VSU_triang] *)
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

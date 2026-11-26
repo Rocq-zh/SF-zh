@@ -1,11 +1,11 @@
-(** * RecordSub: Subtyping with Records *)
+(** * RecordSub：带记录体的子类型 *)
 
-(** In this chapter, we combine two significant extensions of the pure
-    STLC -- records (from chapter [Records]) and subtyping (from
-    chapter [Sub]) -- and explore their interactions.  Most of the
-    concepts have already been discussed in those chapters, so the
-    presentation here is somewhat terse.  We just comment where things
-    are nonstandard. *)
+(** 在本章中，我们结合纯 STLC 的两个重要扩展：
+    来自 [Records] 一章的【记录体|Record】，
+    以及来自 [Sub] 一章的【子类型|Subtyping】，
+    并探讨它们之间的交互。
+    大多数概念已在那些章节中讨论过，因此这里的讲述较为简略。
+    我们只在非常规之处评注。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From Stdlib Require Import Strings.String.
@@ -15,27 +15,27 @@ From PLF Require Import Smallstep.
 Module RecordSub.
 
 (* ################################################################# *)
-(** * Core Definitions *)
+(** * 核心定义 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Syntax *)
+(** *** 语法 *)
 
 Inductive ty : Type :=
-  (* proper types *)
+  (* 普通类型 *)
   | Ty_Top   : ty
   | Ty_Base  : string -> ty
   | Ty_Arrow : ty -> ty -> ty
-  (* record types *)
+  (* 记录类型 *)
   | Ty_RNil : ty
   | Ty_RCons : string -> ty -> ty -> ty.
 
 Inductive tm : Type :=
-  (* proper terms *)
+  (* 普通项 *)
   | tm_var : string -> tm
   | tm_app : tm -> tm -> tm
   | tm_abs : string -> ty -> tm -> tm
   | tm_rproj : tm -> string -> tm
-  (* record terms *)
+  (* 记录项 *)
   | tm_rnil :  tm
   | tm_rcons : string -> tm -> tm -> tm.
 
@@ -70,13 +70,12 @@ Notation "o --> l" := (tm_rproj o l) (in custom stlc at level 0).
 Notation "'Top'" := (Ty_Top) (in custom stlc_ty at level 0).
 
 (* ----------------------------------------------------------------- *)
-(** *** Well-Formedness *)
+(** *** 良构性 *)
 
-(** The syntax of terms and types is a bit too loose, in the sense
-    that it admits things like a record type whose final "tail" is
-    [Top] or some arrow type rather than [Nil].  To avoid such cases,
-    it is useful to assume that all the record types and terms that we
-    see will obey some simple well-formedness conditions. *)
+(** 项和类型的语法有点过于宽松：它允许诸如最终「尾部」为 [Top] 或
+    某个箭头类型而非 [Nil] 的记录类型之类的东西。为避免此类情况，
+    假定我们见到的所有记录类型和项都满足某些简单的良构性条件是
+    有益的。 *)
 
 Inductive record_ty : ty -> Prop :=
   | RTnil :
@@ -110,9 +109,9 @@ Inductive well_formed_ty : ty -> Prop :=
 Hint Constructors record_ty record_tm well_formed_ty : core.
 
 (* ----------------------------------------------------------------- *)
-(** *** Substitution *)
+(** *** 替换 *)
 
-(** Substitution and reduction are as before. *)
+(** 替换和归约与之前相同。 *)
 
 Reserved Notation "'[' x ':=' s ']' t" (in custom stlc at level 20, x constr).
 
@@ -135,7 +134,7 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
 where "'[' x ':=' s ']' t" := (subst x s t) (in custom stlc).
 
 (* ----------------------------------------------------------------- *)
-(** *** Reduction *)
+(** *** 归约 *)
 
 Inductive value : tm -> Prop :=
   | v_abs : forall x T2 t1,
@@ -195,27 +194,23 @@ where "t '-->' t'" := (step t t').
 Hint Constructors step : core.
 
 (* ################################################################# *)
-(** * Subtyping *)
+(** * 子类型 *)
 
-(** Now we come to the interesting part, where the features we've
-    added start to interact.  We begin by defining the subtyping
-    relation and developing some of its important technical
-    properties. *)
+(** 现在到了有趣的部分：我们添加的特性开始相互作用。我们先定义
+    子类型关系，并展开它的一些重要技术性质。 *)
 
 (* ================================================================= *)
-(** ** Definition *)
+(** ** 定义 *)
 
-(** The definition of subtyping is essentially just what we sketched
-    in the discussion of record subtyping in chapter [Sub], but we
-    need to add well-formedness side conditions to some of the rules.
-    Also, we replace the "n-ary" width, depth, and permutation
-    subtyping rules by binary rules that deal with just the first
-    field. *)
+(** 子类型的定义本质上就是我们在 [Sub] 章讨论记录子类型时所
+    勾勒的那样，但我们需要为其中一些规则添加良构性附加条件。此外，
+    我们把「n 元」的宽度、深度和排列子类型规则，替换为只处理第一个
+    字段的二元规则。 *)
 
 Reserved Notation "T '<:' U" (at level 40).
 
 Inductive subtype : ty -> ty -> Prop :=
-  (* Subtyping between proper types *)
+  (* 普通类型之间的子类型 *)
   | S_Refl : forall T,
     well_formed_ty T ->
     T <: T
@@ -230,7 +225,7 @@ Inductive subtype : ty -> ty -> Prop :=
     T1 <: S1 ->
     S2 <: T2 ->
     <{{ S1 -> S2 }}> <: <{{ T1 -> T2 }}>
-  (* Subtyping between record types *)
+  (* 记录类型之间的子类型 *)
   | S_RcdWidth : forall i T1 T2,
     well_formed_ty <{{ i : T1 :: T2 }}> ->
     <{{ i : T1 :: T2 }}> <: <{{ nil }}>
@@ -251,7 +246,7 @@ where "T '<:' U" := (subtype T U).
 Hint Constructors subtype : core.
 
 (* ================================================================= *)
-(** ** Examples *)
+(** ** 示例 *)
 
 Module Examples.
 Open Scope string_scope.
@@ -279,9 +274,8 @@ Proof.
     unfold TRcd_kj, TRcd_j. apply S_RcdWidth; auto.
 Qed.
 
-(** The following facts are mostly easy to prove in Rocq.  To get full
-    benefit, make sure you also understand how to prove them on
-    paper! *)
+(** 以下事实在 Rocq 中大多容易证明。要获得完整收益，请确保你也
+    理解如何在纸上证明它们！ *)
 
 (** **** Exercise: 2 stars, standard (subtyping_example_1) *)
 Example subtyping_example_1 :
@@ -319,16 +313,14 @@ Proof with eauto.
 End Examples.
 
 (* ================================================================= *)
-(** ** Properties of Subtyping *)
+(** ** 子类型的性质 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Well-Formedness *)
+(** *** 良构性 *)
 
-(** To get started proving things about subtyping, we need a couple of
-    technical lemmas that intuitively (1) allow us to extract the
-    well-formedness assumptions embedded in subtyping derivations
-    and (2) record the fact that fields of well-formed record types
-    are themselves well-formed types.  *)
+(** 要开始证明关于子类型的结论，我们需要几条技术引理。直观上，
+    它们有两方面作用：（1）允许我们提取嵌在子类型导出式中的
+    良构性假设；（2）记录良构记录类型的字段本身也是良构类型。 *)
 
 Lemma subtype__wf : forall S T,
   subtype S T ->
@@ -352,14 +344,11 @@ Proof with eauto.
     destruct (String.eqb i s)...  inversion H0; subst...  Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Field Lookup *)
+(** *** 字段查找 *)
 
-(** The record matching lemmas get a little more complicated in the
-    presence of subtyping, for two reasons.  First, record types no
-    longer necessarily describe the exact structure of the
-    corresponding terms.  And second, reasoning by induction on typing
-    derivations becomes harder in general, because typing is no longer
-    syntax directed. *)
+(** 在有子类型的情况下，记录匹配引理会变得稍微复杂一些，原因有二。
+    首先，记录类型不再必然描述对应项的确切结构。其次，对定型导出式
+    做归纳推理在一般情况下变得更困难，因为定型不再是语法导向的。 *)
 
 Lemma rcd_types_match : forall S T i Ti,
   subtype S T ->
@@ -379,25 +368,24 @@ Proof with (eauto using wf_rcd_lookup).
     rename i0 into k.
     unfold Tlookup. unfold Tlookup in Hget.
     destruct (String.eqb i k)...
-    + (* i = k -- we're looking up the first field *)
+    + (* i = k：我们查找的是第一个字段 *)
       inversion Hget. subst. exists S1...
   - (* S_RcdPerm *)
     exists Ti. split.
-    + (* lookup *)
+    + (* 查找 *)
       unfold Tlookup. unfold Tlookup in Hget.
       destruct (eqb_spec i i1)...
-      * (* i = i1 -- we're looking up the first field *)
+      * (* i = i1：我们查找的是第一个字段 *)
         destruct (eqb_spec i i2)...
-        (* i = i2 -- contradictory *)
+        (* i = i2：矛盾 *)
         destruct H0.
         subst...
-    + (* subtype *)
+    + (* 子类型 *)
       inversion H. subst. inversion H5. subst...  Qed.
 
 (** **** Exercise: 3 stars, standard (rcd_types_match_informal)
 
-    Write a careful informal proof of the [rcd_types_match]
-    lemma. *)
+    写出 [rcd_types_match] 引理的一个仔细的非形式化证明。 *)
 
 (* FILL IN HERE *)
 
@@ -406,7 +394,7 @@ Definition manual_grade_for_rcd_types_match_informal : option (nat*string) := No
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Inversion Lemmas *)
+(** *** 反演引理 *)
 
 (** **** Exercise: 3 stars, standard, optional (sub_inversion_arrow) *)
 Lemma sub_inversion_arrow : forall U V1 V2,
@@ -421,7 +409,7 @@ Proof with eauto.
 (** [] *)
 
 (* ################################################################# *)
-(** * Typing *)
+(** * 定型 *)
 
 Definition context := partial_map ty.
 
@@ -445,12 +433,12 @@ Inductive has_type : context -> tm -> ty -> Prop :=
       Gamma |-- t \in T ->
       Tlookup i T = Some Ti ->
       Gamma |-- t --> i \in Ti
-  (* Subsumption *)
+  (* 子类型化 *)
   | T_Sub : forall Gamma t S T,
       Gamma |-- t \in S ->
       subtype S T ->
       Gamma |-- t \in T
-  (* Rules for record terms *)
+  (* 记录项的规则 *)
   | T_RNil : forall Gamma,
       Gamma |-- nil \in nil
   | T_RCons : forall Gamma i t T tr Tr,
@@ -465,7 +453,7 @@ where "Gamma '|--' t '\in' T" := (has_type Gamma t T).
 Hint Constructors has_type : core.
 
 (* ================================================================= *)
-(** ** Typing Examples *)
+(** ** 定型示例 *)
 
 Module Examples2.
 Import Examples.
@@ -505,10 +493,10 @@ Proof with eauto.
 End Examples2.
 
 (* ================================================================= *)
-(** ** Properties of Typing *)
+(** ** 定型的性质 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Well-Formedness *)
+(** *** 良构性 *)
 
 Lemma has_type__wf : forall Gamma t T,
   has_type Gamma t T -> well_formed_ty T.
@@ -534,7 +522,7 @@ Proof.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Field Lookup *)
+(** *** 字段查找 *)
 
 Lemma lookup_field_in_value : forall v T i Ti,
   value v ->
@@ -553,14 +541,14 @@ Proof with eauto.
   - (* T_RCons *)
     simpl in H0. simpl. simpl in H1.
     destruct (String.eqb i i0).
-    + (* i is first *)
+    + (* i 为第一个字段 *)
       injection H1 as H1. subst. exists t...
-    + (* i in tail *)
+    + (* i 在尾部 *)
       eapply IHHtyp2 in H1...
       inversion Hval...  Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Progress *)
+(** *** 可进性 *)
 
 (** **** Exercise: 3 stars, standard (canonical_forms_of_arrow_types) *)
 Lemma canonical_forms_of_arrow_types : forall Gamma s T1 T2,
@@ -586,108 +574,101 @@ Proof with eauto.
   - (* T_App *)
     right.
     destruct IHHt1; subst...
-    + (* t1 is a value *)
+    + (* t1 为值 *)
       destruct IHHt2; subst...
-      * (* t2 is a value *)
+      * (* t2 为值 *)
         destruct (canonical_forms_of_arrow_types empty t1 T1 T2)
           as [x [S1 [t12 Heqt1]]]...
         subst. exists <{ [x:=t2] t12 }>...
-      * (* t2 steps *)
+      * (* t2 走一步 *)
         destruct H0 as [t2' Hstp]. exists <{ t1 t2' }> ...
-    + (* t1 steps *)
+    + (* t1 走一步 *)
       destruct H as [t1' Hstp]. exists <{ t1' t2 }>...
   - (* T_Proj *)
     right. destruct IHHt...
-    + (* rcd is value *)
+    + (* 记录体为值 *)
       destruct (lookup_field_in_value t T i Ti)
         as [t' [Hget Ht']]...
-    + (* rcd_steps *)
+    + (* 记录体走一步 *)
       destruct H0 as [t' Hstp]. exists <{ t' --> i }>...
   - (* T_RCons *)
     destruct IHHt1...
-    + (* head is a value *)
+    + (* 头部为值 *)
       destruct IHHt2...
-      * (* tail steps *)
+      * (* 尾部走一步 *)
         right. destruct H2 as [tr' Hstp].
         exists <{ i := t :: tr' }>...
-    + (* head steps *)
+    + (* 头部走一步 *)
       right. destruct H1 as [t' Hstp].
       exists <{ i := t' :: tr}>...  Qed.
 
-(** _Theorem_ : For any term [t] and type [T], if [empty |-- t : T]
-    then [t] is a value or [t --> t'] for some term [t'].
+(** _定理_ ：对任意项 [t] 和类型 [T]，若 [empty |-- t : T]，
+    则 [t] 是值，或者对某个项 [t'] 有 [t --> t']。
 
-    _Proof_: Let [t] and [T] be given such that [empty |-- t : T].  We
-    proceed by induction on the given typing derivation.
+    _证明_ ：设 [t] 和 [T] 满足 [empty |-- t : T]。我们对给定的
+    定型导出式归纳。
 
-      - The cases where the last step in the typing derivation is
-        [T_Abs] or [T_RNil] are immediate because abstractions and
-        [{}] are always values.  The case for [T_Var] is vacuous
-        because variables cannot be typed in the empty context.
+      - 定型导出式的最后一步是 [T_Abs] 或 [T_RNil] 的情形是直接的，
+        因为抽象和 [{}] 总是值。[T_Var] 的情形是空虚的，因为变量
+        无法在空语境中定型。
 
-      - If the last step in the typing derivation is by [T_App], then
-        there are terms [t1] [t2] and types [T1] [T2] such that [t =
-        t1 t2], [T = T2], [empty |-- t1 : T1 -> T2] and [empty |-- t2 :
-        T1].
+      - 若定型导出式的最后一步由 [T_App] 得出，则存在项 [t1] [t2]
+        和类型 [T1] [T2] 使得 [t = t1 t2]、[T = T2]、
+        [empty |-- t1 : T1 -> T2] 且 [empty |-- t2 : T1]。
 
-        The induction hypotheses for these typing derivations yield
-        that [t1] is a value or steps, and that [t2] is a value or
-        steps.
+        这些定型导出式的归纳假设给出：[t1] 是值或能走一步，
+        且 [t2] 是值或能走一步。
 
-        - Suppose [t1 --> t1'] for some term [t1'].  Then [t1 t2 -->
-          t1' t2] by [ST_App1].
+        - 假设对某个项 [t1'] 有 [t1 --> t1']。则由 [ST_App1] 得
+          [t1 t2 --> t1' t2]。
 
-        - Otherwise [t1] is a value.
+        - 否则 [t1] 是值。
 
-          - Suppose [t2 --> t2'] for some term [t2'].  Then [t1 t2 -->
-            t1 t2'] by rule [ST_App2] because [t1] is a value.
+          - 假设对某个项 [t2'] 有 [t2 --> t2']。则由规则
+            [ST_App2] 得 [t1 t2 --> t1 t2']，因为 [t1] 是值。
 
-          - Otherwise, [t2] is a value.  By Lemma
-            [canonical_forms_for_arrow_types], [t1 = \x:S1,s2] for
-            some [x], [S1], and [s2].  But then [(\x:S1,s2) t2 -->
-            [x:=t2]s2] by [ST_AppAbs], since [t2] is a value.
+          - 否则 [t2] 是值。由引理
+            [canonical_forms_for_arrow_types]，对某个 [x]、[S1]
+            和 [s2] 有 [t1 = \x:S1,s2]。而由于 [t2] 是值，由
+            [ST_AppAbs] 得 [(\x:S1,s2) t2 --> [x:=t2]s2]。
 
-      - If the last step of the derivation is by [T_Proj], then there
-        are a term [tr], a type [Tr], and a label [i] such that [t =
-        tr.i], [empty |-- tr : Tr], and [Tlookup i Tr = Some T].
+      - 若导出式的最后一步由 [T_Proj] 得出，则存在项 [tr]、类型
+        [Tr] 和标签 [i] 使得 [t = tr.i]、[empty |-- tr : Tr]，
+        且 [Tlookup i Tr = Some T]。
 
-        By the IH, either [tr] is a value or it steps.  If [tr -->
-        tr'] for some term [tr'], then [tr.i --> tr'.i] by rule
-        [ST_Proj1].
+        由归纳假设，[tr] 要么是值要么走一步。若对某个项 [tr']
+        有 [tr --> tr']，则由规则 [ST_Proj1] 得 [tr.i --> tr'.i]。
 
-        If [tr] is a value, then Lemma [lookup_field_in_value] yields
-        that there is a term [ti] such that [tlookup i tr = Some ti].
-        It follows that [tr.i --> ti] by rule [ST_ProjRcd].
+        若 [tr] 是值，则引理 [lookup_field_in_value] 给出存在项
+        [ti] 使得 [tlookup i tr = Some ti]。于是由规则
+        [ST_ProjRcd] 得 [tr.i --> ti]。
 
-      - If the final step of the derivation is by [T_Sub], then there
-        is a type [S] such that [S <: T] and [empty |-- t : S].  The
-        desired result is exactly the induction hypothesis for the
-        typing subderivation.
+      - 若导出式的最后一步由 [T_Sub] 得出，则存在类型 [S] 使得
+        [S <: T] 且 [empty |-- t : S]。所需结论正是定型子导出式
+        的归纳假设。
 
-      - If the final step of the derivation is by [T_RCons], then
-        there exist some terms [t1] [tr], types [T1 Tr] and a label
-        [t] such that [t = {i=t1, tr}], [T = {i:T1, Tr}], [record_ty
-        tr], [record_tm Tr], [empty |-- t1 : T1] and [empty |-- tr :
-        Tr].
+      - 若导出式的最后一步由 [T_RCons] 得出，则存在项 [t1] [tr]、
+        类型 [T1 Tr] 和标签 [t] 使得 [t = {i=t1, tr}]、
+        [T = {i:T1, Tr}]、[record_ty tr]、[record_tm Tr]、
+        [empty |-- t1 : T1] 且 [empty |-- tr : Tr]。
 
-        The induction hypotheses for these typing derivations yield
-        that [t1] is a value or steps, and that [tr] is a value or
-        steps.  We consider each case:
+        这些定型导出式的归纳假设给出：[t1] 是值或能走一步，
+        且 [tr] 是值或能走一步。我们考虑每种情形：
 
-        - Suppose [t1 --> t1'] for some term [t1'].  Then [{i=t1, tr}
-          --> {i=t1', tr}] by rule [ST_Rcd_Head].
+        - 假设对某个项 [t1'] 有 [t1 --> t1']。则由规则
+          [ST_Rcd_Head] 得 [{i=t1, tr} --> {i=t1', tr}]。
 
-        - Otherwise [t1] is a value.
+        - 否则 [t1] 是值。
 
-          - Suppose [tr --> tr'] for some term [tr'].  Then [{i=t1,
-            tr} --> {i=t1, tr'}] by rule [ST_Rcd_Tail], since [t1] is
-            a value.
+          - 假设对某个项 [tr'] 有 [tr --> tr']。则由规则
+            [ST_Rcd_Tail] 得 [{i=t1, tr} --> {i=t1, tr'}]，
+            因为 [t1] 是值。
 
-          - Otherwise, [tr] is also a value.  So, [{i=t1, tr}] is a
-            value by [v_rcons]. *)
+          - 否则 [tr] 也是值。于是由 [v_rcons]，[{i=t1, tr}]
+            是值。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Inversion Lemma *)
+(** *** 反演引理 *)
 
 Lemma typing_inversion_abs : forall Gamma x S1 t2 T,
      Gamma |-- \ x : S1, t2 \in T ->
@@ -718,9 +699,9 @@ Proof with eauto.
   inversion Heq; subst...  Qed.
 
 (* ================================================================= *)
-(** ** Weakening *)
+(** ** 弱化 *)
 
-(** The weakening lemma is proved as in pure STLC. *)
+(** 弱化引理与纯 STLC 中的证明方式相同。 *)
 
 Lemma weakening : forall Gamma Gamma' t T,
      includedin Gamma Gamma' ->
@@ -742,13 +723,12 @@ Proof.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Preservation *)
+(** *** 保型性 *)
 
 Lemma substitution_preserves_typing : forall Gamma x U t v T,
    (x |-> U ; Gamma) |-- t \in T ->
    empty |-- v \in U   ->
    Gamma |-- [x:=v]t \in T.
-Proof.
 Proof.
   intros Gamma x U t v T Ht Hv.
   remember (x |-> U; Gamma) as Gamma'.
@@ -772,7 +752,7 @@ Proof.
     + (* x <> y *)
       subst. apply IHHt.
       rewrite update_permute; auto.
-      - (* rcons *)   (* <=== only new case compared to pure STLC *)
+      - (* rcons *)   (* <=== 与纯 STLC 相比唯一的新情形 *)
       apply T_RCons; eauto.
       inversion H0; subst; simpl; auto.
 Qed.
@@ -801,64 +781,58 @@ Proof with eauto.
     inversion HE; subst...
     eauto using step_preserves_record_tm.  Qed.
 
-(** _Theorem_: If [t], [t'] are terms and [T] is a type such that
-     [empty |-- t : T] and [t --> t'], then [empty |-- t' : T].
+(** _定理_ ：若 [t]、[t'] 是项，[T] 是类型，满足
+     [empty |-- t : T] 且 [t --> t']，则 [empty |-- t' : T]。
 
-    _Proof_: Let [t] and [T] be given such that [empty |-- t : T].  We go
-     by induction on the structure of this typing derivation, leaving
-     [t'] general.  Cases [T_Abs] and [T_RNil] are vacuous because
-     abstractions and [{}] don't step.  Case [T_Var] is vacuous as well,
-     since the context is empty.
+    _证明_ ：设 [t] 和 [T] 满足 [empty |-- t : T]。我们对该定型
+     导出式的结构归纳，保持 [t'] 为一般情形。情形 [T_Abs] 和
+     [T_RNil] 是空虚的，因为抽象和 [{}] 不会步进。情形 [T_Var]
+     也是空虚的，因为语境为空。
 
-     - If the final step of the derivation is by [T_App], then there
-       are terms [t1] [t2] and types [T1] [T2] such that [t = t1 t2],
-       [T = T2], [empty |-- t1 : T1 -> T2] and [empty |-- t2 : T1].
+     - 若导出式的最后一步由 [T_App] 得出，则存在项 [t1] [t2] 和
+       类型 [T1] [T2] 使得 [t = t1 t2]、[T = T2]、
+       [empty |-- t1 : T1 -> T2] 且 [empty |-- t2 : T1]。
 
-       By inspection of the definition of the step relation, there are
-       three ways [t1 t2] can step.  Cases [ST_App1] and [ST_App2]
-       follow immediately by the induction hypotheses for the typing
-       subderivations and a use of [T_App].
+       检查步进关系的定义可知，[t1 t2] 有三种走法。情形
+       [ST_App1] 和 [ST_App2] 由定型子导出式的归纳假设并结合一次
+       [T_App] 的应用立即得出。
 
-       Suppose instead [t1 t2] steps by [ST_AppAbs].  Then
-       [t1 = \x:S,t12] for some type [S] and term [t12], and
-       [t' = [x:=t2]t12].
+       另设 [t1 t2] 由 [ST_AppAbs] 步进。则对某个类型 [S] 和项
+       [t12]，有 [t1 = \x:S,t12]，且 [t' = [x:=t2]t12]。
 
-       By Lemma [abs_arrow], we have [T1 <: S] and [x:S1 |-- s2 : T2].
-       It then follows by lemma [substitution_preserves_typing] that
-       [empty |-- [x:=t2] t12 : T2] as desired.
+       由引理 [abs_arrow]，我们有 [T1 <: S] 和
+       [x:S1 |-- s2 : T2]。于是由引理
+       [substitution_preserves_typing] 得
+       [empty |-- [x:=t2] t12 : T2]，即所欲。
 
-     - If the final step of the derivation is by [T_Proj], then there
-       is a term [tr], type [Tr] and label [i] such that [t = tr.i],
-       [empty |-- tr : Tr], and [Tlookup i Tr = Some T].
+     - 若导出式的最后一步由 [T_Proj] 得出，则存在项 [tr]、类型
+       [Tr] 和标签 [i] 使得 [t = tr.i]、[empty |-- tr : Tr]，
+       且 [Tlookup i Tr = Some T]。
 
-       The IH for the typing derivation gives us that, for any term
-       [tr'], if [tr --> tr'] then [empty |-- tr' Tr].  Inspection of
-       the definition of the step relation reveals that there are two
-       ways a projection can step.  Case [ST_Proj1] follows
-       immediately by the IH.
+       定型导出式的归纳假设告诉我们：对任意项 [tr']，若
+       [tr --> tr'] 则 [empty |-- tr' Tr]。检查步进关系的定义
+       可知投影有两种走法。情形 [ST_Proj1] 由归纳假设立即得出。
 
-       Instead suppose [tr --> i] steps by [ST_ProjRcd].  Then [tr] is a
-       value and there is some term [vi] such that
-       [tlookup i tr = Some vi] and [t' = vi].  But by lemma
-       [lookup_field_in_value], [empty |-- vi : Ti] as desired.
+       另设 [tr --> i] 由 [ST_ProjRcd] 步进。则 [tr] 是值，且存在
+       某个项 [vi] 使得 [tlookup i tr = Some vi] 且 [t' = vi]。
+       但由引理 [lookup_field_in_value]，如所欲有
+       [empty |-- vi : Ti]。
 
-     - If the final step of the derivation is by [T_Sub], then there
-       is a type [S] such that [S <: T] and [empty |-- t : S].  The
-       result is immediate by the induction hypothesis for the typing
-       subderivation and an application of [T_Sub].
+     - 若导出式的最后一步由 [T_Sub] 得出，则存在类型 [S] 使得
+       [S <: T] 且 [empty |-- t : S]。结论由定型子导出式的归纳
+       假设并应用 [T_Sub] 直接得出。
 
-     - If the final step of the derivation is by [T_RCons], then there
-       exist some terms [t1] [tr], types [T1 Tr] and a label [t] such
-       that [t = i:=t1 :: tr}], [T = i:T1 :: Tr], [record_ty tr],
-       [record_tm Tr], [empty |-- t1 : T1] and [empty |-- tr : Tr].
+     - 若导出式的最后一步由 [T_RCons] 得出，则存在项 [t1] [tr]、
+       类型 [T1 Tr] 和标签 [t] 使得 [t = i:=t1 :: tr}]、
+       [T = i:T1 :: Tr]、[record_ty tr]、[record_tm Tr]、
+       [empty |-- t1 : T1] 且 [empty |-- tr : Tr]。
 
-       By the definition of the step relation, [t] must have stepped
-       by [ST_Rcd_Head] or [ST_Rcd_Tail].  In the first case, the
-       result follows by the IH for [t1]'s typing derivation and
-       [T_RCons].  In the second case, the result follows by the IH
-       for [tr]'s typing derivation, [T_RCons], and a use of the
-       [step_preserves_record_tm] lemma. *)
+       由步进关系的定义，[t] 必由 [ST_Rcd_Head] 或 [ST_Rcd_Tail]
+       步进。第一种情形下，结论由 [t1] 定型导出式的归纳假设和
+       [T_RCons] 得出。第二种情形下，结论由 [tr] 定型导出式的
+       归纳假设、[T_RCons]，以及使用引理
+       [step_preserves_record_tm] 得出。 *)
 
 End RecordSub.
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

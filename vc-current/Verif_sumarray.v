@@ -1,55 +1,51 @@
-(** * Verif_sumarray: Introduction to Verifiable C *)
+(** * Verif_sumarray: 可验证 C 导论 *)
 
 (* ================================================================= *)
-(** ** Verified Software Toolchain *)
+(** ** 已验证软件工具链 *)
 
-(** The Verified Software Toolchain is a toolset for proving the functional
-  correctness of C programs, with
-  - a _program logic_ called Verifiable C, based on separation logic.
-  - a _proof automation system_ called VST-Floyd that assists you in applying
-    the program logic to your program.
-  - a soundness proof in Rocq, guaranteeing that whatever properties you
-    prove about your program will actually hold in any execution of the
-    C source-language operational semantics. And this proof _composes_
-    with the correctness proof of the CompCert verified optimizing C compiler,
-    so you can also get a guarantee about the behavior of the assembly
-    language program.
+(** 【已验证软件工具链|Verified Software Toolchain】是一套用于证明
+  C 程序【功能正确性|Functional Correctness】的工具集，它包括：
+  - 一种名为【可验证 C|Verifiable C】的【程序逻辑|Program Logic】，
+    它基于【分离逻辑|Separation Logic】。
+  - 一个名为 VST-Floyd 的【证明自动化|Proof Automation】系统，
+    协助你把该程序逻辑应用到你的程序上。
+  - 一个 Rocq 中的【可靠性|Soundness】证明。它保证：你为程序证明的
+    任何性质，确实都在 C 源语言【操作语义|Operational Semantics】
+    的任何执行中成立。而且，该证明与 CompCert 经验证的优化 C 编译器的
+    正确性证明_可复合_。于是，你还能获得关于汇编语言程序行为的保证。
 
-  This volume of _Software Foundations_ teaches you how to use Verifiable C
-  and VST-Floyd to prove C programs correct.  In the process you'll learn
-  some key concepts of Hoare Logic and Separation Logic.  This book does
-  _not_ cover VST's soundness proof (which is described in the book
-  _Program Logics for Certified Compilers_  [Appel 2014] (in Bib.v)). *)
-
-(* ================================================================= *)
-(** ** How to use this textbook *)
-
-(** The first two chapters (this one and [Verif_reverse]) are a
- feature-by-feature introduction to Verifiable C, demonstrated on two
- example C programs:  adding up an array and reversing a linked list.
- These chapters are best understood if you step through them in Rocq, where
- you can see the proof goals at each stage; they are less useful to read in
- HTML.  These two chapters closely follow the first 48 mini-chapters of the
- _Verifiable C Reference Manual_, [VC.pdf], that is distributed with VST --
- -- and you can find a copy distributed with this volume of _Software
- Foundations_.   The first two chapters have no exercises.
-
- This _Verifiable C_ volume of _Software Foundations_ is self-contained,
- so you should not need to look things up in the reference manual [VC.pdf].
- But to use features of Verifiable C beyond what's needed for this textbook,
- [VC.pdf] can be very useful.  The words SEE ALSO suggest which chapters
- of the reference manual cover the features discussed in this text.
-
- The remaining 7 chapters are _mainly_ exercises.  The best way to learn
- is by doing it yourself -- so each chapter presents a little C program,
- and guides you through verifying it yourself.  The "capstone exercise"
- is the verification of a hash table with external chaining.
-*)
+  【《软件基础》】这一卷教你如何使用可验证 C 与 VST-Floyd
+  来证明 C 程序正确。在此过程中，你将学到一些关于
+  【霍尔逻辑|Hoare Logic】与分离逻辑的关键概念。
+  本书_不_涵盖 VST 的可靠性证明（该证明在
+  _Program Logics for Certified Compilers_ 一书中有所描述
+  [Appel 2014] (in Bib.v)）。 *)
 
 (* ================================================================= *)
-(** ** A C program to add up an array *)
+(** ** 如何使用本教材 *)
 
-(** Here is a little C program, [sumarray.c]:
+(** 前两章（本章与 [Verif_reverse]）逐个特性地介绍可验证 C，
+  以两个示例 C 程序演示：对一个数组求和，以及反转一个【链表|Linked List】。
+  最好在 Rocq 中单步执行这两章来理解它们。这样你可以在每个阶段
+  看到证明目标；仅在 HTML 中阅读它们收益较小。
+  这两章紧密跟随_Verifiable C 参考手册_[VC.pdf]的前 48 个小章。
+  该手册随 VST 一起分发。你可以在随【《软件基础》】这一卷
+  分发的副本中找到它。前两章没有习题。
+
+  【《软件基础》】的这一_可验证 C_卷是自足的，
+  你无需到参考手册 [VC.pdf] 中查资料。
+  但若要使用本教材所需之外的可验证 C 特性，
+  [VC.pdf] 会非常有用。SEE ALSO（另见）一词提示了
+  参考手册的哪些章节涵盖了本文讨论的特性。
+
+  其余 7 章_主要_是习题。最好的学习方法是亲自动手。
+  因此每一章都给出一个小 C 程序，并引导你自己去验证它。
+  「压轴习题」是验证一个带【外链|External Chaining】的哈希表。 *)
+
+(* ================================================================= *)
+(** ** 一个对数组求和的 C 程序 *)
+
+(** 这里有一个小 C 程序 [sumarray.c]：
 
     #include <stddef.h>
 
@@ -74,75 +70,71 @@
 *)
 
 (* ================================================================= *)
-(** ** Workflow *)
+(** ** 工作流 *)
 
-(** SEE ALSO: VC.pdf Chapter 3 (_Workflow_),
-     Chapter 4 (_Verifiable C_), Chapter 5 (_clightgen_), Chapter 6 (_ASTs_) *)
+(** 另见：VC.pdf 第 3 章（_Workflow_）、
+     第 4 章（_Verifiable C_）、第 5 章（_clightgen_）、第 6 章（_ASTs_） *)
 
-(** To verify a C program, such as [sumarray.c], use the CompCert
-  front end to parse it into an Abstract Syntax Tree (AST).
-  For all the chapters in this volume of _Software Foundations_ we've done
-  that for you, so you don't have to install clightgen; but generally
-  what you would do is,
+(** 要验证一个 C 程序，如 [sumarray.c]，使用 CompCert 前端
+  把它解析成【抽象语法树|Abstract Syntax Tree】（AST）。
+  对于【《软件基础》】这一卷的所有章节，我们已经为你做好了这件事，
+  所以你不必安装 clightgen。一般而言，你要做的是：
 
    clightgen -normalize sumarray.c
 
-  You would have installed [clightgen] as part of the CompCert tools, by
-  mentioning the -clightgen option when you run ./configure when building CompCert.
+  构建 CompCert 时，运行 ./configure 并提到 -clightgen 选项。
+  这样，[clightgen] 就会作为 CompCert 工具的一部分被安装。
 
-  The output of [clightgen] would be a file [sumarray.v] that contains the Rocq
-  inductive data structure describing the syntax trees of the source
-  program.  You can open [sumarray.v] in the current directory
-  and inspect it. *)
+  [clightgen] 的输出是一个文件 [sumarray.v]。它包含一个
+  Rocq【归纳|Inductive】数据结构，描述源程序的语法树。
+  你可以在当前目录中打开 [sumarray.v] 并检视它。 *)
 
 (* ================================================================= *)
-(** ** Let's verify! *)
+(** ** 开始验证吧！ *)
 
-(** SEE ALSO: VC.pdf Chapter 8 (_Functional model, API spec_) *)
+(** 另见：VC.pdf 第 8 章（_Functional model, API spec_） *)
 
-(** This file, [Verif_sumarray.v], contains a _specification_
-    of the functional correctness of the program [sumarray.c],
-    followed by a proof that the program satisfies its specification.
+(** 本文件 [Verif_sumarray.v] 包含程序 [sumarray.c]
+    功能正确性的一份【规约|Specification】，
+    随后是该程序满足其规约的证明。
 
-    For larger programs, one would typically break this down into three
-    or more files:
-    - Functional model (often in the form of a Rocq function)
-    - API specification
-    - Function-body correctness proofs, one per file. *)
-
-(* ----------------------------------------------------------------- *)
-(** *** Make sure you have the right version of VST installed *)
-
-Require VC.Preface.  (* Check for the right version of VST *)
+    对于更大的程序，人们通常会把它拆成三个或更多文件：
+    - 功能模型（通常写成一个 Rocq 函数）
+    - API 规约
+    - 函数体正确性证明，每个函数一个。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Standard boilerplate *)
+(** *** 确保安装了正确版本的 VST *)
 
-(** Every API specification begins with the same standard boilerplate;
-    the only thing that changes is the name of the program -- in this
-    case, [sumarray]. *)
+Require VC.Preface.  (* 检查 VST 的版本是否正确 *)
+
+(* ----------------------------------------------------------------- *)
+(** *** 标准样板 *)
+
+(** 每份 API 规约都以同样的【样板|Boilerplate】开头；
+    唯一不同的是程序的名字，在本例中是 [sumarray]。 *)
 
 Require Import VST.floyd.proofauto.
 Require Import VC.sumarray.
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 Definition Vprog : varspecs.  mk_varspecs prog. Defined.
 
-(** The first line imports Verifiable C and its _Floyd_ proof-automation
-    library.  The second line imports the AST of the program to be verified.
-    The third line processes all the struct and union definitions
-    in the AST, and the fourth line processes global variable declarations. *)
+(** 第一行导入可验证 C 及其 _Floyd_ 证明自动化库。
+    第二行导入待验证程序的 AST。
+    第三行处理 AST 中所有的结构体与联合定义，
+    第四行处理【全局变量|Global Variable】声明。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Functional model *)
+(** *** 功能模型 *)
 
-(** To prove correctness of [sumarray.c], we start by writing a
-   _functional model_ of adding up a sequence.  We can use a list-fold
-   to express the sum of all the elements in a list of integers: *)
+(** 为证明 [sumarray.c] 的正确性，我们首先写出
+   对一个序列求和的_功能模型_。
+   我们可以用列表折叠来表达一个整数列表中所有元素之和： *)
 
 Definition sum_Z : list Z -> Z := fold_right Z.add 0.
 
-(** Then we prove properties of the functional model: in this case,
-    how [sum_Z] interacts with list append. *)
+(** 然后我们证明功能模型的性质：在本例中，
+    是 [sum_Z] 与列表连接如何相互作用。 *)
 
 Lemma sum_Z_app:
   forall a b, sum_Z (a++b) =  sum_Z a + sum_Z b.
@@ -150,22 +142,21 @@ Proof.
   intros. induction a; simpl; lia.
 Qed.
 
-(** The data types used in a functional model can be any kind of mathematics
-    at all, as long as we have a way to relate them to the integers, tuples,
-    and sequences used in a C program.  But the mathematical integers [Z]
-    and the 32-bit modular integers [Int.int] are often relevant.
-    Notice that this functional spec does not depend on [sumarray.v] or on
-    anything in the Verifiable C libraries. This is typical, and desirable:
-    the functional model is about mathematics, not about C programming. *)
+(** 功能模型中使用的数据类型可以是任何种类的数学。
+  只要我们能把它们与 C 程序使用的整数、元组和序列联系起来即可。
+  但数学整数 [Z] 与 32 位模整数 [Int.int] 往往是相关的。
+  注意，这份功能规约不依赖 [sumarray.v]，
+  也不依赖可验证 C 库中的任何东西。这是典型且可取的：
+  功能模型关乎数学，而非 C 编程。 *)
 
 (* ================================================================= *)
-(** ** API spec for the sumarray.c program *)
+(** ** sumarray.c 程序的 API 规约 *)
 
-(** The Application Programmer Interface (API) of a C program is expressed
-   in its header file: function prototypes and data-structure definitions that
-   explain how to call upon the modules' functionality. In Verifiable C, an
-   _API specification_ is written as a series of _function specifications_
-   ([funspec]s) corresponding to the function prototypes. *)
+(** C 程序的【应用程序接口|Application Programmer Interface】（API）
+   在其头文件中表达：函数原型与数据结构定义。
+   它们解释如何调用各模块的功能。在可验证 C 中，
+   一份_API 规约_写成一系列_函数规约_
+   （[funspec]），与函数原型相对应。 *)
 
 Definition sumarray_spec : ident * funspec :=
 DECLARE _sumarray
@@ -179,91 +170,87 @@ DECLARE _sumarray
   PROP () RETURN (Vint (Int.repr (sum_Z contents)))
   SEP (data_at sh (tarray tuint size) (map Vint (map Int.repr contents)) a).
 
-(** This [DECLARE] statement has type [ident*funspec].  That is,
- it associates the name of a function (the identifier [_sumarray]) with
- a function-specification.  The identifier [_sumarray] comes directly
- from the C program, as parsed by [clightgen].  If you are curious,
- you can look in [sumarray.v]  (the output of [clightgen]) for
- [Definition _sumarray := ...].  Later in [sumarray.v], you can see
- [Definition f_sumarray] that is the C-language function body (represented
- as a syntax tree).
+(** 这条 [DECLARE] 语句的类型是 [ident*funspec]。
+  它把一个函数的名字（标识符 [_sumarray]）与一份函数规约关联起来。
+  标识符 [_sumarray] 直接来自 [clightgen] 所解析的 C 程序。
+  如果你好奇，可以在 [sumarray.v]（[clightgen] 的输出）中
+  查找 [Definition _sumarray := ...]。在 [sumarray.v] 稍后的地方，
+  你可以看到 [Definition f_sumarray]，那是 C 语言的函数体
+  （表示成语法树）。
 
-  A function is specified by its _precondition_ and its
-  _postcondition_.  The [WITH] clause quantifies over Rocq values that
-  may appear in both the precondition and the postcondition. The
-  precondition has access to the function parameters
-  (in this case [a] and [size]) and the postcondition has access
-  to the return value [(sum_Z contents)].
+  一个函数由它的【前置条件|Precondition】与【后置条件|Postcondition】
+  来规约。
+  [WITH] 子句对可能同时出现在前置条件与后置条件中的
+  Rocq 值进行量化。前置条件可以访问函数参数
+  （本例中是 [a] 与 [size]），后置条件可以访问
+  返回值 [(sum_Z contents)]。
 
-  Function preconditions, postconditions, and loop invariants are
-  _assertions_ about the state of variables and memory at a particular
-  program point.  In an assertion [PROP(P) LOCAL(Q) SEP(R)], the
-  propositions in the sequence [P] are all of Rocq type [Prop].  They
-  describe things that are true independent of program state.  In the
-  precondition above, the statement [0 <= size <= Int.max_signed] is
-  true _just within the scope of the quantification of the variable_
-  [size]; that variable is bound by [WITH], and spans the [PRE] and
-  [POST] assertions.
+  函数的前置条件、后置条件与【循环不变式|Loop Invariant】，
+  都是关于特定程序点处变量与内存状态的【断言|Assertion】。
+  在断言 [PROP(P) LOCAL(Q) SEP(R)] 中，序列 [P] 中的
+  命题都是 Rocq 类型 [Prop]。它们描述独立于程序状态而为真的东西。
+  在上面的前置条件中，语句 [0 <= size <= Int.max_signed]
+  _恰好在变量 [size] 的量化范围之内_为真；
+  该变量由 [WITH] 绑定，并贯穿 [PRE] 与 [POST] 断言。
 
-  The [LOCAL] clause, describing what's in C local variables,
-  takes different forms depending on context:
-  - In a function-precondition, we write PROP/PARAMS/SEP, that is,
-    the [PARAMS] lists the values of C function parameters (in order).
-  - In a function-postcondition, we write [RETURN(v)] to indicate
-    the return value of the function.
-  - Within a function body (in assertions and invariants) we write
-    [LOCAL] to describe the values of local variables (including parameters).
+  描述 C【局部变量|Local Variable】内容的 [LOCAL] 子句，
+  随上下文不同而有不同形式：
+  - 在函数前置条件中，我们写 PROP/PARAMS/SEP，即
+    [PARAMS] 按顺序列出 C 函数参数的值。
+  - 在函数后置条件中，我们写 [RETURN(v)] 来指明
+    函数的返回值。
+  - 在函数体内部（在断言与不变式中）我们写 [LOCAL]
+    来描述局部变量（包括参数）的值。
 
-  Whether it is PARAMS or RETURN or LOCAL, we are talking about the
-  _values_ contained in parameters or local variables.
-  In general, a C scalar variable holds something of type [val]; this
-  type is defined by CompCert as, *)
+  无论是 PARAMS、RETURN 还是 LOCAL，我们谈的都是
+  参数或局部变量中所包含的_值_。
+  一般而言，C 标量变量保存某种 [val] 类型的东西；
+  该类型由 CompCert 定义为： *)
 Print val.
 (*
  Inductive val: Type :=
- | Vundef: val
- | Vint: int -> val
- | Vlong: int64 -> val
- | Vfloat: float -> val
- | Vsingle: float32 -> val
- | Vptr: block -> ptrofs -> val. *)
+| Vundef: val
+| Vint: int -> val
+| Vlong: int64 -> val
+| Vfloat: float -> val
+| Vsingle: float32 -> val
+| Vptr: block -> ptrofs -> val. *)
 
-(** In an assertion [PROP(P) LOCAL(Q) SEP(R)], the [SEP] conjuncts [R] are
-  _spatial assertions_ in separation logic.  In our example precondition,
-  there's just one SEP conjunct, a [data_at] assertion saying
-  that at address [a] in memory, there is a data structure of type
+(** 在断言 [PROP(P) LOCAL(Q) SEP(R)] 中，[SEP] 的合取项 [R]
+  是分离逻辑中的【空间断言|Spatial Assertion】。
+  在我们的示例前置条件中，只有一个 SEP 合取项，即一个 [data_at] 断言。
+  它说：在内存地址 [a] 处，有一个类型为
 
   array[size] of unsigned int;
 
-  with access-permission [sh], and the contents of that array is the
-  sequence [map Vint (map Int.repr contents)].
+  的数据结构，带访问权限 [sh]。该数组的内容是序列
+  [map Vint (map Int.repr contents)]。
 
-  The postcondition is introduced by [POST [ tuint ]], indicating that
-  this function returns a value of type [unsigned int]. There are no
-  [PROP] statements in this postcondition--no forever-true facts hold
-  now, that weren't already true on entry to the function.
+  后置条件由 [POST [ tuint ]] 引入，表明
+  该函数返回一个 [unsigned int] 类型的值。这份后置条件中
+  没有 [PROP] 语句。现在没有任何永真的事实成立，
+  除非它在进入函数时就已经为真。
 
-  [RETURN(v)] gives the return value [v]; [RETURN()] for void functions.
+  [RETURN(v)] 给出返回值 [v]；void 函数用 [RETURN()]。
 
-  The postcondition's [SEP] clause mentions all the spatial resources
-  from the precondition, minus ones that have been freed
-  (deallocated), plus ones that have been malloc'd (allocated).
+  后置条件的 [SEP] 子句提到前置条件中的所有空间资源，
+  减去已被释放（去分配）的，加上已被 malloc 分配的。
 
-  So, overall, the specification for [sumarray] is this: "At any call
-  to sumarray, there exist values [a, sh, contents, size] such that
-  [sh] gives at least read-permission; [size] is representable as a
-  nonnegative 32-bit signed integer; function-parameter [_a] contains
-  value [a] and [_n] contains the 32-bit representation of [size]; and
-  there's an array in memory at address [a] with permission [sh]
-  containing [contents].  The function returns a value equal to
-  [sum_int(contents)], and leaves the array in memory unaltered."  *)
+  因此，[sumarray] 的规约是这样：
+  「在对 sumarray 的任何调用处，都存在值
+  [a, sh, contents, size]，使得 [sh] 至少给出读权限；
+  [size] 可表示为一个非负的 32 位有符号整数；
+  函数参数 [_a] 包含值 [a]，[_n] 包含 [size] 的 32 位表示；
+  且内存中地址 [a] 处有一个带权限 [sh] 的数组，
+  其内容为 [contents]。函数返回一个等于
+  [sum_int(contents)] 的值，并且不改动内存中的数组。」  *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Function specification for main() *)
+(** *** main() 的函数规约 *)
 
-(** The function-spec for [main] has a special form, which we discuss
-   below in the section called _Global variables and main_.  In
-   particular, its precondition is defined using [main_pre]. *)
+(** [main] 的函数规约有一种特殊形式，我们在下文
+   名为_全局变量与 main_的章节中讨论。
+   特别地，它的前置条件用 [main_pre] 定义。 *)
 Definition main_spec :=
  DECLARE _main
   WITH gv : globals
@@ -272,212 +259,211 @@ Definition main_spec :=
      PROP()
      RETURN (Vint (Int.repr (1+2+3+4)))
      SEP(TT).
-(** This postcondition says we have indeed added up the global array
-   [four]. *)
+(** 这份后置条件说明我们确实对全局数组
+   [four] 求了和。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Integer overflow
+(** *** 整数溢出
 
-    In Verifiable C's signed integer arithmetic, you must prove (if the
- system cannot prove automatically) that no overflow occurs.  For unsigned
- integers, arithmetic is treated as modulo-2^n (where n is typically 32
- or 64), and overflow is not an issue.  The function [Int.repr: Z -> int]
- truncates mathematical integers into 32-bit integers by taking the
- (sign-extended) low-order 32 bits.  [Int.signed: int -> Z] injects back
- into the signed integers.
+    在可验证 C 的有符号整数算术中，你必须证明不会发生
+  【溢出|Overflow】（如果系统不能自动证明的话）。对无符号整数，
+  算术按模 2^n 处理（n 通常是 32 或 64），溢出不成问题。
+  函数 [Int.repr: Z -> int] 通过取（符号扩展的）低 32 位，
+  把数学整数截断为 32 位整数。
+  [Int.signed: int -> Z] 则把它们注回有符号整数。
 
- The [sumarray] program uses unsigned arithmetic for [s] and the
- array contents; it uses signed arithmetic for [i].
+  [sumarray] 程序对 [s] 与数组内容使用无符号算术；
+  对 [i] 使用有符号算术。
 
- The postcondition guarantees that the value returned is
- [Int.repr (sum_Z contents)].  But what if the sum of all the [s]
- is larger than 2^32, so the sum doesn't fit in a 32-bit signed integer?
- Then [Int.unsigned(Int.repr (sum_Z contents)) <> sum_Z contents].
- In general, for a claim about [Int.repr(x)] to be _useful_ one also
- needs to know that [0 <= x <= Int.max_unsigned] or
- [Int.min_signed <= x <= Int.max_signed].
- The caller of [sumarray] will probably need to prove
- [0 <= sum_Z contents <= Int.max_unsigned]
- in order to make much use of the postcondition. *)
+  后置条件保证返回的值是
+  [Int.repr (sum_Z contents)]。但如果所有 [s] 的和
+  大于 2^32，以至于该和放不进 32 位有符号整数呢？
+  那么 [Int.unsigned(Int.repr (sum_Z contents)) <> sum_Z contents]。
+  一般而言，要让关于 [Int.repr(x)] 的断言_有用_，
+  还需要知道 [0 <= x <= Int.max_unsigned] 或
+  [Int.min_signed <= x <= Int.max_signed]。
+  [sumarray] 的调用者多半需要证明
+  [0 <= sum_Z contents <= Int.max_unsigned]，
+  才能充分利用该后置条件。 *)
 
 (* ================================================================= *)
-(** ** Packaging the Gprog and Vprog *)
+(** ** 打包 Gprog 与 Vprog *)
 
-(** SEE ALSO: VC.pdf Chapter 9 (_Proof of the sumarray program_) *)
+(** 另见：VC.pdf 第 9 章（_Proof of the sumarray program_） *)
 
-(** To prove the correctness of a whole program,
-  - 1. Collect the function-API specs together into [Gprog].
-  - 2. Prove that each function satisfies its own API spec
-    (with a [semax_body] proof).
-  - 3. Tie everything together with a [semax_func] proof.
+(** 为证明整个程序的正确性，
+  - 1. 把各函数的 API 规约收集到 [Gprog] 中。
+  - 2. 用一个 [semax_body] 证明，证明每个函数满足
+    它自己的 API 规约。
+  - 3. 用一个 [semax_func] 证明把一切联结起来。
 
-The first step is easy: *)
+第一步很容易： *)
 
-(* Packaging the API specs all together. *)
+(* 把所有 API 规约打包在一起。 *)
 Definition Gprog := [sumarray_spec; main_spec].
 
-(** What's in [Gprog] are the funspecs that we built using [DECLARE].
-  (In multi-module programs we would also include imported funspecs.)
+(** [Gprog] 中装的是我们用 [DECLARE] 构造的 funspec。
+  （在多模块程序中，我们还会包含导入的 funspec。）
 
- In addition to [Gprog], the API spec contains [Vprog], the list of
- global-variable type-specs.  This was computed automatically by the
- [mk_varspecs] tactic, in the "boilerplate" code above. *)
+ 除了 [Gprog] 之外，API 规约还包含 [Vprog]，
+ 即全局变量类型规约的列表。它由上面「样板」代码中的
+ [mk_varspecs] 策略自动计算得出。 *)
 
 Print Vprog.
 (*   = [(_four, tarray tuint 4)]  : varspecs *)
 Print varspecs.
 (*   = list (ident * type) *)
 
-(** That is, for each C language global variable, [Vprog] gives its
-  name and its C-language type. *)
+(** 对每个 C 语言全局变量，[Vprog] 给出它的
+  名字与它的 C 语言类型。 *)
 
 (* ================================================================= *)
-(** ** Proof of the sumarray program *)
+(** ** sumarray 程序的证明 *)
 
-(** Now comes the proof that [f_sumarray], the body of the [sumarray()]
-   function, satisfies [sumarray_spec], in global context [(Vprog,Gprog)]. *)
+(** 现在来证明 [f_sumarray]，即 [sumarray()] 函数的函数体，
+   在全局语境 [(Vprog,Gprog)] 下满足 [sumarray_spec]。 *)
 Lemma body_sumarray: semax_body Vprog Gprog f_sumarray sumarray_spec.
 
-(** Here, [f_sumarray] is the actual function body (AST of the C code)
-  as parsed by [clightgen]; you can read it in [sumarray.v].
-  You can read [body_sumarray] as claiming: In the context of [Vprog] and
-  [Gprog], the function body [f_sumarray] satisfies its specification
-  [sumarray_spec].  We need the context in case the sumarray function
-  refers to a global variable ([Vprog] provides the variable's type)
-  or calls a global function  ([Gprog] provides the function's API spec). *)
+(** 这里 [f_sumarray] 是 [clightgen] 解析出的实际函数体
+  （C 代码的 AST）；你可以在 [sumarray.v] 中读到它。
+  你可以把 [body_sumarray] 读作声称：在 [Vprog] 与
+  [Gprog] 的语境下，函数体 [f_sumarray] 满足它的规约
+  [sumarray_spec]。我们需要这个语境。它用于防止 sumarray 函数
+  引用全局变量（[Vprog] 提供该变量的类型），
+  或调用全局函数（[Gprog] 提供该函数的 API 规约）。 *)
 
-(** Now, the proof of [body_sumarray]. *)
+(** 现在，[body_sumarray] 的证明。 *)
 
 Proof.
 
-(** If you are reading this as a static document, you should consider
- switching to your favorite Rocq development environment, in which you
- can step through the rest of this chapter, tactic by tactic, and examine
- the proof state at each point. *)
+(** 如果你把这当作静态文档来读，那么应该考虑
+ 切换到你最喜欢的 Rocq 开发环境。在那里，你可以
+ 逐个策略地单步执行本章余下的内容，并检视
+ 每个点上的证明状态。 *)
 
 (* ----------------------------------------------------------------- *)
 (** *** start_function *)
 
-(** SEE ALSO: VC.pdf Chapter 10 (_start_function_)
+(** 另见：VC.pdf 第 10 章（_start_function_）
 
- The predicate [semax_body] states the Hoare triple of the function body,
- [Delta |- {Pre} c {Post}], where [Pre] and [Post] are taken from the
- [funspec], [c] is the body of the function, and the type-context [Delta]
- is calculated from the global type-context overlaid with the parameter-
- and local-types of the function.
+ 谓词 [semax_body] 陈述了函数体的霍尔三元组，
+ [Delta |- {Pre} c {Post}]。其中 [Pre] 与 [Post] 取自
+ [funspec]，[c] 是函数的函数体。类型语境 [Delta]
+ 由全局类型语境叠加该函数的参数类型与局部类型计算得出。
 
- To prove this, we begin with the tactic [start_function],  which takes care
- of some simple bookkeeping and expresses the Hoare triple to be proved. *)
+ 为此，我们从策略 [start_function] 开始。它处理一些
+ 简单的簿记工作，并把待证的霍尔三元组表达出来。 *)
 
-start_function. (* Always do this at the beginning of a semax_body proof *)
+start_function. (* 在 semax_body 证明的开头总是这样做 *)
 
-(** Some of the assumptions you now see above the line are,
-  - [a, sh, contents, size], taken directly from the WITH clause
-       of [sumarray_spec];
-  - [Delta_specs], the context in which Floyd's proof tactics will look up
-       the specifications of global functions;
-  - [Delta], the context in which Floyd will look up the types of
-       local and global variables;
-  - [SH,H,H0], taken exactly from the [PROP] clauses of [sumarray_spec]'s
-       precondition.
-  There are also two _abbreviations_ above the line,
-  [POSTCONDITION] and [MORE_COMMANDS], discussed below. *)
+(** 你现在看到线上方的一些假设是：
+  - [a, sh, contents, size]，直接取自 [sumarray_spec]
+       的 WITH 子句；
+  - [Delta_specs]，即 Floyd 的证明策略将在其中查找
+       全局函数规约的语境；
+  - [Delta]，即 Floyd 将在其中查找局部与全局变量
+       类型的语境；
+  - [SH,H,H0]，恰好取自 [sumarray_spec] 前置条件的
+       [PROP] 子句。
+  线上方还有两个_缩写_，
+  [POSTCONDITION] 与 [MORE_COMMANDS]，下文讨论。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Forward symbolic execution *)
+(** *** 前向符号执行 *)
 
-(** SEE ALSO: VC.pdf Chapter 11 (_forward_).
+(** 另见：VC.pdf 第 11 章（_forward_）。
 
-  We do Hoare logic proof by forward symbolic execution.  At the beginning
-  of this function body, our proof goal is a Hoare triple about the statement
-  [(i=0; ...more commands...)]. In a forward Hoare logic proof of
-  [{P}(i=0;...more...){R}] we might first apply the sequence rule,
+  我们用【前向符号执行|Forward Symbolic Execution】做霍尔逻辑证明。
+  在这个函数体的开头，我们的证明目标是关于语句
+  [(i=0; ...more commands...)] 的一个【霍尔三元组|Hoare Triple】。
+  在 [{P}(i=0;...more...){R}] 的前向霍尔逻辑证明中，
+  我们可能先应用串行规则：
 
     {P}(i=0;){Q}  {Q}(...more...){R}
     ---------------------------------
     {P}(i=0;...more...){R}
 
-assuming we could derive some appropriate assertion [Q].
-For many kinds of statements (assignments, return, break,
-continue) [Q] is derived automatically by the [forward] tactic,
-which applies a strongest-postcondition style of proof rule.
-Let us now apply the [forward] tactic: *)
+  假定我们能导出某个适当的断言 [Q]。
+  对许多种类的语句（【赋值|Assignment】、return、break、continue），
+  [Q] 由 [forward] 策略自动导出。它应用的是
+  最强后置条件风格的证明规则。
+  现在让我们应用 [forward] 策略： *)
 
 forward.  (* i = 0; *)
 
-(** Look at the precondition of the current proof goal, that is, the
-  second argument of [semax]; it has the form [PROP(...) LOCAL(...)
-  SEP(...)].  That precondition is also the _postcondition_ of [i=0;].
-  It's much like the _precondition_ of [i=0;] except for one change:
-  we now know that [i] is equal to [0], which is expressed in the
-  [LOCAL] part as [temp _i (Vint (Int.repr 0))]. *)
+(** 看当前证明目标的前置条件，即 [semax] 的第二个参数；
+  它形如 [PROP(...) LOCAL(...) SEP(...)]。
+  该前置条件也是 [i=0;] 的_后置条件_。
+  它很像 [i=0;] 的_前置条件_，只有一处不同：
+  我们现在知道 [i] 等于 [0]。这在 [LOCAL] 部分
+  表达为 [temp _i (Vint (Int.repr 0))]。 *)
 
-Check 0.  (* : Z,   the mathematical integer zero. *)
-Check (Int.repr 0).  (* : int,   the 32-bit integer representing 0. *)
-Check (Vint (Int.repr 0)).  (* : val,   the type of CompCert values *)
-Check (temp _i (Vint (Int.repr 0))).  (* : localdef,  the type of LOCAL assertions *)
+Check 0.  (* : Z，即数学整数零。 *)
+Check (Int.repr 0).  (* : int，即表示 0 的 32 位整数。 *)
+Check (Vint (Int.repr 0)).  (* : val，即 CompCert 值的类型 *)
+Check (temp _i (Vint (Int.repr 0))).  (* : localdef，即 LOCAL 断言的类型 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** abbreviate, MORE_COMMANDS, POSTCONDITION
+(** *** abbreviate、MORE_COMMANDS、POSTCONDITION
 
-     When doing forward symbolic execution (forward Floyd/Hoare proof)
-  through a large function, you don't usually want to see the entire
-  function-body in your proof subgoal.  Therefore the system abbreviates
-  some things for you, using the magic of Rocq's implicit arguments. *)
+     在对一个大函数做前向符号执行（前向 Floyd/霍尔证明）时，
+  你通常不希望在证明【子目标|Subgoal】中看到整个函数体。
+  因此系统用 Rocq【隐式参数|Implicit Arguments】的魔力
+  为你缩写一些东西。 *)
 
 Check @abbreviate.
 (*   : forall A : Type, A -> A *)
 About abbreviate.
 (*   Arguments A, x are implicit and maximally inserted  . . . *)
 
-(** We see here that [abbreviate] is just the identity function,
-   with _both_ of its arguments implicit! *)
+(** 我们在这里看到，[abbreviate] 只是【恒等函数|Identity Function】，
+   它的_两个_参数都是隐式的！ *)
 
-(** To examine the actual contents of MORE_COMMANDS, just do this: *)
+(** 要检视 MORE_COMMANDS 的实际内容，只需这样做： *)
 
 unfold abbreviate in MORE_COMMANDS.
 
-(** or alternately, *)
+(** 或者换个办法， *)
 subst MORE_COMMANDS; unfold abbreviate.
 
-(** Similarly, to see the POSTCONDITION, just do, *)
+(** 类似地，要看 POSTCONDITION，只需做， *)
 
 unfold abbreviate in POSTCONDITION.
 
 (* ----------------------------------------------------------------- *)
-(** *** Hint
+(** *** 提示
 
-    In any VST proof state, the [hint] tactic will print a suggestion
-  (if it can) that will help you make progress in the proof.
-  In stepping through the case study in this chapter,
-  insert [hint] at any point to see what it says. *)
+    在任何 VST 证明状态中，[hint] 策略都会打印一条建议
+  （如果它能给出的话），帮助你在证明中取得进展。
+  在单步执行本章的案例时，
+  在任何地方插入 [hint] 看看它说什么。 *)
 
 hint.
-(** Then delete the hints!  (They slow down replay of your proof.) *)
+(** 然后删掉这些【提示|Hint】！（它们会拖慢你证明的重放。） *)
 
-(** The hint here suggests using [abbreviate_semax], which will undo
-  the [unfold abbreviate] that we did above.  Really this is optional;
-  if we don't do [abbreviate_semax], the next [forward] tactic will
-  do it for us. *)
+(** 这里的提示建议使用 [abbreviate_semax]，它会撤销
+  我们上面做过的 [unfold abbreviate]。其实这是可选的；
+  如果我们不做 [abbreviate_semax]，下一个 [forward] 策略
+  会替我们做。 *)
 
 abbreviate_semax.
 hint.
-(** This time, the hint suggests that we try 'forward'. *)
+(** 这一次，提示建议我们试试 'forward'。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Forward through another assignment statement. *)
+(** *** 前向执行过另一条赋值语句。 *)
 forward.  (* s = 0; *)
 
-(** The [forward] tactic works on assignment statements, break,
-   continue, and return. *)
+(** [forward] 策略作用于赋值语句、break、
+   continue 与 return。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** While loops, forward_while *)
+(** *** while 循环，forward_while *)
 
-(** SEE ALSO: VC.pdf Chapter 13 (_if, while, for_) and Chapter 14 (_while loops_).
+(** 另见：VC.pdf 第 13 章（_if, while, for_）与第 14 章（_while loops_）。
 
-   To do symbolic execution through a [while] loop, use the
-   [forward_while] tactic; you must supply a loop invariant. *)
+   要对 [while] 循环做符号执行，使用
+   [forward_while] 策略；你必须提供一个循环不变式。 *)
 forward_while
  (EX i: Z,
    PROP  (0 <= i <= size)
@@ -487,172 +473,168 @@ forward_while
           temp _s (Vint (Int.repr (sum_Z (sublist 0 i contents)))))
    SEP   (data_at sh (tarray tuint size) (map Vint (map Int.repr contents)) a)).
 
-(** A loop invariant is an assertion, almost always in the form
-  of an existential quantifier,  [EX...PROP(...)LOCAL(...)SEP(...)].
-  Each iteration of the loop has a state characterized by
-  a different value of some iteration variable(s),
-  the [EX] binds that value.
+(** 循环不变式是一个断言，几乎总是写成
+  存在量词的形式 [EX...PROP(...)LOCAL(...)SEP(...)]。
+  循环的每次迭代都有一个状态，由某个（些）迭代变量的
+  不同取值刻画。[EX] 绑定那个值。
 
-  [forward_while] leaves four subgoals; here we label them
-   with the - bullet. *)
+  [forward_while] 留下四个子目标；这里我们用 - 项目符号
+  给它们标号。 *)
 - hint.
-(** The first subgoal is to prove
-  that the current assertion (precondition) entails the loop invariant. *)
+(** 第一个子目标是证明当前断言（前置条件）
+  蕴含该循环不变式。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Proving separation-logic entailments *)
+(** *** 证明分离逻辑的蕴含式 *)
 
-(** SEE ALSO: VC.pdf Chapter 15 (_PROP LOCAL SEP_) and Chapter
-     16 (_Entailments_)
+(** 另见：VC.pdf 第 15 章（_PROP LOCAL SEP_）与第
+     16 章（_Entailments_）
 
-  This proof goal is an _entailment_,  [ENTAIL Delta, P |-- Q],  meaning
-  "in context [Delta], any state that satisfies [P] will also satisfy [Q]."
+  这个证明目标是一个【蕴含式|Entailment】，[ENTAIL Delta, P |-- Q]，
+  意思是「在语境 [Delta] 下，任何满足 [P] 的状态也满足 [Q]。」
 
-  In this case, the right-hand-side of this entailment is existentially
-  quantified; it says: there exists a value [i] such that (among other things)
-  [temp _i (Vint (Int.repr i))], that is, the C variable [_i] contains the
-  value [i].  But the left-hand-side of the entailment says
-  [temp _i (Vint (Int.repr 0))], that is, the C variable [_i] contains 0.
+  在本例中，该蕴含式的右侧是存在量化的。它说：
+  存在一个值 [i]，使得（除其他外）
+  [temp _i (Vint (Int.repr i))]，即 C 变量 [_i]
+  包含值 [i]。但该蕴含式的左侧说
+  [temp _i (Vint (Int.repr 0))]，即 C 变量 [_i] 包含 0。
 
-  This is analogous to the following situation: *)
+  这类似于下面的情形： *)
 
 Set Nested Proofs Allowed.
 Goal forall (f: Z->Z) (x: Z), f(x)=0 -> exists i:Z, f(x)=i.
   intros.
 
-(** To prove such a goal, one uses Rocq's "exists" tactic to
- demonstrate a value for [i]: *)
+(** 为证明这样的目标，人们使用 Rocq 的 [exists] 策略
+  来展示 [i] 的一个值： *)
   exists 0.
   auto.
 Qed.
 
-(** In a separation logic entailment, one can prove an [EX] on the
-  right-hand side by using the [Exists] tactic to demonstrate a value
-  for the quantified variable: *)
-  Exists 0.   (* Instantiate the existential on the right-side of |--   *)
+(** 在分离逻辑的蕴含式中，人们可以用 [Exists] 策略
+  为右侧的 [EX] 展示被量化变量的一个值来证明它： *)
+  Exists 0.   (* 实例化 |-- 右侧的存在量词   *)
 
-(** Notice that [i] has now been replaced with [0] on the right side.
+(** 注意 [i] 现在在右侧已被替换为 [0]。
 
-   To prove entailments, we usually use the [entailer!] tactic to
-   simplify the entailment as much as possible--or in many cases,
-   to prove it entirely. *)
+   为证明蕴含式，我们通常使用 [entailer!] 策略
+   尽可能地简化它。在许多情况下，它还能直接
+   把蕴含式证明出来。 *)
 
   entailer!.
 
-(** In this case, it solves entirely; in other cases, entailer!
-    leaves subgoals for you to prove. *)
+(** 在本例中，它完全解决了；在其他情形中，entailer!
+    会为你留下子目标去证明。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Type-checking the loop test *)
+(** *** 对循环测试做类型检查 *)
 - hint.
-(** The second subgoal of [forward_while] is always to prove that the
-  loop-test expression can evaluate without crashing--that is,
-  all the variables it references exist and are initialized,
-  it doesn't divide by zero, et cetera.
+(** [forward_while] 的第二个子目标总是证明
+  循环测试表达式能求值而不崩溃。也就是说，
+  它引用的所有变量都存在且已初始化；
+  它不除以零，等等。
 
-  We call this a "type-checking condition", the predicate [tc_expr].
-  In this case, it's the while-loop test [i<n] that must execute,
-  so we see [tc_expr Delta (! (_i < _n))] on the right-hand side
-  of the entailment.
+  我们称这是一个「类型检查条件」，即谓词 [tc_expr]。
+  在本例中，必须执行的是 while 循环测试 [i<n]，
+  所以我们在蕴含式的右侧看到
+  [tc_expr Delta (! (_i < _n))]。
 
-  Very often, these [tc_expr] goals solve automatically by [entailer!]. *)
+  这些 [tc_expr] 目标常常被 [entailer!] 自动解决。 *)
   entailer!.
 
-  (** and indeed, this subgoal is solved. *)
+  (** 确实，这个子目标被解决了。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Proving that the loop body preserves the loop invariant *)
+(** *** 证明循环体保持循环不变式 *)
 - hint.
-(** The third subgoal of [forward_while] is to prove
-    that the loop body preserves the loop invariant.
-   We must forward-symbolic-execute through the loop body. *)
+(** [forward_while] 的第三个子目标是证明
+    循环体保持循环不变式。
+   我们必须前向符号执行穿过循环体。 *)
 
-(** SEE ALSO: VC.pdf Chapter 17 (_Array subscripts_) *)
+(** 另见：VC.pdf 第 17 章（_Array subscripts_） *)
 
-(** Examine the proof goal at the beginning of the loop body.  Above the
-    line is the variable [i], introduced automatically by [forward_while]
-    from the existential [EX i:Z] in the loop invariant.
+(** 检视循环体开头的证明目标。线上方是变量 [i]，
+    由 [forward_while] 从循环不变式中的存在量词 [EX i:Z]
+    自动引入。
 
-    The first C command in the loop body is the array subscript,
-    [ _x = a[_i]; ].   In order to prove this statement, the [forward]
-    tactic needs to be able to prove that [i] is within bounds of the
-    array.  When we try [forward], it fails: *)
+    循环体中的第一条 C 命令是数组下标
+    [ _x = a[_i]; ]。为了证明这条语句，[forward]
+    策略需要能够证明 [i] 在数组界内。
+    当我们尝试 [forward] 时，它失败了： *)
 
 Fail forward. (* x = a[i]
 
-    [forward] fails and tells us to first make [0 <= i < Zlength contents]
-   provable.  This auxiliary fact will help it prove that the array
-   subscript [i] is within the bounds of the array [a].  It asks us to
-   assert and prove some fact strong enough to imply this.
+    [forward] 失败，并告诉我们先让 [0 <= i < Zlength contents]
+   变为可证明的。这条辅助事实将帮助它证明数组下标 [i]
+   在数组 [a] 的界内。它要求我们断言并证明某个
+   足以蕴含这一点的事实。
 
-   Above the line we have [0<=i] and [i<size], so if we could prove
-   [Zlength contents = size] that would be enough.  Unfortunately,
-   it won't work to do  [assert (Zlength contents = size)]  because
-   there is not enough information above the line to prove that. *)
+   线上方有 [0<=i] 与 [i<size]。因此，如果我们能证明
+   [Zlength contents = size]，那就足够了。遗憾的是，
+   做 [assert (Zlength contents = size)] 行不通，
+   因为线上方没有足够的信息来证明它。 *)
 
-(** SEE ALSO: VST.pdf, Chapter "assert_PROP"
+(** 另见：VST.pdf 的 [assert_PROP] 一章
 
-   The required information to prove [Zlength contents = size] comes from
-   the _precondition_ of the current [semax] goal. In the precondition, we have
+   证明 [Zlength contents = size] 所需的信息来自
+   当前 [semax] 目标的_前置条件_。在前置条件中，我们有
 
    data_at sh (tarray tuint size) (map Vint (map Int.repr contents)) a
 
-   The [data_at] predicate always enforces that the  "contents" list for
-   an array is exactly the same length as the size of the array.
+   [data_at] 谓词总是强制一个数组的「内容」列表
+   恰好与数组的长度相同。
 
-   To make use of precondition facts in an assertion, use [assert_PROP]. *)
+   要在断言中利用前置条件的事实，请使用 [assert_PROP]。 *)
 
 assert_PROP (Zlength contents = size). {
 
-(** The proof goal is an entailment, with the current precondition on
-    the left, and the proposition to be proved on the right.
-    As usual, to prove an entailment, we use the [entailer!] tactic
-    to simplify the proof goal: *)
+(** 证明目标是一个蕴含式，当前前置条件在左，
+    待证的命题在右。与往常一样，为证明蕴含式，
+    我们使用 [entailer!] 策略来简化证明目标： *)
 
   entailer!.
-(** Indeed, [entailer!] has done almost all the work.  If you want
-   to see how [entailer!] did it, undo the last step and use these
-   two tactics:  [go_lower.  saturate_local.]
-   The job of [go_lower] is to process the PROP and LOCAL parts of
-   the entailment; and [saturate_local] derives all the propositional
-   facts derivable from the [mpred]s on the left-hand-side, and puts
-   those facts above the line.  In this case, above the line is,
-   [Zlength (unfold_reptype (map Vint (map Int.repr contents))) = size]
-   which is the fact we need. *)
+(** 确实，[entailer!] 几乎做完了全部工作。如果你想了解
+   [entailer!] 的细节，撤销最后一步并使用这两个策略：
+   [go_lower.  saturate_local.]
+   [go_lower] 处理蕴含式的 PROP 与 LOCAL 部分。
+   [saturate_local] 从左侧的 [mpred] 导出所有可导出的
+   命题事实，并把它们放在线上方。在本例中，线上方是
+   [Zlength (unfold_reptype (map Vint (map Int.repr contents))) = size]。
+   这正是我们需要的事实。 *)
   hint.
-(** The [hint] suggests that [list_solve] solves this goal,
-   [Zlength contents = Zlength (map Vint (map Int.repr contents))].
-   Indeed, [list_solve] knows a lot of things about the interaction
-   of list operators: [Zlength, map, sublist,] etc.
+(** [hint] 建议 [list_solve] 能解决这个目标
+   [Zlength contents = Zlength (map Vint (map Int.repr contents))]。
+   确实，[list_solve] 知道许多关于列表算子
+   [Zlength, map, sublist,] 等相互作用的知识。
 
-   Or, we can solve the goal "by hand": *)
+   或者，我们可以「手工」解决该目标： *)
   do 2 rewrite Zlength_map. reflexivity.
 }
 hint.
 
-(** Now that we have [Zlength contents = size] above the line, we can go
-   [forward] through the array-subscript statement. *)
+(** 现在线上方有了 [Zlength contents = size]，我们就可以
+   [forward] 执行过该数组下标语句了。 *)
 forward. (* [x = a[i];] *)
 
-(** Now [forward] through the rest of the loop body. *)
+(** 现在 [forward] 执行过循环体的其余部分。 *)
 forward. (* s += x; *)
 forward. (* i++; *)
 
-(** SEE ALSO: VC.pdf Chapter 18 (_At the end of the loop body_) *)
+(** 另见：VC.pdf 第 18 章（_At the end of the loop body_） *)
 
-(** We have reached the end of the loop body, and it's
-   time to prove that the _current precondition_  (which is the
-   postcondition of the loop body) entails the loop invariant. *)
+(** 我们已经到达循环体的末尾。
+   现在该证明_当前前置条件_蕴含该循环不变式。
+   该前置条件就是循环体的后置条件。 *)
  Exists (i+1).
  entailer!.
  f_equal. f_equal.
 
-(** Here the proof goal is,
+(** 这里证明目标是，
 
    sum_Z (sublist 0 (i + 1) contents) =
    sum_Z (sublist 0 i contents) + Znth i contents
 
-   We will prove this in stages:
+   我们将分阶段证明：
 
    sum_Z (sublist 0 (i + 1) contents) =
    sum_Z (sublist 0 i contents ++ sublist i (i+1) contents) =
@@ -663,21 +645,21 @@ forward. (* i++; *)
  rewrite (sublist_split 0 i (i+1)) by lia.
  rewrite sum_Z_app. rewrite (sublist_one i) by lia.
  simpl. lia.
-(** After the loop, our precondition is the conjunction of the loop
-    invariant and the negation of the loop test.  *)
+(** 循环之后，我们的前置条件是循环不变式与
+     循环测试之否定的合取。  *)
 
-(** SEE ALSO: VC.pdf Chapter 19 (_Returning from a function_) *)
+(** 另见：VC.pdf 第 19 章（_Returning from a function_） *)
 
 - hint.
 
-(** You can always go [forward] through a [return] statement.
-  The resulting proof goal is an entailment, that the current
-  precondition implies the function's postcondition. *)
+(** 你总是可以 [forward] 执行过一条 [return] 语句。
+  得到的证明目标是一个蕴含式：当前前置条件
+  蕴含函数的后置条件。 *)
 
 forward.  (* return s; *)
 
-(** Here we prove that the postcondition of the function body
-    entails the postcondition demanded by the function specification. *)
+(** 这里我们证明函数体的后置条件蕴含
+    函数规约所要求的后置条件。 *)
 entailer!.
 hint.
 autorewrite with sublist in *|-.
@@ -688,81 +670,78 @@ reflexivity.
 Qed.
 
 (* ================================================================= *)
-(** ** Global variables and main() *)
+(** ** 全局变量与 main() *)
 
-(** SEE ALSO: VC.pdf Chapter 20 (_Global variables and main_) *)
-(* Contents of the extern global initialized array "_four" *)
+(** 另见：VC.pdf 第 20 章（_Global variables and main_） *)
+(* 外部全局初始化数组 [_four] 的内容 *)
 Definition four_contents := [1; 2; 3; 4].
 
 Lemma body_main:  semax_body Vprog Gprog f_main main_spec.
 Proof.
   start_function.
 
-(** C programs may have extern global variables, either with
-  explicit initializers or implicitly initialized to zero.
-  Because they live in memory, they need to be described by a
-  separation logic predicate, a "resource" that gets passed from
-  one function to another via the SEP part of funspec preconditions
-  and postconditions.  Initially, all the global-variable resources
-  are passed into the [main] function, as its precondition.  The
-  built-in operator [main_pre] calculates this precondition of [main]
-  by examining all the global declarations of the program.
+(** C 程序可以有 extern 全局变量，它们或带显式初始化器，
+  或隐式初始化为零。因为它们存在于内存中，
+  需要用一个分离逻辑谓词来描述。这种谓词是一种「资源」，
+  通过 funspec 前置条件与后置条件的 SEP 部分，
+  从一个函数传递到另一个函数。最初，所有全局变量资源
+  都作为前置条件传入 [main] 函数。内置算子 [main_pre]
+  通过检查程序的所有全局声明来计算 [main] 的这个前置条件。
 
-  In this program, there is one global variable,
+  在本程序中，有一个全局变量，
 
     unsigned four[4] = {1,2,3,4};
 
-  and we can see its SEP assertion in the precondition of the
-  current proof goal:
+  我们可以在当前证明目标的前置条件中看到它的 SEP 断言：
 
    data_at Ews (tarray tuint 4)
            (map Vint [Int.repr 1; Int.repr 2; Int.repr 3; Int.repr 4])
            (gv _four)
 *)
 
-(** SEE ALSO: VC.pdf Chapter 21 (_Function calls_)
+(** 另见：VC.pdf 第 21 章（_Function_calls_）
 
-  We are ready to prove the function-call, [s = sumarray(four,4);]
-  We use the [forward_call] tactic, and for the argument we must supply
-  a tuple of values that instantiates the WITH clause of the called
-  function's funspec.  In [DECLARE _sumarray], the [WITH] clause reads,
-  [WITH a: val, sh : share, contents : list Z, size: Z].
-  Therefore the argument to [forward_call] must be a four-tuple of type,
-  [(val * share * list Z * Z)].  *)
+  我们准备好证明函数调用 [s = sumarray(four,4);] 了。
+  我们使用 [forward_call] 策略。对其实参，我们必须提供
+  一个值元组，它实例化被调函数 funspec 的 WITH 子句。
+  在 [DECLARE _sumarray] 中，[WITH] 子句读作
+  [WITH a: val, sh : share, contents : list Z, size: Z]。
+  因此 [forward_call] 的实参必须是类型为
+  [(val * share * list Z * Z)] 的四元组。  *)
 forward_call (*  s = sumarray(four,4); *)
   (gv _four, Ews, four_contents, 4).
 
-(** The subgoal of [forward_call] is that we have to prove the PROP
-  part of the [sumarray] function's precondition. *)
+(** [forward_call] 的子目标是，我们必须证明 [sumarray]
+  函数前置条件的 PROP 部分。 *)
 
 repeat constructor; computable.
 
-(** Now we are after the function-call, and we can go forward through
-  the return statement. *)
+(** 现在我们已经过了该函数调用，可以前向执行过
+  return 语句了。 *)
 forward. (* return s; *)
 Qed.
 
 (* ================================================================= *)
-(** ** Tying all the functions together *)
+(** ** 把所有函数联结起来 *)
 
-(** SEE ALSO: VC.pdf Chapter 22 (_Tying all the functions together_)
+(** 另见：VC.pdf 第 22 章（_Tying all the functions together_）
 
-  The C program may do input/output, affecting the state of the
-  outside world.  This state is described (abstractly) by the [Espec],
-  the "external specification."  The sumarray program does not do
-  any input/output, so we can use a trivial [Espec].  We provide this to
-  the [semax_prog] proofs (below, in the [prog_correct] lemma) as follows: *)
+  C 程序可以做输入/输出，影响外部世界的状态。
+  该状态由 [Espec]，即「外部规约」，（抽象地）描述。
+  sumarray 程序不做任何输入/输出，所以我们可以使用
+  平凡的 [Espec]。我们如下把它提供给
+  [semax_prog] 证明（下面 [prog_correct] 引理中）： *)
 
 #[export] Existing Instance NullExtension.Espec.
-(** This is a _typeclass instance_.  If you're not familiar with typeclasses,
-  don't worry, just treat this as "boilerplate" that you can ignore. *)
+(** 这是一个_类型类实例_。如果你不熟悉类型类，
+  不必担心，只把它当作可以忽略的「样板」。 *)
 
-(** An entire C program is proved correct if all the functions
-  satisfy their funspecs.  We listed all those functions (upon whose
-  specifications we depend) in the [Gprog] definition.  The judgment
-  [semax_prog prog Vprog Gprog] says, "In the program [prog], whose
-  [varspecs] are [Vprog] and whose funspecs are [Gprog], every
-  function mentioned in [Gprog] does satisfy its specification." *)
+(** 如果一个完整的 C 程序的所有函数都满足它们的 funspec，
+  它就被证明是正确的。我们在 [Gprog] 定义中列出了所有
+  这些函数（我们依赖其规约的那些）。判断
+  [semax_prog prog Vprog Gprog] 说：「在程序 [prog] 中，
+  其 [varspecs] 是 [Vprog]、其 funspec 是 [Gprog]。
+  [Gprog] 中提到的每个函数都确实满足它的规约。」 *)
 
 Lemma prog_correct: semax_prog prog tt Vprog Gprog.
 Proof.
@@ -773,8 +752,8 @@ semax_func_cons body_main.
 Qed.
 
 (* ================================================================= *)
-(** ** Additional recommended reading *)
+(** ** 额外推荐阅读 *)
 
-(** Recommended: read VC.pdf Chapters 23-49 (up to _Pointer comparisons_) *)
+(** 推荐：阅读 VC.pdf 第 23-49 章（直到_Pointer comparisons_） *)
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

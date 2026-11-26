@@ -1,27 +1,22 @@
-(** * Tactics: More Basic Tactics *)
+(** * Tactics: 更多基本策略 *)
 
-(** This chapter introduces several additional proof strategies
-    and tactics that allow us to begin proving more interesting
-    properties of functional programs.
+(** 本章额外介绍了一些证明策略和手段，
+    它们能用来证明更多关于函数式程序的有趣性质。
 
-    We will see:
-    - how to use auxiliary lemmas in both "forward-" and
-      "backward-style" proofs;
-    - how to reason about data constructors -- in particular, how to
-      use the fact that they are injective and disjoint;
-    - how to strengthen an induction hypothesis, and when such
-      strengthening is required; and
-    - more details on how to reason by case analysis. *)
+    我们会看到：
+    - 如何在「【正向证明|Forward Proof】」和「【逆向证明|Backward Proof】」
+      两种风格中使用辅助引理；
+    - 如何对数据构造子论证，特别是利用它们单射且不交的事实；
+    - 如何增强归纳假设，以及何时需要增强；
+    - 还有通过分类讨论论证的更多细节。 *)
 
 Set Warnings "-notation-overridden".
 From LF Require Export Poly.
 
 (* ################################################################# *)
-(** * The [apply] Tactic *)
+(** * [apply] 策略 *)
 
-(** We often encounter situations where the goal to be proved is
-    _exactly_ the same as some hypothesis in the context or some
-    previously proved lemma. *)
+(** 我们经常会遇到待证目标与语境中的前提或已证引理【刚好相同】的情况。 *)
 
 Theorem silly1 : forall (n m : nat),
   n = m ->
@@ -29,18 +24,13 @@ Theorem silly1 : forall (n m : nat),
 Proof.
   intros n m eq.
 
-(** Here, we could finish with "[rewrite -> eq.  reflexivity.]" as we
-    have done several times before.  Or we can finish in a single step
-    by using [apply]: *)
+(** 我们可以像之前那样用「[rewrite -> eq2.  reflexivity.]」来完成。
+    不过如果我们使用 [apply] 策略，只需一步就能完成此证明： *)
 
   apply eq.  Qed.
 
-(** The [apply] tactic also works with _conditional_ hypotheses
-    and lemmas: if the statement being applied is an implication, then
-    the premises of this implication will be added to the list of
-    subgoals needing to be proved.
-
-    [apply] also works with _conditional_ hypotheses: *)
+(** [apply] 策略也可以配合【条件|Conditional】假设和引理来使用。
+    若被应用的语句是蕴含式，其前提会被加入待证子目标列表。 *)
 
 Theorem silly2 : forall (n m o p : nat),
   n = m ->
@@ -50,15 +40,12 @@ Proof.
   intros n m o p eq1 eq2.
   apply eq2. apply eq1.  Qed.
 
-(** Typically, when we use [apply H], the statement [H] will
-    begin with a [forall] that introduces some _universally quantified
-    variables_.
+(** 通常，当我们使用 [apply H] 时，语句 [H] 会以一个引入了某些
+    【通用变量|Universal Variables】 的 [forall] 开始。
 
-    When Rocq matches the current goal against the conclusion of [H],
-    it will try to find appropriate values for these variables.  For
-    example, when we do [apply eq2] in the following proof, the
-    universal variable [q] in [eq2] gets instantiated with [n], and
-    [r] gets instantiated with [m]. *)
+    在 Rocq 针对 [H] 的结论匹配当前目标时，它会尝试为这些变量查找适当的值。
+    例如，在以下证明中执行 [apply eq2] 时，[eq2] 中的通用变量 [q]
+    会以 [n] 实例化，而 [r] 会以 [m] 实例化。 *)
 
 Theorem silly2a : forall (n m : nat),
   (n,n) = (m,m)  ->
@@ -70,7 +57,7 @@ Proof.
 
 (** **** Exercise: 2 stars, standard, optional (silly_ex)
 
-    Complete the following proof using only [intros] and [apply]. *)
+    请只用 [intros] 和 [apply] 完成以下证明。 *)
 Theorem silly_ex : forall p,
   (forall n, even n = true -> even (S n) = false) ->
   (forall n, even n = false -> odd n = true) ->
@@ -80,10 +67,8 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** To use the [apply] tactic, the (conclusion of the) fact
-    being applied must match the goal exactly (perhaps after
-    simplification) -- for example, [apply] will not work if the left
-    and right sides of the equality are swapped. *)
+(** 要使用 [apply] 策略，被应用的事实（的结论）必须精确匹配证明目标。
+    例如，等式左右两边互换后，[apply] 就无法起效。 *)
 
 Theorem silly3 : forall (n m : nat),
   n = m ->
@@ -91,22 +76,19 @@ Theorem silly3 : forall (n m : nat),
 Proof.
   intros n m H.
 
-  (** Here we cannot use [apply] directly... *)
+  (** 在这里，我们无法直接使用 [apply]... *)
 
   Fail apply H.
 
-  (** ...but we can use the [symmetry] tactic, which switches the left
-      and right sides of an equality in the goal. *)
+  (** ...不过我们可以用 [symmetry] 策略，它会交换证明目标中等式的左右两边。 *)
 
   symmetry. apply H.  Qed.
 
 (** **** Exercise: 2 stars, standard (apply_exercise1)
 
-    You can use [apply] with previously defined theorems, not
-    just hypotheses in the context.  Use [Search] to find a
-    previously-defined theorem about [rev] from [Lists].  Use
-    that theorem as part of your (relatively short) solution to this
-    exercise. You do not need [induction]. *)
+    你可以将 [apply] 用于之前定义过的定理，而非只用于语境中的假设。
+    使用 [Search] 从 [Lists] 中找出一个之前定义过的关于 [rev] 的定理。
+    请将该定理用作本练习（相对较短）解答的一部分。你不需要 [induction]。 *)
 
 Theorem rev_exercise1 : forall (l l' : list nat),
   l = rev l' ->
@@ -117,19 +99,16 @@ Proof.
 
 (** **** Exercise: 1 star, standard, optional (apply_rewrite)
 
-    Briefly explain the difference between the tactics [apply] and
-    [rewrite].  What are the situations where both can usefully be
-    applied? *)
+    简述 [apply] 与 [rewrite] 策略之区别。哪些情况下二者均可有效应用？ *)
 
 (* FILL IN HERE
 
     [] *)
 
 (* ################################################################# *)
-(** * The [apply with] Tactic *)
+(** * [apply with] 策略 *)
 
-(** The following silly example uses two rewrites in a row to
-    get from [[a;b]] to [[e;f]]. *)
+(** 以下笨拙的示例在一行中使用了两次改写来将 [[a;b]] 变成 [[e;f]]。 *)
 
 Example trans_eq_example : forall (a b c d e f : nat),
      [a;b] = [c;d] ->
@@ -139,9 +118,8 @@ Proof.
   intros a b c d e f eq1 eq2.
   rewrite -> eq1. apply eq2. Qed.
 
-(** Since this is a common pattern, we might like to pull it out as a
-    lemma that records, once and for all, the fact that equality is
-    transitive. *)
+(** 这种模式十分常见，因此我们希望一劳永逸地把它作为一条引理记录下来。
+    即等式具有传递性。 *)
 
 Theorem trans_eq : forall (X:Type) (x y z : X),
   x = y -> y = z -> x = z.
@@ -149,9 +127,8 @@ Proof.
   intros X x y z eq1 eq2. rewrite -> eq1. rewrite -> eq2.
   reflexivity.  Qed.
 
-(** Now, we should be able to use [trans_eq] to prove the above
-    example.  However, to do this we need a slight refinement of the
-    [apply] tactic. *)
+(** 现在，按理说我们应该可以用 [trans_eq] 来证明前面的示例了。
+    然而，为此我们还需要稍微改进一下 [apply] 策略。 *)
 
 Example trans_eq_example' : forall (a b c d e f : nat),
      [a;b] = [c;d] ->
@@ -160,25 +137,22 @@ Example trans_eq_example' : forall (a b c d e f : nat),
 Proof.
   intros a b c d e f eq1 eq2.
 
-(** If we simply tell Rocq [apply trans_eq] at this point, it can
-    tell (by matching the goal against the conclusion of the lemma)
-    that it should instantiate [X] with [[nat]], [x] with [[a,b]], and
-    [z] with [[e,f]].  However, the matching process doesn't determine
-    an instantiation for [y]: we have to supply one explicitly by
-    adding "[with (y:=[c,d])]" to the invocation of [apply]. *)
+(** 若此时只告诉 Rocq [apply trans_eq]，它会根据结论对目标的匹配，
+    说 [X] 应当实例化为 [[nat]]、[n]
+    实例化为 [[a,b]]、以及 [o] 实例化为 [[e,f]]。
+    但匹配过程并没有为 [m] 确定实例：必须在 [apply] 调用后面加上
+    「[with (m:=[c,d])]」来显式提供一个实例。 *)
 
   apply trans_eq with (y:=[c;d]).
   apply eq1. apply eq2.   Qed.
 
-(** Actually, the name [y] in the [with] clause is not required,
-    since Rocq is often smart enough to figure out which variable we
-    are instantiating. We could instead simply write [apply trans_eq
-    with [c;d]]. *)
+(** 实际上，[with]【子句|Clause】中并不需要 [y] 这个名字。
+    Rocq 通常足够聪明，能判断出我们正在【实例化|Instantiation】哪个变量。
+    我们也可以简单地写成 [apply trans_eq with [c;d]]。 *)
 
-(** Rocq also has a built-in tactic [transitivity] that
-    accomplishes the same purpose as applying [trans_eq]. The tactic
-    requires us to state the instantiation we want, just like [apply
-    with] does. *)
+(** Rocq 还有一个【内置策略|Built-In Tactic】[transitivity]，
+    它能达成与应用 [trans_eq] 相同的目的。该策略要求我们说明所需的实例化，
+    就像 [apply with] 一样。 *)
 
 Example trans_eq_example'' : forall (a b c d e f : nat),
      [a;b] = [c;d] ->
@@ -199,36 +173,33 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * The [injection] and [discriminate] Tactics *)
+(** * [injection] 与 [discriminate] 策略 *)
 
-(** Recall the definition of natural numbers:
+(** 回想自然数的定义：
 
      Inductive nat : Type :=
        | O
        | S (n : nat).
 
-    It is obvious from this definition that every number has one of
-    two forms: either it is the constructor [O] or it is built by
-    applying the constructor [S] to another number.  But there is more
-    here than meets the eye: implicit in the definition are two
-    additional facts:
+    从该定义中可观察到：所有数都是两种形式之一。
+    要么是构造子 [O]，要么是把构造子 [S] 应用到另一个数上。
+    不过这里还有无法直接看到的：
+    自然数的定义中还蕴含了两个事实：
 
-    - The constructor [S] is _injective_ (or _one-to-one_).  That is,
-      if [S n = S m], it must also be that [n = m].
+    - 构造子 [S] 是【单射|Injective】或【一一对应|One-to-One】的。
+      即，如果 [S n = S m]，那么 [n = m] 必定成立。
 
-    - The constructors [O] and [S] are _disjoint_.  That is, [O] is not
-      equal to [S n] for any [n]. *)
+    - 构造子 [O] 和 [S] 是【不相交|Disjoint】的。
+      即，对于任何 [n]，[O] 都不等于 [S n]。 *)
 
-(** Similar principles apply to every inductively defined type:
-    all constructors are injective, and the values built from distinct
-    constructors are never equal.  For lists, the [cons] constructor
-    is injective and the empty list [nil] is different from every
-    non-empty list.  For booleans, [true] and [false] are different.
-    (Since [true] and [false] take no arguments, their injectivity is
-    neither here nor there.)  And so on. *)
+(** 类似的原理同样适用于所有归纳定义的类型：
+    所有构造子都是单射的，不同构造子构造出的值绝不可能相等。
+    对于列表，[cons] 构造子是单射的，[nil] 不同于任何非空列表。
+    对于布尔值，[true] 和 [false] 是不同的。
+    （二者都不接受任何参数，所以既不在这边也不在那边。）
+    其它归纳类型亦是如此。 *)
 
-(** We can _prove_ the injectivity of [S] by using the [pred] function
-    defined in [Basics.v]. *)
+(** 我们可以使用在 [Basics.v] 中定义的 [pred] 函数来【证明】 [S] 的单射性。*)
 
 Theorem S_injective : forall (n m : nat),
   S n = S m ->
@@ -239,18 +210,16 @@ Proof.
   rewrite H2. rewrite H1. simpl. reflexivity.
 Qed.
 
-(** Rocq's [assert] tactic, used above, adds the given hypothesis
-    to the context, but it first requires you to prove the hypothesis
-    as a new goal.
+(** 上面用到的 Rocq [assert] 策略会把给定的【假设|Hypothesis】
+    添加到【语境|Context】中。
+    但它首先要求你把该假设作为新的【目标|Goal】证明出来。
 
-    This technique for injectivity can be generalized to any constructor
-    by writing the equivalent of [pred] -- i.e., writing a function that
-    "undoes" one application of the constructor.
+    这种处理【单射性|Injectivity】的技术，可以通过编写等价的 [pred]
+    推广到任意构造子：编写一个能「撤销」一次构造子应用的函数。
 
-    As a convenient alternative, Rocq provides a tactic called
-    [injection] that allows us to exploit the injectivity of any
-    constructor.  Here is an alternate proof of the above theorem
-    using [injection]: *)
+    为此，Rocq 提供了更加简便的 [injection] 的策略，
+    它能让我们利用任意构造子的单射性。下面是使用 [injection]
+    对上述定理给出的另一种证明： *)
 
 Theorem S_injective' : forall (n m : nat),
   S n = S m ->
@@ -258,17 +227,14 @@ Theorem S_injective' : forall (n m : nat),
 Proof.
   intros n m H.
 
-(** By writing [injection H as Hmn] at this point, we are asking Rocq
-    to generate all equations that it can infer from [H] using the
-    injectivity of constructors (in the present example, the equation
-    [n = m]). Each such equation is added as a hypothesis (called
-    [Hmn] in this case) into the context. *)
+(** 在此编写 [injection H as Hmn]，可让 Rocq
+    利用构造子的单射性，产生所有能从 [H] 推出的等式（本例中为 [n = m]）。
+    每个这样的等式都作为假设（本例中为 [Hmn]）加入语境。 *)
 
   injection H as Hnm. apply Hnm.
 Qed.
 
-(** Here's a more interesting example that shows how [injection] can
-    derive multiple equations at once. *)
+(** 下面是个更有趣的示例，展示 [injection] 如何一次直接得出多个等式。 *)
 
 Theorem injection_ex1 : forall (n m o : nat),
   [n;m] = [o;o] ->
@@ -289,19 +255,17 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** So much for injectivity of constructors.  What about disjointness? *)
+(** 构造子的单射性就讲到这里。那么不相交性呢？ *)
 
-(** The principle of disjointness says that two terms beginning
-    with different constructors (like [O] and [S], or [true] and [false])
-    can never be equal.  This means that, any time we find ourselves
-    in a context where we've _assumed_ that two such terms are equal,
-    we are justified in concluding anything we want, since the
-    assumption is nonsensical. *)
+(** 【不相交性原理|Principle Of Disjointness】表明，
+    以不同构造子开头的两个【项|Term】（如 [O] 与 [S]，或 [true] 与 [false]）
+    永远不可能相等。只要处在某个语境中，
+    并【假定|Assume】两个这样的项相等，
+    就有理由得出任何想要的结论：这个假设本身就是荒谬的。 *)
 
-(** The [discriminate] tactic embodies this principle: It is used
-    on a hypothesis involving an equality between different
-    constructors (e.g., [false = true]), and it solves the current
-    goal immediately.  Some examples: *)
+(** [discriminate] 策略体现了这一原理。
+    它用于涉及不同构造子间等式的假设（例如 [false = true]），
+    并会立即解决当前目标。下面是几个示例： *)
 
 Theorem discriminate_ex1 : forall (n m : nat),
   false = true ->
@@ -315,19 +279,17 @@ Theorem discriminate_ex2 : forall (n : nat),
 Proof.
   intros n contra. discriminate contra. Qed.
 
-(** These examples are instances of a logical principle known as the
-    _principle of explosion_, which asserts that a contradictory
-    hypothesis entails anything (even manifestly false things!). *)
+(** 这些示例都是【爆炸原理|Principle Of Explosion】的实例。
+    该原理断言：【矛盾假设|Contradictory Hypothesis】可推出任何东西
+    （即便是明显为假的东西！）。 *)
 
-(** If you find the principle of explosion confusing, remember
-    that these proofs are _not_ showing that the conclusion of the
-    statement holds.  Rather, they are showing that, _if_ the
-    nonsensical situation described by the premise did somehow hold,
-    _then_ the nonsensical conclusion would too -- because we'd be
-    living in an inconsistent universe where every statement is true.
+(** 如果你觉得爆炸原理令人困惑，请记住：
+    这些证明【并不是】在表明该语句的结论成立。
+    它们表明的是：若【前提|Premise】所描述的荒谬情况真的以某种方式成立，
+    那么荒谬的结论也会成立。
+    这只是因为我们会生活在一个每个语句都为真的不一致宇宙中。
 
-    We'll explore the principle of explosion in more detail in the
-    next chapter. *)
+    我们会在下一章中更详细地探讨爆炸原理。 *)
 
 (** **** Exercise: 1 star, standard (discriminate_ex3) *)
 Example discriminate_ex3 :
@@ -338,39 +300,34 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** For a more useful example, we can use [discriminate] to make a
-    connection between the two different notions of equality ([=] and
-    [=?]) that we have seen for natural numbers. *)
+(** 对于一个更有用的示例，可以用 [discriminate]
+    在两种不同的自然数相等概念（[=] 和 [=?]）之间建立联系。 *)
 Theorem eqb_0_l : forall n,
    0 =? n = true -> n = 0.
 Proof.
   intros n.
 
-(** We can proceed by case analysis on [n]. The first case is
-    trivial. *)
+(** 我们可以对 [n] 分类讨论来继续。第一种分类是平凡的。 *)
 
   destruct n as [| n'] eqn:E.
   - (* n = 0 *)
     intros H. reflexivity.
 
-(** However, the second one doesn't look so simple: assuming
-    [0 =? (S n') = true], we must show [S n' = 0]!  The way forward
-    is to observe that the assumption itself is nonsensical: *)
+(** 然而，第二种情况看起来就没有那么简单：假设 [0 =? (S n') = true]，
+    我们必须证明 [S n' = 0]！接下来的思路是观察到该假设本身就是荒谬的： *)
 
   - (* n = S n' *)
     simpl.
 
-(** If we use [discriminate] on this hypothesis, Rocq confirms
-    that the subgoal we are working on is impossible and removes it
-    from further consideration. *)
+(** 若对这个假设使用 [discriminate]，
+    Rocq 会确认当前目标不可行，并同时移除它，不再考虑。 *)
 
     intros H. discriminate H.
 Qed.
 
-(** The injectivity of constructors allows us to reason that [forall
-    (n m : nat), S n = S m -> n = m].  The converse of this
-    implication is an instance of a more general fact about both
-    constructors and functions, which we will find useful below: *)
+(** 构造子的单射性能让我们论证 [forall (n m : nat), S n = S m -> n = m]。
+    此蕴含式的逆形式是一个构造子和函数的更一般的实例。
+    后面会发现它用起来很方便： *)
 
 Theorem f_equal : forall (A B : Type) (f: A -> B) (x y: A),
   x = y -> f x = f y.
@@ -380,26 +337,23 @@ Theorem eq_implies_succ_equal : forall (n m : nat),
   n = m -> S n = S m.
 Proof. intros n m H. apply f_equal. apply H. Qed.
 
-(** Indeed, there is also a tactic named `f_equal` that can
-    prove such theorems directly.  Given a goal of the form [f a1
-    ... an = g b1 ... bn], the tactic [f_equal] will produce subgoals
-    of the form [f = g], [a1 = b1], ..., [an = bn]. At the same time,
-    any of these subgoals that are simple enough (e.g., immediately
-    provable by [reflexivity]) will be automatically discharged. *)
+(** 还有一个名为 [f_equal] 的策略可以直接证明这样的定理。
+    给定形如 [f a1 ... an = g b1 ... bn] 的目标，
+    [f_equal] 会产生形如 [f = g]、[a1 = b1]、...、[an = bn] 的【子目标|Subgoal】。
+    所有足够简单的子目标（例如可立即由 [reflexivity] 证明的）
+    都会被自动消除。 *)
 
 Theorem eq_implies_succ_equal' : forall (n m : nat),
   n = m -> S n = S m.
 Proof. intros n m H. f_equal. apply H. Qed.
 
 (* ################################################################# *)
-(** * Using Tactics on Hypotheses *)
+(** * 对假设使用策略 *)
 
-(** By default, most tactics work on the goal formula and leave
-    the context unchanged.  However, most tactics also have a variant
-    that performs a similar operation on a statement in the context.
+(** 默认情况下，大部分策略会作用于目标公式并保持语境不变。
+    但大部分策略还有对应的变体，可对语境中的语句做类似操作。
 
-    For example, the tactic "[simpl in H]" performs simplification on
-    the hypothesis [H] in the context. *)
+    例如，策略「[simpl in H]」会对语境中的假设 [H] 执行化简。 *)
 
 Theorem S_inj : forall (n m : nat) (b : bool),
   ((S n) =? (S m)) = b  ->
@@ -407,22 +361,18 @@ Theorem S_inj : forall (n m : nat) (b : bool),
 Proof.
   intros n m b H. simpl in H. apply H.  Qed.
 
-(** Similarly, [apply L in H] matches some conditional statement
-    [L] (of the form [X -> Y], say) against a hypothesis [H] in the
-    context.  However, unlike ordinary [apply] (which rewrites a goal
-    matching [Y] into a subgoal [X]), [apply L in H] matches [H]
-    against [X] and, if successful, replaces it with [Y].
+(** 类似地，[apply L in H] 会针对语境中的假设 [H]
+    匹配某些（形如 [X -> Y] 中的）条件语句 [L]。
+    与一般的 [apply] 不同：它把匹配 [Y] 的目标改写为子目标 [X]；
+    而 [apply L in H] 会针对 [X] 匹配 [H]，若成功，就将其替换为 [Y]。
 
-    In other words, [apply L in H] gives us a form of "forward
-    reasoning": given [X -> Y] and a hypothesis matching [X], it
-    produces a hypothesis matching [Y].
+    换言之，[apply L in H] 给了我们一种「正向推理」的方式：
+    根据 [X -> Y] 和一个匹配 [X] 的假设，会产生一个匹配 [Y] 的假设。
 
-    By contrast, [apply L] is "backward reasoning": it says that if we
-    know [X -> Y] and we are trying to prove [Y], it suffices to prove
-    [X].
+    作为对比，[apply L] 是一种「反向推理」：它表示如果我们知道 [X -> Y]
+    并且试图证明 [Y]，那么证明 [X] 就足够了。
 
-    Here is a variant of a proof from above, using forward reasoning
-    throughout instead of backward reasoning. *)
+    下面是前面证明的一种变体，它始终使用正向推理而非反向推理。 *)
 
 Theorem silly4 : forall (n m p q : nat),
   (n = m -> p = q) ->
@@ -433,30 +383,27 @@ Proof.
   symmetry in H. apply EQ in H. symmetry in H.
   apply H.  Qed.
 
-(** Forward reasoning starts from what is _given_ (premises,
-    previously proven theorems) and iteratively draws conclusions from
-    them until the goal is reached.  Backward reasoning starts from
-    the _goal_ and iteratively reasons about what would imply the
-    goal, until premises or previously proven theorems are reached.
+(** 正向推理从【给定】的东西开始（即前提、已证明的定理），
+    根据它们迭代地刻画结论，直到抵达目标。
+    反向推理从【目标】开始，
+    迭代地推理蕴含目标的东西，直到抵达前提或已证明的定理。
 
-    The informal proofs seen in math or computer science classes tend
-    to use forward reasoning.  By contrast, idiomatic use of Rocq
-    generally favors backward reasoning, though in some situations the
-    forward style can be easier to think about. *)
+    你在数学或计算机科学课上见过的非形式化证明可能倾向于正向推理。
+    通常，Rocq 习惯上倾向于反向推理，但某些情况下正向推理更易思考。 *)
 
 (* ################################################################# *)
-(** * Specializing Hypotheses *)
+(** * 特殊化归纳假设 *)
 
-(** Another handy tactic for manipulating hypotheses is [specialize].
-    It is essentially just a combination of [assert] and [apply], but
-    it often provides a pleasingly smooth way to nail down overly
-    general assumptions.  It works like this:
+(** 另一个方便处理假设的策略是 [specialize]。
+    它本质上只是 [assert] 和 [apply] 的组合，
+    不过通常能提供一种相当顺滑的方式，将过于一般的假设固定下来。
+    工作方式如下：
 
-    If [H] is a quantified hypothesis in the current context -- i.e.,
-    [H : forall (x:T), P] -- then [specialize H with (x := e)] will
-    change [H] so that it looks like [P] with [x] replaced by [e].
+    若 [H] 是当前语境中的【量化假设|Quantified Hypothesis】，
+    即 [H : forall (x:T), P]，则 [specialize H with (x := e)]
+    会修改 [H]，使其看起来像是将 [P] 中的 [x] 替换为 [e]。
 
-    For example: *)
+    例如： *)
 
 Theorem specialize_example: forall n,
      (forall m, m*n = 0)
@@ -469,8 +416,8 @@ Proof.
 
 (** **** Exercise: 3 stars, standard (nth_error_always_none) *)
 
-(** Use [specialize] to prove the the following lemma, following the
-    model of [specialize_example] above. Do not use [induction]. *)
+(** 请仿照上面的 [specialize_example]，使用 [specialize] 来证明以下引理。
+    不要使用 [induction]。 *)
 Lemma nth_error_always_none: forall (l : list nat),
   (forall i, nth_error l i = None) ->
   l = [].
@@ -478,8 +425,8 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Using [specialize] before [apply] gives us yet another way to
-    control where [apply] does its work. *)
+(** 在 [apply] 之前使用 [specialize]，又为我们提供了另一种控制 [apply]
+    在何处发挥作用的方式。 *)
 Example trans_eq_example''' : forall (a b c d e f : nat),
      [a;b] = [c;d] ->
      [c;d] = [e;f] ->
@@ -490,38 +437,35 @@ Proof.
   apply H.
   apply eq1.
   apply eq2. Qed.
-(** Things to note:
-    - We can [specialize] facts in the global context, not just
-      local hypotheses.
-    - The [as...] clause at the end tells [specialize] how to name
-      the new hypothesis in this case. *)
+(** 注意事项：
+    - 我们可以对【全局语境|Global Context】中的事实使用 [specialize]，
+      而不只是局部假设。
+    - 末尾的 [as...] 子句会告诉 [specialize] 在这种情况下如何命名新的假设。 *)
 
 (* ################################################################# *)
-(** * Varying the Induction Hypothesis *)
+(** * 变换归纳假设 *)
 
-(** Sometimes it is important to control the exact form of the
-    induction hypothesis when carrying out inductive proofs in Rocq.
-    In particular, we may need to be careful about which of the
-    assumptions we move (using [intros]) from the goal to the context
-    before invoking the [induction] tactic.
+(** 在 Rocq 中做【归纳证明|Inductive Proof】时，
+    控制归纳假设的确切形式有时很重要。
+    特别是在调用 [induction] 之前，
+    可能需要小心选择用 [intros] 将哪些假设从目标移到语境中。
 
-    For example, suppose we want to show that [double] is injective --
-    i.e., that it maps different arguments to different results:
+    例如，假设想证明 [double] 是单射的：
+    它会将不同的【实参|Argument】映射到不同的结果。
 
        Theorem double_injective: forall n m,
          double n = double m ->
          n = m.
 
-    The way we start this proof is a bit delicate: if we begin it with
+    此证明的开头方式有点微妙：如果我们以
 
        intros n. induction n.
 
-    then all will be well.  But if we begin it with introducing _both_
-    variables
+    开始，那么一切都会顺利。但如果我们一开始就引入两个【变量|Variable】
 
        intros n m. induction n.
 
-    we get stuck in the middle of the inductive case... *)
+    那么我们就会在归纳情况中途卡住... *)
 
 Theorem double_injective_FAILED : forall n m,
   double n = double m ->
@@ -535,71 +479,63 @@ Proof.
     + (* m = O *) discriminate eq.
     + (* m = S m' *) f_equal.
 
-(** At this point, the induction hypothesis ([IHn']) does _not_ give us
-    [n' = m'] -- there is an extra [S] in the way -- so the goal is
-    not provable. *)
+(** 此时，归纳假设 [IHn'] 【不会】给出 [n' = m']：会有个额外的 [S] 阻碍。
+    因此该目标无法证明。 *)
 
 Abort.
 
-(** What went wrong? *)
+(** 哪里出了问题？ *)
 
-(** The problem is that, at the point where we invoke the
-    induction hypothesis, we have already introduced [m] into the
-    context -- intuitively, we have told Rocq, "Let's consider some
-    particular [n] and [m]..." and we now have to prove that, if
-    [double n = double m] for _these particular_ [n] and [m], then
-    [n = m].
+(** 问题在于，调用归纳假设的地方已经把 [m] 引入语境中。
+    直观上，我们已经告诉 Rocq「考虑具体的 [n] 和 [m]...」。
+    现在必须为那些【具体的】 [n] 和 [m] 证明 [double n = double m]，
+    然后才有 [n = m]。
 
-    The next tactic, [induction n] says to Rocq: We are going to show
-    the goal by induction on [n].  That is, we are going to prove, for
-    _all_ [n], that the proposition
+    下一个策略 [induction n] 告诉 Rocq：对 [n] 归纳来证明该目标。
+    即要证明对【所有的】 [n]，命题
 
-      - [P n] = "if [double n = double m], then [n = m]"
+      - [P n] = 「若 [double n = double m]，则 [n = m]」
 
-    holds, by showing
+    成立，需通过证明
 
       - [P O]
 
-         (i.e., "if [double O = double m] then [O = m]") and
+        （即，若「[double O = double m] 则 [O = m]」）和
 
       - [P n -> P (S n)]
 
-        (i.e., "if [double n = double m] then [n = m]" implies "if
-        [double (S n) = double m] then [S n = m]").
+        （即，若「[double n = double m] 则 [n = m]」蕴含
+        「若 [double (S n) = double m] 则 [S n = m]」）来得出。
 
-    If we look closely at the second statement, it is saying something
-    rather strange: that, for a _particular_ [m], if we know
+    如果仔细观察第二个语句，会发现它说了奇怪的事情：
+    对于一个【具体的】 [m]，若知道
 
-      - "if [double n = double m] then [n = m]"
+      - 「若 [double n = double m] 则 [n = m]」
 
-    then we can prove
+    那么我们就能证明
 
-       - "if [double (S n) = double m] then [S n = m]".
+       - 「若 [double (S n) = double m] 则 [S n = m]」。
 
-    To see why this is strange, let's think of a particular [m] --
-    say, [5].  The statement is then saying that, if we know
+    要理解为什么它很奇怪，我们来考虑一个具体的 [m] --
+    比如说 [5]。该语句就会这样说：如果我们知道
 
-      - [Q] = "if [double n = 10] then [n = 5]"
+      - [Q] = 「若 [double n = 10] 则 [n = 5]」
 
-    then we can prove
+    那么我们就能证明
 
-      - [R] = "if [double (S n) = 10] then [S n = 5]".
+      - [R] = 「若 [double (S n) = 10] 则 [S n = 5]」。
 
-    But knowing [Q] doesn't give us any help at all with proving [R]!
-    If we tried to prove [R] from [Q], we would start with something
-    like "Suppose [double (S n) = 10]..." but then we'd be stuck:
-    knowing that [double (S n)] is [10] tells us nothing helpful about
-    whether [double n] is [10] (indeed, it strongly suggests that
-    [double n] is _not_ [10]!!), so [Q] is useless. *)
+    但是知道 [Q] 对于证明 [R] 来说并没有任何帮助！如果我们试着根据 [Q]
+    证明 [R]，就会以「假设 [double (S n) = 10]...」这样的句子开始，
+    不过之后我们就会卡住：知道 [double (S n)] 为 [10] 并不能告诉我们
+    [double n] 是否为 [10]。（实际上，它强烈地表示 [double n] 【不是】 [10]！）
+    因此 [Q] 是没有用的。 *)
 
-(** Trying to carry out this proof by induction on [n] when [m] is
-    already in the context doesn't work because we are then trying to
-    prove a statement involving _every_ [n] but just a _particular_
-    [m]. *)
+(** 当 [m] 已在语境中时，试图对 [n] 做归纳来完成此证明是行不通的。
+    之后要证明的是涉及【每一个】 [n] 的命题，而不只是【特定的】 [m]。 *)
 
-(** A successful proof of [double_injective] keeps [m] universally
-    quantified in the goal statement at the point where the
-    [induction] tactic is invoked on [n]: *)
+(** 对 [double_injective] 的成功证明会在对 [n] 调用 [induction] 策略时，
+    让 [m] 在【目标语句|Goal Statement】中保持【全称量化|Universally Quantified】： *)
 
 Theorem double_injective : forall n m,
   double n = double m ->
@@ -611,45 +547,38 @@ Proof.
     + (* m = S m' *) discriminate eq.
   - (* n = S n' *)
 
-(** Notice that both the goal and the induction hypothesis are
-    different this time: the goal asks us to prove something more
-    general (i.e., we must prove the statement for _every_ [m]), but
-    the induction hypothesis [IH'] is correspondingly more flexible,
-    allowing us to choose any [m] we like when we apply it. *)
+(** 注意，此时的证明目标和归纳假设是不同的。
+    证明目标要求证明更一般的事情：为【每一个】 [m] 证明该语句。
+    归纳假设 [IH] 相应地更加灵活，
+    允许我们在应用归纳假设时选择任何想要的 [m]。 *)
 
     intros m eq.
 
-(** Now we've chosen a particular [m] and introduced the assumption
-    that [double n = double m].  Since we are doing a case analysis on
-    [n], we also need a case analysis on [m] to keep the two in sync. *)
+(** 现在我们选择了一个具体的 [m] 并引入了假设 [double n = double m]。
+    由于我们对 [n] 做了分类讨论，因此还要对 [m] 做分类讨论来保持两边「同步」。 *)
 
     destruct m as [| m'] eqn:E.
     + (* m = O *)
 
-(** The 0 case is trivial: *)
+(** 0 的情况很显然： *)
 
     discriminate eq.
     + (* m = S m' *)
       f_equal.
 
-(** Since we are now in the second branch of the [destruct m], the
-    [m'] mentioned in the context is the predecessor of the [m] we
-    started out talking about.  Since we are also in the [S] branch of
-    the induction, this is perfect: if we instantiate the generic [m]
-    in the IH with the current [m'] (this instantiation is performed
-    automatically by the [apply] in the next step), then [IHn'] gives
-    us exactly what we need to finish the proof. *)
+(** 到这里，由于在 [destruct m] 的第二个分支中，
+    语境中的 [m'] 就是我们开始讨论的 [m] 的前趋。
+    我们也在归纳的 [S] 分支中，这正合适。
+    若在归纳假设中用当前的 [m']（此实例由下一步的 [apply] 自动产生）
+    实例化一般的 [m]，那么 [IHn'] 就刚好能给出结束此证明所需的东西。 *)
 
       apply IHn'. simpl in eq. injection eq as goal. apply goal. Qed.
 
-(** The thing to take away from all this is that you need to be
-    careful, when using induction, that you are not trying to prove
-    something too specific: When proving a property quantified over
-    variables [n] and [m] by induction on [n], it is sometimes crucial
-    to leave [m] "generic." *)
+(** 要点是：使用归纳时要小心，不要试图证明过于具体的东西。
+    当对 [n] 归纳，来证明一个在 [n] 和 [m] 上量化的【性质|Property】时，
+    让 [m] 保持「【通用|Generic】」有时至关重要。 *)
 
-(** The following exercise, which further strengthens the link between
-    [=?] and [=], follows the same pattern. *)
+(** 以下练习进一步强化了 [=?] 与 [=] 之间的联系，并遵循相同的模式。 *)
 (** **** Exercise: 2 stars, standard (eqb_true) *)
 Theorem eqb_true : forall n m,
   n =? m = true -> n = m.
@@ -659,9 +588,8 @@ Proof.
 
 (** **** Exercise: 2 stars, advanced, optional (eqb_true_informal)
 
-    Give a careful informal proof of [eqb_true], stating the induction
-    hypothesis explicitly and being as explicit as possible about
-    quantifiers, everywhere. *)
+    给出一个详细的 [eqb_true] 非形式化证明，明确陈述归纳假设，
+    量词要尽可能明确。 *)
 
 (* FILL IN HERE *)
 
@@ -671,8 +599,8 @@ Definition manual_grade_for_informal_proof : option (nat*string) := None.
 
 (** **** Exercise: 3 stars, standard, especially useful (plus_n_n_injective)
 
-    In addition to being careful about how you use [intros], practice
-    using "in" variants in this proof.  (Hint: use [plus_n_Sm].) *)
+    除了小心使用 [intros]，还要练习
+    在本证明中使用「in」的变体。（提示：使用 [plus_n_Sm]。）*)
 Theorem plus_n_n_injective : forall n m,
   n + n = m + m ->
   n = m.
@@ -680,11 +608,9 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The strategy of doing fewer [intros] before an [induction] to
-    obtain a more general IH doesn't always work; sometimes some
-    _rearrangement_ of quantified variables is needed.  Suppose, for
-    example, that we wanted to prove [double_injective] by induction
-    on [m] instead of [n]. *)
+(** 在 [induction] 之前做一点 [intros]，以获得更一般的归纳假设，并非总是奏效。
+    有时需要对量化的变量做一下【重排】。例如，假设想通过对 [m]
+    而非 [n] 归纳来证明 [double_injective]。 *)
 
 Theorem double_injective_take2_FAILED : forall n m,
   double n = double m ->
@@ -697,36 +623,28 @@ Proof.
   - (* m = S m' *) intros eq. destruct n as [| n'] eqn:E.
     + (* n = O *) discriminate eq.
     + (* n = S n' *) f_equal.
-        (* We are stuck here, just like before. *)
+        (* 和前面一样，又卡在这儿了。 *)
 Abort.
 
-(** The problem is that, to do induction on [m], we must first
-    introduce [n].  (If we simply say [induction m] without
-    introducing anything first, Rocq will automatically introduce [n]
-    for us!)  *)
+(** 问题在于：要对 [m] 归纳，首先必须对 [n] 归纳。
+    （若不引入任何东西就执行 [induction m]，Rocq 会自动引入 [n]！） *)
 
-(** What can we do about this?  One possibility is to rewrite the
-    statement of the lemma so that [m] is quantified before [n].  This
-    works, but it's not nice: We don't want to have to twist the
-    statements of lemmas to fit the needs of a particular strategy for
-    proving them!  Rather we want to state them in the clearest and
-    most natural way. *)
+(** 可以对它做什么？一种可能是改写该引理的陈述，让 [m] 在 [n] 之前量化。
+    这样可行，但不够好：我们不想为适应具体证明策略而调整引理陈述。
+    我们更想以最清晰自然的方式陈述它。 *)
 
-(** What we can do instead is to first introduce all the quantified
-    variables and then _re-generalize_ one or more of them,
-    selectively taking variables out of the context and putting them
-    back at the beginning of the goal.  The [generalize dependent]
-    tactic does this. *)
+(** 可以先引入所有量化的变量，再【重新一般化|re-generalize】其中的一个或几个：
+    选择性地从语境中挑出几个变量，放回证明目标的开始处。
+    用 [generalize dependent] 策略就能做到。*)
 
 Theorem double_injective_take2 : forall n m,
   double n = double m ->
   n = m.
 Proof.
   intros n m.
-  (* [n] and [m] are both in the context *)
+  (* [n] 和 [m] 都在语境中 *)
   generalize dependent n.
-  (* Now [n] is back in the goal and we can do induction on
-     [m] and get a sufficiently general IH. *)
+  (* 现在 [n] 回到了目标中，可以对 [m] 归纳并得到足够一般的归纳假设了。 *)
   induction m as [| m' IHm'].
   - (* m = O *) simpl. intros n eq. destruct n as [| n'] eqn:E.
     + (* n = O *) reflexivity.
@@ -736,57 +654,48 @@ Proof.
     + (* n = S n' *) f_equal.
       apply IHm'. injection eq as goal. apply goal. Qed.
 
-(** Let's look at an informal proof of this theorem.  Note that
-    the proposition we prove by induction leaves [n] quantified,
-    corresponding to the use of generalize dependent in our formal
-    proof.
+(** 来看此定理的非形式化证明。
+    注意：保持 [n] 的量化状态、并通过归纳证明的命题，
+    对应于形式化证明中依赖的一般化。
 
-    _Theorem_: For any nats [n] and [m], if [double n = double m], then
-      [n = m].
+    【定理】：对于任何自然数 [n] 和 [m]，若 [double n = double m]，则 [n = m]。
 
-    _Proof_: Let [m] be a [nat]. We prove by induction on [m] that, for
-      any [n], if [double n = double m] then [n = m].
+    【证明】：令 [m] 为一个 [nat]。对 [m] 归纳。
+    需要证明：对任何 [n]，若 [double n = double m]，则 [n = m]。
 
-      - First, suppose [m = 0], and suppose [n] is a number such
-        that [double n = double m].  We must show that [n = 0].
+      - 首先，设 [m = 0]，而 [n] 是一个数使得 [double n = double m]。
+        我们必须证明 [n = 0]。
 
-        Since [m = 0], by the definition of [double] we have [double n =
-        0].  There are two cases to consider for [n].  If [n = 0] we are
-        done, since [m = 0 = n], as required.  Otherwise, if [n = S n']
-        for some [n'], we derive a contradiction: by the definition of
-        [double], we can calculate [double n = S (S (double n'))], but
-        this contradicts the assumption that [double n = 0].
+        由于 [m = 0]，根据 [double] 的定义，我们有 [double n = 0]。此时对于 [n]
+        需要考虑两种情况。若 [n = 0]，则得证，因为 [m = 0 = n]，正如所需。
+        否则，若对于某个 [n'] 有 [n = S n']，我们就会导出矛盾：根据 [double]
+        的定义，我们可得出 [double n = S (S (double n'))]，但它与 [double n = 0]
+        相矛盾。
 
-      - Second, suppose [m = S m'] and that [n] is again a number such
-        that [double n = double m].  We must show that [n = S m'], with
-        the induction hypothesis that for every number [s], if [double s =
-        double m'] then [s = m'].
+      - 其次，设 [m = S m']，而 [n] 同样是一个数使得 [double n = double m]。
+        我们必须证明 [n = S m']，根据归纳假设，对于任何数 [s]，若
+        [double s = double m']，则 [s = m']。
 
-        By the fact that [m = S m'] and the definition of [double], we
-        have [double n = S (S (double m'))].  There are two cases to
-        consider for [n].
+        根据 [m = S m'] 的事实以及 [double] 的定义我们有 [double n = S (S (double m'))]。
+        此时对于 [n] 需要考虑两种情况。
 
-        If [n = 0], then by definition [double n = 0], a contradiction.
+        若 [n = 0]，则根据 [double n = 0] 的定义会得出矛盾。
 
-        Thus, we may assume that [n = S n'] for some [n'], and again by
-        the definition of [double] we have [S (S (double n')) =
-        S (S (double m'))], which implies by injectivity that [double n' =
-        double m'].  Instantiating the induction hypothesis with [n'] thus
-        allows us to conclude that [n' = m'], and it follows immediately
-        that [S n' = S m'].  Since [S n' = n] and [S m' = m], this is just
-        what we wanted to show. [] *)
+        故存在 [n'] 使得 [n = S n']。再次根据 [double] 之定义，可得 [S (S
+        (double n')) = S (S (double m'))]。再由构造子单射可知 [double n' =
+        double m']。以[n'] 代入归纳假设，推得 [n' = m']，故显然 [S n' = S m']，
+        因此 [S n' = n]，[S m' = m]，所以原命题得证。 [] *)
 
 (* ################################################################# *)
-(** * Rewriting with conditional statements *)
+(** * 用条件语句改写 *)
 
-(** Suppose that we want to show that [plus] is the inverse of
-    [minus].  Since we are working with natural numbers, we need an
-    assumption to prevent [minus] from truncating its result. With
-    this assumption, the induction hypothesis becomes [forall m, n'
-    <=? m = true -> (m - n') + n' = m].  The beginning of the proof
-    uses techniques we have already seen -- in particular, notice how
-    we induct on [n] before introducing [m], so that the induction
-    hypothesis becomes sufficiently general. *)
+(** 假设想证明 [plus] 是 [minus] 的【逆|Inverse】。
+    由于处理的是自然数，需要一个假设来防止 [minus] 【截断|Truncate】
+    其结果。有了这个假设，归纳假设就变成了
+    [forall m, n' <=? m = true -> (m - n') + n' = m]。
+    证明开头使用了已见过的技术。
+    特别注意：是在引入 [m] 之前对 [n] 做归纳，
+    因此归纳假设会变得足够一般。 *)
 
 Lemma sub_add_leb : forall n m, n <=? m = true -> (m - n) + n = m.
 Proof.
@@ -805,14 +714,14 @@ Proof.
     + (* m = S m' *)
       simpl in H. simpl. rewrite <- plus_n_Sm.
 
-(** At this point, we need to show [S ((m' - n') + n') = S m'] from
-    the assumption [(n' <= m') = true].  We could use the [assert]
-    tactic to prove [(m' - n') + n' = m'] from the induction
-    hypothesis. However, we can also just use [rewrite] directly: if
-    we rewrite with a conditional statement of the form [P -> a = b],
-    then Rocq tries to rewrite with [a = b], and then asks us to prove
-    [P] in a new subgoal.  If the statement has more than one
-    assumption, then we get one subgoal for each assumption. *)
+(** 此时，需要根据假设 [(n' <=? m') = true]
+    证明 [S ((m' - n') + n') = S m']。可以用 [assert] 策略，
+    根据归纳假设证明 [(m' - n') + n' = m']。
+    也可以直接用 [rewrite]：
+    若用形如 [P -> a = b] 的【条件语句|Conditional Statement】改写，
+    Rocq 会尝试用 [a = b] 改写，
+    然后要求我们在新的子目标中证明 [P]。
+    若该语句有多个假设，则每个假设都会产生一个子目标。 *)
 
       rewrite IHn'.
       * reflexivity.
@@ -821,7 +730,7 @@ Qed.
 
 (** **** Exercise: 3 stars, standard, especially useful (gen_dep_practice)
 
-    Prove this by induction on [l]. *)
+    请对 [l] 归纳来证明它。 *)
 
 Theorem nth_error_after_last: forall (n : nat) (X : Type) (l : list X),
   length l = n ->
@@ -831,37 +740,33 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Unfolding Definitions *)
+(** * 展开定义 *)
 
-(** It sometimes happens that we need to manually unfold a name that
-    has been introduced by a [Definition] so that we can manipulate
-    the expression it stands for.
+(** 有时需要手动展开由 [Definition] 引入的名称，
+    以便操作它所表示的表达式。
 
-    For example, if we define... *)
+    例如，若定义... *)
 
 Definition square n := n * n.
 
-(** ...and try to prove a simple fact about [square]... *)
+(** ...并试图证明一个关于 [square] 的简单事实... *)
 
 Lemma square_mult : forall n m, square (n * m) = square n * square m.
 Proof.
   intros n m.
   simpl.
 
-(** ...we appear to be stuck: [simpl] doesn't simplify anything, and
-    since we haven't proved any other facts about [square], there is
-    nothing we can [apply] or [rewrite] with. *)
+(** ...那么会卡住：[simpl] 无法化简任何东西。
+    我们尚未证明任何关于 [square] 的事实，
+    也就没有任何可以用来 [apply] 或 [rewrite] 的东西。 *)
 
-(** To make progress, we can manually [unfold] the definition of
-    [square]: *)
+(** 为此，我们可以手动用 [unfold] 展开 [square] 的定义： *)
 
   unfold square.
 
-(** Now we have plenty to work with: both sides of the equality are
-    expressions involving multiplication, and we have lots of facts
-    about multiplication at our disposal.  In particular, we know that
-    it is commutative and associative, and from these it is not hard
-    to finish the proof. *)
+(** 现在我们有很多工作要做：等式两边都是涉及乘法的表达式，
+    而关于乘法的事实很多。特别是，我们知道它满足交换律和结合律，
+    该引理据此不难证明。 *)
 
   rewrite mult_assoc.
   assert (H : n * m * n = n * n * m).
@@ -869,20 +774,15 @@ Proof.
   rewrite H. rewrite mult_assoc. reflexivity.
 Qed.
 
-(** At this point, a bit deeper discussion of unfolding and
-    simplification is in order.
+(** 现在，是时候讨论下展开和化简了。
 
-    We already have observed that tactics like [simpl], [reflexivity],
-    and [apply] will often unfold the definitions of functions
-    automatically when this allows them to make progress.  For
-    example, if we define [foo m] to be the constant [5]... *)
+    已经观察到：像 [simpl]、[reflexivity] 和 [apply] 这样的策略，
+    通常总会在需要时自动展开函数的定义。例如，若将 [foo m] 定义为常量 [5]... *)
 
 Definition foo (x: nat) := 5.
 
-(** .... then the [simpl] in the following proof (or the
-    [reflexivity], if we omit the [simpl]) will unfold [foo m] to
-    [(fun x => 5) m] and further simplify this expression to just
-    [5]. *)
+(** ...那么在以下证明中，[simpl]（或 [reflexivity]，若忽略 [simpl]）
+    会把 [foo m] 展开为 [(fun x => 5) m]，并进一步化简为 [5]。 *)
 
 Fact silly_fact_1 : forall m, foo m + 1 = foo (m + 1) + 1.
 Proof.
@@ -891,9 +791,7 @@ Proof.
   reflexivity.
 Qed.
 
-(** But this automatic unfolding is somewhat conservative.  For
-    example, if we define a slightly more complicated function
-    involving a pattern match... *)
+(** 然而，这种自动展开有些保守。例如，若我们用模式匹配定义稍微复杂点的函数... *)
 
 Definition bar x :=
   match x with
@@ -901,31 +799,26 @@ Definition bar x :=
   | S _ => 5
   end.
 
-(** ...then the analogous proof will get stuck: *)
+(** ...那么类似的证明就会被卡住： *)
 
 Fact silly_fact_2_FAILED : forall m, bar m + 1 = bar (m + 1) + 1.
 Proof.
   intros m.
-  simpl. (* Does nothing! *)
+  simpl. (* 啥也没做！ *)
 Abort.
 
-(** The reason that [simpl] doesn't make progress here is that it
-    notices that, after tentatively unfolding [bar m], it is left with
-    a match whose scrutinee, [m], is a variable, so the [match] cannot
-    be simplified further.  It is not smart enough to notice that the
-    two branches of the [match] are identical, so it gives up on
-    unfolding [bar m] and leaves it alone.
+(** [simpl] 没有进展的原因在于：
+    它注意到展开 [bar m] 后会留下被匹配的 [m]，这是一个变量，
+    因此 [match] 无法进一步化简。
+    它还没聪明到发现 [match] 的两个分支完全相同。
+    于是它会放弃展开 [bar m]。
 
-    Similarly, tentatively unfolding [bar (m+1)] leaves a [match]
-    whose scrutinee is a function application (that cannot itself be
-    simplified, even after unfolding the definition of [+]), so
-    [simpl] leaves it alone. *)
+    类似地，展开 [bar (m+1)] 会留下一个 [match]，被匹配者是函数应用
+    （即它本身，即便展开 [+] 的定义后也无法化简），因此 [simpl] 会留下它。 *)
 
-(** At this point, there are two ways to make progress.  One is to use
-    [destruct m] to break the proof into two cases, each focusing on a
-    more concrete choice of [m] ([O] vs [S _]).  In each case, the
-    [match] inside of [bar] can now make progress, and the proof is
-    easy to complete. *)
+(** 此时有两种方法可以继续。一种是用 [destruct m] 将证明分为两种情况，
+    每一种都关注于更具体的 [m]（[O] vs [S _]）。在这两种情况下，
+    [bar] 中的 [match] 可以继续了，证明则很容易完成。 *)
 
 Fact silly_fact_2 : forall m, bar m + 1 = bar (m + 1) + 1.
 Proof.
@@ -935,21 +828,18 @@ Proof.
   - simpl. reflexivity.
 Qed.
 
-(** This approach works, but it depends on our recognizing that the
-    [match] hidden inside [bar] is what was preventing us from making
-    progress. *)
+(** 这种方法可行，不过依赖于我们能发现隐藏在 [bar] 中的 [match]
+    阻碍了证明的进展。 *)
 
-(** A more straightforward way forward is to explicitly tell Rocq to
-    unfold [bar]. *)
+(** 一种更直白的方式就是明确地告诉 Rocq 去展开 [bar]。 *)
 
 Fact silly_fact_2' : forall m, bar m + 1 = bar (m + 1) + 1.
 Proof.
   intros m.
   unfold bar.
 
-(** Now it is apparent that we are stuck on the [match] expressions on
-    both sides of the [=], and we can use [destruct] to finish the
-    proof without thinking so hard. *)
+(** 现在很清楚：我们在 [=] 两边的 [match] 上都卡住了。
+    不用多想就能用 [destruct] 结束证明。 *)
 
   destruct m eqn:E.
   - reflexivity.
@@ -957,14 +847,13 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Using [destruct] on Compound Expressions *)
+(** * 对复合表达式使用 [destruct] *)
 
-(** We have seen many examples where [destruct] is used to
-    perform case analysis of the value of some variable.  Sometimes we
-    need to reason by cases on the result of some _expression_.  We
-    can also do this with [destruct].
+(** 我们已经见过许多用 [destruct] 做情况分析来处理变量值的例子。
+    有时还需要根据某些【表达式】的结果来推理。也可以用
+    [destruct] 来做这件事。
 
-    Here are some examples: *)
+    下面是一些示例：*)
 
 Definition sillyfun (n : nat) : bool :=
   if n =? 3 then false
@@ -981,22 +870,19 @@ Proof.
       + (* n =? 5 = true *) reflexivity.
       + (* n =? 5 = false *) reflexivity.  Qed.
 
-(** After unfolding [sillyfun] in the above proof, we find that
-    we are stuck on [if (n =? 3) then ... else ...].  But either
-    [n] is equal to [3] or it isn't, so we can use [destruct (eqb
-    n 3)] to let us reason about the two cases.
+(** 在前面的证明中展开 [sillyfun] 后，会卡在
+    [if (n =? 3) then ... else ...] 上。
+    但 [n] 要么等于 [3] 要么不等于，
+    因此可以用 [destruct (eqb n 3)] 对这两种情况推理。
 
-    In general, the [destruct] tactic can be used to perform case
-    analysis of the results of arbitrary computations.  If [e] is an
-    expression whose type is some inductively defined type [T], then,
-    for each constructor [c] of [T], [destruct e] generates a subgoal
-    in which all occurrences of [e] (in the goal and in the context)
-    are replaced by [c]. *)
+    通常，[destruct] 策略可用于对任何计算结果做情况分析。
+    若 [e] 的类型是归纳定义的类型 [T]，
+    则对 [T] 的每个构造子 [c]，[destruct e] 都会生成一个子目标。
+    目标和语境中所有的 [e] 都会被替换成 [c]。*)
 
 (** **** Exercise: 3 stars, standard (combine_split)
 
-    Here is an implementation of the [split] function mentioned in
-    chapter [Poly]: *)
+    以下是 [Poly] 一章中出现过的 [split] 函数的实现： *)
 
 Fixpoint split {X Y : Type} (l : list (X*Y))
                : (list X) * (list Y) :=
@@ -1008,8 +894,7 @@ Fixpoint split {X Y : Type} (l : list (X*Y))
       end
   end.
 
-(** Prove that [split] and [combine] are inverses in the following
-    sense: *)
+(** 请证明 [split] 和 [combine] 在以下情景中互为反函数： *)
 
 Theorem combine_split : forall X Y (l : list (X * Y)) l1 l2,
   split l = (l1, l2) ->
@@ -1018,25 +903,23 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The [eqn:] part of the [destruct] tactic is optional; although
-    we've chosen to include it most of the time, for the sake of
-    documentation, it can often be omitted without harm.
+(** [destruct] 策略的 [eqn:] 部分是可选的。
+    目前大部分时间都会包含它，只为文档目的；通常可以无痛省略。
 
-    One example where it _cannot _ be omitted is when we are
-    [destruct]ing compound expressions; here, the information recorded
-    by the [eqn:] can actually be critical, and, if we leave it out,
-    then [destruct] can erase information we need to complete a proof. *)
-    (** For example, suppose we define a function [sillyfun1] like
-    this: *)
+    但在用 [destruct] 解构复合表达式时，它【无法】被省略。
+    [eqn:] 记录的信息十分关键：
+    若丢弃它，[destruct] 会擦除完成证明时所需的信息。
+
+    例如，假设函数 [sillyfun1] 定义如下： *)
 
 Definition sillyfun1 (n : nat) : bool :=
   if n =? 3 then true
   else if n =? 5 then true
   else false.
 
-(** Now suppose that we want to convince Rocq that [sillyfun1 n]
-    yields [true] only when [n] is odd.  If we start the proof like
-    this (with no [eqn:] on the [destruct])... *)
+(** 现在，假设想让 Rocq 相信：只有当 [n] 为奇数时，
+    [sillyfun1 n] 才会产生 [true]。若像这样开始证明
+    （在 [destruct] 上没有 [eqn:]）... *)
 
 Theorem sillyfun1_odd_FAILED : forall (n : nat),
   sillyfun1 n = true ->
@@ -1044,22 +927,19 @@ Theorem sillyfun1_odd_FAILED : forall (n : nat),
 Proof.
   intros n eq. unfold sillyfun1 in eq.
   destruct (n =? 3).
-  (* stuck... *)
+  (* 卡住了... *)
 Abort.
 
-(** ... then we are stuck at this point because the context does
-    not contain enough information to prove the goal!  The problem is
-    that the substitution performed by [destruct] is quite brutal --
-    in this case, it throws away every occurrence of [n =? 3], but we
-    need to keep some memory of this expression and how it was
-    destructed, because we need to be able to reason that, since we
-    are assuming [n =? 3 = true] in this branch of the case analysis,
-    it must be that [n = 3], from which it follows that [n] is odd.
+(** ...那么会卡住，因为语境中没有足够信息来证明目标！
+    问题在于，[destruct] 执行的【替换|Substitution】相当粗暴。
+    此例中，它会丢弃 [n =? 3] 的每一次【出现|Occurrence】。
+    但我们需要保留关于此表达式及其如何被解构的记忆。
+    因为必须能够推理：既然在情况分析的这个分支中假设了 [n =? 3 = true]，
+    那么必然有 [n = 3]，由此可推出 [n] 是奇数。
 
-    What we want here is to substitute away all existing occurrences
-    of [n =? 3], but at the same time add an equation to the context
-    that records which case we are in.  This is precisely what the
-    [eqn:] qualifier does. *)
+    我们想要的是替换掉 [n =? 3] 所有已有的出现，
+    同时向语境中添加一个等式来记录我们处在哪种情况中。
+    这正是 [eqn:]【限定符|Qualifier】所做的事。 *)
 
 Theorem sillyfun1_odd : forall (n : nat),
   sillyfun1 n = true ->
@@ -1067,17 +947,13 @@ Theorem sillyfun1_odd : forall (n : nat),
 Proof.
   intros n eq. unfold sillyfun1 in eq.
   destruct (n =? 3) eqn:Heqe3.
-  (** Now we have the same state as at the point where we got
-      stuck above, except that the context contains an extra
-      equality assumption, which is exactly what we need to
-      make progress. *)
+  (* 现在我们的状态和前面卡住的地方一样了，除了语境中包含了额外的相等关系假设，
+     它就是我们继续推进所需要的。 *)
     - (* e3 = true *) apply eqb_true in Heqe3.
       rewrite -> Heqe3. reflexivity.
     - (* e3 = false *)
-     (** When we come to the second equality test in the body
-         of the function we are reasoning about, we can use
-         [eqn:] again in the same way, allowing us to finish the
-         proof. *)
+     (* 当我们到达正在推理的函数体中第二个相等关系测试时，我们可以再次使用
+        [eqn:]，以便结束此证明。 *)
       destruct (n =? 5) eqn:Heqe5.
         + (* e5 = true *)
           apply eqb_true in Heqe5.
@@ -1093,15 +969,13 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Review *)
+(** * 复习 *)
 
-(** We've now talked about many of Rocq's most fundamental tactics.
-    We'll introduce a few more in the coming chapters, and later on
-    we'll see some more powerful _automation_ tactics that make Rocq
-    help us with low-level details.  But basically we've got what we
-    need to get work done.
+(** 现在已经见过 Rocq 中最基础的策略了。未来章节还会介绍更多，
+    之后会看到更加强大的【自动化】策略，让 Rocq 帮我们处理底层细节。
+    不过基本上我们已经有了完成工作所需的东西。
 
-    Here are the ones we've seen:
+    下面是我们已经见过的：
 
       - [intros]: move hypotheses/variables from goal to context
 
@@ -1170,7 +1044,7 @@ Proof.
       - [f_equal]: change a goal of the form [f x = f y] into [x = y] *)
 
 (* ################################################################# *)
-(** * Additional Exercises *)
+(** * 附加练习 *)
 
 (** **** Exercise: 3 stars, standard (eqb_sym) *)
 Theorem eqb_sym : forall (n m : nat),
@@ -1181,12 +1055,11 @@ Proof.
 
 (** **** Exercise: 3 stars, advanced, optional (eqb_sym_informal)
 
-    Give an informal proof of this lemma that corresponds to your
-    formal proof above:
+    根据前面你对该引理的形式化证明，给出对应的非形式化证明：
 
-   Theorem: For any [nat]s [n] [m], [(n =? m) = (m =? n)].
+   定理：对于任何自然数 [n] [m]，[n =? m = m =? n].
 
-   Proof: *)
+   证明： *)
    (* FILL IN HERE
 
     [] *)
@@ -1202,18 +1075,16 @@ Proof.
 
 (** **** Exercise: 3 stars, advanced (split_combine)
 
-    We proved, in an exercise above, that [combine] is the inverse of
-    [split].  Complete the definition of [split_combine_statement]
-    below with a property that states that [split] is the inverse of
-    [combine]. Then, prove that the property holds.
+    我们在前面的练习中证明了 [combine] 是 [split] 的逆。
+    请用一个说明 [split] 是 [combine] 的逆的性质，完成下面的
+    [split_combine_statement] 定义，然后证明该性质成立。
 
-    Hint: Take a look at the definition of [combine] in [Poly].
-    Your property will need to account for the behavior of [combine]
-    in its base cases, which possibly drop some list elements. *)
+    提示：看一看 [Poly] 中 [combine] 的定义。
+    你的性质需要考虑 [combine] 在【基本情况|Base Case】中的行为，
+    它可能会丢弃一些【列表元素|List Element】。 *)
 
 Definition split_combine_statement : Prop
-  (* ("[: Prop]" means that we are giving a name to a
-     logical proposition here.) *)
+  (* （“[: Prop]” 表示我们在这里命名了一个逻辑命题。） *)
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 
 Theorem split_combine : split_combine_statement.
@@ -1235,29 +1106,24 @@ Proof.
 
 (** **** Exercise: 4 stars, advanced, especially useful (forall_exists_challenge)
 
-    Define two recursive [Fixpoints], [forallb] and [existsb].  The
-    first checks whether every element in a list satisfies a given
-    predicate:
+    定义两个递归的 [Fixpoints]：[forallb] 和 [existsb]。
+    第一个检查列表中每个元素是否均满足给定的断言：
 
       forallb odd [1;3;5;7;9] = true
       forallb negb [false;false] = true
       forallb even [0;2;4;5] = false
       forallb (eqb 5) [] = true
 
-    The second checks whether there exists an element in the list that
-    satisfies a given predicate:
+    第二个检查列表中是否存在一个元素满足给定的断言：
 
       existsb (eqb 5) [0;2;3;6] = false
       existsb (andb true) [true;true;false] = true
       existsb odd [1;0;0;0;0;3] = true
       existsb even [] = false
 
-    Next, define a _nonrecursive_ version of [existsb] -- call it
-    [existsb'] -- using [forallb] and [negb].
+    接着，用 [forallb] 和 [negb] 定义 [existsb] 的非递归版本，名为 [existsb']。
 
-    Finally, prove a theorem [existsb_existsb'] stating that
-    [existsb'] and [existsb] have the same behavior.
-*)
+    最后，证明定理 [existsb_existsb']，它指出 [existsb'] 和 [existsb] 行为相同。 *)
 
 Fixpoint forallb {X : Type} (test : X -> bool) (l : list X) : bool
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -1298,4 +1164,4 @@ Proof. (* FILL IN HERE *) Admitted.
 
 (** [] *)
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

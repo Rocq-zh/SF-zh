@@ -12,7 +12,7 @@ Ltac check_type A B :=
     | ?T => first [unify T B; idtac "Type: ok" | idtac "Type: wrong - should be (" B ")"]
     end.
 
-Ltac print_manual_grade A :=
+Tactic Notation "print_manual_grade" constr(A) :=
     match eval compute in A with
     | Some (_ ?S ?C) =>
         idtac "Score:"  S;
@@ -486,17 +486,17 @@ Print Assumptions reflect_iff.
 Goal True.
 idtac " ".
 
-idtac "-------------------  eqbP_practice  --------------------".
+idtac "-------------------  eqb_spec_practice  --------------------".
 idtac " ".
 
-idtac "#> eqbP_practice".
+idtac "#> eqb_spec_practice".
 idtac "Possible points: 3".
-check_type @eqbP_practice (
+check_type @eqb_spec_practice (
 (forall (n : nat) (l : list nat) (_ : @eq nat (count n l) 0),
  not (@In nat n l))).
 idtac "Assumptions:".
 Abort.
-Print Assumptions eqbP_practice.
+Print Assumptions eqb_spec_practice.
 Goal True.
 idtac " ".
 
@@ -609,8 +609,8 @@ idtac "---------- Pumping.weak_pumping_union_l ---------".
 Print Assumptions Pumping.weak_pumping_union_l.
 idtac "---------- reflect_iff ---------".
 Print Assumptions reflect_iff.
-idtac "---------- eqbP_practice ---------".
-Print Assumptions eqbP_practice.
+idtac "---------- eqb_spec_practice ---------".
+Print Assumptions eqb_spec_practice.
 idtac "---------- nostutter ---------".
 idtac "MANUAL".
 idtac "".
@@ -627,4 +627,4 @@ idtac "---------- merge_filter ---------".
 Print Assumptions merge_filter.
 Abort.
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

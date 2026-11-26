@@ -1,22 +1,18 @@
-(** * HoareAsLogic: Hoare Logic as a Logic *)
+(** * HoareAsLogic: 作为一种逻辑的霍尔逻辑 *)
 
-(** The presentation of Hoare logic in chapter [Hoare] could be
-    described as "model-theoretic": the proof rules for each of the
-    constructors were presented as _theorems_ about the evaluation
-    behavior of programs, and proofs of program correctness (validity
-    of Hoare triples) were constructed by combining these theorems
-    directly in Rocq.
+(** [Hoare] 一章对【霍尔逻辑|Hoare Logic】的介绍是
+    【模型论|Model Theory】式的。每个构造子的证明规则，都是关于
+    程序求值行为的_定理_。程序正确性（【霍尔三元组|Hoare Triple】
+    的成立）的证明，就是在 Rocq 中直接组合这些定理。
 
-    Another way of presenting Hoare logic is to define a completely
-    separate proof system -- a set of axioms and inference rules that
-    talk about commands, Hoare triples, etc. -- and then say that a
-    proof of a Hoare triple is a valid derivation in _that_ logic.  We
-    can do this by giving an inductive definition of _valid
-    derivations_ in this new logic.
+    还有另一种介绍方式：定义一个完全独立的证明系统。
+    这是一套谈论命令、霍尔三元组等内容的公理与
+    【推理规则|Inference Rule】。我们宣称，霍尔三元组的一个证明
+    是_那个_逻辑中的一个【合法导出式|Valid Derivation】。
+    为此，只需对该新逻辑中的_合法导出式_给出归纳定义。
 
-    This chapter is optional.  Before reading it, you'll want to read
-    the [ProofObjects] chapter in _Logical
-    Foundations_ (_Software Foundations_, volume 1). *)
+    本章是可选的。阅读它之前，你需要先阅读【《逻辑基础》】
+    （【《软件基础》】第一卷）中的 [ProofObjects] 一章。 *)
 
 Set Warnings "-deprecated-hint-without-locality,-deprecated-hint-without-locality,-parsing".
 From PLF Require Import Maps.
@@ -25,31 +21,27 @@ From PLF Require Import Hoare.
 Hint Constructors ceval : core.
 
 (* ################################################################# *)
-(** * Hoare Logic and Model Theory *)
+(** * 霍尔逻辑与模型论 *)
 
-(** In [Hoare] we introduced Hoare triples, which contain a
-    precondition, command, and postcondition.  For example (and for
-    the moment deliberately avoiding the notation we previously
-    introduced),
+(** 在 [Hoare] 中，我们引入了包含前置条件、命令和
+    后置条件的霍尔三元组。例如（这里特意避开我们先前引入的记法），
 
       Pre:  X = 0
       Com:  X := X + 1
       Post: X = 1
 
-    is a Hoare triple, as is
+    是一个霍尔三元组，下面这个也是：
 
       Pre:  X = 0
       Com:  skip
       Post: X = 1
 
-    But there's an important difference between those two triples: the
-    former expresses a truth about how Imp programs execute, whereas
-    the latter does not.
+    两者有一个重要区别。前者表达了关于 Imp 程序如何执行的事实；
+    后者没有。
 
-    To capture that difference, we introduced a definition
-    [valid_hoare_triple] that described when a triple expresses such a
-    truth.  Let's repeat that definition, but this time we'll call it
-    [valid]: *)
+    为了刻画这一区别，我们引入定义 [valid_hoare_triple]。
+    它描述三元组何时表达这样的事实。我们重复该定义，
+    但这次称之为 [valid]： *)
 
 Definition valid (P : Assertion) (c : com) (Q : Assertion) : Prop :=
   forall st st',
@@ -57,45 +49,39 @@ Definition valid (P : Assertion) (c : com) (Q : Assertion) : Prop :=
      P st  ->
      Q st'.
 
-(** This notion of _validity_ is based on the underlying model of how
-    Imp programs execute.  That model itself is based on states.  So,
+(** 这种_成立_概念基于 Imp 程序如何执行的底层模型。
+    该模型本身基于状态。因此，
 
       Pre:  X = 0
       Com:  X := X + 1
       Post: X = 1
 
-    is _valid_, because starting from any state in which [X] is [0],
-    and executing [X := X + 1], we are guaranteed to reach a state in
-    which [X] is [1]. But,
+    是_成立_的，因为从任何 [X] 为 [0] 的状态出发执行 [X := X + 1]，
+    我们都保证到达一个 [X] 为 [1] 的状态。但是，
 
       Pre:  X = 0
       Com:  skip
       Post: X = 1
 
-    is _invalid_, because starting from any state in which [X] is [0],
-    we are guaranteed not to change the state, so [X] cannot be [1].
-*)
+    是_不成立_的，因为从任何 [X] 为 [0] 的状态出发，
+    我们都保证不会改变状态，所以 [X] 不可能是 [1]。 *)
 
-(** So far, we have punned between the syntax of a Hoare triple,
-    written [{{P}} c {{Q}}], and its validity, as expressed by
-    [valid].  In essence, we have said that the semantic meaning of
-    that syntax is the proposition returned by [valid].  This way of
-    giving semantic meaning to something syntactic is part of the
-    branch of mathematical logic known as _model theory_.  *)
+(** 到目前为止，我们在霍尔三元组的语法（写作 [{{P}} c {{Q}}]）
+    与它的成立性（由 [valid] 表达）之间做了双关。本质上，我们说
+    该语法的语义含义就是 [valid] 返回的命题。这种赋予语法对象
+    语义含义的方式，属于数学逻辑中称为_模型论_的分支。 *)
 
-(** Our approach to Hoare logic through model theory led us to
-    state proof rules in terms of that same state-based model, and to
-    prove program correctness in it, too.  But there is another
-    approach, which is arguably more common in Hoare logic. We turn to
-    it, next.  *)
+(** 我们通过模型论研究霍尔逻辑。这条路径引导我们：
+    用同一套基于状态的模型陈述证明规则，并在其中证明程序正确性。
+    不过还有另一种方式。它在霍尔逻辑中可以说更为常见。
+    接下来我们转向它。 *)
 
 (* ################################################################# *)
-(** * Hoare Logic and Proof Theory *)
+(** * 霍尔逻辑与证明论 *)
 
-(** Instead of using states and evaluation as the basis for reasoning,
-    let's take the proof rules from [Hoare] as the basis.  Those
-    proof rules give us a set of axioms and inference rules that
-    constitute a logic in their own right.  We repeat them here: *)
+(** 不用状态和求值作为推理的基础，我们转而以 [Hoare]
+    中的证明规则为基础。那些证明规则给出了一组公理与推理规则，
+    它们本身就构成一种逻辑。我们在此重述如下： *)
 
 (**
 
@@ -126,14 +112,12 @@ Definition valid (P : Assertion) (c : com) (Q : Assertion) : Prop :=
                 {{P}} c {{Q}}
 *)
 
-(** Read the Hoare triples in those rules as devoid of any
-    meaning other than what the rules give them.  Forget about states
-    and evaluations.  They are just syntax that the rules tell us how
-    to manipulate in legal ways.
+(** 把那些规则中的霍尔三元组，读作除了规则所赋予的含义之外
+    别无意义的东西。忘掉状态和求值吧。它们只是语法；
+    规则告诉我们如何以合法的方式操纵它们。
 
-    Through this new lens, triple [{{X = 0}} X := X + 1 {{X = 1}}]
-    is _derivable_, because we can derive a proof tree using the rules:
-*)
+    透过这个新视角，三元组 [{{X = 0}} X := X + 1 {{X = 1}}]
+    是_可导出_的，因为我们可以用这些规则构造出一棵证明树： *)
 
 (**
 
@@ -143,34 +127,28 @@ Definition valid (P : Assertion) (c : com) (Q : Assertion) : Prop :=
                      {{X=0}} X := X+1 {{X=1}}
 *)
 
-(** At each step we have either used one of the rules, or we
-    have appealed to reasoning about assertions, which do not involve
-    Hoare triples.  (Note that we have left off the trivial part of
-    [hoare_consequence] above, namely X=1 ->> X=1, only because of
-    horizontal space contraints: it's hard to fit that many characters
-    on a line and have the page still be readable.  If you prefer,
-    think of it as using [hoare_consequence_pre] instead.)
+(** 每一步要么用了一条规则，要么诉诸关于【断言|Assertion】
+    的推理。后者不涉及霍尔三元组。（注意我们略去了上面
+    [hoare_consequence] 的平凡部分，即 X=1 ->> X=1。这纯粹是
+    因为横向空间限制：一行塞不下那么多字符，页面又得保持可读。
+    如果你愿意，可以把它想成改用了 [hoare_consequence_pre]。）
 
-    On the other hand, [{{X = 0}} skip {{X = 1}}] is _not_ derivable,
-    because there is no way to apply the rules to construct a proof
-    tree with this triple at its root. *)
+    另一方面，[{{X = 0}} skip {{X = 1}}] _不可_导出，
+    因为没有任何办法应用这些规则，构造出以该三元组为根的
+    证明树。 *)
 
-(** This approach gives meaning to triples not in terms of a model,
-    but in terms of how they can be used to construct proof trees.
-    It's a different way of giving semantic meaning to something
-    syntactic, and it's part of the branch of mathematical logic known
-    as _proof theory_.
+(** 这种方式不基于模型。它基于三元组如何用于构造证明树，
+    由此赋予三元组含义。这是赋予语法对象语义含义的另一种方式，
+    属于数学逻辑中称为【证明论|Proof Theory】的分支。
 
-    Our goal for the rest of this chapter is to formalize Hoare logic
-    using proof theory, and then to prove that the model-theoretic and
-    proof-theoretic formalizations are consistent with one another.
-*)
+    本章余下部分的目标：用证明论形式化霍尔逻辑，
+    然后证明模型论与证明论两种形式化彼此一致。 *)
 
 (* ################################################################# *)
-(** * Derivability *)
+(** * 可导出性 *)
 
-(** To formalize derivability of Hoare triples, we introduce inductive type
-    [derivable], which describes legal proof trees using the Hoare rules. *)
+(** 为了形式化霍尔三元组的【可导出性|Derivability】，我们引入
+    归纳类型 [derivable]，它描述用霍尔规则构成的合法证明树。 *)
 
 Inductive derivable : Assertion -> com -> Assertion -> Type :=
   | H_Skip : forall P,
@@ -192,9 +170,9 @@ Inductive derivable : Assertion -> com -> Assertion -> Type :=
     (forall st, Q' st -> Q st) ->
     derivable P c Q.
 
-(** We don't need to include axioms corresponding to
-    [hoare_consequence_pre] or [hoare_consequence_post], because these
-    can be proven easily from [H_Consequence]. *)
+(** 我们不必包含对应 [hoare_consequence_pre] 或
+    [hoare_consequence_post] 的公理，因为它们可以很容易地
+    由 [H_Consequence] 证明。 *)
 
 Lemma H_Consequence_pre : forall (P Q P': Assertion) c,
     derivable P' c Q ->
@@ -208,14 +186,13 @@ Lemma H_Consequence_post  : forall (P Q Q' : Assertion) c,
     derivable P c Q.
 Proof. eauto using H_Consequence. Qed.
 
-(** As an example, let's construct a proof tree for
+(** 作为示例，我们为如下三元组构造一棵证明树：
 
         {{(X=3) [X |-> X + 2] [X |-> X + 1]}}
       X := X + 1;
       X := X + 2
         {{X=3}}
 *)
-
 Example sample_proof :
   derivable
     ({{ $(fun st:state => st X = 3)  [X |-> X + 2] [X |-> X + 1] }})
@@ -227,14 +204,13 @@ Proof.
   - apply H_Asgn.
 Qed.
 
-(** You can see how the structure of the proof script mirrors the structure
-    of the proof tree: at the root there is a use of the sequence rule; and
-    at the leaves, the assignment rule. *)
+(** 你可以看到证明脚本的结构如何反映证明树的结构：
+    根部用的是序列规则；叶子处用的是赋值规则。 *)
 
 (** **** Exercise: 3 stars, standard (provable_true_post) *)
 
-(** Show that any Hoare triple whose postcondition is [True] is derivable. Proceed
-    by induction on [c]. *)
+(** 表明任何后置条件为 [True] 的霍尔三元组都是可导出的。
+    对 [c] 施行归纳。 *)
 
 Theorem provable_true_post : forall c P,
     derivable P c True.
@@ -245,8 +221,8 @@ Proof.
 
 (** **** Exercise: 3 stars, standard (provable_false_pre) *)
 
-(** Show that any Hoare triple whose precondition is [False] is derivable. Again,
-    proceed by induction on [c]. *)
+(** 表明任何前置条件为 [False] 的霍尔三元组都是可导出的。
+    同样对 [c] 施行归纳。 *)
 
 Theorem provable_false_pre : forall c Q,
     derivable False c Q.
@@ -257,34 +233,31 @@ Proof.
 
 
 (* ################################################################# *)
-(** * Soundness and Completeness *)
+(** * 可靠性与完备性 *)
 
-(** We now have two approaches to formulating Hoare logic:
+(** 我们现在有两种表述霍尔逻辑的方式：
 
-    - The model-theoretic approach uses [valid] to characterize when a Hoare
-      triple holds in a model, which is based on states.
+    - 模型论方式用 [valid] 刻画霍尔三元组何时在一个基于状态的
+      模型中成立。
 
-    - The proof-theoretic approach uses [derivable] to characterize when a Hoare
-      triple is derivable as the end of a proof tree.
+    - 证明论方式用 [derivable] 刻画霍尔三元组何时作为证明树的
+      末端是可导出的。
 
-    Do these two approaches agree?  That is, are the valid Hoare triples exactly
-    the derivable ones?  This is a standard question investigated in
-    mathematical logic.  There are two pieces to answering it:
+    这两种方式一致吗？成立的三元组恰好就是可导出的那些吗？
+    这是数学逻辑中研究的一个标准问题。回答它有两个部分：
 
-    - A logic is _sound_ if everything that is derivable is valid.
+    - 一种逻辑是_可靠_的，如果一切可导出的都成立。
 
-    - A logic is _complete_ if everything that is valid is derivable.
+    - 一种逻辑是_完备_的，如果一切成立的都可导出。
 
-    We can prove that Hoare logic is sound and complete.
-
-*)
+    我们可以证明霍尔逻辑既可靠又完备。 *)
 
 (** **** Exercise: 3 stars, standard (hoare_sound) *)
 
-(** Prove that if a Hoare triple is derivable, then it is valid.
-    Nearly all the work for this was already done in [Hoare] as
-    theorems [hoare_skip], [hoare_asgn], etc.; leverage those
-    proofs. Proceed by induction on the derivation of the triple. *)
+(** 证明若一个霍尔三元组是可导出的，则它是成立的。
+    这项工作几乎都已在 [Hoare] 中作为定理 [hoare_skip]、
+    [hoare_asgn] 等完成了；利用那些证明。对三元组的推导
+    施行归纳。 *)
 
 Theorem hoare_sound : forall P c Q,
   derivable P c Q -> valid P c Q.
@@ -292,25 +265,21 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The proof of completeness is more challenging.  To carry out the
-    proof, we need to invent some intermediate assertions using a
-    technical device known as _weakest preconditions_ (which are also
-    discussed in [Hoare2]).  Given a command [c] and a desired
-    postcondition assertion [Q], the weakest precondition [wp c Q] is
-    an assertion [P] such that [{{P}} c {{Q}}] holds, and moreover,
-    for any other assertion [P'], if [{{P'}} c {{Q}}] holds then [P'
-    ->> P].
+(** 完备性的证明更具挑战性。为此，我们需要用一种名为
+    【最弱前置条件|Weakest Precondition】的技术手段发明一些中间
+    断言（[Hoare2] 中也讨论了它）。给定命令 [c] 和期望的
+    后置条件 [Q]，最弱前置条件 [wp c Q] 是一个断言 [P]，
+    满足两点。其一，[{{P}} c {{Q}}] 成立。其二，对任何其他
+    断言 [P']，若 [{{P'}} c {{Q}}] 成立，则 [P' ->> P]。
 
-    Another way of stating that idea is that [wp c Q] is the following
-    assertion: *)
+    陈述这一想法的另一种方式是：[wp c Q] 就是如下断言： *)
 
 Definition wp (c:com) (Q:Assertion) : Assertion :=
   fun s => forall s', s =[ c ]=> s' -> Q s'.
 
 Hint Unfold wp : core.
 
-(** The following two theorems show that the two ways of thinking
-    about [wp] are the same. *)
+(** 下面两个定理表明，关于 [wp] 的两种想法是一回事。 *)
 
 Theorem wp_is_precondition : forall c Q,
   {{$(wp c Q)}} c {{Q}}.
@@ -321,15 +290,14 @@ Theorem wp_is_weakest : forall c Q P',
     P' ->> (wp c Q).
 Proof. eauto. Qed.
 
-(** Weakest preconditions are useful because they enable us to
-    identify assertions that otherwise would require clever thinking.
-    The next two lemmas show that in action. *)
+(** 最弱前置条件很有用。它让我们能识别出否则需要巧妙心思
+    才能得到的断言。接下来的两个引理展示了这一点。 *)
 
 (** **** Exercise: 1 star, standard (wp_seq) *)
 
-(** What if we have a sequence [c1; c2], but not an intermediate assertion for
-    what should hold in between [c1] and [c2]?  No problem.  Prove that [wp c2 Q]
-    suffices as such an assertion. *)
+(** 如果我们有一个序列 [c1; c2]，却没有 [c1] 与 [c2] 之间
+    应当成立什么的中间断言，怎么办？没问题。证明 [wp c2 Q]
+    足以充当这样的断言。 *)
 
 Lemma wp_seq : forall P Q c1 c2,
     derivable P c1 (wp c2 Q) -> derivable (wp c2 Q) c2 Q -> derivable P <{c1; c2}> Q.
@@ -340,9 +308,9 @@ Proof.
 
 (** **** Exercise: 2 stars, standard (wp_invariant) *)
 
-(** What if we have a while loop, but not an invariant for it?  No
-    problem.  Prove that for any [Q], assertion [wp (while b do c end)
-    Q] is a loop invariant of [while b do c end]. *)
+(** 如果我们有一个 while 循环，却没有它的不变式，怎么办？
+    没问题。证明对任意 [Q]，断言 [wp (while b do c end) Q]
+    是 [while b do c end] 的一个循环不变式。 *)
 
 Lemma wp_invariant : forall b c Q,
     valid ({{$(wp <{while b do c end}> Q) /\ b}}) c (wp <{while b do c end}> Q).
@@ -353,13 +321,11 @@ Proof.
 
 (** **** Exercise: 4 stars, standard (hoare_complete) *)
 
-(** Now we are ready to prove the completeness of Hoare logic.  Finish
-    the proof of the theorem below.
+(** 现在我们准备好证明霍尔逻辑的完备性了。完成下面定理的证明。
 
-    Hint: for the [while] case, use the invariant suggested by
-    [wp_invariant].
+    提示：[while] 分支使用 [wp_invariant] 建议的不变式。
 
-    Acknowledgment: Our approach to this proof is inspired by:
+    致谢：我们对这一证明的思路受以下资料启发：
 
       {https://www.ps.uni-saarland.de/courses/sem-ws11/script/Hoare.html}
 *)
@@ -375,21 +341,19 @@ Proof.
 
 
 (* ################################################################# *)
-(** * Postscript: Decidability *)
+(** * 后记：可判定性 *)
 
-(** We might hope that Hoare logic would be _decidable_; that is, that
-    there would be an (terminating) algorithm (a _decision procedure_)
-    that can determine whether or not a given Hoare triple is valid or
-    derivable.  Sadly, such a decision procedure cannot exist.
+(** 我们或许希望霍尔逻辑是_可判定_的。也就是说，存在一个
+    （会终止的）算法，即一个【判定过程|Decision Procedure】，
+    能判定给定的霍尔三元组是否成立或可导出。遗憾的是，
+    这样的判定过程不可能存在。
 
-    Consider the triple [{{True}} c {{False}}]. This triple is valid
-    if and only if [c] is non-terminating.  So any algorithm that
-    could determine validity of arbitrary triples could solve the
-    Halting Problem.
+    考虑三元组 [{{True}} c {{False}}]。它成立当且仅当 [c]
+    不终止。因此，任何能判定任意三元组成立性的算法
+    都能解决停机问题。
 
-    Similarly, the triple [{{True}} skip {{P}}] is valid if and only
-    if [forall s, P s] is valid, where [P] is an arbitrary assertion
-    of Rocq's logic. But this logic is far too powerful to be
-    decidable. *)
+    类似地，三元组 [{{True}} skip {{P}}] 成立当且仅当
+    [forall s, P s] 成立，其中 [P] 是 Rocq 逻辑中的任意断言。
+    但这个逻辑强大到远非可判定的。 *)
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

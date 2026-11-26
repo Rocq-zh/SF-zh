@@ -1,113 +1,98 @@
-(** * ProofObjects: The Curry-Howard Correspondence *)
+(** * 证明对象：柯里-霍华德对应 *)
 
 Set Warnings "-notation-overridden,-notation-incompatible-prefix".
 From LF Require Export IndProp.
 
-(** "Algorithms are the computational content of proofs."
-    (Robert Harper) *)
+(** "算法是证明的计算性内容。"（Robert Harper） *)
 
-(** We have seen that Rocq has mechanisms both for _programming_,
-    using inductive data types like [nat] or [list] and functions over
-    these types, and for _proving_ properties of these programs, using
-    inductive propositions (like [ev]), implication, universal
-    quantification, and the like.  So far, we have mostly treated
-    these mechanisms as if they were quite separate, and for many
-    purposes this is a good way to think.  But we have also seen hints
-    that Rocq's programming and proving facilities are closely related.
-    For example, the keyword [Inductive] is used to declare both data
-    types and propositions, and [->] is used both to describe the type
-    of functions on data and logical implication.  This is not just a
-    syntactic accident!  In fact, programs and proofs in Rocq are
-    almost the same thing.  In this chapter we will study this connection
-    in more detail.
+(** 我们已经看到，Rocq 既有【编程】机制，
+    也有【证明】这些程序之性质的机制。
+    前者用 [nat] 或 [list] 之类归纳数据类型，以及这些类型上的函数；
+    后者用归纳命题（如 [ev]）、蕴含、全称量化等等。
+    迄今为止，我们大都把这些机制当作相当独立的东西来处理。
+    对许多目的而言，这是很好的思考方式。
+    但我们也已看到迹象表明 Rocq 的编程与证明设施密切相关。
+    例如，关键字 [Inductive] 既用于声明数据类型也用于声明命题，
+    [->] 既用于描述数据上函数的类型也用于逻辑蕴含。
+    这不只是语法上的偶然！在 Rocq 中，程序与证明几乎是同一回事。
+    本章将更细致地研究这一联系。
 
-    We have already seen the fundamental idea: provability in Rocq is
-    always witnessed by _evidence_.  When we construct the proof of a
-    basic proposition, we are actually building a tree of evidence,
-    which can be thought of as a concrete data structure.
+    我们已经见过基本思想：Rocq 中的可证性总是由【证据】见证。
+    当我们构造基本命题的证明时，实际上是在构造一棵证据树，它可以
+    被看作一种具体的数据结构。
 
-    If the proposition is an implication like [A -> B], then its proof
-    is an evidence _transformer_: a recipe for converting evidence for
-    A into evidence for B.  So at a fundamental level, proofs are
-    simply programs that manipulate evidence. *)
+    若命题是形如 [A -> B] 的蕴含，则其证明是一个证据【变换器】：
+    把 A 的证据转换为 B 的证据的配方。因此在根本层面上，证明
+    简单地说就是操纵证据的程序。 *)
 
-(** Question: If evidence is data, what are propositions themselves?
+(** 问：若证据是数据，那么命题本身是什么？
 
-    Answer: They are types! *)
+    答：它们是类型！ *)
 
-(** Look again at the formal definition of the [ev] property.  *)
+(** 再看一下 [ev] 性质的形式定义。 *)
 
 Inductive ev : nat -> Prop :=
   | ev_0                       : ev 0
   | ev_SS (n : nat) (H : ev n) : ev (S (S n)).
 
-(** We can pronounce the ":" here as either "has type" or "is a proof
-    of."  For example, the second line in the definition of [ev]
-    declares that [ev_0 : ev 0].  Instead of "[ev_0] has type [ev 0],"
-    we can say that "[ev_0] is a proof of [ev 0]." *)
+(** 这里的 [:] 可以读作「具有类型」或「是……的证明」。例如，[ev]
+    定义中的第二行声明了 [ev_0 : ev 0]。我们可以说「[ev_0] 具有
+    类型 [ev 0]」，也可以说「[ev_0] 是 [ev 0] 的一个证明」。 *)
 
-(** This pun between types and propositions -- between [:] as "has type"
-    and [:] as "is a proof of" or "is evidence for" -- is called the
-    _Curry-Howard correspondence_.  It proposes a deep connection
-    between the world of logic and the world of computation:
+(** 类型与命题之间、[:] 作为「具有类型」与 [:] 作为「是……的证明」
+    或「是……的证据」之间的这种双关，称为【柯里-霍华德对应|
+    Curry-Howard Correspondence】。它提出逻辑世界与计算世界之间
+    存在深刻联系：
 
-                 propositions  ~  types
-                 proofs        ~  programs
+                 命题  ~  类型
+                 证明  ~  程序
 
-    See [Wadler 2015] (in Bib.v) for a brief history and modern exposition. *)
+    简史与现代阐述见 [Wadler 2015] (in Bib.v)。 *)
 
-(** Many useful insights follow from this connection.  To begin with,
-    it gives us a natural interpretation of the type of the [ev_SS]
-    constructor: *)
+(** 这一联系带来许多有用的洞见。首先，它给了 [ev_SS] 构造子类型
+    一个自然的解释： *)
 
 Check ev_SS
   : forall n,
       ev n ->
       ev (S (S n)).
 
-(** This can be read "[ev_SS] is a constructor that takes two
-    arguments -- a number [n] and evidence for the proposition [ev
-    n] -- and yields evidence for the proposition [ev (S (S n))]." *)
+(** 也可以读作：「[ev_SS] 是一个构造子，接受两个实参：
+    一个数 [n] 和命题 [ev n] 的证据，并产生命题 [ev (S (S n))] 的证据」。 *)
 
-(** Now let's look again at an earlier proof involving [ev]. *)
+(** 现在再看一个涉及 [ev] 的早期证明。 *)
 
 Theorem ev_4 : ev 4.
 Proof.
   apply ev_SS. apply ev_SS. apply ev_0. Qed.
 
-(** Just as with ordinary data values and functions, we can use the
-    [Print] command to see the _proof object_ that results from this
-    proof script. *)
+(** 与普通数据值和函数一样，我们可以用 [Print] 命令查看该证明脚本
+    所产生的【证明对象|Proof Object】。 *)
 
 Print ev_4.
 (* ===> ev_4 = ev_SS 2 (ev_SS 0 ev_0)
       : ev 4  *)
 
-(** Indeed, we can also write down this proof object directly,
-    with no need for a proof script at all: *)
+(** 事实上，也可以完全不需要证明脚本，直接写下这个证明对象： *)
 
 Check (ev_SS 2 (ev_SS 0 ev_0))
   : ev 4.
 
-(** The expression [ev_SS 2 (ev_SS 0 ev_0)] instantiates the
-    parameterized constructor [ev_SS] with the specific arguments [2]
-    and [0] plus the corresponding proof objects for its premises [ev
-    2] and [ev 0].  Alternatively, we can think of [ev_SS] as a
-    primitive "evidence constructor" that, when applied to a
-    particular number, wants to be further applied to evidence that
-    this number is even; its type,
+(** 表达式 [ev_SS 2 (ev_SS 0 ev_0)] 用具体实参 [2] 和 [0]，
+    以及其前提 [ev 2] 和 [ev 0] 的相应证明对象，
+    来实例化参数化的构造子 [ev_SS]。
+    或者，可以把 [ev_SS] 看作一个原始的「证据构造子|Evidence Constructor」。
+    当应用于特定的数时，它还想进一步应用于该数为偶数的证据。
+    其类型
 
       forall n, ev n -> ev (S (S n)),
 
-    expresses this functionality, in the same way that the polymorphic
-    type [forall X, list X] expresses the fact that the constructor
-    [nil] can be thought of as a function from types to empty lists
-    with elements of that type. *)
+    表达了这一功能性，方式与多态类型 [forall X, list X] 类似：
+    后者表明构造子 [nil] 可被看作从类型到该类型元素之空列表的函数。 *)
 
-(** We saw in the [Logic] chapter that we can use function
-    application syntax to instantiate universally quantified variables
-    in lemmas, as well as to supply evidence for assumptions that
-    these lemmas impose.  For instance: *)
+(** 我们在 [Logic] 章中见过：可以用函数应用语法
+    实例化引理中的全称量化变量，也可以用它为这些引理所施加的假设
+    提供证据。例如： *)
 
 Theorem ev_4': ev 4.
 Proof.
@@ -115,16 +100,14 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Proof Scripts *)
+(** * 证明脚本 *)
 
-(** The _proof objects_ we've been discussing lie at the core of how
-    Rocq operates.  When Rocq is following a proof script, what is
-    happening internally is that it is gradually constructing a proof
-    object -- a term whose type is the proposition being proved.  The
-    tactics between [Proof] and [Qed] tell it how to build up a term
-    of the required type.  To see this process in action, let's use
-    the [Show Proof] command to display the current state of the proof
-    tree at various points in the following tactic proof. *)
+(** 我们一直在讨论的【证明对象】处于 Rocq 运作方式的核心。
+    当 Rocq 跟随证明脚本时，内部在逐步构造一个证明对象，
+    其类型正是被证明的命题。
+    [Proof] 与 [Qed] 之间的策略告诉它如何构造所需类型的项。
+    要亲眼看到这一过程，可在下面策略证明的各个点上
+    用 [Show Proof] 命令显示证明树的当前状态。 *)
 
 Theorem ev_4'' : ev 4.
 Proof.
@@ -137,25 +120,21 @@ Proof.
   Show Proof.
 Qed.
 
-(** At any given moment, Rocq has constructed a term with a
-    "hole" (indicated by [?Goal] here, and so on), and it knows what
-    type of evidence is needed to fill this hole.
+(** 在任意给定时刻，Rocq 已构造了一个带「洞」的项（这里用
+    [?Goal] 等指示），并且它知道需要什么类型的证据来填补该洞。
 
-    Each hole corresponds to a subgoal, and the proof is
-    finished when there are no more subgoals.  At this point, the
-    evidence we've built is stored in the global context under the name
-    given in the [Theorem] command. *)
+    每个洞对应一个子目标。当不再有子目标时，证明即告完成。
+    此时，我们构造的证据已按 [Theorem] 命令给出的名字存入全局语境。 *)
 
-(** Tactic proofs are convenient, but they are not essential in Rocq:
-    in principle, we can always just construct the required evidence
-    by hand. Then we can use [Definition] (rather than [Theorem]) to
-    introduce a global name for this evidence. *)
+(** 策略证明很方便，但在 Rocq 中并非必需：原则上，我们总可以亲手
+    构造所需证据。然后可以用 [Definition]（而非 [Theorem]）
+    为该证据引入一个全局名字。 *)
 
 Definition ev_4''' : ev 4 :=
   ev_SS 2 (ev_SS 0 ev_0).
 
-(** All these different ways of building the proof lead to exactly the
-    same evidence being saved in the global environment. *)
+(** 所有这些构造证明的不同方式，最终在全局环境中保存了完全相同的
+    证据。 *)
 
 Print ev_4.
 (* ===> ev_4    =   ev_SS 2 (ev_SS 0 ev_0) : ev 4 *)
@@ -168,7 +147,7 @@ Print ev_4'''.
 
 (** **** Exercise: 2 stars, standard (eight_is_even)
 
-    Give a tactic proof and a proof object showing that [ev 8]. *)
+    给出一个策略证明和一个证明对象，表明 [ev 8]。 *)
 
 Theorem ev_8 : ev 8.
 Proof.
@@ -179,19 +158,16 @@ Definition ev_8' : ev 8
 (** [] *)
 
 (* ################################################################# *)
-(** * Quantifiers, Implications, Functions *)
+(** * 量词、蕴含、函数 *)
 
-(** In Rocq's computational universe (where data structures and
-    programs live), there are two sorts of values that have arrows in
-    their types: _constructors_ introduced by [Inductive]ly defined
-    data types, and _functions_.
+(** 在 Rocq 的计算宇宙（数据结构与程序所在之处）中，
+    有两种类型的值其类型中带有箭头：
+    由 [Inductive]ly 定义的数据类型引入的【构造子】，以及【函数】。
 
-    Similarly, in Rocq's logical universe (where we carry out proofs),
-    there are two ways of giving evidence for an implication:
-    constructors introduced by [Inductive]ly defined propositions,
-    and... functions! *)
+    类似地，在 Rocq 的逻辑宇宙（做证明之处）中，给出蕴含证据有两种方式：
+    由 [Inductive]ly 定义的命题引入的构造子，以及……函数！ *)
 
-(** For example, consider this statement: *)
+(** 例如，考虑如下陈述： *)
 
 Theorem ev_plus4 : forall n, ev n -> ev (4 + n).
 Proof.
@@ -201,21 +177,20 @@ Proof.
   apply H.
 Qed.
 
-(** What is the proof object corresponding to [ev_plus4]? *)
+(** 对应 [ev_plus4] 的证明对象是什么？ *)
 
-(** We're looking for an expression whose _type_ is [forall n, ev n ->
-    ev (4 + n)] -- that is, a _function_ that takes two arguments (one
-    number and a piece of evidence) and returns a piece of evidence!
+(** 我们在找一个【类型】为 [forall n, ev n -> ev (4 + n)] 的表达式。
+    也就是一个【函数】，接受两个实参（一个数和一份证据）并返回一份证据！
 
-    Here it is: *)
+    它在这里： *)
 
 Definition ev_plus4' : forall n, ev n -> ev (4 + n) :=
   fun (n : nat) => fun (H : ev n) =>
     ev_SS (S (S n)) (ev_SS n H).
 
-(** Recall that [fun n => blah] means "the function that, given [n],
-    yields [blah]," and that Rocq treats [4 + n] and [S (S (S (S n)))]
-    as synonyms. Another equivalent way to write this definition is: *)
+(** 回顾 [fun n => blah] 意为「给定 [n] 产生 [blah] 的函数」，
+    且 Rocq 把 [4 + n] 与 [S (S (S (S n)))] 视为同义。写出该定义的
+    另一种等价方式是： *)
 
 Definition ev_plus4'' (n : nat) (H : ev n)
                     : ev (4 + n) :=
@@ -223,59 +198,49 @@ Definition ev_plus4'' (n : nat) (H : ev n)
 
 Check ev_plus4'' : forall n : nat, ev n -> ev (4 + n).
 
-(** When we view the proposition being proved by [ev_plus4] as a
-    function type, one interesting point becomes apparent: The second
-    argument's type, [ev n], mentions the _value_ of the first
-    argument, [n].
+(** 当我们把 [ev_plus4] 所证明的命题视为函数类型时，有一点变得
+    显眼：第二个实参的类型 [ev n] 提到了第一个实参 [n] 的【值】。
 
-    While such _dependent types_ are not found in most mainstream
-    programming languages, they can be quite useful in programming
-    too, as the flurry of activity in the functional programming
-    community over the past couple of decades demonstrates. *)
+    这类【依值类型|Dependent Type】在多数主流编程语言中见不到，
+    但在编程中也可以相当有用。过去几十年函数式编程社群的活跃
+    正表明了这一点。 *)
 
-(** Notice that both implication ([->]) and quantification ([forall])
-    correspond to functions on evidence.  In fact, they are really the
-    same thing: [->] is just a shorthand for a degenerate use of
-    [forall] where there is no dependency, i.e., no need to give a
-    name to the type on the left-hand side of the arrow:
+(** 注意蕴含（[->]）与量化（[forall]）都对应证据上的函数。
+    它们真是同一回事：[->] 只是 [forall] 无依赖用法的简写，
+    即无需给箭头左侧的类型起名字：
 
            forall (x:nat), nat
         =  forall (_:nat), nat
         =  nat          -> nat
 *)
 
-(** For example, consider this proposition: *)
+(** 例如，考虑如下命题： *)
 
 Definition ev_plus2 : Prop :=
   forall n, forall (E : ev n), ev (n + 2).
 
-(** A proof term inhabiting this proposition would be a function
-    with two arguments: a number [n] and some evidence [E] that [n] is
-    even.  But the name [E] for this evidence is not used in the rest
-    of the statement of [ev_plus2], so it's a bit silly to bother
-    making up a name for it.  We could write it like this instead,
-    using the dummy identifier [_] in place of a real name: *)
+(** 居住于该命题的证明项会是一个带两个实参的函数：
+    一个数 [n]，和 [n] 为偶数的某份证据 [E]。
+    但证据的名字 [E] 在 [ev_plus2] 陈述的其余部分并未被使用，
+    所以为它编造名字有点傻。可以改用哑标识符 [_] 代替真名，这样写： *)
 
 Definition ev_plus2' : Prop :=
   forall n, forall (_ : ev n), ev (n + 2).
 
-(** Or, equivalently, we can write it in a more familiar way: *)
+(** 或等价地，我们可以用更熟悉的方式书写： *)
 
 Definition ev_plus2'' : Prop :=
   forall n, ev n -> ev (n + 2).
 
-(** In general, "[P -> Q]" is just syntactic sugar for
-    "[forall (_:P), Q]". *)
+(** 一般而言，[P -> Q] 只是 [forall (_:P), Q] 的语法糖。 *)
 
 (* ################################################################# *)
-(** * Programming with Tactics *)
+(** * 用策略编程 *)
 
-(** If we can build proofs by giving explicit terms rather than
-    executing tactic scripts, you may wonder whether we can build
-    _programs_ using tactics rather than by writing down explicit
-    terms.
+(** 若我们可以通过给出显式项而非执行策略脚本来构造证明，
+    也许会想知道能否用策略而非写下显式项来构造【程序】。
 
-    Naturally, the answer is yes! *)
+    答案自然是肯定的！ *)
 
 Definition add2 : nat -> nat.
 intros n.
@@ -295,38 +260,31 @@ Print add2.
 Compute add2 2.
 (* ==> 4 : nat *)
 
-(** Notice that we terminated the [Definition] with a [.] rather than
-    with [:=] followed by a term.  This tells Rocq to enter _proof
-    scripting mode_ to build an object of type [nat -> nat].  Also, we
-    terminate the proof with [Defined] rather than [Qed]; this makes
-    the definition _transparent_ so that it can be used in computation
-    like a normally-defined function.  ([Qed]-defined objects are
-    opaque during computation.)
+(** 注意我们用 [.] 而非 [:=] 后接一个项来终止 [Definition]。
+    这告诉 Rocq 进入【证明脚本模式】来构造类型 [nat -> nat] 的
+    对象。另外，我们用 [Defined] 而非 [Qed] 终止证明；这使定义
+    【透明】，从而可以像通常定义的函数一样用于计算。（用 [Qed]
+    定义的对象在计算中是不透明的。）
 
-    This feature is mainly useful for writing functions with dependent
-    types, which we won't explore much further in this book.  But it
-    does illustrate the uniformity and orthogonality of the basic
-    ideas in Rocq. *)
+    此特性主要用于书写带依值类型的函数，本书不会进一步探讨。但它
+    确实说明了 Rocq 中基本思想的统一性与正交性。 *)
 
 (* ################################################################# *)
-(** * Logical Connectives as Inductive Types *)
+(** * 逻辑联结词作为归纳类型 *)
 
-(** Inductive definitions are powerful enough to express most of the
-    logical connectives we have seen so far.  Indeed, only universal
-    quantification (with implication as a special case) is built into
-    Rocq; all the others are defined inductively.
+(** 归纳定义足以表达我们迄今见过的大多数逻辑联结词。
+    只有全称量化（蕴含作为其特殊情况）内置于 Rocq；其余全部由归纳定义。
 
-    Let's see how. *)
+    下面来看怎么做。 *)
 
 Module Props.
 
 (* ================================================================= *)
-(** ** Conjunction *)
+(** ** 合取 *)
 
-(** To prove that [P /\ Q] holds, we must present evidence for both
-    [P] and [Q].  Thus, it makes sense to define a proof object for
-    [P /\ Q] to consist of a pair of two proofs: one for [P] and
-    another one for [Q]. This leads to the following definition. *)
+(** 要证明 [P /\ Q] 成立，我们必须同时给出 [P] 和 [Q] 的证据。
+    因此，把 [P /\ Q] 的证明对象定义为一对证明是合理的：一个给
+    [P]，另一个给 [Q]。这导出如下定义。 *)
 
 Module And.
 
@@ -337,19 +295,17 @@ Arguments conj [P] [Q].
 
 Notation "P /\ Q" := (and P Q) : type_scope.
 
-(** Notice the similarity with the definition of the [prod] type,
-    given in chapter [Poly]; the only difference is that [prod] takes
-    [Type] arguments, whereas [and] takes [Prop] arguments. *)
+(** 注意与 [Poly] 章给出的 [prod] 类型定义的相似之处；唯一
+    区别是 [prod] 取 [Type] 实参，而 [and] 取 [Prop] 实参。 *)
 
 Print prod.
 (* ===>
    Inductive prod (X Y : Type) : Type :=
    | pair : X -> Y -> X * Y. *)
 
-(** This similarity should clarify why [destruct] and [intros]
-    patterns can be used on a conjunctive hypothesis.  Case analysis
-    allows us to consider all possible ways in which [P /\ Q] was
-    proved -- here just one (the [conj] constructor). *)
+(** 这种相似性应能澄清为何 [destruct] 和 [intros] 模式可用于合取
+    假设。分类讨论让我们考虑 [P /\ Q] 被证明的所有可能方式，
+    这里只有一种（[conj] 构造子）。 *)
 
 Theorem proj1' : forall P Q,
   P /\ Q -> P.
@@ -358,9 +314,8 @@ Proof.
   Show Proof.
 Qed.
 
-(** Similarly, the [split] tactic actually works for any inductively
-    defined proposition with exactly one constructor.  In particular,
-    it works for [and]: *)
+(** 类似地，[split] 策略实际上适用于任何恰好有一个构造子的归纳
+    定义命题。特别地，它适用于 [and]： *)
 
 Lemma and_comm : forall P Q : Prop, P /\ Q <-> Q /\ P.
 Proof.
@@ -375,9 +330,8 @@ Qed.
 
 End And.
 
-(** This shows why the inductive definition of [and] can be
-    manipulated by tactics as we've been doing.  We can also use it to
-    build proofs directly, using pattern-matching.  For instance: *)
+(** 这表明了为何 [and] 的归纳定义可以像我们一直在做的那样被策略
+    操纵。我们也可以用它通过模式匹配直接构造证明。例如： *)
 
 Definition proj1'' P Q (HPQ : P /\ Q) : P :=
   match HPQ with
@@ -394,17 +348,16 @@ Definition and_comm' P Q : P /\ Q <-> Q /\ P :=
 
 (** **** Exercise: 2 stars, standard (conj_fact)
 
-    Construct a proof object for the following proposition. *)
+    为下列命题构造一个证明对象。 *)
 
 Definition conj_fact : forall P Q R, P /\ Q -> Q /\ R -> P /\ R
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Disjunction *)
+(** ** 析取 *)
 
-(** The inductive definition of disjunction uses two constructors, one
-    for each side of the disjunction: *)
+(** 析取的归纳定义有两个构造子，分别对应析取的两边： *)
 
 Module Or.
 
@@ -417,12 +370,11 @@ Arguments or_intror [P] [Q].
 
 Notation "P \/ Q" := (or P Q) : type_scope.
 
-(** This declaration explains the behavior of the [destruct] tactic on
-    a disjunctive hypothesis, since the generated subgoals match the
-    shape of the [or_introl] and [or_intror] constructors. *)
+(** 这一声明解释了 [destruct] 策略在析取假设上的行为，因为生成的
+    子目标与 [or_introl] 和 [or_intror] 构造子的形状相匹配。 *)
 
-(** Once again, we can also directly write proof objects for theorems
-    involving [or], without resorting to tactics. *)
+(** 再次地，也可以不借助策略，直接为涉及 [or] 的定理写下
+    证明对象。 *)
 
 Definition inj_l : forall (P Q : Prop), P -> P \/ Q :=
   fun P Q HP => or_introl HP.
@@ -452,18 +404,17 @@ End Or.
 
 (** **** Exercise: 2 stars, standard (or_commut')
 
-    Construct a proof object for the following proposition. *)
+    为下列命题构造一个证明对象。 *)
 
 Definition or_commut' : forall P Q, P \/ Q -> Q \/ P
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Existential Quantification *)
+(** ** 存在量化 *)
 
-(** To give evidence for an existential quantifier, we package a
-    witness [x] together with a proof that [x] satisfies the property
-    [P]: *)
+(** 要给出存在量词的证据，把一个【见证|Witness】[x] 与 [x]
+    满足性质 [P] 的证明打包在一起： *)
 
 Module Ex.
 
@@ -476,35 +427,33 @@ Notation "'exists' x , p" :=
 
 End Ex.
 
-(** This probably needs a little unpacking.  The core definition is
-    for a type former [ex] that can be used to build propositions of
-    the form [ex P], where [P] itself is a _function_ from witness
-    values in the type [A] to propositions.  The [ex_intro]
-    constructor then offers a way of constructing evidence for [ex P],
-    given a witness [x] and a proof of [P x].
+(** 这可能需要稍作展开。
+    核心定义是类型构造子 [ex]，可用于构造形如 [ex P] 的命题。
+    其中 [P] 本身是从类型 [A] 中的见证值到命题的【函数】。
+    构造子 [ex_intro] 给出了在给定见证 [x] 和 [P x] 的证明时，
+    构造 [ex P] 证据的方式。
 
-    The notation in the standard library is a slight extension of
-    the above, enabling syntactic forms such as [exists x y, P x y]. *)
+    标准库中的记号是上述内容的轻微扩展，
+    使得 [exists x y, P x y] 之类的语法形式成为可能。 *)
 
-(** The more familiar form [exists x, ev x] desugars to an expression
-    involving [ex]: *)
+(** 我们更熟悉的形式 [exists x, ev x] 会脱糖为涉及 [ex] 的表达式： *)
 
 Check ex (fun n => ev n) : Prop.
 
-(** Here's how to define an explicit proof object involving [ex]: *)
+(** 下面是如何定义涉及 [ex] 的显式证明对象： *)
 
 Definition some_nat_is_even : exists n, ev n :=
   ex_intro ev 4 (ev_SS 2 (ev_SS 0 ev_0)).
 
 (** **** Exercise: 2 stars, standard (ex_ev_Sn)
 
-    Construct a proof object for the following proposition. *)
+    为下列命题构造一个证明对象。 *)
 
 Definition ex_ev_Sn : ex (fun n => ev (S n))
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 (** [] *)
 
-(** To destruct existentials in a proof term we simply use match: *)
+(** 要在证明项中解构存在量词，我们只需使用 match： *)
 Definition dist_exists_or_term (X:Type) (P Q : X -> Prop) :
   (exists x, P x \/ Q x) -> (exists x, P x) \/ (exists x, Q x) :=
   fun H => match H with
@@ -517,7 +466,7 @@ Definition dist_exists_or_term (X:Type) (P Q : X -> Prop) :
 
 (** **** Exercise: 2 stars, standard (ex_match)
 
-    Construct a proof object for the following proposition: *)
+    为下列命题构造一个证明对象： *)
 Definition ex_match : forall (A : Type) (P Q : A -> Prop),
   (forall x, P x -> Q x) ->
   (exists x, P x) -> (exists x, Q x)
@@ -525,55 +474,50 @@ Definition ex_match : forall (A : Type) (P Q : A -> Prop),
 (** [] *)
 
 (* ================================================================= *)
-(** ** [True] and [False] *)
+(** ** [True] 与 [False] *)
 
-(** The inductive definition of the [True] proposition is simple: *)
+(** [True] 命题的归纳定义很简单： *)
 
 Inductive True : Prop :=
   | I : True.
 
-(** It has one constructor (so every proof of [True] is the same, so
-    being given a proof of [True] is not informative.) *)
+(** 它有一个构造子（因此 [True] 的每个证明都相同，
+    所以给出一个 [True] 的证明并不提供信息。） *)
 
 (** **** Exercise: 1 star, standard (p_implies_true)
 
-    Construct a proof object for the following proposition. *)
+    为下列命题构造一个证明对象。 *)
 
 Definition p_implies_true : forall P, P -> True
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 (** [] *)
 
-(** [False] is equally simple -- indeed, so simple it may look
-    syntactically wrong at first glance! *)
+(** [False] 同样简单，简单到第一眼看上去可能像语法错误！ *)
 
 Inductive False : Prop := .
 
-(** That is, [False] is an inductive type with _no_ constructors --
-    i.e., no way to build evidence for it. For example, there is
-    no way to complete the following definition such that it
-    succeeds. *)
+(** [False] 是一个【没有】构造子的归纳类型，即没有构造其证据的方式。
+    例如，没有办法补全如下定义使之成功。 *)
 
 Fail
   Definition contra : False :=
   42.
 
-(** But it is possible to destruct [False] by pattern matching. There can
-    be no patterns that match it, since it has no constructors.  So
-    the pattern match also is so simple it may look syntactically
-    wrong at first glance. *)
+(** 但可以通过模式匹配来解构 [False]。由于它没有构造子，
+    不可能有与之匹配的模式。
+    所以该模式匹配同样简单到第一眼看上去可能像语法错误。 *)
 
 Definition false_implies_zero_eq_one : False -> 0 = 1 :=
   fun contra => match contra with end.
 
-(** Since there are no branches to evaluate, the [match] expression
-    can be considered to have any type we want, including [0 = 1].
-    Fortunately, it's impossible to ever cause the [match] to be
-    evaluated, because we can never construct a value of type [False]
-    to pass to the function. *)
+(** 由于没有分支需要求值，[match] 表达式可以被认为具有我们想要的
+    任何类型，包括 [0 = 1]。
+    幸运的是，永远不可能导致该 [match] 被求值：
+    我们永远无法构造类型为 [False] 的值传给该函数。 *)
 
 (** **** Exercise: 1 star, standard (ex_falso_quodlibet')
 
-    Construct a proof object for the following proposition. *)
+    为下列命题构造一个证明对象。 *)
 
 Definition ex_falso_quodlibet' : forall P, False -> P
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -582,10 +526,9 @@ Definition ex_falso_quodlibet' : forall P, False -> P
 End Props.
 
 (* ################################################################# *)
-(** * Equality *)
+(** * 相等关系 *)
 
-(** Even Rocq's equality relation is not built in.  We can define
-    it ourselves: *)
+(** 连 Rocq 的相等关系都不是内置的。我们可以自己定义它： *)
 
 Module EqualityPlayground.
 
@@ -596,43 +539,36 @@ Notation "x == y" := (eq x y)
                        (at level 70, no associativity)
                      : type_scope.
 
-(** The way to think about this definition (which is just a slight
-    variant of the standard library's) is that, given a set [X], it
-    defines a _family_ of propositions "[x] is equal to [y]," indexed
-    by pairs of values ([x] and [y]) from [X].  There is just one way
-    of constructing evidence for members of this family: applying the
-    constructor [eq_refl] to a type [X] and a single value [x : X],
-    which yields evidence that [x] is equal to [x].
+(** 理解这一定义（它只是标准库定义的轻微变体）的方式是：
+    给定集合 [X]，它定义了由 [X] 中一对值（[x] 与 [y]）索引的
+    「[x] 等于 [y]」的命题【族|Family】。
+    构造该族中成员的证据只有一种方式：
+    把构造子 [eq_refl] 应用于类型 [X] 和单个值 [x : X]，
+    产生 [x] 等于 [x] 的证据。
 
-    Other types of the form [eq x y] where [x] and [y] are not the
-    same are thus uninhabited. *)
+    其他形如 [eq x y] 而 [x] 与 [y] 不相同的类型因此是无居留的。 *)
 
-(** We can use [eq_refl] to construct evidence that, for example, [2 =
-    2].  Can we also use it to construct evidence that [1 + 1 = 2]?
-    Yes, we can.  Indeed, it is the very same piece of evidence!
+(** 可以用 [eq_refl] 构造证据，例如 [2 = 2] 的证据。
+    也能用它构造 [1 + 1 = 2] 的证据吗？可以。那就是同一份证据！
 
-    The reason is that Rocq treats as "the same" any two terms that are
-    _convertible_ according to a simple set of computation rules.
+    原因是 Rocq 把按一组简单计算规则【可转换|Convertible】的任何
+    两个项视为「相同」。
 
-    These rules, which are similar to those used by [Compute], include
-    evaluation of function application, inlining of definitions, and
-    simplification of [match]es.  *)
+    这些规则与 [Compute] 所用的规则相似，包括函数应用的求值、
+    定义的内联以及 [match] 的化简。  *)
 
 Lemma four: 2 + 2 == 1 + 3.
 Proof.
   apply eq_refl.
 Qed.
 
-(** The [reflexivity] tactic that we have used to prove
-    equalities up to now is essentially just shorthand for [apply
-    eq_refl].
+(** 迄今为止用来证明相等的 [reflexivity] 策略，本质上只是
+    [apply eq_refl] 的简写。
 
-    In tactic-based proofs of equality, the conversion rules are
-    normally hidden in uses of [simpl] (either explicit or implicit in
-    other tactics such as [reflexivity]).
+    在相等关系的基于策略的证明中，转换规则通常隐藏在 [simpl] 的
+    使用中（在 [reflexivity] 等其他策略中或显式或隐式）。
 
-    But you can see them directly at work in the following explicit
-    proof objects: *)
+    但可以在下面的显式证明对象中直接看到它们在起作用： *)
 
 Definition four' : 2 + 2 == 1 + 3 :=
   eq_refl 4.
@@ -640,24 +576,24 @@ Definition four' : 2 + 2 == 1 + 3 :=
 Definition singleton : forall (X:Type) (x:X), []++[x] == x::[]  :=
   fun (X:Type) (x:X) => eq_refl [x].
 
-(** We can also pattern-match on an equality proof: *)
+(** 我们也可以对相等证明做模式匹配： *)
 Definition eq_add : forall (n1 n2 : nat), n1 == n2 -> (S n1) == (S n2) :=
   fun n1 n2 Heq =>
     match Heq with
     | eq_refl n => eq_refl (S n)
     end.
 
-(** By pattern-matching against [n1 == n2], we obtain a term [n]
-    that replaces [n1] and [n2] in the type we have to produce, so
-    instead of [(S n1) == (S n2)], we now have to produce something
-    of type [(S n) == (S n)], which we establish by [eq_refl (S n)]. *)
+(** 通过对 [n1 == n2] 做模式匹配，我们得到一项 [n]，
+    它在必须产出的类型中替换了 [n1] 和 [n2]。
+    因此现在要产出的是类型 [(S n) == (S n)] 的东西，
+    我们用 [eq_refl (S n)] 来建立它。 *)
 
-(** A tactic-based proof runs into some difficulties if we try to use
-    our usual repertoire of tactics, such as [rewrite] and
-    [reflexivity]. Those work with *setoid* relations that Rocq knows
-    about, such as [=], but not our [==]. We could prove to Rocq that
-    [==] is a setoid, but a simpler way is to use [destruct] and
-    [apply] instead. *)
+(** 若尝试使用通常的策略工具箱（如 [rewrite] 和 [reflexivity]），
+    基于策略的证明会遇到一些困难。
+    那些策略适用于 Rocq 所知的【广集|Setoid】关系（如 [=]），
+    但不适用于我们的 [==]。
+    可以向 Rocq 证明 [==] 是广集，但更简单的方式是改用
+    [destruct] 和 [apply]。 *)
 
 Theorem eq_add' : forall (n1 n2 : nat), n1 == n2 -> (S n1) == (S n2).
 Proof.
@@ -670,8 +606,7 @@ Qed.
 
 (** **** Exercise: 2 stars, standard (eq_cons)
 
-    Construct the proof object for the following theorem. Use pattern
-    matching on the equality hypotheses. *)
+    为下列定理构造证明对象。对相等假设使用模式匹配。 *)
 
 Definition eq_cons : forall (X : Type) (h1 h2 : X) (t1 t2 : list X),
     h1 == h2 -> t1 == t2 -> h1 :: t1 == h2 :: t2
@@ -680,10 +615,9 @@ Definition eq_cons : forall (X : Type) (h1 h2 : X) (t1 t2 : list X),
 
 (** **** Exercise: 2 stars, standard (equality__leibniz_equality)
 
-    The inductive definition of equality implies _Leibniz equality_:
-    what we mean when we say "[x] and [y] are equal" is that every
-    property on [P] that is true of [x] is also true of [y]. Prove
-    that. *)
+    相等的归纳定义蕴含【莱布尼茨相等|Leibniz Equality】：
+    当我们说「[x] 与 [y] 相等」时，
+    意思是 [x] 所满足的每个性质 [P] 也为 [y] 所满足。证明这一点。 *)
 
 Lemma equality__leibniz_equality : forall (X : Type) (x y: X),
   x == y -> forall (P : X -> Prop), P x -> P y.
@@ -693,10 +627,8 @@ Proof.
 
 (** **** Exercise: 2 stars, standard (equality__leibniz_equality_term)
 
-    Construct the proof object for the previous exercise.  All it
-    requires is anonymous functions and pattern-matching; the large
-    proof term constructed by tactics in the previous exercise is
-    needessly complicated. Hint: pattern-match as soon as possible. *)
+    为上一练习构造证明对象。它只需要匿名函数和模式匹配；上一练习
+    中由策略构造的大型证明项不必要地复杂。提示：尽快做模式匹配。 *)
 Definition equality__leibniz_equality_term : forall (X : Type) (x y: X),
     x == y -> forall P : (X -> Prop), P x -> P y
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -704,10 +636,8 @@ Definition equality__leibniz_equality_term : forall (X : Type) (x y: X),
 
 (** **** Exercise: 3 stars, standard, optional (leibniz_equality__equality)
 
-    Show that, in fact, the inductive definition of equality is
-    _equivalent_ to Leibniz equality.  Hint: the proof is quite short;
-    about all you need to do is to invent a clever property [P] to
-    instantiate the antecedent.*)
+    表明事实上相等的归纳定义与莱布尼茨相等【等价】。提示：证明相当
+    短；你大约只需发明一个巧妙的性质 [P] 来实例化前件。*)
 
 Lemma leibniz_equality__equality : forall (X : Type) (x y: X),
   (forall P:X->Prop, P x -> P y) -> x == y.
@@ -718,89 +648,73 @@ Proof.
 End EqualityPlayground.
 
 (* ================================================================= *)
-(** ** Inversion, Again *)
+(** ** 再论反演 *)
 
-(** We've seen [inversion] used with both equality hypotheses and
-    hypotheses about inductively defined propositions.  Now that we've
-    seen that these are actually the same thing, we're in a position
-    to take a closer look at how [inversion] behaves.
+(** 我们见过 [inversion] 既用于相等假设，
+    也用于关于归纳定义命题的假设。
+    既然已看到这些实际上是同一回事，现在可以更仔细地考察 [inversion]
+    的行为。
 
-    In general, the [inversion] tactic...
+    一般来说，[inversion] 策略……
 
-    - takes a hypothesis [H] whose type [P] is inductively defined,
-      and
+    - 接受类型 [P] 由归纳定义的假设 [H]，并且
 
-    - for each constructor [C] in [P]'s definition,
+    - 对 [P] 定义中的每个构造子 [C]，
 
-      - generates a new subgoal in which we assume [H] was
-        built with [C],
+      - 生成一个新子目标，其中我们假设 [H] 是用 [C] 构造的，
 
-      - adds the arguments (premises) of [C] to the context of
-        the subgoal as extra hypotheses,
+      - 把 [C] 的实参（前提）作为额外假设加入子目标的语境，
 
-      - matches the conclusion (result type) of [C] against the
-        current goal and calculates a set of equalities that must
-        hold in order for [C] to be applicable,
+      - 把 [C] 的结论（结果类型）与当前目标匹配，
+        并计算出为使 [C] 可应用所必须成立的一组等式，
 
-      - adds these equalities to the context (and, for convenience,
-        rewrites them in the goal), and
+      - 把这些等式加入语境（并为方便起见在目标中重写它们），以及
 
-      - if the equalities are not satisfiable (e.g., they involve
-        things like [S n = O]), immediately solves the subgoal. *)
+      - 若这些等式不可满足（例如涉及 [S n = O] 之类），
+        立即解决该子目标。 *)
 
-(** _Example_: If we invert a hypothesis built with [or], there are
-    two constructors, so two subgoals get generated.  The
-    conclusion (result type) of the constructor ([P \/ Q]) doesn't
-    place any restrictions on the form of [P] or [Q], so we don't get
-    any extra equalities in the context of the subgoal. *)
+(** 【示例】：若反演用 [or] 构造的假设，有两个构造子，因此生成
+    两个子目标。构造子的结论（结果类型，即 [P \/ Q]）对 [P] 或 [Q]
+    的形式不加任何限制，所以子目标语境中不会得到额外等式。 *)
 
-(** _Example_: If we invert a hypothesis built with [and], there is
-    only one constructor, so only one subgoal gets generated.  Again,
-    the conclusion (result type) of the constructor ([P /\ Q]) doesn't
-    place any restrictions on the form of [P] or [Q], so we don't get
-    any extra equalities in the context of the subgoal.  The
-    constructor does have two arguments, though, and these can be seen
-    in the context in the subgoal. *)
+(** 【示例】：若反演用 [and] 构造的假设，只有一个构造子，
+    因此只生成一个子目标。同样，构造子的结论（结果类型，即 [P /\ Q]）
+    对 [P] 或 [Q] 的形式不加任何限制，所以子目标语境中不会得到
+    额外等式。不过该构造子确实有两个实参，它们可以在子目标语境中
+    看到。 *)
 
-(** _Example_: If we invert a hypothesis built with [eq], there is
-    again only one constructor, so only one subgoal gets generated.
-    Now, though, the form of the [eq_refl] constructor does give us
-    some extra information: it tells us that the two arguments to [eq]
-    must be the same!  The [inversion] tactic adds this fact to the
-    context. *)
+(** 【示例】：若反演用 [eq] 构造的假设，同样只有一个构造子，
+    因此只生成一个子目标。但现在 [eq_refl] 构造子的形式确实给了
+    我们一些额外信息：它告诉我们 [eq] 的两个实参必须相同！
+    [inversion] 策略把这一事实加入语境。 *)
 
 (* ################################################################# *)
-(** * Rocq's Trusted Computing Base *)
+(** * Rocq 的可信计算基 *)
 
-(** One question that arises with any automated proof assistant
-    is "why should we trust it?" -- i.e., what if there is a bug in
-    the implementation that renders all its reasoning suspect?
+(** 任何自动证明助手都会出现的一个问题是「我们为什么应该
+    信任它？」。若实现中有 bug，使其全部推理都可疑怎么办？
 
-    While it is impossible to allay such concerns completely, the fact
-    that Rocq is based on the Curry-Howard correspondence gives it a
-    strong foundation. Because propositions are just types and proofs
-    are just terms, checking that an alleged proof of a proposition is
-    valid just amounts to _type-checking_ the term.  Type checkers are
-    relatively small and straightforward programs, so the "trusted
-    computing base" for Rocq -- the part of the code that we have to
-    believe is operating correctly -- is small too.
+    完全消除这种担忧是不可能的，但 Rocq 基于柯里-霍华德对应
+    这一事实给了它坚实基础。
+    因为命题只是类型、证明只是项，
+    检查一个所谓命题的证明是否有效，就等于对该项做【类型检查|Type
+    Checking】。类型检查器是相对小而直接的程序。
+    所以 Rocq 的「可信计算基」，即我们必须相信其正确运行的那部分代码，
+    也很小。
 
-    What must a typechecker do?  Its primary job is to make sure that
-    in each function application the expected and actual argument
-    types match, that the arms of a [match] expression are constructor
-    patterns belonging to the inductive type being matched over and
-    all arms of the [match] return the same type, and so on. *)
+    类型检查器必须做什么？其首要工作是确保：
+    每次函数应用中期望与实际的实参类型匹配；
+    [match] 表达式的各分支是属于被匹配归纳类型的构造子模式；
+    [match] 的所有分支返回相同类型；等等。 *)
 
-(** There are a few additional wrinkles:
+(** 还有几处额外的细节：
 
-    First, since Rocq types can themselves be expressions, the checker
-    must normalize these (by using the computation rules) before
-    comparing them.
+    首先，由于 Rocq 的类型本身可以是表达式，
+    检查器必须先（用计算规则）把它们规范化再比较。
 
-    Second, the checker must make sure that [match] expressions are
-    _exhaustive_.  That is, there must be an arm for every possible
-    constructor.  To see why, consider the following alleged proof
-    object: *)
+    其次，检查器必须确保 [match] 表达式是【穷尽的】，
+    即对每个可能的构造子都必须有一个分支。
+    为看清原因，考虑如下所谓的证明对象： *)
 
 Fail Definition or_bogus : forall P Q, P \/ Q -> P :=
   fun (P Q : Prop) (A : P \/ Q) =>
@@ -808,42 +722,34 @@ Fail Definition or_bogus : forall P Q, P \/ Q -> P :=
     | or_introl H => H
     end.
 
-(** All the types here match correctly, but the [match] only
-    considers one of the possible constructors for [or].  Rocq's
-    exhaustiveness check will reject this definition.
+(** 这里所有类型都正确匹配，但 [match] 只考虑了 [or] 的可能
+    构造子之一。Rocq 的穷尽性检查会拒绝该定义。
 
-    Third, the checker must make sure that each recursive function
-    terminates.  It does this using a syntactic check to make sure
-    that each recursive call is on a subexpression of the original
-    argument.  To see why this is essential, consider this alleged
-    proof: *)
+    第三，检查器必须确保每个递归函数终止。
+    它用语法检查确保每次递归调用都作用于原实参的子表达式。
+    为看清这为何至关重要，考虑如下所谓的证明： *)
 
 Fail Fixpoint infinite_loop {X : Type} (n : nat) {struct n} : X :=
   infinite_loop n.
 
 Fail Definition falso : False := infinite_loop 0.
 
-(** Recursive function [infinite_loop] purports to return a
-    value of any type [X] that you would like.  (The [struct]
-    annotation on the function tells Rocq that it recurses on argument
-    [n], not [X].)  Were Rocq to allow [infinite_loop], then [falso]
-    would be definable, thus giving evidence for [False].  So Rocq rejects
-    [infinite_loop]. *)
+(** 递归函数 [infinite_loop] 声称可返回你想要的任何类型 [X]
+    的值。（函数上的 [struct] 注解告诉 Rocq 它对实参 [n] 而非 [X]
+    递归。）若 Rocq 允许 [infinite_loop]，则 [falso] 将可定义，
+    从而给出 [False] 的证据。所以 Rocq 拒绝 [infinite_loop]。 *)
 
-(** Note that the soundness of Rocq depends only on the
-    correctness of this typechecking engine, not on the tactic
-    machinery.  If there is a bug in a tactic implementation (which
-    does happen occasionally), that tactic might construct an invalid
-    proof term.  But when you type [Qed], Rocq checks the term for
-    validity from scratch.  Only theorems whose proofs pass the
-    type-checker can be used in further proof developments.  *)
+(** 注意 Rocq 的可靠性只依赖于该类型检查引擎的正确性，而不
+    依赖策略机制。若策略实现中有 bug（偶尔确实会发生），该策略
+    可能构造无效的证明项。但当你键入 [Qed] 时，Rocq 从头检查该项
+    是否有效。只有证明通过类型检查器的定理才能用于进一步的证明
+    开发。  *)
 
 (* ################################################################# *)
-(** * More Exercises *)
+(** * 更多练习 *)
 
-(** Most of the following theorems were already proved with tactics in
-    [Logic].  Now construct the proof objects for them
-    directly. *)
+(** 下列大多数定理已在 [Logic] 中用策略证明过。现在直接为它们
+    构造证明对象。 *)
 
 (** **** Exercise: 2 stars, standard (and_assoc) *)
 Definition and_assoc : forall P Q R : Prop,
@@ -882,25 +788,22 @@ Definition uncurry : forall P Q R : Prop,
 (** [] *)
 
 (* ################################################################# *)
-(** * Proof Irrelevance (Advanced) *)
+(** * 证明无关性（高级） *)
 
-(** In [Logic] we saw that functional extensionality could be
-    added to Rocq. A similar notion about propositions can also
-    be defined (and added as an axiom, if desired): *)
+(** 在 [Logic] 中我们见过函数外延性可以加入 Rocq。关于命题的
+    类似概念也可以定义（若需要还可作为公理加入）： *)
 
 Definition propositional_extensionality : Prop :=
   forall (P Q : Prop), (P <-> Q) -> P = Q.
 
-(** Propositional extensionality asserts that if two propositions are
-    equivalent -- i.e., each implies the other -- then they are in
-    fact equal. The _proof objects_ for the propositions might be
-    syntactically different terms. But propositional extensionality
-    overlooks that, just as functional extensionality overlooks the
-    syntactic differences between functions. *)
+(** 【命题外延性|Propositional Extensionality】断言：若两个命题
+    等价，即互相蕴含，则它们事实上相等。这两个命题的【证明对象】
+    可能是语法上不同的项，但命题外延性忽视这一点，正如函数外延性
+    忽视函数之间的语法差异。 *)
 
 (** **** Exercise: 1 star, advanced (pe_implies_or_eq)
 
-    Prove the following consequence of propositional extensionality. *)
+    证明命题外延性的如下推论。 *)
 
 Theorem pe_implies_or_eq :
   propositional_extensionality ->
@@ -911,8 +814,8 @@ Proof.
 
 (** **** Exercise: 1 star, advanced (pe_implies_true_eq)
 
-    Prove that if a proposition [P] is provable, then it is equal to
-    [True] -- as a consequence of propositional extensionality. *)
+    证明：若命题 [P] 可证，则它等于 [True]，作为命题外延性的
+    推论。 *)
 
 Lemma pe_implies_true_eq :
   propositional_extensionality ->
@@ -922,25 +825,23 @@ Proof. (* FILL IN HERE *) Admitted.
 
 (** **** Exercise: 3 stars, advanced (pe_implies_pi)
 
-    (Acknowledgment: this theorem and its proof technique are inspired
-    by Gert Smolka's manuscript Modeling and Proving in Computational
-    Type Theory Using the Coq Proof Assistant, 2021. *)
+    （致谢：该定理及其证明技术受 Gert Smolka 手稿 Modeling and
+    Proving in Computational Type Theory Using the Coq Proof
+    Assistant, 2021 启发。 *)
 
-(** Another, perhaps surprising, consequence of propositional
-    extensionality is that it implies _proof irrelevance_, which
-    asserts that all proof objects for a proposition are equal.*)
+(** 命题外延性另一个或许令人惊讶的推论是它蕴含【证明无关性|Proof
+    Irrelevance】，后者断言一个命题的所有证明对象都相等。*)
 
 Definition proof_irrelevance : Prop :=
   forall (P : Prop) (pf1 pf2 : P), pf1 = pf2.
 
-(** Prove that fact. Use [pe_implies_true_eq] to establish that the
-    proposition [P] in [proof_irrelevance] is equal to [True]. Leverage
-    that equality to establish that both proof objects [pf1] and
-    [pf2] must be just [I]. *)
+(** 证明该事实。用 [pe_implies_true_eq] 确立 [proof_irrelevance]
+    中的命题 [P] 等于 [True]。利用该等式确立两个证明对象 [pf1]
+    和 [pf2] 都必须就是 [I]。 *)
 
 Theorem pe_implies_pi :
   propositional_extensionality -> proof_irrelevance.
 Proof. (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

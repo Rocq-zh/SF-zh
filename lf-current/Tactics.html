@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Tactics: More Basic Tactics</title>
+<title>Tactics: 更多基本策略</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,34 +31,31 @@
 
 <div id="main">
 
-<h1 class="libtitle">Tactics<span class="subtitle">More Basic Tactics</span></h1>
+<h1 class="libtitle">Tactics<span class="subtitle">更多基本策略</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- This chapter introduces several additional proof strategies
-    and tactics that allow us to begin proving more interesting
-    properties of functional programs.
+ 本章额外介绍了一些证明策略和手段，
+    它们能用来证明更多关于函数式程序的有趣性质。
 
 <div class="paragraph"> </div>
 
-    We will see:
+    我们会看到：
 <ul class="doclist">
-<li> how to use auxiliary lemmas in both "forward-" and
-      "backward-style" proofs;
+<li> 如何在「【正向证明|Forward Proof】」和「【逆向证明|Backward Proof】」
+      两种风格中使用辅助引理；
 
 </li>
-<li> how to reason about data constructors -- in particular, how to
-      use the fact that they are injective and disjoint;
+<li> 如何对数据构造子论证，特别是利用它们单射且不交的事实；
 
 </li>
-<li> how to strengthen an induction hypothesis, and when such
-      strengthening is required; and
+<li> 如何增强归纳假设，以及何时需要增强；
 
 </li>
-<li> more details on how to reason by case analysis. 
+<li> 还有通过分类讨论论证的更多细节。 
 
 </li>
 </ul>
@@ -69,13 +66,11 @@
 </div>
 
 <div class="doc">
-<a id="lab152"></a><h1 class="section">The <span class="inlinecode"><span class="id" title="tactic">apply</span></span> Tactic</h1>
+<a id="lab157"></a><h1 class="section"><span class="inlinecode"><span class="id" title="tactic">apply</span></span> 策略</h1>
 
 <div class="paragraph"> </div>
 
- We often encounter situations where the goal to be proved is
-    <i>exactly</i> the same as some hypothesis in the context or some
-    previously proved lemma. 
+ 我们经常会遇到待证目标与语境中的前提或已证引理【刚好相同】的情况。 
 </div>
 <div class="code">
 
@@ -87,9 +82,8 @@
 </div>
 
 <div class="doc">
-Here, we could finish with "<span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">eq</span>.</span>  <span class="inlinecode"><span class="id" title="tactic">reflexivity</span>.</span>" as we
-    have done several times before.  Or we can finish in a single step
-    by using <span class="inlinecode"><span class="id" title="tactic">apply</span></span>: 
+我们可以像之前那样用「<span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">eq<sub>2</sub></span>.</span>  <span class="inlinecode"><span class="id" title="tactic">reflexivity</span>.</span>」来完成。
+    不过如果我们使用 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 策略，只需一步就能完成此证明： 
 </div>
 <div class="code">
 
@@ -97,10 +91,8 @@ Here, we could finish with "<span class="inlinecode"><span class="id" title="tac
 </div>
 
 <div class="doc">
-The <span class="inlinecode"><span class="id" title="tactic">apply</span></span> tactic also works with <i>conditional</i> hypotheses
-    and lemmas: if the statement being applied is an implication, then
-    the premises of this implication will be added to the list of
-    subgoals needing to be proved.  <span class="inlinecode"><span class="id" title="tactic">apply</span></span> also works with <i>conditional</i> hypotheses: 
+<span class="inlinecode"><span class="id" title="tactic">apply</span></span> 策略也可以配合【条件|Conditional】假设和引理来使用。
+    若被应用的语句是蕴含式，其前提会被加入待证子目标列表。 
 </div>
 <div class="code">
 
@@ -114,17 +106,14 @@ The <span class="inlinecode"><span class="id" title="tactic">apply</span></span>
 </div>
 
 <div class="doc">
-Typically, when we use <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>, the statement <span class="inlinecode"><span class="id" title="var">H</span></span> will
-    begin with a <span class="inlinecode"><span class="id" title="keyword">∀</span></span> that introduces some <i>universally quantified
-    variables</i>.
+通常，当我们使用 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 时，语句 <span class="inlinecode"><span class="id" title="var">H</span></span> 会以一个引入了某些
+    【通用变量|Universal Variables】 的 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> 开始。
 
 <div class="paragraph"> </div>
 
-    When Rocq matches the current goal against the conclusion of <span class="inlinecode"><span class="id" title="var">H</span></span>,
-    it will try to find appropriate values for these variables.  For
-    example, when we do <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">eq<sub>2</sub></span></span> in the following proof, the
-    universal variable <span class="inlinecode"><span class="id" title="var">q</span></span> in <span class="inlinecode"><span class="id" title="var">eq<sub>2</sub></span></span> gets instantiated with <span class="inlinecode"><span class="id" title="var">n</span></span>, and
-    <span class="inlinecode"><span class="id" title="var">r</span></span> gets instantiated with <span class="inlinecode"><span class="id" title="var">m</span></span>. 
+    在 Rocq 针对 <span class="inlinecode"><span class="id" title="var">H</span></span> 的结论匹配当前目标时，它会尝试为这些变量查找适当的值。
+    例如，在以下证明中执行 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">eq<sub>2</sub></span></span> 时，<span class="inlinecode"><span class="id" title="var">eq<sub>2</sub></span></span> 中的通用变量 <span class="inlinecode"><span class="id" title="var">q</span></span>
+    会以 <span class="inlinecode"><span class="id" title="var">n</span></span> 实例化，而 <span class="inlinecode"><span class="id" title="var">r</span></span> 会以 <span class="inlinecode"><span class="id" title="var">m</span></span> 实例化。 
 </div>
 <div class="code">
 
@@ -138,8 +127,8 @@ Typically, when we use <span class="inlinecode"><span class="id" title="tactic">
 </div>
 
 <div class="doc">
-<a id="lab153"></a><h4 class="section">Exercise: 2 stars, standard, optional (silly_ex)</h4>
- Complete the following proof using only <span class="inlinecode"><span class="id" title="tactic">intros</span></span> and <span class="inlinecode"><span class="id" title="tactic">apply</span></span>. 
+<a id="lab158"></a><h4 class="section">Exercise: 2 stars, standard, optional (silly_ex)</h4>
+ 请只用 <span class="inlinecode"><span class="id" title="tactic">intros</span></span> 和 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 完成以下证明。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Theorem</span> <a id="silly_ex" class="idref" href="#silly_ex"><span class="id" title="lemma">silly_ex</span></a> : <span class="id" title="keyword">∀</span> <a id="p:11" class="idref" href="#p:11"><span class="id" title="binder">p</span></a>,<br/>
@@ -155,10 +144,8 @@ Typically, when we use <span class="inlinecode"><span class="id" title="tactic">
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- To use the <span class="inlinecode"><span class="id" title="tactic">apply</span></span> tactic, the (conclusion of the) fact
-    being applied must match the goal exactly (perhaps after
-    simplification) -- for example, <span class="inlinecode"><span class="id" title="tactic">apply</span></span> will not work if the left
-    and right sides of the equality are swapped. 
+ 要使用 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 策略，被应用的事实（的结论）必须精确匹配证明目标。
+    例如，等式左右两边互换后，<span class="inlinecode"><span class="id" title="tactic">apply</span></span> 就无法起效。 
 </div>
 <div class="code">
 
@@ -170,7 +157,7 @@ Typically, when we use <span class="inlinecode"><span class="id" title="tactic">
 </div>
 
 <div class="doc">
-Here we cannot use <span class="inlinecode"><span class="id" title="tactic">apply</span></span> directly... 
+在这里，我们无法直接使用 <span class="inlinecode"><span class="id" title="tactic">apply</span></span>... 
 </div>
 <div class="code">
 
@@ -178,8 +165,7 @@ Here we cannot use <span class="inlinecode"><span class="id" title="tactic">appl
 </div>
 
 <div class="doc">
-...but we can use the <span class="inlinecode"><span class="id" title="tactic">symmetry</span></span> tactic, which switches the left
-      and right sides of an equality in the goal. 
+...不过我们可以用 <span class="inlinecode"><span class="id" title="tactic">symmetry</span></span> 策略，它会交换证明目标中等式的左右两边。 
 </div>
 <div class="code">
 
@@ -187,12 +173,10 @@ Here we cannot use <span class="inlinecode"><span class="id" title="tactic">appl
 </div>
 
 <div class="doc">
-<a id="lab154"></a><h4 class="section">Exercise: 2 stars, standard (apply_exercise1)</h4>
- You can use <span class="inlinecode"><span class="id" title="tactic">apply</span></span> with previously defined theorems, not
-    just hypotheses in the context.  Use <span class="inlinecode"><span class="id" title="keyword">Search</span></span> to find a
-    previously-defined theorem about <span class="inlinecode"><span class="id" title="var">rev</span></span> from <a href="Lists.html"><span class="inlineref">Lists</span></a>.  Use
-    that theorem as part of your (relatively short) solution to this
-    exercise. You do not need <span class="inlinecode"><span class="id" title="tactic">induction</span></span>. 
+<a id="lab159"></a><h4 class="section">Exercise: 2 stars, standard (apply_exercise1)</h4>
+ 你可以将 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 用于之前定义过的定理，而非只用于语境中的假设。
+    使用 <span class="inlinecode"><span class="id" title="keyword">Search</span></span> 从 <a href="Lists.html"><span class="inlineref">Lists</span></a> 中找出一个之前定义过的关于 <span class="inlinecode"><span class="id" title="var">rev</span></span> 的定理。
+    请将该定理用作本练习（相对较短）解答的一部分。你不需要 <span class="inlinecode"><span class="id" title="tactic">induction</span></span>。 
 </div>
 <div class="code">
 
@@ -207,10 +191,8 @@ Here we cannot use <span class="inlinecode"><span class="id" title="tactic">appl
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab155"></a><h4 class="section">Exercise: 1 star, standard, optional (apply_rewrite)</h4>
- Briefly explain the difference between the tactics <span class="inlinecode"><span class="id" title="tactic">apply</span></span> and
-    <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>.  What are the situations where both can usefully be
-    applied? 
+<a id="lab160"></a><h4 class="section">Exercise: 1 star, standard, optional (apply_rewrite)</h4>
+ 简述 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> 策略之区别。哪些情况下二者均可有效应用？ 
 </div>
 <div class="code">
 
@@ -220,12 +202,11 @@ Here we cannot use <span class="inlinecode"><span class="id" title="tactic">appl
 
 
 <div class="doc">
-<a id="lab156"></a><h1 class="section">The <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> Tactic</h1>
+<a id="lab161"></a><h1 class="section"><span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> 策略</h1>
 
 <div class="paragraph"> </div>
 
- The following silly example uses two rewrites in a row to
-    get from <span class="inlinecode">[<span class="id" title="var">a</span>;<span class="id" title="var">b</span>]</span> to <span class="inlinecode">[<span class="id" title="var">e</span>;<span class="id" title="var">f</span>]</span>. 
+ 以下笨拙的示例在一行中使用了两次改写来将 <span class="inlinecode">[<span class="id" title="var">a</span>;<span class="id" title="var">b</span>]</span> 变成 <span class="inlinecode">[<span class="id" title="var">e</span>;<span class="id" title="var">f</span>]</span>。 
 </div>
 <div class="code">
 
@@ -239,9 +220,8 @@ Here we cannot use <span class="inlinecode"><span class="id" title="tactic">appl
 </div>
 
 <div class="doc">
-Since this is a common pattern, we might like to pull it out as a
-    lemma that records, once and for all, the fact that equality is
-    transitive. 
+这种模式十分常见，因此我们希望一劳永逸地把它作为一条引理记录下来。
+    即等式具有传递性。 
 </div>
 <div class="code">
 
@@ -253,9 +233,8 @@ Since this is a common pattern, we might like to pull it out as a
 </div>
 
 <div class="doc">
-Now, we should be able to use <span class="inlinecode"><span class="id" title="var">trans_eq</span></span> to prove the above
-    example.  However, to do this we need a slight refinement of the
-    <span class="inlinecode"><span class="id" title="tactic">apply</span></span> tactic. 
+现在，按理说我们应该可以用 <span class="inlinecode"><span class="id" title="var">trans_eq</span></span> 来证明前面的示例了。
+    然而，为此我们还需要稍微改进一下 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 策略。 
 </div>
 <div class="code">
 
@@ -268,12 +247,11 @@ Now, we should be able to use <span class="inlinecode"><span class="id" title="v
 </div>
 
 <div class="doc">
-If we simply tell Rocq <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">trans_eq</span></span> at this point, it can
-    tell (by matching the goal against the conclusion of the lemma)
-    that it should instantiate <span class="inlinecode"><span class="id" title="var">X</span></span> with <span class="inlinecode">[<span class="id" title="var">nat</span>]</span>, <span class="inlinecode"><span class="id" title="var">x</span></span> with <span class="inlinecode">[<span class="id" title="var">a</span>,<span class="id" title="var">b</span>]</span>, and
-    <span class="inlinecode"><span class="id" title="var">z</span></span> with <span class="inlinecode">[<span class="id" title="var">e</span>,<span class="id" title="var">f</span>]</span>.  However, the matching process doesn't determine
-    an instantiation for <span class="inlinecode"><span class="id" title="var">y</span></span>: we have to supply one explicitly by
-    adding "<span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode">(<span class="id" title="var">y</span>:=[<span class="id" title="var">c</span>,<span class="id" title="var">d</span>])</span>" to the invocation of <span class="inlinecode"><span class="id" title="tactic">apply</span></span>. 
+若此时只告诉 Rocq <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">trans_eq</span></span>，它会根据结论对目标的匹配，
+    说 <span class="inlinecode"><span class="id" title="var">X</span></span> 应当实例化为 <span class="inlinecode">[<span class="id" title="var">nat</span>]</span>、<span class="inlinecode"><span class="id" title="var">n</span></span>
+    实例化为 <span class="inlinecode">[<span class="id" title="var">a</span>,<span class="id" title="var">b</span>]</span>、以及 <span class="inlinecode"><span class="id" title="var">o</span></span> 实例化为 <span class="inlinecode">[<span class="id" title="var">e</span>,<span class="id" title="var">f</span>]</span>。
+    但匹配过程并没有为 <span class="inlinecode"><span class="id" title="var">m</span></span> 确定实例：必须在 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 调用后面加上
+    「<span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode">(<span class="id" title="var">m</span>:=[<span class="id" title="var">c</span>,<span class="id" title="var">d</span>])</span>」来显式提供一个实例。 
 </div>
 <div class="code">
 
@@ -282,16 +260,14 @@ If we simply tell Rocq <span class="inlinecode"><span class="id" title="tactic">
 </div>
 
 <div class="doc">
-Actually, the name <span class="inlinecode"><span class="id" title="var">y</span></span> in the <span class="inlinecode"><span class="id" title="keyword">with</span></span> clause is not required,
-    since Rocq is often smart enough to figure out which variable we
-    are instantiating. We could instead simply write <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">trans_eq</span></span>
-    <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode">[<span class="id" title="var">c</span>;<span class="id" title="var">d</span>]</span>. 
+实际上，<span class="inlinecode"><span class="id" title="keyword">with</span></span>【子句|Clause】中并不需要 <span class="inlinecode"><span class="id" title="var">y</span></span> 这个名字。
+    Rocq 通常足够聪明，能判断出我们正在【实例化|Instantiation】哪个变量。
+    我们也可以简单地写成 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">trans_eq</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode">[<span class="id" title="var">c</span>;<span class="id" title="var">d</span>]</span>。 
 <div class="paragraph"> </div>
 
- Rocq also has a built-in tactic <span class="inlinecode"><span class="id" title="tactic">transitivity</span></span> that
-    accomplishes the same purpose as applying <span class="inlinecode"><span class="id" title="var">trans_eq</span></span>. The tactic
-    requires us to state the instantiation we want, just like <span class="inlinecode"><span class="id" title="tactic">apply</span></span>
-    <span class="inlinecode"><span class="id" title="keyword">with</span></span> does. 
+ Rocq 还有一个【内置策略|Built-In Tactic】<span class="inlinecode"><span class="id" title="tactic">transitivity</span></span>，
+    它能达成与应用 <span class="inlinecode"><span class="id" title="var">trans_eq</span></span> 相同的目的。该策略要求我们说明所需的实例化，
+    就像 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> 一样。 
 </div>
 <div class="code">
 
@@ -306,7 +282,7 @@ Actually, the name <span class="inlinecode"><span class="id" title="var">y</span
 </div>
 
 <div class="doc">
-<a id="lab157"></a><h4 class="section">Exercise: 3 stars, standard, optional (trans_eq_exercise)</h4>
+<a id="lab162"></a><h4 class="section">Exercise: 3 stars, standard, optional (trans_eq_exercise)</h4>
 
 </div>
 <div class="code">
@@ -321,49 +297,46 @@ Actually, the name <span class="inlinecode"><span class="id" title="var">y</span
 
 
 <div class="doc">
-<a id="lab158"></a><h1 class="section">The <span class="inlinecode"><span class="id" title="tactic">injection</span></span> and <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span> Tactics</h1>
+<a id="lab163"></a><h1 class="section"><span class="inlinecode"><span class="id" title="tactic">injection</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span> 策略</h1>
 
 <div class="paragraph"> </div>
 
- Recall the definition of natural numbers:
+ 回想自然数的定义：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Inductive</span> <span class="id" title="var">nat</span> : <span class="id" title="keyword">Type</span> :=<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">O</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">S</span> (<span class="id" title="var">n</span> : <span class="id" title="var">nat</span>).
-</span>    It is obvious from this definition that every number has one of
-    two forms: either it is the constructor <span class="inlinecode"><span class="id" title="var">O</span></span> or it is built by
-    applying the constructor <span class="inlinecode"><span class="id" title="var">S</span></span> to another number.  But there is more
-    here than meets the eye: implicit in the definition are two
-    additional facts:
+</span>    从该定义中可观察到：所有数都是两种形式之一。
+    要么是构造子 <span class="inlinecode"><span class="id" title="var">O</span></span>，要么是把构造子 <span class="inlinecode"><span class="id" title="var">S</span></span> 应用到另一个数上。
+    不过这里还有无法直接看到的：
+    自然数的定义中还蕴含了两个事实：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> The constructor <span class="inlinecode"><span class="id" title="var">S</span></span> is <i>injective</i> (or <i>one-to-one</i>).  That is,
-      if <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>, it must also be that <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>.
+<li> 构造子 <span class="inlinecode"><span class="id" title="var">S</span></span> 是【单射|Injective】或【一一对应|One-to-One】的。
+      即，如果 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>，那么 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span> 必定成立。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> The constructors <span class="inlinecode"><span class="id" title="var">O</span></span> and <span class="inlinecode"><span class="id" title="var">S</span></span> are <i>disjoint</i>.  That is, <span class="inlinecode"><span class="id" title="var">O</span></span> is not
-      equal to <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> for any <span class="inlinecode"><span class="id" title="var">n</span></span>. 
+<li> 构造子 <span class="inlinecode"><span class="id" title="var">O</span></span> 和 <span class="inlinecode"><span class="id" title="var">S</span></span> 是【不相交|Disjoint】的。
+      即，对于任何 <span class="inlinecode"><span class="id" title="var">n</span></span>，<span class="inlinecode"><span class="id" title="var">O</span></span> 都不等于 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- Similar principles apply to every inductively defined type:
-    all constructors are injective, and the values built from distinct
-    constructors are never equal.  For lists, the <span class="inlinecode"><span class="id" title="var">cons</span></span> constructor
-    is injective and the empty list <span class="inlinecode"><span class="id" title="var">nil</span></span> is different from every
-    non-empty list.  For booleans, <span class="inlinecode"><span class="id" title="var">true</span></span> and <span class="inlinecode"><span class="id" title="var">false</span></span> are different.
-    (Since <span class="inlinecode"><span class="id" title="var">true</span></span> and <span class="inlinecode"><span class="id" title="var">false</span></span> take no arguments, their injectivity is
-    neither here nor there.)  And so on. 
+ 类似的原理同样适用于所有归纳定义的类型：
+    所有构造子都是单射的，不同构造子构造出的值绝不可能相等。
+    对于列表，<span class="inlinecode"><span class="id" title="var">cons</span></span> 构造子是单射的，<span class="inlinecode"><span class="id" title="var">nil</span></span> 不同于任何非空列表。
+    对于布尔值，<span class="inlinecode"><span class="id" title="var">true</span></span> 和 <span class="inlinecode"><span class="id" title="var">false</span></span> 是不同的。
+    （二者都不接受任何参数，所以既不在这边也不在那边。）
+    其它归纳类型亦是如此。 
 <div class="paragraph"> </div>
 
- We can <i>prove</i> the injectivity of <span class="inlinecode"><span class="id" title="var">S</span></span> by using the <span class="inlinecode"><span class="id" title="var">pred</span></span> function
-    defined in <span class="inlinecode"><span class="id" title="var">Basics.v</span></span>. 
+ 我们可以使用在 <span class="inlinecode"><span class="id" title="var">Basics.v</span></span> 中定义的 <span class="inlinecode"><span class="id" title="var">pred</span></span> 函数来【证明】 <span class="inlinecode"><span class="id" title="var">S</span></span> 的单射性。
 </div>
 <div class="code">
 
@@ -378,22 +351,20 @@ Actually, the name <span class="inlinecode"><span class="id" title="var">y</span
 </div>
 
 <div class="doc">
-Rocq's <span class="inlinecode"><span class="id" title="tactic">assert</span></span> tactic, used above, adds the given hypothesis
-    to the context, but it first requires you to prove the hypothesis
-    as a new goal.
+上面用到的 Rocq <span class="inlinecode"><span class="id" title="tactic">assert</span></span> 策略会把给定的【假设|Hypothesis】
+    添加到【语境|Context】中。
+    但它首先要求你把该假设作为新的【目标|Goal】证明出来。
 
 <div class="paragraph"> </div>
 
-    This technique for injectivity can be generalized to any constructor
-    by writing the equivalent of <span class="inlinecode"><span class="id" title="var">pred</span></span> -- i.e., writing a function that
-    "undoes" one application of the constructor.
+    这种处理【单射性|Injectivity】的技术，可以通过编写等价的 <span class="inlinecode"><span class="id" title="var">pred</span></span>
+    推广到任意构造子：编写一个能「撤销」一次构造子应用的函数。
 
 <div class="paragraph"> </div>
 
-    As a convenient alternative, Rocq provides a tactic called
-    <span class="inlinecode"><span class="id" title="tactic">injection</span></span> that allows us to exploit the injectivity of any
-    constructor.  Here is an alternate proof of the above theorem
-    using <span class="inlinecode"><span class="id" title="tactic">injection</span></span>: 
+    为此，Rocq 提供了更加简便的 <span class="inlinecode"><span class="id" title="tactic">injection</span></span> 的策略，
+    它能让我们利用任意构造子的单射性。下面是使用 <span class="inlinecode"><span class="id" title="tactic">injection</span></span>
+    对上述定理给出的另一种证明： 
 </div>
 <div class="code">
 
@@ -405,11 +376,9 @@ Rocq's <span class="inlinecode"><span class="id" title="tactic">assert</span></s
 </div>
 
 <div class="doc">
-By writing <span class="inlinecode"><span class="id" title="tactic">injection</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class="id" title="keyword">as</span></span> <span class="inlinecode"><span class="id" title="var">Hmn</span></span> at this point, we are asking Rocq
-    to generate all equations that it can infer from <span class="inlinecode"><span class="id" title="var">H</span></span> using the
-    injectivity of constructors (in the present example, the equation
-    <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>). Each such equation is added as a hypothesis (called
-    <span class="inlinecode"><span class="id" title="var">Hmn</span></span> in this case) into the context. 
+在此编写 <span class="inlinecode"><span class="id" title="tactic">injection</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class="id" title="keyword">as</span></span> <span class="inlinecode"><span class="id" title="var">Hmn</span></span>，可让 Rocq
+    利用构造子的单射性，产生所有能从 <span class="inlinecode"><span class="id" title="var">H</span></span> 推出的等式（本例中为 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>）。
+    每个这样的等式都作为假设（本例中为 <span class="inlinecode"><span class="id" title="var">Hmn</span></span>）加入语境。 
 </div>
 <div class="code">
 
@@ -418,8 +387,7 @@ By writing <span class="inlinecode"><span class="id" title="tactic">injection</s
 </div>
 
 <div class="doc">
-Here's a more interesting example that shows how <span class="inlinecode"><span class="id" title="tactic">injection</span></span> can
-    derive multiple equations at once. 
+下面是个更有趣的示例，展示 <span class="inlinecode"><span class="id" title="tactic">injection</span></span> 如何一次直接得出多个等式。 
 </div>
 <div class="code">
 
@@ -435,7 +403,7 @@ Here's a more interesting example that shows how <span class="inlinecode"><span 
 </div>
 
 <div class="doc">
-<a id="lab159"></a><h4 class="section">Exercise: 3 stars, standard (injection_ex<sub>3</sub>)</h4>
+<a id="lab164"></a><h4 class="section">Exercise: 3 stars, standard (injection_ex<sub>3</sub>)</h4>
 
 </div>
 <div class="code">
@@ -451,21 +419,19 @@ Here's a more interesting example that shows how <span class="inlinecode"><span 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- So much for injectivity of constructors.  What about disjointness? 
+ 构造子的单射性就讲到这里。那么不相交性呢？ 
 <div class="paragraph"> </div>
 
- The principle of disjointness says that two terms beginning
-    with different constructors (like <span class="inlinecode"><span class="id" title="var">O</span></span> and <span class="inlinecode"><span class="id" title="var">S</span></span>, or <span class="inlinecode"><span class="id" title="var">true</span></span> and <span class="inlinecode"><span class="id" title="var">false</span></span>)
-    can never be equal.  This means that, any time we find ourselves
-    in a context where we've <i>assumed</i> that two such terms are equal,
-    we are justified in concluding anything we want, since the
-    assumption is nonsensical. 
+ 【不相交性原理|Principle Of Disjointness】表明，
+    以不同构造子开头的两个【项|Term】（如 <span class="inlinecode"><span class="id" title="var">O</span></span> 与 <span class="inlinecode"><span class="id" title="var">S</span></span>，或 <span class="inlinecode"><span class="id" title="var">true</span></span> 与 <span class="inlinecode"><span class="id" title="var">false</span></span>）
+    永远不可能相等。只要处在某个语境中，
+    并【假定|Assume】两个这样的项相等，
+    就有理由得出任何想要的结论：这个假设本身就是荒谬的。 
 <div class="paragraph"> </div>
 
- The <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span> tactic embodies this principle: It is used
-    on a hypothesis involving an equality between different
-    constructors (e.g., <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span>), and it solves the current
-    goal immediately.  Some examples: 
+ <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span> 策略体现了这一原理。
+    它用于涉及不同构造子间等式的假设（例如 <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span>），
+    并会立即解决当前目标。下面是几个示例： 
 </div>
 <div class="code">
 
@@ -482,25 +448,23 @@ Here's a more interesting example that shows how <span class="inlinecode"><span 
 </div>
 
 <div class="doc">
-These examples are instances of a logical principle known as the
-    <i>principle of explosion</i>, which asserts that a contradictory
-    hypothesis entails anything (even manifestly false things!). 
+这些示例都是【爆炸原理|Principle Of Explosion】的实例。
+    该原理断言：【矛盾假设|Contradictory Hypothesis】可推出任何东西
+    （即便是明显为假的东西！）。 
 <div class="paragraph"> </div>
 
- If you find the principle of explosion confusing, remember
-    that these proofs are <i>not</i> showing that the conclusion of the
-    statement holds.  Rather, they are showing that, <i>if</i> the
-    nonsensical situation described by the premise did somehow hold,
-    <i>then</i> the nonsensical conclusion would too -- because we'd be
-    living in an inconsistent universe where every statement is true.
+ 如果你觉得爆炸原理令人困惑，请记住：
+    这些证明【并不是】在表明该语句的结论成立。
+    它们表明的是：若【前提|Premise】所描述的荒谬情况真的以某种方式成立，
+    那么荒谬的结论也会成立。
+    这只是因为我们会生活在一个每个语句都为真的不一致宇宙中。
 
 <div class="paragraph"> </div>
 
-    We'll explore the principle of explosion in more detail in the
-    next chapter. 
+    我们会在下一章中更详细地探讨爆炸原理。 
 <div class="paragraph"> </div>
 
-<a id="lab160"></a><h4 class="section">Exercise: 1 star, standard (discriminate_ex<sub>3</sub>)</h4>
+<a id="lab165"></a><h4 class="section">Exercise: 1 star, standard (discriminate_ex<sub>3</sub>)</h4>
 
 </div>
 <div class="code">
@@ -516,9 +480,8 @@ These examples are instances of a logical principle known as the
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- For a more useful example, we can use <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span> to make a
-    connection between the two different notions of equality (<span class="inlinecode">=</span> and
-    <span class="inlinecode">=?</span>) that we have seen for natural numbers. 
+ 对于一个更有用的示例，可以用 <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span>
+    在两种不同的自然数相等概念（<span class="inlinecode">=</span> 和 <span class="inlinecode">=?</span>）之间建立联系。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Theorem</span> <a id="eqb_0_l" class="idref" href="#eqb_0_l"><span class="id" title="lemma">eqb_0_l</span></a> : <span class="id" title="keyword">∀</span> <a id="n:66" class="idref" href="#n:66"><span class="id" title="binder">n</span></a>,<br/>
@@ -528,8 +491,7 @@ These examples are instances of a logical principle known as the
 </div>
 
 <div class="doc">
-We can proceed by case analysis on <span class="inlinecode"><span class="id" title="var">n</span></span>. The first case is
-    trivial. 
+我们可以对 <span class="inlinecode"><span class="id" title="var">n</span></span> 分类讨论来继续。第一种分类是平凡的。 
 </div>
 <div class="code">
 
@@ -539,9 +501,8 @@ We can proceed by case analysis on <span class="inlinecode"><span class="id" tit
 </div>
 
 <div class="doc">
-However, the second one doesn't look so simple: assuming
-    <span class="inlinecode">0</span> <span class="inlinecode">=?</span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span>, we must show <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>!  The way forward
-    is to observe that the assumption itself is nonsensical: 
+然而，第二种情况看起来就没有那么简单：假设 <span class="inlinecode">0</span> <span class="inlinecode">=?</span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span>，
+    我们必须证明 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>！接下来的思路是观察到该假设本身就是荒谬的： 
 </div>
 <div class="code">
 
@@ -550,9 +511,8 @@ However, the second one doesn't look so simple: assuming
 </div>
 
 <div class="doc">
-If we use <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span> on this hypothesis, Rocq confirms
-    that the subgoal we are working on is impossible and removes it
-    from further consideration. 
+若对这个假设使用 <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span>，
+    Rocq 会确认当前目标不可行，并同时移除它，不再考虑。 
 </div>
 <div class="code">
 
@@ -561,10 +521,9 @@ If we use <span class="inlinecode"><span class="id" title="tactic">discriminate<
 </div>
 
 <div class="doc">
-The injectivity of constructors allows us to reason that <span class="inlinecode"><span class="id" title="keyword">∀</span></span>
-    <span class="inlinecode">(<span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">nat</span>),</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>.  The converse of this
-    implication is an instance of a more general fact about both
-    constructors and functions, which we will find useful below: 
+构造子的单射性能让我们论证 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode">(<span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">nat</span>),</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
+    此蕴含式的逆形式是一个构造子和函数的更一般的实例。
+    后面会发现它用起来很方便： 
 </div>
 <div class="code">
 
@@ -577,12 +536,11 @@ The injectivity of constructors allows us to reason that <span class="inlinecode
 </div>
 
 <div class="doc">
-Indeed, there is also a tactic named `f_equal` that can
-    prove such theorems directly.  Given a goal of the form <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">a<sub>1</sub></span></span>
-    <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="var">an</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">g</span></span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="var">bn</span></span>, the tactic <span class="inlinecode"><span class="id" title="tactic">f_equal</span></span> will produce subgoals
-    of the form <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">g</span></span>, <span class="inlinecode"><span class="id" title="var">a<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span>, ..., <span class="inlinecode"><span class="id" title="var">an</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">bn</span></span>. At the same time,
-    any of these subgoals that are simple enough (e.g., immediately
-    provable by <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>) will be automatically discharged. 
+还有一个名为 <span class="inlinecode"><span class="id" title="tactic">f_equal</span></span> 的策略可以直接证明这样的定理。
+    给定形如 <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">a<sub>1</sub></span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="var">an</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">g</span></span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="var">bn</span></span> 的目标，
+    <span class="inlinecode"><span class="id" title="tactic">f_equal</span></span> 会产生形如 <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">g</span></span>、<span class="inlinecode"><span class="id" title="var">a<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span>、...、<span class="inlinecode"><span class="id" title="var">an</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">bn</span></span> 的【子目标|Subgoal】。
+    所有足够简单的子目标（例如可立即由 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 证明的）
+    都会被自动消除。 
 </div>
 <div class="code">
 
@@ -592,18 +550,16 @@ Indeed, there is also a tactic named `f_equal` that can
 </div>
 
 <div class="doc">
-<a id="lab161"></a><h1 class="section">Using Tactics on Hypotheses</h1>
+<a id="lab166"></a><h1 class="section">对假设使用策略</h1>
 
 <div class="paragraph"> </div>
 
- By default, most tactics work on the goal formula and leave
-    the context unchanged.  However, most tactics also have a variant
-    that performs a similar operation on a statement in the context.
+ 默认情况下，大部分策略会作用于目标公式并保持语境不变。
+    但大部分策略还有对应的变体，可对语境中的语句做类似操作。
 
 <div class="paragraph"> </div>
 
-    For example, the tactic "<span class="inlinecode"><span class="id" title="tactic">simpl</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>" performs simplification on
-    the hypothesis <span class="inlinecode"><span class="id" title="var">H</span></span> in the context. 
+    例如，策略「<span class="inlinecode"><span class="id" title="tactic">simpl</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>」会对语境中的假设 <span class="inlinecode"><span class="id" title="var">H</span></span> 执行化简。 
 </div>
 <div class="code">
 
@@ -615,28 +571,24 @@ Indeed, there is also a tactic named `f_equal` that can
 </div>
 
 <div class="doc">
-Similarly, <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">L</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> matches some conditional statement
-    <span class="inlinecode"><span class="id" title="var">L</span></span> (of the form <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span>, say) against a hypothesis <span class="inlinecode"><span class="id" title="var">H</span></span> in the
-    context.  However, unlike ordinary <span class="inlinecode"><span class="id" title="tactic">apply</span></span> (which rewrites a goal
-    matching <span class="inlinecode"><span class="id" title="var">Y</span></span> into a subgoal <span class="inlinecode"><span class="id" title="var">X</span></span>), <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">L</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> matches <span class="inlinecode"><span class="id" title="var">H</span></span>
-    against <span class="inlinecode"><span class="id" title="var">X</span></span> and, if successful, replaces it with <span class="inlinecode"><span class="id" title="var">Y</span></span>.
+类似地，<span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">L</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 会针对语境中的假设 <span class="inlinecode"><span class="id" title="var">H</span></span>
+    匹配某些（形如 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> 中的）条件语句 <span class="inlinecode"><span class="id" title="var">L</span></span>。
+    与一般的 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 不同：它把匹配 <span class="inlinecode"><span class="id" title="var">Y</span></span> 的目标改写为子目标 <span class="inlinecode"><span class="id" title="var">X</span></span>；
+    而 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">L</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 会针对 <span class="inlinecode"><span class="id" title="var">X</span></span> 匹配 <span class="inlinecode"><span class="id" title="var">H</span></span>，若成功，就将其替换为 <span class="inlinecode"><span class="id" title="var">Y</span></span>。
 
 <div class="paragraph"> </div>
 
-    In other words, <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">L</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> gives us a form of "forward
-    reasoning": given <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> and a hypothesis matching <span class="inlinecode"><span class="id" title="var">X</span></span>, it
-    produces a hypothesis matching <span class="inlinecode"><span class="id" title="var">Y</span></span>.
+    换言之，<span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">L</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 给了我们一种「正向推理」的方式：
+    根据 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> 和一个匹配 <span class="inlinecode"><span class="id" title="var">X</span></span> 的假设，会产生一个匹配 <span class="inlinecode"><span class="id" title="var">Y</span></span> 的假设。
 
 <div class="paragraph"> </div>
 
-    By contrast, <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">L</span></span> is "backward reasoning": it says that if we
-    know <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> and we are trying to prove <span class="inlinecode"><span class="id" title="var">Y</span></span>, it suffices to prove
-    <span class="inlinecode"><span class="id" title="var">X</span></span>.
+    作为对比，<span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">L</span></span> 是一种「反向推理」：它表示如果我们知道 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span>
+    并且试图证明 <span class="inlinecode"><span class="id" title="var">Y</span></span>，那么证明 <span class="inlinecode"><span class="id" title="var">X</span></span> 就足够了。
 
 <div class="paragraph"> </div>
 
-    Here is a variant of a proof from above, using forward reasoning
-    throughout instead of backward reasoning. 
+    下面是前面证明的一种变体，它始终使用正向推理而非反向推理。 
 </div>
 <div class="code">
 
@@ -651,39 +603,36 @@ Similarly, <span class="inlinecode"><span class="id" title="tactic">apply</span>
 </div>
 
 <div class="doc">
-Forward reasoning starts from what is <i>given</i> (premises,
-    previously proven theorems) and iteratively draws conclusions from
-    them until the goal is reached.  Backward reasoning starts from
-    the <i>goal</i> and iteratively reasons about what would imply the
-    goal, until premises or previously proven theorems are reached.
+正向推理从【给定】的东西开始（即前提、已证明的定理），
+    根据它们迭代地刻画结论，直到抵达目标。
+    反向推理从【目标】开始，
+    迭代地推理蕴含目标的东西，直到抵达前提或已证明的定理。
 
 <div class="paragraph"> </div>
 
-    The informal proofs seen in math or computer science classes tend
-    to use forward reasoning.  By contrast, idiomatic use of Rocq
-    generally favors backward reasoning, though in some situations the
-    forward style can be easier to think about. 
+    你在数学或计算机科学课上见过的非形式化证明可能倾向于正向推理。
+    通常，Rocq 习惯上倾向于反向推理，但某些情况下正向推理更易思考。 
 </div>
 
 <div class="doc">
-<a id="lab162"></a><h1 class="section">Specializing Hypotheses</h1>
+<a id="lab167"></a><h1 class="section">特殊化归纳假设</h1>
 
 <div class="paragraph"> </div>
 
- Another handy tactic for manipulating hypotheses is <span class="inlinecode"><span class="id" title="tactic">specialize</span></span>.
-    It is essentially just a combination of <span class="inlinecode"><span class="id" title="tactic">assert</span></span> and <span class="inlinecode"><span class="id" title="tactic">apply</span></span>, but
-    it often provides a pleasingly smooth way to nail down overly
-    general assumptions.  It works like this:
+ 另一个方便处理假设的策略是 <span class="inlinecode"><span class="id" title="tactic">specialize</span></span>。
+    它本质上只是 <span class="inlinecode"><span class="id" title="tactic">assert</span></span> 和 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 的组合，
+    不过通常能提供一种相当顺滑的方式，将过于一般的假设固定下来。
+    工作方式如下：
 
 <div class="paragraph"> </div>
 
-    If <span class="inlinecode"><span class="id" title="var">H</span></span> is a quantified hypothesis in the current context -- i.e.,
-    <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">T</span>),</span> <span class="inlinecode"><span class="id" title="var">P</span></span> -- then <span class="inlinecode"><span class="id" title="tactic">specialize</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode">(<span class="id" title="var">x</span></span> <span class="inlinecode">:=</span> <span class="inlinecode"><span class="id" title="var">e</span>)</span> will
-    change <span class="inlinecode"><span class="id" title="var">H</span></span> so that it looks like <span class="inlinecode"><span class="id" title="var">P</span></span> with <span class="inlinecode"><span class="id" title="var">x</span></span> replaced by <span class="inlinecode"><span class="id" title="var">e</span></span>.
+    若 <span class="inlinecode"><span class="id" title="var">H</span></span> 是当前语境中的【量化假设|Quantified Hypothesis】，
+    即 <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">T</span>),</span> <span class="inlinecode"><span class="id" title="var">P</span></span>，则 <span class="inlinecode"><span class="id" title="tactic">specialize</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode">(<span class="id" title="var">x</span></span> <span class="inlinecode">:=</span> <span class="inlinecode"><span class="id" title="var">e</span>)</span>
+    会修改 <span class="inlinecode"><span class="id" title="var">H</span></span>，使其看起来像是将 <span class="inlinecode"><span class="id" title="var">P</span></span> 中的 <span class="inlinecode"><span class="id" title="var">x</span></span> 替换为 <span class="inlinecode"><span class="id" title="var">e</span></span>。
 
 <div class="paragraph"> </div>
 
-    For example: 
+    例如： 
 </div>
 <div class="code">
 
@@ -698,12 +647,12 @@ Forward reasoning starts from what is <i>given</i> (premises,
 </div>
 
 <div class="doc">
-<a id="lab163"></a><h4 class="section">Exercise: 3 stars, standard (nth_error_always_none)</h4>
+<a id="lab168"></a><h4 class="section">Exercise: 3 stars, standard (nth_error_always_none)</h4>
 
 <div class="paragraph"> </div>
 
- Use <span class="inlinecode"><span class="id" title="tactic">specialize</span></span> to prove the the following lemma, following the
-    model of <span class="inlinecode"><span class="id" title="var">specialize_example</span></span> above. Do not use <span class="inlinecode"><span class="id" title="tactic">induction</span></span>. 
+ 请仿照上面的 <span class="inlinecode"><span class="id" title="var">specialize_example</span></span>，使用 <span class="inlinecode"><span class="id" title="tactic">specialize</span></span> 来证明以下引理。
+    不要使用 <span class="inlinecode"><span class="id" title="tactic">induction</span></span>。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="nth_error_always_none" class="idref" href="#nth_error_always_none"><span class="id" title="lemma">nth_error_always_none</span></a>: <span class="id" title="keyword">∀</span> (<a id="l:85" class="idref" href="#l:85"><span class="id" title="binder">l</span></a> : <a class="idref" href="Poly.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>),<br/>
@@ -717,8 +666,8 @@ Forward reasoning starts from what is <i>given</i> (premises,
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- Using <span class="inlinecode"><span class="id" title="tactic">specialize</span></span> before <span class="inlinecode"><span class="id" title="tactic">apply</span></span> gives us yet another way to
-    control where <span class="inlinecode"><span class="id" title="tactic">apply</span></span> does its work. 
+ 在 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 之前使用 <span class="inlinecode"><span class="id" title="tactic">specialize</span></span>，又为我们提供了另一种控制 <span class="inlinecode"><span class="id" title="tactic">apply</span></span>
+    在何处发挥作用的方式。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Example</span> <a id="trans_eq_example'''" class="idref" href="#trans_eq_example'''"><span class="id" title="definition">trans_eq_example'''</span></a> : <span class="id" title="keyword">∀</span> (<a id="a:87" class="idref" href="#a:87"><span class="id" title="binder">a</span></a> <a id="b:88" class="idref" href="#b:88"><span class="id" title="binder">b</span></a> <a id="c:89" class="idref" href="#c:89"><span class="id" title="binder">c</span></a> <a id="d:90" class="idref" href="#d:90"><span class="id" title="binder">d</span></a> <a id="e:91" class="idref" href="#e:91"><span class="id" title="binder">e</span></a> <a id="f:92" class="idref" href="#f:92"><span class="id" title="binder">f</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>),<br/>
@@ -734,46 +683,43 @@ Forward reasoning starts from what is <i>given</i> (premises,
 </div>
 
 <div class="doc">
-Things to note:
+注意事项：
 <ul class="doclist">
-<li> We can <span class="inlinecode"><span class="id" title="tactic">specialize</span></span> facts in the global context, not just
-      local hypotheses.
+<li> 我们可以对【全局语境|Global Context】中的事实使用 <span class="inlinecode"><span class="id" title="tactic">specialize</span></span>，
+      而不只是局部假设。
 
 </li>
-<li> The <span class="inlinecode"><span class="id" title="keyword">as</span>...</span> clause at the end tells <span class="inlinecode"><span class="id" title="tactic">specialize</span></span> how to name
-      the new hypothesis in this case. 
+<li> 末尾的 <span class="inlinecode"><span class="id" title="keyword">as</span>...</span> 子句会告诉 <span class="inlinecode"><span class="id" title="tactic">specialize</span></span> 在这种情况下如何命名新的假设。 
 
 </li>
 </ul>
 </div>
 
 <div class="doc">
-<a id="lab164"></a><h1 class="section">Varying the Induction Hypothesis</h1>
+<a id="lab169"></a><h1 class="section">变换归纳假设</h1>
 
 <div class="paragraph"> </div>
 
- Sometimes it is important to control the exact form of the
-    induction hypothesis when carrying out inductive proofs in Rocq.
-    In particular, we may need to be careful about which of the
-    assumptions we move (using <span class="inlinecode"><span class="id" title="tactic">intros</span></span>) from the goal to the context
-    before invoking the <span class="inlinecode"><span class="id" title="tactic">induction</span></span> tactic.
+ 在 Rocq 中做【归纳证明|Inductive Proof】时，
+    控制归纳假设的确切形式有时很重要。
+    特别是在调用 <span class="inlinecode"><span class="id" title="tactic">induction</span></span> 之前，
+    可能需要小心选择用 <span class="inlinecode"><span class="id" title="tactic">intros</span></span> 将哪些假设从目标移到语境中。
 
 <div class="paragraph"> </div>
 
-    For example, suppose we want to show that <span class="inlinecode"><span class="id" title="var">double</span></span> is injective --
-    i.e., that it maps different arguments to different results:
+    例如，假设想证明 <span class="inlinecode"><span class="id" title="var">double</span></span> 是单射的：
+    它会将不同的【实参|Argument】映射到不同的结果。
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Theorem</span> <span class="id" title="var">double_injective</span>: <span class="id" title="keyword">∀</span> <span class="id" title="var">n</span> <span class="id" title="var">m</span>,<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">double</span> <span class="id" title="var">n</span> = <span class="id" title="var">double</span> <span class="id" title="var">m</span> →<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">n</span> = <span class="id" title="var">m</span>.
-</span>    The way we start this proof is a bit delicate: if we begin it with
+</span>    此证明的开头方式有点微妙：如果我们以
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">n</span>.
-</span>    then all will be well.  But if we begin it with introducing <i>both</i>
-    variables
+</span>    开始，那么一切都会顺利。但如果我们一开始就引入两个【变量|Variable】
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">m</span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">n</span>.
-</span>    we get stuck in the middle of the inductive case... 
+</span>    那么我们就会在归纳情况中途卡住... 
 </div>
 <div class="code">
 
@@ -791,9 +737,8 @@ Things to note:
 </div>
 
 <div class="doc">
-At this point, the induction hypothesis (<span class="inlinecode"><span class="id" title="var">IHn'</span></span>) does <i>not</i> give us
-    <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m'</span></span> -- there is an extra <span class="inlinecode"><span class="id" title="var">S</span></span> in the way -- so the goal is
-    not provable. 
+此时，归纳假设 <span class="inlinecode"><span class="id" title="var">IHn'</span></span> 【不会】给出 <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m'</span></span>：会有个额外的 <span class="inlinecode"><span class="id" title="var">S</span></span> 阻碍。
+    因此该目标无法证明。 
 </div>
 <div class="code">
 
@@ -801,33 +746,30 @@ At this point, the induction hypothesis (<span class="inlinecode"><span class="i
 </div>
 
 <div class="doc">
-What went wrong? 
+哪里出了问题？ 
 <div class="paragraph"> </div>
 
- The problem is that, at the point where we invoke the
-    induction hypothesis, we have already introduced <span class="inlinecode"><span class="id" title="var">m</span></span> into the
-    context -- intuitively, we have told Rocq, "Let's consider some
-    particular <span class="inlinecode"><span class="id" title="var">n</span></span> and <span class="inlinecode"><span class="id" title="var">m</span></span>..." and we now have to prove that, if
-    <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> for <i>these particular</i> <span class="inlinecode"><span class="id" title="var">n</span></span> and <span class="inlinecode"><span class="id" title="var">m</span></span>, then
-    <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>.
+ 问题在于，调用归纳假设的地方已经把 <span class="inlinecode"><span class="id" title="var">m</span></span> 引入语境中。
+    直观上，我们已经告诉 Rocq「考虑具体的 <span class="inlinecode"><span class="id" title="var">n</span></span> 和 <span class="inlinecode"><span class="id" title="var">m</span></span>...」。
+    现在必须为那些【具体的】 <span class="inlinecode"><span class="id" title="var">n</span></span> 和 <span class="inlinecode"><span class="id" title="var">m</span></span> 证明 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>，
+    然后才有 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
 
 <div class="paragraph"> </div>
 
-    The next tactic, <span class="inlinecode"><span class="id" title="tactic">induction</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> says to Rocq: We are going to show
-    the goal by induction on <span class="inlinecode"><span class="id" title="var">n</span></span>.  That is, we are going to prove, for
-    <i>all</i> <span class="inlinecode"><span class="id" title="var">n</span></span>, that the proposition
+    下一个策略 <span class="inlinecode"><span class="id" title="tactic">induction</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 告诉 Rocq：对 <span class="inlinecode"><span class="id" title="var">n</span></span> 归纳来证明该目标。
+    即要证明对【所有的】 <span class="inlinecode"><span class="id" title="var">n</span></span>，命题
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> = "if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>, then <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>"
+<li> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> = 「若 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>，则 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>」
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    holds, by showing
+    成立，需通过证明
 
 <div class="paragraph"> </div>
 
@@ -836,7 +778,7 @@ What went wrong?
 
 <div class="paragraph"> </div>
 
-         (i.e., "if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">O</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> then <span class="inlinecode"><span class="id" title="var">O</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>") and
+        （即，若「<span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">O</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 则 <span class="inlinecode"><span class="id" title="var">O</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>」）和
 
 <div class="paragraph"> </div>
 
@@ -846,81 +788,77 @@ What went wrong?
 
 <div class="paragraph"> </div>
 
-        (i.e., "if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> then <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>" implies "if
-        <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> then <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>").
+        （即，若「<span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 则 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>」蕴含
+        「若 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 则 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>」）来得出。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    If we look closely at the second statement, it is saying something
-    rather strange: that, for a <i>particular</i> <span class="inlinecode"><span class="id" title="var">m</span></span>, if we know
+    如果仔细观察第二个语句，会发现它说了奇怪的事情：
+    对于一个【具体的】 <span class="inlinecode"><span class="id" title="var">m</span></span>，若知道
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> "if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> then <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>"
+<li> 「若 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 则 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>」
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    then we can prove
+    那么我们就能证明
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> "if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> then <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>".
+<li> 「若 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 则 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>」。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    To see why this is strange, let's think of a particular <span class="inlinecode"><span class="id" title="var">m</span></span> --
-    say, <span class="inlinecode">5</span>.  The statement is then saying that, if we know
+    要理解为什么它很奇怪，我们来考虑一个具体的 <span class="inlinecode"><span class="id" title="var">m</span></span> --
+    比如说 <span class="inlinecode">5</span>。该语句就会这样说：如果我们知道
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">Q</span></span> = "if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">10</span> then <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">5</span>"
+<li> <span class="inlinecode"><span class="id" title="var">Q</span></span> = 「若 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">10</span> 则 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">5</span>」
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    then we can prove
+    那么我们就能证明
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">R</span></span> = "if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode">10</span> then <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">5</span>".
+<li> <span class="inlinecode"><span class="id" title="var">R</span></span> = 「若 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode">10</span> 则 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">5</span>」。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    But knowing <span class="inlinecode"><span class="id" title="var">Q</span></span> doesn't give us any help at all with proving <span class="inlinecode"><span class="id" title="var">R</span></span>!
-    If we tried to prove <span class="inlinecode"><span class="id" title="var">R</span></span> from <span class="inlinecode"><span class="id" title="var">Q</span></span>, we would start with something
-    like "Suppose <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode">10</span>..." but then we'd be stuck:
-    knowing that <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> is <span class="inlinecode">10</span> tells us nothing helpful about
-    whether <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> is <span class="inlinecode">10</span> (indeed, it strongly suggests that
-    <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> is <i>not</i> <span class="inlinecode">10</span>!!), so <span class="inlinecode"><span class="id" title="var">Q</span></span> is useless. 
+    但是知道 <span class="inlinecode"><span class="id" title="var">Q</span></span> 对于证明 <span class="inlinecode"><span class="id" title="var">R</span></span> 来说并没有任何帮助！如果我们试着根据 <span class="inlinecode"><span class="id" title="var">Q</span></span>
+    证明 <span class="inlinecode"><span class="id" title="var">R</span></span>，就会以「假设 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode">10</span>...」这样的句子开始，
+    不过之后我们就会卡住：知道 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> 为 <span class="inlinecode">10</span> 并不能告诉我们
+    <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 是否为 <span class="inlinecode">10</span>。（实际上，它强烈地表示 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 【不是】 <span class="inlinecode">10</span>！）
+    因此 <span class="inlinecode"><span class="id" title="var">Q</span></span> 是没有用的。 
 <div class="paragraph"> </div>
 
- Trying to carry out this proof by induction on <span class="inlinecode"><span class="id" title="var">n</span></span> when <span class="inlinecode"><span class="id" title="var">m</span></span> is
-    already in the context doesn't work because we are then trying to
-    prove a statement involving <i>every</i> <span class="inlinecode"><span class="id" title="var">n</span></span> but just a <i>particular</i>
-    <span class="inlinecode"><span class="id" title="var">m</span></span>. 
+ 当 <span class="inlinecode"><span class="id" title="var">m</span></span> 已在语境中时，试图对 <span class="inlinecode"><span class="id" title="var">n</span></span> 做归纳来完成此证明是行不通的。
+    之后要证明的是涉及【每一个】 <span class="inlinecode"><span class="id" title="var">n</span></span> 的命题，而不只是【特定的】 <span class="inlinecode"><span class="id" title="var">m</span></span>。 
 <div class="paragraph"> </div>
 
- A successful proof of <span class="inlinecode"><span class="id" title="var">double_injective</span></span> keeps <span class="inlinecode"><span class="id" title="var">m</span></span> universally
-    quantified in the goal statement at the point where the
-    <span class="inlinecode"><span class="id" title="tactic">induction</span></span> tactic is invoked on <span class="inlinecode"><span class="id" title="var">n</span></span>: 
+ 对 <span class="inlinecode"><span class="id" title="var">double_injective</span></span> 的成功证明会在对 <span class="inlinecode"><span class="id" title="var">n</span></span> 调用 <span class="inlinecode"><span class="id" title="tactic">induction</span></span> 策略时，
+    让 <span class="inlinecode"><span class="id" title="var">m</span></span> 在【目标语句|Goal Statement】中保持【全称量化|Universally Quantified】： 
 </div>
 <div class="code">
 
@@ -937,11 +875,10 @@ What went wrong?
 </div>
 
 <div class="doc">
-Notice that both the goal and the induction hypothesis are
-    different this time: the goal asks us to prove something more
-    general (i.e., we must prove the statement for <i>every</i> <span class="inlinecode"><span class="id" title="var">m</span></span>), but
-    the induction hypothesis <span class="inlinecode"><span class="id" title="var">IH'</span></span> is correspondingly more flexible,
-    allowing us to choose any <span class="inlinecode"><span class="id" title="var">m</span></span> we like when we apply it. 
+注意，此时的证明目标和归纳假设是不同的。
+    证明目标要求证明更一般的事情：为【每一个】 <span class="inlinecode"><span class="id" title="var">m</span></span> 证明该语句。
+    归纳假设 <span class="inlinecode"><span class="id" title="var">IH</span></span> 相应地更加灵活，
+    允许我们在应用归纳假设时选择任何想要的 <span class="inlinecode"><span class="id" title="var">m</span></span>。 
 </div>
 <div class="code">
 <br/>
@@ -949,9 +886,8 @@ Notice that both the goal and the induction hypothesis are
 </div>
 
 <div class="doc">
-Now we've chosen a particular <span class="inlinecode"><span class="id" title="var">m</span></span> and introduced the assumption
-    that <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>.  Since we are doing a case analysis on
-    <span class="inlinecode"><span class="id" title="var">n</span></span>, we also need a case analysis on <span class="inlinecode"><span class="id" title="var">m</span></span> to keep the two in sync. 
+现在我们选择了一个具体的 <span class="inlinecode"><span class="id" title="var">m</span></span> 并引入了假设 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
+    由于我们对 <span class="inlinecode"><span class="id" title="var">n</span></span> 做了分类讨论，因此还要对 <span class="inlinecode"><span class="id" title="var">m</span></span> 做分类讨论来保持两边「同步」。 
 </div>
 <div class="code">
 
@@ -961,7 +897,7 @@ Now we've chosen a particular <span class="inlinecode"><span class="id" title="v
 </div>
 
 <div class="doc">
-The 0 case is trivial: 
+0 的情况很显然： 
 </div>
 <div class="code">
 <br/>
@@ -971,13 +907,11 @@ The 0 case is trivial:
 </div>
 
 <div class="doc">
-Since we are now in the second branch of the <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>, the
-    <span class="inlinecode"><span class="id" title="var">m'</span></span> mentioned in the context is the predecessor of the <span class="inlinecode"><span class="id" title="var">m</span></span> we
-    started out talking about.  Since we are also in the <span class="inlinecode"><span class="id" title="var">S</span></span> branch of
-    the induction, this is perfect: if we instantiate the generic <span class="inlinecode"><span class="id" title="var">m</span></span>
-    in the IH with the current <span class="inlinecode"><span class="id" title="var">m'</span></span> (this instantiation is performed
-    automatically by the <span class="inlinecode"><span class="id" title="tactic">apply</span></span> in the next step), then <span class="inlinecode"><span class="id" title="var">IHn'</span></span> gives
-    us exactly what we need to finish the proof. 
+到这里，由于在 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 的第二个分支中，
+    语境中的 <span class="inlinecode"><span class="id" title="var">m'</span></span> 就是我们开始讨论的 <span class="inlinecode"><span class="id" title="var">m</span></span> 的前趋。
+    我们也在归纳的 <span class="inlinecode"><span class="id" title="var">S</span></span> 分支中，这正合适。
+    若在归纳假设中用当前的 <span class="inlinecode"><span class="id" title="var">m'</span></span>（此实例由下一步的 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 自动产生）
+    实例化一般的 <span class="inlinecode"><span class="id" title="var">m</span></span>，那么 <span class="inlinecode"><span class="id" title="var">IHn'</span></span> 就刚好能给出结束此证明所需的东西。 
 </div>
 <div class="code">
 
@@ -985,15 +919,12 @@ Since we are now in the second branch of the <span class="inlinecode"><span clas
 </div>
 
 <div class="doc">
-The thing to take away from all this is that you need to be
-    careful, when using induction, that you are not trying to prove
-    something too specific: When proving a property quantified over
-    variables <span class="inlinecode"><span class="id" title="var">n</span></span> and <span class="inlinecode"><span class="id" title="var">m</span></span> by induction on <span class="inlinecode"><span class="id" title="var">n</span></span>, it is sometimes crucial
-    to leave <span class="inlinecode"><span class="id" title="var">m</span></span> "generic." 
+要点是：使用归纳时要小心，不要试图证明过于具体的东西。
+    当对 <span class="inlinecode"><span class="id" title="var">n</span></span> 归纳，来证明一个在 <span class="inlinecode"><span class="id" title="var">n</span></span> 和 <span class="inlinecode"><span class="id" title="var">m</span></span> 上量化的【性质|Property】时，
+    让 <span class="inlinecode"><span class="id" title="var">m</span></span> 保持「【通用|Generic】」有时至关重要。 
 <div class="paragraph"> </div>
 
- The following exercise, which further strengthens the link between
-    <span class="inlinecode">=?</span> and <span class="inlinecode">=</span>, follows the same pattern. <a id="lab165"></a><h4 class="section">Exercise: 2 stars, standard (eqb_true)</h4>
+ 以下练习进一步强化了 <span class="inlinecode">=?</span> 与 <span class="inlinecode">=</span> 之间的联系，并遵循相同的模式。 <a id="lab170"></a><h4 class="section">Exercise: 2 stars, standard (eqb_true)</h4>
 
 </div>
 <div class="code">
@@ -1007,10 +938,9 @@ The thing to take away from all this is that you need to be
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab166"></a><h4 class="section">Exercise: 2 stars, advanced, optional (eqb_true_informal)</h4>
- Give a careful informal proof of <span class="inlinecode"><span class="id" title="var">eqb_true</span></span>, stating the induction
-    hypothesis explicitly and being as explicit as possible about
-    quantifiers, everywhere. 
+<a id="lab171"></a><h4 class="section">Exercise: 2 stars, advanced, optional (eqb_true_informal)</h4>
+ 给出一个详细的 <span class="inlinecode"><span class="id" title="var">eqb_true</span></span> 非形式化证明，明确陈述归纳假设，
+    量词要尽可能明确。 
 </div>
 <div class="code">
 
@@ -1023,9 +953,9 @@ The thing to take away from all this is that you need to be
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab167"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (plus_n_n_injective)</h4>
- In addition to being careful about how you use <span class="inlinecode"><span class="id" title="tactic">intros</span></span>, practice
-    using "in" variants in this proof.  (Hint: use <span class="inlinecode"><span class="id" title="var">plus_n_Sm</span></span>.) 
+<a id="lab172"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (plus_n_n_injective)</h4>
+ 除了小心使用 <span class="inlinecode"><span class="id" title="tactic">intros</span></span>，还要练习
+    在本证明中使用「in」的变体。（提示：使用 <span class="inlinecode"><span class="id" title="var">plus_n_Sm</span></span>。）
 </div>
 <div class="code">
 <span class="id" title="keyword">Theorem</span> <a id="plus_n_n_injective" class="idref" href="#plus_n_n_injective"><span class="id" title="lemma">plus_n_n_injective</span></a> : <span class="id" title="keyword">∀</span> <a id="n:99" class="idref" href="#n:99"><span class="id" title="binder">n</span></a> <a id="m:100" class="idref" href="#m:100"><span class="id" title="binder">m</span></a>,<br/>
@@ -1039,11 +969,9 @@ The thing to take away from all this is that you need to be
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- The strategy of doing fewer <span class="inlinecode"><span class="id" title="tactic">intros</span></span> before an <span class="inlinecode"><span class="id" title="tactic">induction</span></span> to
-    obtain a more general IH doesn't always work; sometimes some
-    <i>rearrangement</i> of quantified variables is needed.  Suppose, for
-    example, that we wanted to prove <span class="inlinecode"><span class="id" title="var">double_injective</span></span> by induction
-    on <span class="inlinecode"><span class="id" title="var">m</span></span> instead of <span class="inlinecode"><span class="id" title="var">n</span></span>. 
+ 在 <span class="inlinecode"><span class="id" title="tactic">induction</span></span> 之前做一点 <span class="inlinecode"><span class="id" title="tactic">intros</span></span>，以获得更一般的归纳假设，并非总是奏效。
+    有时需要对量化的变量做一下【重排】。例如，假设想通过对 <span class="inlinecode"><span class="id" title="var">m</span></span>
+    而非 <span class="inlinecode"><span class="id" title="var">n</span></span> 归纳来证明 <span class="inlinecode"><span class="id" title="var">double_injective</span></span>。 
 </div>
 <div class="code">
 
@@ -1058,30 +986,23 @@ The thing to take away from all this is that you need to be
 &nbsp;&nbsp;- <span class="comment">(*&nbsp;m&nbsp;=&nbsp;S&nbsp;m'&nbsp;*)</span> <span class="id" title="tactic">intros</span> <span class="id" title="var">eq</span>. <span class="id" title="tactic">destruct</span> <span class="id" title="var">n</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">n'</span>] <span class="id" title="var">eqn</span>:<span class="id" title="var">E</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;n&nbsp;=&nbsp;O&nbsp;*)</span> <span class="id" title="tactic">discriminate</span> <span class="id" title="var">eq</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;n&nbsp;=&nbsp;S&nbsp;n'&nbsp;*)</span> <span class="id" title="tactic">f_equal</span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;We&nbsp;are&nbsp;stuck&nbsp;here,&nbsp;just&nbsp;like&nbsp;before.&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;和前面一样，又卡在这儿了。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Abort</span>.<br/>
 </div>
 
 <div class="doc">
-The problem is that, to do induction on <span class="inlinecode"><span class="id" title="var">m</span></span>, we must first
-    introduce <span class="inlinecode"><span class="id" title="var">n</span></span>.  (If we simply say <span class="inlinecode"><span class="id" title="tactic">induction</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> without
-    introducing anything first, Rocq will automatically introduce <span class="inlinecode"><span class="id" title="var">n</span></span>
-    for us!)  
+问题在于：要对 <span class="inlinecode"><span class="id" title="var">m</span></span> 归纳，首先必须对 <span class="inlinecode"><span class="id" title="var">n</span></span> 归纳。
+    （若不引入任何东西就执行 <span class="inlinecode"><span class="id" title="tactic">induction</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>，Rocq 会自动引入 <span class="inlinecode"><span class="id" title="var">n</span></span>！） 
 <div class="paragraph"> </div>
 
- What can we do about this?  One possibility is to rewrite the
-    statement of the lemma so that <span class="inlinecode"><span class="id" title="var">m</span></span> is quantified before <span class="inlinecode"><span class="id" title="var">n</span></span>.  This
-    works, but it's not nice: We don't want to have to twist the
-    statements of lemmas to fit the needs of a particular strategy for
-    proving them!  Rather we want to state them in the clearest and
-    most natural way. 
+ 可以对它做什么？一种可能是改写该引理的陈述，让 <span class="inlinecode"><span class="id" title="var">m</span></span> 在 <span class="inlinecode"><span class="id" title="var">n</span></span> 之前量化。
+    这样可行，但不够好：我们不想为适应具体证明策略而调整引理陈述。
+    我们更想以最清晰自然的方式陈述它。 
 <div class="paragraph"> </div>
 
- What we can do instead is to first introduce all the quantified
-    variables and then <i>re-generalize</i> one or more of them,
-    selectively taking variables out of the context and putting them
-    back at the beginning of the goal.  The <span class="inlinecode"><span class="id" title="tactic">generalize</span></span> <span class="inlinecode"><span class="id" title="tactic">dependent</span></span>
-    tactic does this. 
+ 可以先引入所有量化的变量，再【重新一般化|re-generalize】其中的一个或几个：
+    选择性地从语境中挑出几个变量，放回证明目标的开始处。
+    用 <span class="inlinecode"><span class="id" title="tactic">generalize</span></span> <span class="inlinecode"><span class="id" title="tactic">dependent</span></span> 策略就能做到。
 </div>
 <div class="code">
 
@@ -1090,10 +1011,9 @@ The problem is that, to do induction on <span class="inlinecode"><span class="id
 &nbsp;&nbsp;<a class="idref" href="Tactics.html#n:103"><span class="id" title="variable">n</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Tactics.html#m:104"><span class="id" title="variable">m</span></a>.<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">m</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">n</span></span>&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">m</span></span>&nbsp;are&nbsp;both&nbsp;in&nbsp;the&nbsp;context&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">n</span></span>&nbsp;和&nbsp;<span class="inlinecode"><span class="id" title="var">m</span></span>&nbsp;都在语境中&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">generalize</span> <span class="id" title="tactic">dependent</span> <span class="id" title="var">n</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Now&nbsp;<span class="inlinecode"><span class="id" title="var">n</span></span>&nbsp;is&nbsp;back&nbsp;in&nbsp;the&nbsp;goal&nbsp;and&nbsp;we&nbsp;can&nbsp;do&nbsp;induction&nbsp;on<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="inlinecode"><span class="id" title="var">m</span></span>&nbsp;and&nbsp;get&nbsp;a&nbsp;sufficiently&nbsp;general&nbsp;IH.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;现在&nbsp;<span class="inlinecode"><span class="id" title="var">n</span></span>&nbsp;回到了目标中，可以对&nbsp;<span class="inlinecode"><span class="id" title="var">m</span></span>&nbsp;归纳并得到足够一般的归纳假设了。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">m</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">m'</span> <span class="id" title="var">IHm'</span>].<br/>
 &nbsp;&nbsp;- <span class="comment">(*&nbsp;m&nbsp;=&nbsp;O&nbsp;*)</span> <span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">eq</span>. <span class="id" title="tactic">destruct</span> <span class="id" title="var">n</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">n'</span>] <span class="id" title="var">eqn</span>:<span class="id" title="var">E</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;n&nbsp;=&nbsp;O&nbsp;*)</span> <span class="id" title="tactic">reflexivity</span>.<br/>
@@ -1105,82 +1025,73 @@ The problem is that, to do induction on <span class="inlinecode"><span class="id
 </div>
 
 <div class="doc">
-Let's look at an informal proof of this theorem.  Note that
-    the proposition we prove by induction leaves <span class="inlinecode"><span class="id" title="var">n</span></span> quantified,
-    corresponding to the use of generalize dependent in our formal
-    proof.
+来看此定理的非形式化证明。
+    注意：保持 <span class="inlinecode"><span class="id" title="var">n</span></span> 的量化状态、并通过归纳证明的命题，
+    对应于形式化证明中依赖的一般化。
 
 <div class="paragraph"> </div>
 
-    <i>Theorem</i>: For any nats <span class="inlinecode"><span class="id" title="var">n</span></span> and <span class="inlinecode"><span class="id" title="var">m</span></span>, if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>, then
-      <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>.
+    【定理】：对于任何自然数 <span class="inlinecode"><span class="id" title="var">n</span></span> 和 <span class="inlinecode"><span class="id" title="var">m</span></span>，若 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>，则 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
 
 <div class="paragraph"> </div>
 
-    <i>Proof</i>: Let <span class="inlinecode"><span class="id" title="var">m</span></span> be a <span class="inlinecode"><span class="id" title="var">nat</span></span>. We prove by induction on <span class="inlinecode"><span class="id" title="var">m</span></span> that, for
-      any <span class="inlinecode"><span class="id" title="var">n</span></span>, if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> then <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>.
+    【证明】：令 <span class="inlinecode"><span class="id" title="var">m</span></span> 为一个 <span class="inlinecode"><span class="id" title="var">nat</span></span>。对 <span class="inlinecode"><span class="id" title="var">m</span></span> 归纳。
+    需要证明：对任何 <span class="inlinecode"><span class="id" title="var">n</span></span>，若 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>，则 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> First, suppose <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>, and suppose <span class="inlinecode"><span class="id" title="var">n</span></span> is a number such
-        that <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>.  We must show that <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>.
+<li> 首先，设 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>，而 <span class="inlinecode"><span class="id" title="var">n</span></span> 是一个数使得 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
+        我们必须证明 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>。
 
 <div class="paragraph"> </div>
 
-        Since <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>, by the definition of <span class="inlinecode"><span class="id" title="var">double</span></span> we have <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span>
-        <span class="inlinecode">0</span>.  There are two cases to consider for <span class="inlinecode"><span class="id" title="var">n</span></span>.  If <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span> we are
-        done, since <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">n</span></span>, as required.  Otherwise, if <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span>
-        for some <span class="inlinecode"><span class="id" title="var">n'</span></span>, we derive a contradiction: by the definition of
-        <span class="inlinecode"><span class="id" title="var">double</span></span>, we can calculate <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>))</span>, but
-        this contradicts the assumption that <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>.
+        由于 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>，根据 <span class="inlinecode"><span class="id" title="var">double</span></span> 的定义，我们有 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>。此时对于 <span class="inlinecode"><span class="id" title="var">n</span></span>
+        需要考虑两种情况。若 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>，则得证，因为 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">n</span></span>，正如所需。
+        否则，若对于某个 <span class="inlinecode"><span class="id" title="var">n'</span></span> 有 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span>，我们就会导出矛盾：根据 <span class="inlinecode"><span class="id" title="var">double</span></span>
+        的定义，我们可得出 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>))</span>，但它与 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>
+        相矛盾。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Second, suppose <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span> and that <span class="inlinecode"><span class="id" title="var">n</span></span> is again a number such
-        that <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>.  We must show that <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>, with
-        the induction hypothesis that for every number <span class="inlinecode"><span class="id" title="var">s</span></span>, if <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode">=</span>
-        <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span> then <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m'</span></span>.
+<li> 其次，设 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>，而 <span class="inlinecode"><span class="id" title="var">n</span></span> 同样是一个数使得 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
+        我们必须证明 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>，根据归纳假设，对于任何数 <span class="inlinecode"><span class="id" title="var">s</span></span>，若
+        <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>，则 <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m'</span></span>。
 
 <div class="paragraph"> </div>
 
-        By the fact that <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span> and the definition of <span class="inlinecode"><span class="id" title="var">double</span></span>, we
-        have <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m'</span>))</span>.  There are two cases to
-        consider for <span class="inlinecode"><span class="id" title="var">n</span></span>.
+        根据 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span> 的事实以及 <span class="inlinecode"><span class="id" title="var">double</span></span> 的定义我们有 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m'</span>))</span>。
+        此时对于 <span class="inlinecode"><span class="id" title="var">n</span></span> 需要考虑两种情况。
 
 <div class="paragraph"> </div>
 
-        If <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>, then by definition <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>, a contradiction.
+        若 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span>，则根据 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">0</span> 的定义会得出矛盾。
 
 <div class="paragraph"> </div>
 
-        Thus, we may assume that <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> for some <span class="inlinecode"><span class="id" title="var">n'</span></span>, and again by
-        the definition of <span class="inlinecode"><span class="id" title="var">double</span></span> we have <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>))</span> <span class="inlinecode">=</span>
-        <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m'</span>))</span>, which implies by injectivity that <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span>
-        <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>.  Instantiating the induction hypothesis with <span class="inlinecode"><span class="id" title="var">n'</span></span> thus
-        allows us to conclude that <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m'</span></span>, and it follows immediately
-        that <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>.  Since <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">n</span></span> and <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>, this is just
-        what we wanted to show. <font size=-2>&#9744;</font> 
+        故存在 <span class="inlinecode"><span class="id" title="var">n'</span></span> 使得 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span>。再次根据 <span class="inlinecode"><span class="id" title="var">double</span></span> 之定义，可得 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span>
+        <span class="inlinecode">(<span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n'</span>))</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">S</span></span> <span class="inlinecode">(<span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m'</span>))</span>。再由构造子单射可知 <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span>
+        <span class="inlinecode"><span class="id" title="var">double</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>。以<span class="inlinecode"><span class="id" title="var">n'</span></span> 代入归纳假设，推得 <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m'</span></span>，故显然 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>，
+        因此 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">n</span></span>，<span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>，所以原命题得证。 <font size=-2>&#9744;</font> 
 
 </li>
 </ul>
 </div>
 
 <div class="doc">
-<a id="lab168"></a><h1 class="section">Rewriting with conditional statements</h1>
+<a id="lab173"></a><h1 class="section">用条件语句改写</h1>
 
 <div class="paragraph"> </div>
 
- Suppose that we want to show that <span class="inlinecode"><span class="id" title="var">plus</span></span> is the inverse of
-    <span class="inlinecode"><span class="id" title="var">minus</span></span>.  Since we are working with natural numbers, we need an
-    assumption to prevent <span class="inlinecode"><span class="id" title="var">minus</span></span> from truncating its result. With
-    this assumption, the induction hypothesis becomes <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">n'</span></span>
-    <span class="inlinecode">&lt;=?</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span> <span class="inlinecode">→</span> <span class="inlinecode">(<span class="id" title="var">m</span></span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>.  The beginning of the proof
-    uses techniques we have already seen -- in particular, notice how
-    we induct on <span class="inlinecode"><span class="id" title="var">n</span></span> before introducing <span class="inlinecode"><span class="id" title="var">m</span></span>, so that the induction
-    hypothesis becomes sufficiently general. 
+ 假设想证明 <span class="inlinecode"><span class="id" title="var">plus</span></span> 是 <span class="inlinecode"><span class="id" title="var">minus</span></span> 的【逆|Inverse】。
+    由于处理的是自然数，需要一个假设来防止 <span class="inlinecode"><span class="id" title="var">minus</span></span> 【截断|Truncate】
+    其结果。有了这个假设，归纳假设就变成了
+    <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">&lt;=?</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span> <span class="inlinecode">→</span> <span class="inlinecode">(<span class="id" title="var">m</span></span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
+    证明开头使用了已见过的技术。
+    特别注意：是在引入 <span class="inlinecode"><span class="id" title="var">m</span></span> 之前对 <span class="inlinecode"><span class="id" title="var">n</span></span> 做归纳，
+    因此归纳假设会变得足够一般。 
 </div>
 <div class="code">
 
@@ -1203,14 +1114,14 @@ Let's look at an informal proof of this theorem.  Note that
 </div>
 
 <div class="doc">
-At this point, we need to show <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">((<span class="id" title="var">m'</span></span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span> from
-    the assumption <span class="inlinecode">(<span class="id" title="var">n'</span></span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">m'</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span>.  We could use the <span class="inlinecode"><span class="id" title="tactic">assert</span></span>
-    tactic to prove <span class="inlinecode">(<span class="id" title="var">m'</span></span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m'</span></span> from the induction
-    hypothesis. However, we can also just use <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> directly: if
-    we rewrite with a conditional statement of the form <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">b</span></span>,
-    then Rocq tries to rewrite with <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">b</span></span>, and then asks us to prove
-    <span class="inlinecode"><span class="id" title="var">P</span></span> in a new subgoal.  If the statement has more than one
-    assumption, then we get one subgoal for each assumption. 
+此时，需要根据假设 <span class="inlinecode">(<span class="id" title="var">n'</span></span> <span class="inlinecode">&lt;=?</span> <span class="inlinecode"><span class="id" title="var">m'</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span>
+    证明 <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">((<span class="id" title="var">m'</span></span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">m'</span></span>。可以用 <span class="inlinecode"><span class="id" title="tactic">assert</span></span> 策略，
+    根据归纳假设证明 <span class="inlinecode">(<span class="id" title="var">m'</span></span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">n'</span>)</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">n'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m'</span></span>。
+    也可以直接用 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>：
+    若用形如 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">b</span></span> 的【条件语句|Conditional Statement】改写，
+    Rocq 会尝试用 <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">b</span></span> 改写，
+    然后要求我们在新的子目标中证明 <span class="inlinecode"><span class="id" title="var">P</span></span>。
+    若该语句有多个假设，则每个假设都会产生一个子目标。 
 </div>
 <div class="code">
 
@@ -1221,8 +1132,8 @@ At this point, we need to show <span class="inlinecode"><span class="id" title="
 </div>
 
 <div class="doc">
-<a id="lab169"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (gen_dep_practice)</h4>
- Prove this by induction on <span class="inlinecode"><span class="id" title="var">l</span></span>. 
+<a id="lab174"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (gen_dep_practice)</h4>
+ 请对 <span class="inlinecode"><span class="id" title="var">l</span></span> 归纳来证明它。 
 </div>
 <div class="code">
 
@@ -1236,17 +1147,16 @@ At this point, we need to show <span class="inlinecode"><span class="id" title="
 
 
 <div class="doc">
-<a id="lab170"></a><h1 class="section">Unfolding Definitions</h1>
+<a id="lab175"></a><h1 class="section">展开定义</h1>
 
 <div class="paragraph"> </div>
 
- It sometimes happens that we need to manually unfold a name that
-    has been introduced by a <span class="inlinecode"><span class="id" title="keyword">Definition</span></span> so that we can manipulate
-    the expression it stands for.
+ 有时需要手动展开由 <span class="inlinecode"><span class="id" title="keyword">Definition</span></span> 引入的名称，
+    以便操作它所表示的表达式。
 
 <div class="paragraph"> </div>
 
-    For example, if we define... 
+    例如，若定义... 
 </div>
 <div class="code">
 
@@ -1254,7 +1164,7 @@ At this point, we need to show <span class="inlinecode"><span class="id" title="
 </div>
 
 <div class="doc">
-...and try to prove a simple fact about <span class="inlinecode"><span class="id" title="var">square</span></span>... 
+...并试图证明一个关于 <span class="inlinecode"><span class="id" title="var">square</span></span> 的简单事实... 
 </div>
 <div class="code">
 
@@ -1265,13 +1175,12 @@ At this point, we need to show <span class="inlinecode"><span class="id" title="
 </div>
 
 <div class="doc">
-...we appear to be stuck: <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> doesn't simplify anything, and
-    since we haven't proved any other facts about <span class="inlinecode"><span class="id" title="var">square</span></span>, there is
-    nothing we can <span class="inlinecode"><span class="id" title="tactic">apply</span></span> or <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> with. 
+...那么会卡住：<span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 无法化简任何东西。
+    我们尚未证明任何关于 <span class="inlinecode"><span class="id" title="var">square</span></span> 的事实，
+    也就没有任何可以用来 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 或 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> 的东西。 
 <div class="paragraph"> </div>
 
- To make progress, we can manually <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> the definition of
-    <span class="inlinecode"><span class="id" title="var">square</span></span>: 
+ 为此，我们可以手动用 <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> 展开 <span class="inlinecode"><span class="id" title="var">square</span></span> 的定义： 
 </div>
 <div class="code">
 
@@ -1279,11 +1188,9 @@ At this point, we need to show <span class="inlinecode"><span class="id" title="
 </div>
 
 <div class="doc">
-Now we have plenty to work with: both sides of the equality are
-    expressions involving multiplication, and we have lots of facts
-    about multiplication at our disposal.  In particular, we know that
-    it is commutative and associative, and from these it is not hard
-    to finish the proof. 
+现在我们有很多工作要做：等式两边都是涉及乘法的表达式，
+    而关于乘法的事实很多。特别是，我们知道它满足交换律和结合律，
+    该引理据此不难证明。 
 </div>
 <div class="code">
 
@@ -1295,15 +1202,12 @@ Now we have plenty to work with: both sides of the equality are
 </div>
 
 <div class="doc">
-At this point, a bit deeper discussion of unfolding and
-    simplification is in order.
+现在，是时候讨论下展开和化简了。
 
 <div class="paragraph"> </div>
 
-    We already have observed that tactics like <span class="inlinecode"><span class="id" title="tactic">simpl</span></span>, <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>,
-    and <span class="inlinecode"><span class="id" title="tactic">apply</span></span> will often unfold the definitions of functions
-    automatically when this allows them to make progress.  For
-    example, if we define <span class="inlinecode"><span class="id" title="var">foo</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> to be the constant <span class="inlinecode">5</span>... 
+    已经观察到：像 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span>、<span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 和 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 这样的策略，
+    通常总会在需要时自动展开函数的定义。例如，若将 <span class="inlinecode"><span class="id" title="var">foo</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 定义为常量 <span class="inlinecode">5</span>... 
 </div>
 <div class="code">
 
@@ -1311,10 +1215,8 @@ At this point, a bit deeper discussion of unfolding and
 </div>
 
 <div class="doc">
-.... then the <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> in the following proof (or the
-    <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>, if we omit the <span class="inlinecode"><span class="id" title="tactic">simpl</span></span>) will unfold <span class="inlinecode"><span class="id" title="var">foo</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> to
-    <span class="inlinecode">(<span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode">5)</span> <span class="inlinecode"><span class="id" title="var">m</span></span> and further simplify this expression to just
-    <span class="inlinecode">5</span>. 
+...那么在以下证明中，<span class="inlinecode"><span class="id" title="tactic">simpl</span></span>（或 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>，若忽略 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span>）
+    会把 <span class="inlinecode"><span class="id" title="var">foo</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 展开为 <span class="inlinecode">(<span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode">5)</span> <span class="inlinecode"><span class="id" title="var">m</span></span>，并进一步化简为 <span class="inlinecode">5</span>。 
 </div>
 <div class="code">
 
@@ -1327,9 +1229,7 @@ At this point, a bit deeper discussion of unfolding and
 </div>
 
 <div class="doc">
-But this automatic unfolding is somewhat conservative.  For
-    example, if we define a slightly more complicated function
-    involving a pattern match... 
+然而，这种自动展开有些保守。例如，若我们用模式匹配定义稍微复杂点的函数... 
 </div>
 <div class="code">
 
@@ -1341,38 +1241,33 @@ But this automatic unfolding is somewhat conservative.  For
 </div>
 
 <div class="doc">
-...then the analogous proof will get stuck: 
+...那么类似的证明就会被卡住： 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Fact</span> <a id="silly_fact_2_FAILED" class="idref" href="#silly_fact_2_FAILED"><span class="id" title="lemma">silly_fact_2_FAILED</span></a> : <span class="id" title="keyword">∀</span> <a id="m:117" class="idref" href="#m:117"><span class="id" title="binder">m</span></a>, <a class="idref" href="Tactics.html#bar"><span class="id" title="definition">bar</span></a> <a class="idref" href="Tactics.html#m:117"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 1 <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Tactics.html#bar"><span class="id" title="definition">bar</span></a> (<a class="idref" href="Tactics.html#m:117"><span class="id" title="variable">m</span></a> <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 1) <a class="idref" href="Basics.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> 1.<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">m</span>.<br/>
-&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;Does&nbsp;nothing!&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;啥也没做！&nbsp;*)</span><br/>
 <span class="id" title="keyword">Abort</span>.<br/>
 </div>
 
 <div class="doc">
-The reason that <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> doesn't make progress here is that it
-    notices that, after tentatively unfolding <span class="inlinecode"><span class="id" title="var">bar</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>, it is left with
-    a match whose scrutinee, <span class="inlinecode"><span class="id" title="var">m</span></span>, is a variable, so the <span class="inlinecode"><span class="id" title="keyword">match</span></span> cannot
-    be simplified further.  It is not smart enough to notice that the
-    two branches of the <span class="inlinecode"><span class="id" title="keyword">match</span></span> are identical, so it gives up on
-    unfolding <span class="inlinecode"><span class="id" title="var">bar</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> and leaves it alone.
+<span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 没有进展的原因在于：
+    它注意到展开 <span class="inlinecode"><span class="id" title="var">bar</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 后会留下被匹配的 <span class="inlinecode"><span class="id" title="var">m</span></span>，这是一个变量，
+    因此 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 无法进一步化简。
+    它还没聪明到发现 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 的两个分支完全相同。
+    于是它会放弃展开 <span class="inlinecode"><span class="id" title="var">bar</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>。
 
 <div class="paragraph"> </div>
 
-    Similarly, tentatively unfolding <span class="inlinecode"><span class="id" title="var">bar</span></span> <span class="inlinecode">(<span class="id" title="var">m</span>+1)</span> leaves a <span class="inlinecode"><span class="id" title="keyword">match</span></span>
-    whose scrutinee is a function application (that cannot itself be
-    simplified, even after unfolding the definition of <span class="inlinecode">+</span>), so
-    <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> leaves it alone. 
+    类似地，展开 <span class="inlinecode"><span class="id" title="var">bar</span></span> <span class="inlinecode">(<span class="id" title="var">m</span>+1)</span> 会留下一个 <span class="inlinecode"><span class="id" title="keyword">match</span></span>，被匹配者是函数应用
+    （即它本身，即便展开 <span class="inlinecode">+</span> 的定义后也无法化简），因此 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 会留下它。 
 <div class="paragraph"> </div>
 
- At this point, there are two ways to make progress.  One is to use
-    <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> to break the proof into two cases, each focusing on a
-    more concrete choice of <span class="inlinecode"><span class="id" title="var">m</span></span> (<span class="inlinecode"><span class="id" title="var">O</span></span> vs <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span>).  In each case, the
-    <span class="inlinecode"><span class="id" title="keyword">match</span></span> inside of <span class="inlinecode"><span class="id" title="var">bar</span></span> can now make progress, and the proof is
-    easy to complete. 
+ 此时有两种方法可以继续。一种是用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 将证明分为两种情况，
+    每一种都关注于更具体的 <span class="inlinecode"><span class="id" title="var">m</span></span>（<span class="inlinecode"><span class="id" title="var">O</span></span> vs <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span>）。在这两种情况下，
+    <span class="inlinecode"><span class="id" title="var">bar</span></span> 中的 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 可以继续了，证明则很容易完成。 
 </div>
 <div class="code">
 
@@ -1386,13 +1281,11 @@ The reason that <span class="inlinecode"><span class="id" title="tactic">simpl</
 </div>
 
 <div class="doc">
-This approach works, but it depends on our recognizing that the
-    <span class="inlinecode"><span class="id" title="keyword">match</span></span> hidden inside <span class="inlinecode"><span class="id" title="var">bar</span></span> is what was preventing us from making
-    progress. 
+这种方法可行，不过依赖于我们能发现隐藏在 <span class="inlinecode"><span class="id" title="var">bar</span></span> 中的 <span class="inlinecode"><span class="id" title="keyword">match</span></span>
+    阻碍了证明的进展。 
 <div class="paragraph"> </div>
 
- A more straightforward way forward is to explicitly tell Rocq to
-    unfold <span class="inlinecode"><span class="id" title="var">bar</span></span>. 
+ 一种更直白的方式就是明确地告诉 Rocq 去展开 <span class="inlinecode"><span class="id" title="var">bar</span></span>。 
 </div>
 <div class="code">
 
@@ -1403,9 +1296,8 @@ This approach works, but it depends on our recognizing that the
 </div>
 
 <div class="doc">
-Now it is apparent that we are stuck on the <span class="inlinecode"><span class="id" title="keyword">match</span></span> expressions on
-    both sides of the <span class="inlinecode">=</span>, and we can use <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> to finish the
-    proof without thinking so hard. 
+现在很清楚：我们在 <span class="inlinecode">=</span> 两边的 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 上都卡住了。
+    不用多想就能用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 结束证明。 
 </div>
 <div class="code">
 
@@ -1416,18 +1308,17 @@ Now it is apparent that we are stuck on the <span class="inlinecode"><span class
 </div>
 
 <div class="doc">
-<a id="lab171"></a><h1 class="section">Using <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> on Compound Expressions</h1>
+<a id="lab176"></a><h1 class="section">对复合表达式使用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span></h1>
 
 <div class="paragraph"> </div>
 
- We have seen many examples where <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> is used to
-    perform case analysis of the value of some variable.  Sometimes we
-    need to reason by cases on the result of some <i>expression</i>.  We
-    can also do this with <span class="inlinecode"><span class="id" title="tactic">destruct</span></span>.
+ 我们已经见过许多用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 做情况分析来处理变量值的例子。
+    有时还需要根据某些【表达式】的结果来推理。也可以用
+    <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 来做这件事。
 
 <div class="paragraph"> </div>
 
-    Here are some examples: 
+    下面是一些示例：
 </div>
 <div class="code">
 
@@ -1447,24 +1338,21 @@ Now it is apparent that we are stuck on the <span class="inlinecode"><span class
 </div>
 
 <div class="doc">
-After unfolding <span class="inlinecode"><span class="id" title="var">sillyfun</span></span> in the above proof, we find that
-    we are stuck on <span class="inlinecode"><span class="id" title="keyword">if</span></span> <span class="inlinecode">(<span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode">3)</span> <span class="inlinecode"><span class="id" title="keyword">then</span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="keyword">else</span></span> <span class="inlinecode">...</span>.  But either
-    <span class="inlinecode"><span class="id" title="var">n</span></span> is equal to <span class="inlinecode">3</span> or it isn't, so we can use <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode">(<span class="id" title="var">eqb</span></span>
-    <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">3)</span> to let us reason about the two cases.
+在前面的证明中展开 <span class="inlinecode"><span class="id" title="var">sillyfun</span></span> 后，会卡在
+    <span class="inlinecode"><span class="id" title="keyword">if</span></span> <span class="inlinecode">(<span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode">3)</span> <span class="inlinecode"><span class="id" title="keyword">then</span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="keyword">else</span></span> <span class="inlinecode">...</span> 上。
+    但 <span class="inlinecode"><span class="id" title="var">n</span></span> 要么等于 <span class="inlinecode">3</span> 要么不等于，
+    因此可以用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode">(<span class="id" title="var">eqb</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">3)</span> 对这两种情况推理。
 
 <div class="paragraph"> </div>
 
-    In general, the <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> tactic can be used to perform case
-    analysis of the results of arbitrary computations.  If <span class="inlinecode"><span class="id" title="var">e</span></span> is an
-    expression whose type is some inductively defined type <span class="inlinecode"><span class="id" title="var">T</span></span>, then,
-    for each constructor <span class="inlinecode"><span class="id" title="var">c</span></span> of <span class="inlinecode"><span class="id" title="var">T</span></span>, <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">e</span></span> generates a subgoal
-    in which all occurrences of <span class="inlinecode"><span class="id" title="var">e</span></span> (in the goal and in the context)
-    are replaced by <span class="inlinecode"><span class="id" title="var">c</span></span>. 
+    通常，<span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 策略可用于对任何计算结果做情况分析。
+    若 <span class="inlinecode"><span class="id" title="var">e</span></span> 的类型是归纳定义的类型 <span class="inlinecode"><span class="id" title="var">T</span></span>，
+    则对 <span class="inlinecode"><span class="id" title="var">T</span></span> 的每个构造子 <span class="inlinecode"><span class="id" title="var">c</span></span>，<span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">e</span></span> 都会生成一个子目标。
+    目标和语境中所有的 <span class="inlinecode"><span class="id" title="var">e</span></span> 都会被替换成 <span class="inlinecode"><span class="id" title="var">c</span></span>。
 <div class="paragraph"> </div>
 
-<a id="lab172"></a><h4 class="section">Exercise: 3 stars, standard (combine_split)</h4>
- Here is an implementation of the <span class="inlinecode"><span class="id" title="tactic">split</span></span> function mentioned in
-    chapter <a href="Poly.html"><span class="inlineref">Poly</span></a>: 
+<a id="lab177"></a><h4 class="section">Exercise: 3 stars, standard (combine_split)</h4>
+ 以下是 <a href="Poly.html"><span class="inlineref">Poly</span></a> 一章中出现过的 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 函数的实现： 
 </div>
 <div class="code">
 
@@ -1480,8 +1368,7 @@ After unfolding <span class="inlinecode"><span class="id" title="var">sillyfun</
 </div>
 
 <div class="doc">
-Prove that <span class="inlinecode"><span class="id" title="tactic">split</span></span> and <span class="inlinecode"><span class="id" title="var">combine</span></span> are inverses in the following
-    sense: 
+请证明 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 和 <span class="inlinecode"><span class="id" title="var">combine</span></span> 在以下情景中互为反函数： 
 </div>
 <div class="code">
 
@@ -1496,17 +1383,14 @@ Prove that <span class="inlinecode"><span class="id" title="tactic">split</span>
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- The <span class="inlinecode"><span class="id" title="var">eqn</span>:</span> part of the <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> tactic is optional; although
-    we've chosen to include it most of the time, for the sake of
-    documentation, it can often be omitted without harm.
+ <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 策略的 <span class="inlinecode"><span class="id" title="var">eqn</span>:</span> 部分是可选的。
+    目前大部分时间都会包含它，只为文档目的；通常可以无痛省略。
 
 <div class="paragraph"> </div>
 
-    One example where it <i>cannot _ be omitted is when we are
-    <span class="inlinecode"><span class="id" title="tactic">destruct</span></span>ing compound expressions; here, the information recorded
-    by the <span class="inlinecode"><span class="id" title="var">eqn</span>:</span> can actually be critical, and, if we leave it out,
-    then <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> can erase information we need to complete a proof.  For example, suppose we define a function <span class="inlinecode"><span class="id" title="var">sillyfun1</span></span> like
-    this: 
+    但在用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 解构复合表达式时，它【无法】被省略。
+    <span class="inlinecode"><span class="id" title="var">eqn</span>:</span> 记录的信息十分关键：
+    若丢弃它，<span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 会擦除完成证明时所需的信息。  例如，假设函数 <span class="inlinecode"><span class="id" title="var">sillyfun1</span></span> 定义如下： 
 </div>
 <div class="code">
 
@@ -1517,9 +1401,9 @@ Prove that <span class="inlinecode"><span class="id" title="tactic">split</span>
 </div>
 
 <div class="doc">
-Now suppose that we want to convince Rocq that <span class="inlinecode"><span class="id" title="var">sillyfun1</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>
-    yields <span class="inlinecode"><span class="id" title="var">true</span></span> only when <span class="inlinecode"><span class="id" title="var">n</span></span> is odd.  If we start the proof like
-    this (with no <span class="inlinecode"><span class="id" title="var">eqn</span>:</span> on the <span class="inlinecode"><span class="id" title="tactic">destruct</span></span>)... 
+现在，假设想让 Rocq 相信：只有当 <span class="inlinecode"><span class="id" title="var">n</span></span> 为奇数时，
+    <span class="inlinecode"><span class="id" title="var">sillyfun1</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 才会产生 <span class="inlinecode"><span class="id" title="var">true</span></span>。若像这样开始证明
+    （在 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 上没有 <span class="inlinecode"><span class="id" title="var">eqn</span>:</span>）... 
 </div>
 <div class="code">
 
@@ -1529,26 +1413,23 @@ Now suppose that we want to convince Rocq that <span class="inlinecode"><span cl
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">eq</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Tactics.html#sillyfun1"><span class="id" title="definition">sillyfun1</span></a> <span class="id" title="keyword">in</span> <span class="id" title="var">eq</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<span class="id" title="var">n</span> <a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 3).<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;stuck...&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;卡住了...&nbsp;*)</span><br/>
 <span class="id" title="keyword">Abort</span>.<br/>
 </div>
 
 <div class="doc">
-... then we are stuck at this point because the context does
-    not contain enough information to prove the goal!  The problem is
-    that the substitution performed by <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> is quite brutal --
-    in this case, it throws away every occurrence of <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode">3</span>, but we
-    need to keep some memory of this expression and how it was
-    destructed, because we need to be able to reason that, since we
-    are assuming <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode">3</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span> in this branch of the case analysis,
-    it must be that <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">3</span>, from which it follows that <span class="inlinecode"><span class="id" title="var">n</span></span> is odd.
+...那么会卡住，因为语境中没有足够信息来证明目标！
+    问题在于，<span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 执行的【替换|Substitution】相当粗暴。
+    此例中，它会丢弃 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode">3</span> 的每一次【出现|Occurrence】。
+    但我们需要保留关于此表达式及其如何被解构的记忆。
+    因为必须能够推理：既然在情况分析的这个分支中假设了 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode">3</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span>，
+    那么必然有 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode">3</span>，由此可推出 <span class="inlinecode"><span class="id" title="var">n</span></span> 是奇数。
 
 <div class="paragraph"> </div>
 
-    What we want here is to substitute away all existing occurrences
-    of <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode">3</span>, but at the same time add an equation to the context
-    that records which case we are in.  This is precisely what the
-    <span class="inlinecode"><span class="id" title="var">eqn</span>:</span> qualifier does. 
+    我们想要的是替换掉 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode">3</span> 所有已有的出现，
+    同时向语境中添加一个等式来记录我们处在哪种情况中。
+    这正是 <span class="inlinecode"><span class="id" title="var">eqn</span>:</span>【限定符|Qualifier】所做的事。 
 </div>
 <div class="code">
 
@@ -1558,27 +1439,13 @@ Now suppose that we want to convince Rocq that <span class="inlinecode"><span cl
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">eq</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="Tactics.html#sillyfun1"><span class="id" title="definition">sillyfun1</span></a> <span class="id" title="keyword">in</span> <span class="id" title="var">eq</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<span class="id" title="var">n</span> <a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 3) <span class="id" title="var">eqn</span>:<span class="id" title="var">Heqe3</span>.<br/>
-</div>
-
-<div class="doc">
-Now we have the same state as at the point where we got
-      stuck above, except that the context contains an extra
-      equality assumption, which is exactly what we need to
-      make progress. 
-</div>
-<div class="code">
+&nbsp;&nbsp;<span class="comment">(*&nbsp;现在我们的状态和前面卡住的地方一样了，除了语境中包含了额外的相等关系假设，<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;它就是我们继续推进所需要的。&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;- <span class="comment">(*&nbsp;e<sub>3</sub>&nbsp;=&nbsp;true&nbsp;*)</span> <span class="id" title="tactic">apply</span> <a class="idref" href="Tactics.html#eqb_true"><span class="id" title="axiom">eqb_true</span></a> <span class="id" title="keyword">in</span> <span class="id" title="var">Heqe3</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> → <span class="id" title="var">Heqe3</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;- <span class="comment">(*&nbsp;e<sub>3</sub>&nbsp;=&nbsp;false&nbsp;*)</span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</div>
-
-<div class="doc">
-When we come to the second equality test in the body
-         of the function we are reasoning about, we can use
-         <span class="inlinecode"><span class="id" title="var">eqn</span>:</span> again in the same way, allowing us to finish the
-         proof. 
-</div>
-<div class="code">
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;当我们到达正在推理的函数体中第二个相等关系测试时，我们可以再次使用<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="inlinecode"><span class="id" title="var">eqn</span>:</span>，以便结束此证明。&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<span class="id" title="var">n</span> <a class="idref" href="Basics.html#ad2ec4e405f68c46c0a176e3e94ae2e<sub>3</sub>"><span class="id" title="notation">=?</span></a> 5) <span class="id" title="var">eqn</span>:<span class="id" title="var">Heqe5</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;e<sub>5</sub>&nbsp;=&nbsp;true&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Tactics.html#eqb_true"><span class="id" title="axiom">eqb_true</span></a> <span class="id" title="keyword">in</span> <span class="id" title="var">Heqe5</span>.<br/>
@@ -1587,7 +1454,7 @@ When we come to the second equality test in the body
 </div>
 
 <div class="doc">
-<a id="lab173"></a><h4 class="section">Exercise: 2 stars, standard (destruct_eqn_practice)</h4>
+<a id="lab178"></a><h4 class="section">Exercise: 2 stars, standard (destruct_eqn_practice)</h4>
 
 </div>
 <div class="code">
@@ -1601,19 +1468,17 @@ When we come to the second equality test in the body
 
 
 <div class="doc">
-<a id="lab174"></a><h1 class="section">Review</h1>
+<a id="lab179"></a><h1 class="section">复习</h1>
 
 <div class="paragraph"> </div>
 
- We've now talked about many of Rocq's most fundamental tactics.
-    We'll introduce a few more in the coming chapters, and later on
-    we'll see some more powerful <i>automation</i> tactics that make Rocq
-    help us with low-level details.  But basically we've got what we
-    need to get work done.
+ 现在已经见过 Rocq 中最基础的策略了。未来章节还会介绍更多，
+    之后会看到更加强大的【自动化】策略，让 Rocq 帮我们处理底层细节。
+    不过基本上我们已经有了完成工作所需的东西。
 
 <div class="paragraph"> </div>
 
-    Here are the ones we've seen:
+    下面是我们已经见过的：
 
 <div class="paragraph"> </div>
 
@@ -1781,11 +1646,11 @@ When we come to the second equality test in the body
 </div>
 
 <div class="doc">
-<a id="lab175"></a><h1 class="section">Additional Exercises</h1>
+<a id="lab180"></a><h1 class="section">附加练习</h1>
 
 <div class="paragraph"> </div>
 
-<a id="lab176"></a><h4 class="section">Exercise: 3 stars, standard (eqb_sym)</h4>
+<a id="lab181"></a><h4 class="section">Exercise: 3 stars, standard (eqb_sym)</h4>
 
 </div>
 <div class="code">
@@ -1799,17 +1664,16 @@ When we come to the second equality test in the body
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab177"></a><h4 class="section">Exercise: 3 stars, advanced, optional (eqb_sym_informal)</h4>
- Give an informal proof of this lemma that corresponds to your
-    formal proof above:
+<a id="lab182"></a><h4 class="section">Exercise: 3 stars, advanced, optional (eqb_sym_informal)</h4>
+ 根据前面你对该引理的形式化证明，给出对应的非形式化证明：
 
 <div class="paragraph"> </div>
 
-   Theorem: For any <span class="inlinecode"><span class="id" title="var">nat</span></span>s <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>, <span class="inlinecode">(<span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode"><span class="id" title="var">m</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">m</span></span> <span class="inlinecode">=?</span> <span class="inlinecode"><span class="id" title="var">n</span>)</span>.
+   定理：对于任何自然数 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span>，<span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=?</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=?</span> <span class="inlinecode"><span class="id" title="var">n</span></span>.
 
 <div class="paragraph"> </div>
 
-   Proof: 
+   证明： 
 </div>
 <div class="code">
 &nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;FILL&nbsp;IN&nbsp;HERE&nbsp;*)</span><br/>
@@ -1819,7 +1683,7 @@ When we come to the second equality test in the body
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab178"></a><h4 class="section">Exercise: 3 stars, standard, optional (eqb_trans)</h4>
+<a id="lab183"></a><h4 class="section">Exercise: 3 stars, standard, optional (eqb_trans)</h4>
 
 </div>
 <div class="code">
@@ -1835,23 +1699,21 @@ When we come to the second equality test in the body
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab179"></a><h4 class="section">Exercise: 3 stars, advanced (split_combine)</h4>
- We proved, in an exercise above, that <span class="inlinecode"><span class="id" title="var">combine</span></span> is the inverse of
-    <span class="inlinecode"><span class="id" title="tactic">split</span></span>.  Complete the definition of <span class="inlinecode"><span class="id" title="var">split_combine_statement</span></span>
-    below with a property that states that <span class="inlinecode"><span class="id" title="tactic">split</span></span> is the inverse of
-    <span class="inlinecode"><span class="id" title="var">combine</span></span>. Then, prove that the property holds.
+<a id="lab184"></a><h4 class="section">Exercise: 3 stars, advanced (split_combine)</h4>
+ 我们在前面的练习中证明了 <span class="inlinecode"><span class="id" title="var">combine</span></span> 是 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 的逆。
+    请用一个说明 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 是 <span class="inlinecode"><span class="id" title="var">combine</span></span> 的逆的性质，完成下面的
+    <span class="inlinecode"><span class="id" title="var">split_combine_statement</span></span> 定义，然后证明该性质成立。
 
 <div class="paragraph"> </div>
 
-    Hint: Take a look at the definition of <span class="inlinecode"><span class="id" title="var">combine</span></span> in <a href="Poly.html"><span class="inlineref">Poly</span></a>.
-    Your property will need to account for the behavior of <span class="inlinecode"><span class="id" title="var">combine</span></span>
-    in its base cases, which possibly drop some list elements. 
+    提示：看一看 <a href="Poly.html"><span class="inlineref">Poly</span></a> 中 <span class="inlinecode"><span class="id" title="var">combine</span></span> 的定义。
+    你的性质需要考虑 <span class="inlinecode"><span class="id" title="var">combine</span></span> 在【基本情况|Base Case】中的行为，
+    它可能会丢弃一些【列表元素|List Element】。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Definition</span> <a id="split_combine_statement" class="idref" href="#split_combine_statement"><span class="id" title="definition">split_combine_statement</span></a> : <span class="id" title="keyword">Prop</span><br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;("<span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>"&nbsp;means&nbsp;that&nbsp;we&nbsp;are&nbsp;giving&nbsp;a&nbsp;name&nbsp;to&nbsp;a<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;logical&nbsp;proposition&nbsp;here.)&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;（“<span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>”&nbsp;表示我们在这里命名了一个逻辑命题。）&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="comment">(*&nbsp;REPLACE&nbsp;THIS&nbsp;LINE&nbsp;WITH&nbsp;":=&nbsp;_your_definition_&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Theorem</span> <a id="split_combine" class="idref" href="#split_combine"><span class="id" title="lemma">split_combine</span></a> : <a class="idref" href="Tactics.html#split_combine_statement"><span class="id" title="axiom">split_combine_statement</span></a>.<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
@@ -1864,7 +1726,7 @@ When we come to the second equality test in the body
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab180"></a><h4 class="section">Exercise: 3 stars, advanced (filter_exercise)</h4>
+<a id="lab185"></a><h4 class="section">Exercise: 3 stars, advanced (filter_exercise)</h4>
 
 </div>
 <div class="code">
@@ -1880,30 +1742,25 @@ When we come to the second equality test in the body
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab181"></a><h4 class="section">Exercise: 4 stars, advanced, especially useful (forall_exists_challenge)</h4>
- Define two recursive <span class="inlinecode"><span class="id" title="var">Fixpoints</span></span>, <span class="inlinecode"><span class="id" title="var">forallb</span></span> and <span class="inlinecode"><span class="id" title="var">existsb</span></span>.  The
-    first checks whether every element in a list satisfies a given
-    predicate:
+<a id="lab186"></a><h4 class="section">Exercise: 4 stars, advanced, especially useful (forall_exists_challenge)</h4>
+ 定义两个递归的 <span class="inlinecode"><span class="id" title="var">Fixpoints</span></span>：<span class="inlinecode"><span class="id" title="var">forallb</span></span> 和 <span class="inlinecode"><span class="id" title="var">existsb</span></span>。
+    第一个检查列表中每个元素是否均满足给定的断言：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">forallb</span> <span class="id" title="var">odd</span> [1;3;5;7;9] = <span class="id" title="var">true</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">forallb</span> <span class="id" title="var">negb</span> [<span class="id" title="var">false</span>;<span class="id" title="var">false</span>] = <span class="id" title="var">true</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">forallb</span> <span class="id" title="var">even</span> [0;2;4;5] = <span class="id" title="var">false</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">forallb</span> (<span class="id" title="var">eqb</span> 5) [] = <span class="id" title="var">true</span>
-</span>    The second checks whether there exists an element in the list that
-    satisfies a given predicate:
+</span>    第二个检查列表中是否存在一个元素满足给定的断言：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">existsb</span> (<span class="id" title="var">eqb</span> 5) [0;2;3;6] = <span class="id" title="var">false</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">existsb</span> (<span class="id" title="var">andb</span> <span class="id" title="var">true</span>) [<span class="id" title="var">true</span>;<span class="id" title="var">true</span>;<span class="id" title="var">false</span>] = <span class="id" title="var">true</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">existsb</span> <span class="id" title="var">odd</span> [1;0;0;0;0;3] = <span class="id" title="var">true</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">existsb</span> <span class="id" title="var">even</span> [] = <span class="id" title="var">false</span>
-</span>    Next, define a <i>nonrecursive</i> version of <span class="inlinecode"><span class="id" title="var">existsb</span></span> -- call it
-    <span class="inlinecode"><span class="id" title="var">existsb'</span></span> -- using <span class="inlinecode"><span class="id" title="var">forallb</span></span> and <span class="inlinecode"><span class="id" title="var">negb</span></span>.
+</span>    接着，用 <span class="inlinecode"><span class="id" title="var">forallb</span></span> 和 <span class="inlinecode"><span class="id" title="var">negb</span></span> 定义 <span class="inlinecode"><span class="id" title="var">existsb</span></span> 的非递归版本，名为 <span class="inlinecode"><span class="id" title="var">existsb'</span></span>。
 
 <div class="paragraph"> </div>
 
-    Finally, prove a theorem <span class="inlinecode"><span class="id" title="var">existsb_existsb'</span></span> stating that
-    <span class="inlinecode"><span class="id" title="var">existsb'</span></span> and <span class="inlinecode"><span class="id" title="var">existsb</span></span> have the same behavior.
-
+    最后，证明定理 <span class="inlinecode"><span class="id" title="var">existsb_existsb'</span></span>，它指出 <span class="inlinecode"><span class="id" title="var">existsb'</span></span> 和 <span class="inlinecode"><span class="id" title="var">existsb</span></span> 行为相同。 
 </div>
 <div class="code">
 
@@ -1937,7 +1794,7 @@ When we come to the second equality test in the body
 
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-06-19&nbsp;18:13&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-11-26&nbsp;07:18&nbsp;*)</span><br/>
 </div>
 </div>
 

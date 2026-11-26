@@ -1,31 +1,24 @@
-(** * Logic: Logic in Rocq *)
+(** * Logic: Rocq 中的逻辑系统 *)
 
 Set Warnings "-notation-overridden".
 Require Nat.
 From LF Require Export Tactics.
 
-(** We have now seen many examples of factual claims (i.e.,
-    _propositions_) and ways of presenting evidence of their truth
-    (_proofs_).  In particular, we have worked extensively with
-    equality propositions ([e1 = e2]), implications ([P -> Q]), and
-    quantified propositions ([forall x, P]).  In this chapter, we will
-    see how Rocq can be used to carry out other familiar forms of
-    logical reasoning.
+(** 我们已经见过很多数学陈述句（即【命题】），
+    以及用证据展示其正确性的方法（即【证明】）。特别是，
+    我们用过大量的【相等性命题】（[e1 = e2]）、蕴含式（[P -> Q]）和量化命题
+    （[forall x, P x]）。本章将看到 Rocq 如何做这类逻辑推理。
 
-    Before diving into details, we should talk a bit about the status
-    of mathematical statements in Rocq. Rocq is a _typed_ language,
-    which means that every sensible expression has an associated type.
-    Logical claims are no exception: any statement we might try to
-    prove in Rocq has a type, namely [Prop], the type of
-    _propositions_.  We can see this with the [Check] command: *)
+    细节之前，先说说数学表达式在 Rocq 中的地位。
+    Rocq 是一门有【类型|Type】的语言：一切有意义的表达式都有类型。
+    逻辑语句也不例外。我们要在 Rocq 中证明的语句，类型都叫 [Prop]，
+    即【命题类型】。可以用 [Check] 查看： *)
 
 Check (forall n m : nat, n + m = m + n) : Prop.
 
-(** Note that _all_ syntactically well-formed propositions have type
-    [Prop] in Rocq, regardless of whether they are true or not.
+(** 注意：【所有】语法良构的命题，无论是否为真，其类型均为 [Prop]。 *)
 
-    Simply _being_ a proposition is one thing; being _provable_ is
-    a different thing! *)
+(** 简单来说，【是】一个命题与该命题【可以证明】是两回事。 *)
 
 Check 2 = 2 : Prop.
 
@@ -33,48 +26,41 @@ Check 3 = 2 : Prop.
 
 Check forall n : nat, n = 2 : Prop.
 
-(** Indeed, propositions don't just have types -- they are
-    _first-class_ entities that can be manipulated in all the same ways as
-    any of the other things in Rocq's world. *)
+(** 命题除了有类型，还是【一等的|First-Class】实体：
+    在 Rocq 里，我们可以像操作其它实体一样操作命题。 *)
 
-(** So far, we've seen one primary place where propositions can appear:
-    in [Theorem] (and [Lemma] and [Example]) declarations. *)
+(** 到目前为止，我们已经知道命题可以出现在 [Theorem]（还有 [Lemma] 以及
+    [Example]）的声明中了。 *)
 
 Theorem plus_2_2_is_4 :
   2 + 2 = 4.
 Proof. reflexivity.  Qed.
 
-(** But propositions can be used in other ways.  For example, we
-    can give a name to a proposition using a [Definition], just as we
-    give names to other kinds of expressions. *)
+(** 不过命题还可以用在其它地方。例如，我们可以用 [Definition]
+    为命题取名，就像为其它表达式取名一样。 *)
 
 Definition plus_claim : Prop := 2 + 2 = 4.
 Check plus_claim : Prop.
 
-(** We can later use this name in any situation where a proposition is
-    expected -- for example, as the claim in a [Theorem] declaration. *)
+(** 之后可在任何需要该命题处使用这个名字，例如作 [Theorem]
+    声明中的断言： *)
 
 Theorem plus_claim_is_true :
   plus_claim.
 Proof. reflexivity.  Qed.
 
-(** We can also write _parameterized_ propositions -- that is,
-    functions that take arguments of some type and return a
-    proposition. *)
+(** 也可以写【参数化|Parameterized】的命题：接受某些类型的参数，
+    返回一个命题的函数。 *)
 
-(** For instance, the following function takes a number
-    and returns a proposition asserting that this number is equal to
-    three: *)
+(** 例如，以下函数接受某个数字，返回一个命题断言该数字等于 3： *)
 
 Definition is_three (n : nat) : Prop :=
   n = 3.
 Check is_three : nat -> Prop.
 
-(** In Rocq, functions that return propositions are said to define
-    _properties_ of their arguments.
+(** 在 Rocq 中，返回命题的函数可以说是定义了其参数的【性质|Property】。
 
-    For instance, here's a (polymorphic) property defining the
-    familiar notion of an _injective function_. *)
+    例如，以下（多态的）性质定义了常见的【单射函数|Injective Function】的概念。 *)
 
 Definition injective {A B} (f : A -> B) : Prop :=
   forall x y : A, f x = f y -> x = y.
@@ -84,36 +70,30 @@ Proof.
   intros x y H. injection H as H1. apply H1.
 Qed.
 
-(** The familiar equality operator [=] is a (binary) function that returns
-    a [Prop].
+(** 相等关系运算符 [=] 也是一个返回 [Prop] 的函数。
 
-    The expression [n = m] is syntactic sugar for [eq n m] (defined in
-    Rocq's standard library using the [Notation] mechanism).
+    表达式 [n = m] 只是 [eq n m] 的语法糖（它使用 [Notation]
+    机制定义在 Rocq 标准库中）。
 
-    Because [eq] can be used with elements of any type, it is also
-    polymorphic: *)
+    由于 [eq] 可被用于任何类型的元素，因此它也是多态的： *)
 
 Check @eq : forall A : Type, A -> A -> Prop.
 
-(** (Notice that we wrote [@eq] instead of [eq]: The type
-    argument [A] to [eq] is declared as implicit, and we need to turn
-    off the inference of this implicit argument to see the full type
-    of [eq].) *)
+(** （注意写的是 [@eq] 而非 [eq]：[eq] 的类型参数 [A] 是隐式声明的，
+    要看到 [eq] 的完整类型，得关掉隐式参数的类型推断。） *)
 
 (* ################################################################# *)
-(** * Logical Connectives *)
+(** * 逻辑联结词 *)
 
 (* ================================================================= *)
-(** ** Conjunction *)
+(** ** 合取 *)
 
-(** The _conjunction_, or _logical and_, of propositions [A] and [B] is
-    written [A /\ B]; it represents the claim that both [A] and [B] are
-    true. *)
+(** 命题 [A] 与 [B] 的【合取|Conjunction】，或者说【逻辑与|Logical And】，
+    写作 [A /\ B]，表示一个 [A] 与 [B] 均为真的断言。 *)
 
 Example and_example : 3 + 4 = 7 /\ 2 * 2 = 4.
 
-(** To prove a conjunction, start with the [split] tactic.  This will
-    generate two subgoals, one for each part of the statement: *)
+(** 证明合取的命题通常使用 [split] 策略。它会分别为语句的两部分生成两个子目标： *)
 
 Proof.
   split.
@@ -121,16 +101,13 @@ Proof.
   - (* 2 * 2 = 4 *) reflexivity.
 Qed.
 
-(** For any propositions [A] and [B], if we assume that [A] and [B]
-    are each true individually, we can conclude that [A /\ B] is also
-    true.  The Rocq library provides a function [conj] that does this. *)
+(** 对任意命题 [A] 和 [B]：若 [A] 真且 [B] 真，则 [A /\ B] 真。
+    Rocq 库提供 [conj] 来做这件事。 *)
 
 Check @conj : forall A B : Prop, A -> B -> A /\ B.
 
-(** Since applying a theorem with hypotheses to some goal has the
-    effect of generating as many subgoals as there are hypotheses for
-    that theorem, we can apply [conj] to achieve the same effect as
-    [split]. *)
+(** 按前提应用定理会生成同样多的子目标。
+    所以可以用 [conj] 达到与 [split] 相同的效果。 *)
 
 Example and_example' : 3 + 4 = 7 /\ 2 * 2 = 4.
 Proof.
@@ -147,14 +124,12 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** So much for proving conjunctive statements.  To go in the other
-    direction -- i.e., to _use_ a conjunctive hypothesis to help prove
-    something else -- we can use our good old [destruct] tactic. *)
+(** 以上就是证明合取语句的方法。要反过来使用，即【使用】合取假设来帮助证明时，
+    我们会采用 [destruct] 策略。 *)
 
-(** When the current proof context contains a hypothesis [H] of the
-    form [A /\ B], writing [destruct H as [HA HB]] will remove [H]
-    from the context and replace it with two new hypotheses: [HA],
-    stating that [A] is true, and [HB], stating that [B] is true.  *)
+(** 若语境中有形如 [A /\ B] 的假设 [H]，
+    则 [destruct H as [HA HB]] 会移除 [H]，加入两个新假设：
+    [HA] 断言 [A] 真，[HB] 断言 [B] 真。 *)
 
 Lemma and_example2 :
   forall n m : nat, n = 0 /\ m = 0 -> n + m = 0.
@@ -166,8 +141,8 @@ Proof.
   reflexivity.
 Qed.
 
-(** As usual, we can also destruct [H] right at the point where we
-    introduce it, instead of introducing and then destructing it: *)
+(** 和往常一样，可以在引入 [H] 的同时解构它，
+    不必先引入再解构： *)
 
 Lemma and_example2' :
   forall n m : nat, n = 0 /\ m = 0 -> n + m = 0.
@@ -177,9 +152,8 @@ Proof.
   reflexivity.
 Qed.
 
-(** You may wonder why we bothered packing the two hypotheses [n = 0] and
-    [m = 0] into a single conjunction, since we could also have stated the
-    theorem with two separate premises: *)
+(** 为什么我们要麻烦地将 [n = 0] 和 [m = 0] 这两个假设放一条合取语句中呢？
+    完全可以用两条独立的前提来陈述此定理啊： *)
 
 Lemma and_example2'' :
   forall n m : nat, n = 0 -> m = 0 -> n + m = 0.
@@ -189,27 +163,22 @@ Proof.
   reflexivity.
 Qed.
 
-(** For this specific theorem, both formulations are fine.  But
-    it's important to understand how to work with conjunctive
-    hypotheses because conjunctions often arise from intermediate
-    steps in proofs, especially in larger developments.  Here's a
-    simple example: *)
+(** 就此定理而言，两种写法都行。但学会用合取假设很重要：
+    合取常出现在证明中段，大型开发里尤其如此。
+    下面是个简单例子： *)
 
 Lemma and_example3 :
   forall n m : nat, n + m = 0 -> n * m = 0.
 Proof.
-  (* WORKED IN CLASS *)
   intros n m H.
   apply plus_is_O in H.
   destruct H as [Hn Hm].
   rewrite Hn. reflexivity.
 Qed.
 
-(** Another common situation is that we know [A /\ B] but in some
-    context we need just [A] or just [B].  In such cases we can do a
-    [destruct] (possibly implicitly, as part of an [intros]) and use
-    an underscore pattern [_] to indicate that the unneeded conjunct
-    should just be thrown away. *)
+(** 另一种常见情形：已知 [A /\ B]，但某处只需要 [A] 或 [B]。
+    这时可用 [destruct] 解构（或许作为 [intros] 的一部分），
+    并用下划线模式 [_] 丢掉不需要的那一半。 *)
 
 Lemma proj1 : forall P Q : Prop,
   P /\ Q -> P.
@@ -225,10 +194,8 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Finally, we sometimes need to rearrange the order of conjunctions
-    and/or the grouping of multi-way conjunctions. We can see this
-    at work in the proofs of the following commutativity and
-    associativity theorems *)
+(** 最后，有时要调整合取的顺序，或对多层合取重新分组。
+    下面的交换律与结合律很方便。 *)
 
 Theorem and_commut : forall P Q : Prop,
   P /\ Q -> Q /\ P.
@@ -240,9 +207,9 @@ Proof.
 
 (** **** Exercise: 1 star, standard (and_assoc)
 
-    In the following proof of associativity, notice how the _nested_
-    [intros] pattern breaks the hypothesis [H : P /\ (Q /\ R)] down into
-    [HP : P], [HQ : Q], and [HR : R].  Finish the proof. *)
+    在以下结合律的证明中，注意【嵌套】的 [intros] 模式是如何将
+    [H : P /\ (Q /\ R)] 拆分为 [HP : P]、[HQ : Q] 和 [HR : R] 的。
+    请从那里开始完成证明。 *)
 
 Theorem and_assoc : forall P Q R : Prop,
   P /\ (Q /\ R) -> (P /\ Q) /\ R.
@@ -251,52 +218,42 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The infix notation [/\] is actually just syntactic sugar for
-    [and A B].  That is, [and] is a Rocq operator that takes two
-    propositions as arguments and yields a proposition. *)
+(** 顺便一提，中缀记法 [/\] 只是 [and A B] 的语法糖而已；
+    [and] 是 Rocq 中将两个命题合并成一个命题的运算符。 *)
 
 Check and : Prop -> Prop -> Prop.
 
 (* ================================================================= *)
-(** ** Disjunction *)
+(** ** 析取 *)
 
-(** Another important connective is the _disjunction_, or _logical or_,
-    of two propositions: [A \/ B] is true when either [A] or [B] is.
-    This infix notation stands for [or A B], where
-    [or : Prop -> Prop -> Prop]. *)
+(** 另一个重要联结词是【析取|Disjunction】，即两命题的【逻辑或|Logical Or】：
+    [A] 或 [B] 之一为真时，[A \/ B] 为真。中缀记法表示 [or A B]，
+    其中 [or : Prop -> Prop -> Prop]。 *)
 
-(** To use a disjunctive hypothesis in a proof, we proceed by case
-    analysis -- which, as with other data types like [nat], can be done
-    explicitly with [destruct] or implicitly with an [intros]
-    pattern: *)
+(** 为在证明中用析取假设，需要分类讨论。它和 [nat] 之类的数据类型一样，
+    可用 [destruct] 显式拆分，或用 [intros] 模式隐式拆分： *)
 
 Lemma factor_is_O:
   forall n m : nat, n = 0 \/ m = 0 -> n * m = 0.
 Proof.
-  (* This intro pattern implicitly does case analysis on
-     [n = 0 \/ m = 0]... *)
+  (* 此引入模式会隐式地对 [n = 0 \/ m = 0] 进行分类讨论... *)
   intros n m [Hn | Hm].
-  - (* Here, [n = 0] *)
+  - (* 在这里 [n = 0] *)
     rewrite Hn. reflexivity.
-  - (* Here, [m = 0] *)
+  - (* 在这里 [m = 0] *)
     rewrite Hm. rewrite <- mult_n_O.
     reflexivity.
 Qed.
 
-(** We can see in this example that, when we perform case
-    analysis on a disjunction [A \/ B], we must separately discharge
-    two proof obligations, each showing that the conclusion holds
-    under a different assumption -- [A] in the first subgoal and [B]
-    in the second.
+(** 对析取 [A \/ B] 分类讨论时，要完成两个证明任务：
+    分别在 [A] 与 [B] 的假设下证明该命题。
 
-    The case analysis pattern [[Hn | Hm]] allows us to name the
-    hypotheses that are generated for the subgoals. *)
+    注意分类讨论模式（[Hn | Hm]）可以给子目标中的假设命名。 *)
 
-(** Conversely, to show that a disjunction holds, it suffices to show
-    that one of its sides holds. This can be done via the tactics
-    [left] and [right].  As their names imply, the first one requires
-    proving the left side of the disjunction, while the second
-    requires proving the right side.  Here is a trivial use... *)
+(** 相应地，要证析取命题，只需证其中一边成立。
+    我们可以用 [left] 和 [right] 策略来选取命题。顾名思义，[left]
+    会选取待析取证命题的左边，而 [right] 则会选取它的右边。
+    下面是一种平凡的用法... *)
 
 Lemma or_intro_l : forall A B : Prop, A -> A \/ B.
 Proof.
@@ -305,8 +262,7 @@ Proof.
   apply HA.
 Qed.
 
-(** ... and here is a slightly more interesting example requiring both
-    [left] and [right]: *)
+(** ...而这个更有趣的示例则同时需要 [left] 和 [right]： *)
 
 Lemma zero_or_succ :
   forall n : nat, n = 0 \/ n = S (pred n).
@@ -332,24 +288,19 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Falsehood and Negation *)
+(** ** 假命题与否定 *)
 
-(** Up to this point, we have mostly been concerned with proving
-    "positive" statements -- addition is commutative, appending lists
-    is associative, etc.  We are sometimes also interested in negative
-    results, demonstrating that some proposition is _not_ true. Such
-    statements are expressed with the logical negation operator [~]. *)
+(** 目前我们主要在证【真】：加法结合律、列表连接结合律，等等。
+    我们也关心【否定】：证明某命题【不】真。在 Rocq 中，
+    否定语句用逻辑否定运算符 [~] 表达。 *)
 
-(** To see how negation works, recall the _principle of explosion_
-    from the [Tactics] chapter, which asserts that, if we assume a
-    contradiction, then any other proposition can be derived.
+(** 为了理解否定背后的原理，我们需要回想一下[Tactics]一章中的【爆炸原理】。
+    爆炸原理断言，当我们假设了矛盾存在时，就能推出任何命题。
 
-    Following this intuition, we could define [~ P] ("not [P]") as
-    [forall Q, P -> Q]. *)
+    遵循这一直觉，我们可以将 [~ P]（即非 [P]）定义为 [forall Q, P -> Q]。 *)
 
-(** Rocq actually makes an equivalent but slightly different choice,
-    defining [~ P] as [P -> False], where [False] is a specific
-    un-provable proposition defined in the standard library. *)
+(** 不过 Rocq 选了稍不同但等价的写法：把 [~ P] 定义为 [P -> False]，
+    其中 [False] 是标准库里特设的不可证命题。 *)
 
 Module NotPlayground.
 
@@ -361,9 +312,8 @@ Notation "~ x" := (not x) : type_scope.
 
 End NotPlayground.
 
-(** Since [False] is a contradictory proposition, the principle of
-    explosion also applies to it. If we can get [False] into the context,
-    we can use [destruct] on it to complete any goal: *)
+(** [False] 是矛盾性命题，爆炸原理对它也适用。若语境里出现 [False]，
+    可用 [destruct] 完成任何待证目标。 *)
 
 Theorem ex_falso_quodlibet : forall (P:Prop),
   False -> P.
@@ -371,17 +321,15 @@ Proof.
   intros P contra.
   destruct contra.  Qed.
 
-(** The Latin _ex falso quodlibet_ means, literally, "from falsehood
-    follows whatever you like"; this is another common name for the
-    principle of explosion. *)
+(** 拉丁文 _'ex falso quodlibet'_ 字面意为「从谬误出发，
+    什么都能证」。这也是爆炸原理的另一个常见名字。 *)
 
 (** **** Exercise: 2 stars, standard, optional (not_implies_our_not)
 
-    Show that Rocq's definition of negation implies the intuitive one
-    mentioned above.
+    证明 Rocq 对否定的定义蕴含前面提到的直觉上的定义。
 
-    Hint: While getting accustomed to Rocq's definition of [not], you might
-    find it helpful to [unfold not] near the beginning of proofs. *)
+   提示：熟悉 Rocq 对 [not] 的定义后，你会发现在证明开头
+    用 [unfold not] 很有帮助。 *)
 
 Theorem not_implies_our_not : forall (P:Prop),
   ~ P -> (forall (Q:Prop), P -> Q).
@@ -389,36 +337,32 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Inequality is a very common form of negated statement, so there is a
-    special notation for it: *)
+(** 不等性是十分常见的否定句的示例，，它有一个特别的记法：*)
 
 Notation "x <> y" := (~(x = y)) : type_scope.
 
-(** For example: *)
+(** 例如： *)
 
 Theorem zero_not_one : 0 <> 1.
 Proof.
-  (** The proposition [0 <> 1] is exactly the same as
-      [~(0 = 1)] -- that is, [not (0 = 1)] -- which unfolds to
-      [(0 = 1) -> False]. (We use [unfold not] explicitly here,
-      to illustrate that point, but generally it can be omitted.) *)
+  (** 命题 [0 <> 1] 与 [~(0 = 1)] 完全相同，也就是
+      [not (0 = 1)]，它会展开为 [(0 = 1) -> False]。
+      （我们在这里显式使用 [unfold not] 来说明这一点，
+      但通常可以省略它。） *)
   unfold not.
-  (** To prove an inequality, we may assume the opposite
-      equality... *)
+  (** 要证明一个【不等式|Inequality】，我们可以假设相反的等式... *)
   intros contra.
-  (** ... and deduce a contradiction from it. Here, the
-      equality [O = S O] contradicts the disjointness of
-      constructors [O] and [S], so [discriminate] takes care
-      of it. *)
+  (** ...并从中推出【矛盾|Contradiction】。在这里，
+      等式 [O = S O] 与构造子 [O] 和 [S] 的不相交性相矛盾，
+      因此 [discriminate] 可以处理它。 *)
   discriminate contra.
 Qed.
 
-(** It takes a little practice to get used to working with negation in Rocq.
-    Even though _you_ may see perfectly well why a claim involving
-    negation holds, it can be a little tricky at first to see how to make
-    Rocq understand it!
+(** 要习惯在 Rocq 中处理否定，需要一点练习。即便【你】完全看得出
+    某个否定断言为何成立，开头仍可能觉得棘手：
+    不知如何让 Rocq 理解它！
 
-    Here are proofs of a few familiar facts to help get you warmed up. *)
+    下面先证几个熟悉的事实，帮你热身。 *)
 
 Theorem not_False :
   ~ False.
@@ -440,9 +384,9 @@ Proof.
 
 (** **** Exercise: 2 stars, advanced, optional (double_neg_informal)
 
-    Write an _informal_ proof of [double_neg]:
+    请写出 [double_neg] 的【非形式化】证明：
 
-   _Theorem_: [P] implies [~~P], for any proposition [P]. *)
+   【定理】：对于任何命题 [P] 而言，[P] 蕴含 [~~P]。 *)
 
 (* FILL IN HERE *)
 
@@ -466,8 +410,7 @@ Proof.
 
 (** **** Exercise: 1 star, advanced (not_PNP_informal)
 
-    Write an informal proof (in English) of the proposition [forall P
-    : Prop, ~(P /\ ~P)]. *)
+    请写出 [forall P : Prop, ~(P /\ ~P)] 的非形式化证明。 *)
 
 (* FILL IN HERE *)
 
@@ -477,12 +420,10 @@ Definition manual_grade_for_not_PNP_informal : option (nat*string) := None.
 
 (** **** Exercise: 2 stars, standard (de_morgan_not_or)
 
-    _De Morgan's Laws_, named for Augustus De Morgan, describe how
-    negation interacts with conjunction and disjunction.  The
-    following law says that "the negation of a disjunction is the
-    conjunction of the negations." There is a dual law
-    [de_morgan_not_and_not] to which we will return at the end of this
-    chapter. *)
+    【德摩根律|De Morgan's Laws】以 Augustus De Morgan 命名，
+    描述了否定如何与合取和【析取|Disjunction】交互。以下法则表明，
+    「析取的否定就是否定的合取」。还有一个【对偶|Dual】法则
+    [de_morgan_not_and_not]，我们将在本章末尾回到它。 *)
 Theorem de_morgan_not_or : forall (P Q : Prop),
     ~ (P \/ Q) -> ~P /\ ~Q.
 Proof.
@@ -491,24 +432,20 @@ Proof.
 
 (** **** Exercise: 1 star, standard, optional (not_S_inverse_pred)
 
-    Since we are working with natural numbers, we can disprove that
-    [S] and [pred] are inverses of each other: *)
+    由于我们处理的是自然数，因此可以否证 [S] 和 [pred] 互为逆： *)
 Lemma not_S_pred_n : ~(forall n : nat, S (pred n) = n).
 Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Since inequality involves a negation, it also requires a little
-    practice to be able to work with it fluently.  Here is one useful
-    trick.
+(** 由于不等性包含一个否定，因此在能够熟练地使用它前还需要一些练习。
+    这里有个有用的技巧：
 
-    If you are trying to prove a goal that is nonsensical (e.g., the
-    goal state is [false = true]), apply [ex_falso_quodlibet] to
-    change the goal to [False].
+    如果你需要证明某个目标不可能时（例如当前的目标陈述为
+    [false = true]），请使用 [ex_falso_quodlibet] 将该目标转换为 [False]。
 
-    This makes it easier to use assumptions of the form [~P] that may
-    be available in the context -- in particular, assumptions of the
-    form [x<>y]. *)
+    如果在当前语境中存在形如 [~P] 的假设，特别是形如 [x<>y] 的假设，
+    那么此技巧会让这些假设用起来更容易些。 *)
 
 Theorem not_true_is_false : forall b : bool,
   b <> true -> b = false.
@@ -522,13 +459,13 @@ Proof.
     reflexivity.
 Qed.
 
-(** Since reasoning with [ex_falso_quodlibet] is quite common, Rocq
-    provides a built-in tactic, [exfalso], for applying it. *)
+(** 由于用 [ex_falso_quodlibet] 推理十分常用，因此 Rocq 提供了内建的策略
+    [exfalso]。 *)
 
 Theorem not_true_is_false' : forall b : bool,
   b <> true -> b = false.
 Proof.
-  intros [] H.             (* note implicit [destruct b] here! *)
+  intros [] H.             (* 注意这里隐式的 [destruct b]！ *)
   - (* b = true *)
     unfold not in H.
     exfalso.               (* <=== *)
@@ -536,35 +473,35 @@ Proof.
   - (* b = false *) reflexivity.
 Qed.
 
-(* ================================================================= *)
-(** ** Truth *)
+(** **** Exercise: 2 stars, standard, optional (S_pred_not_zero)
 
-(** Besides [False], Rocq's standard library also defines [True], a
-    proposition that is trivially true. To prove it, we use the
-    constant [I : True], which is also defined in the standard
-    library: *)
+    我们也可以证明对于非负自然数，后继函数是前驱函数的逆。 *)
+Lemma S_pred_not_zero : forall n, n<>0 -> S (pred n) = n.
+Proof.
+   (* FILL IN HERE *) Admitted.
+(** [] *)
+
+(* ================================================================= *)
+(** ** 真值 *)
+
+(** 除 [False] 外，Rocq 的标准库中还定义了 [True]，一个明显真的命题。
+    为了证明它，我们使用了预定义的常量 [I : True]，它在标准库中也有定义： *)
 
 Lemma True_is_true : True.
 Proof. apply I. Qed.
 
-(** Unlike [False], which is used extensively, [True] is used
-    relatively rarely: it is trivial (and therefore uninteresting) to
-    prove as a goal, and it provides no useful information when it
-    appears as a hypothesis. *)
+(** 和常用的 [False] 不同，[True] 很少用：作证明目标太平凡，
+    作假设又不含任何有用信息。 *)
 
-(** However, [True] can be quite useful when defining complex [Prop]s using
-    conditionals or as a parameter to higher-order [Prop]s. We'll come back
-    to this later.
+(** 不过用条件子句定义复杂 [Prop]，或作高阶 [Prop] 的参数时，
+    它仍有用。后面会看到一些例子。
 
-    For now, let's take a look at how we can use [True] and [False] to
-    achieve an effect similar to that of the [discriminate] tactic, without
-    literally using [discriminate]. *)
+    现在来看：不直接用 [discriminate] 时，
+    如何用 [True] 和 [False] 达到类似效果。 *)
 
-(** Pattern-matching lets us do different things for different
-    constructors.  If the result of applying two different
-    constructors were hypothetically equal, then we could use [match]
-    to convert an unprovable statement (like [False]) to one that is
-    provable (like [True]). *)
+(** 模式匹配可以让我们对不同的构造子做不同的事情。
+    若假设两个不同构造子的结果相等，可用 [match]
+    把不可证的语句（如 [False]）换成可证的（如 [True]）。 *)
 
 Definition disc_fn (n: nat) : Prop :=
   match n with
@@ -579,16 +516,14 @@ Proof.
   rewrite contra in H. simpl in H. apply H.
 Qed.
 
-(** To generalize this to other constructors, we simply have to provide an
-    appropriate variant of [disc_fn]. To generalize it to other
-    conclusions, we can use [exfalso] to replace them with [False].
+(** 要将它推广到其它构造子，我们只需提供对应的 [disc_fn] 的推广即可。
+    为了将它推广到其它结论，我们可以用 [exfalso] 来代替它们。
 
-    The built-in [discriminate] tactic takes care of all this for us. *)
+    不过 [discriminate] 可以为我们解决一切。 *)
 
 (** **** Exercise: 2 stars, advanced, optional (nil_is_not_cons) *)
 
-(** Use the same technique as above to show that [nil <> x :: xs].
-    Do not use the [discriminate] tactic. *)
+(** 使用和上面相同的技术证明 [nil <> x :: xs]。不要使用 [discriminate] 策略。 *)
 
 Theorem nil_is_not_cons : forall X (x : X) (xs : list X), ~ (nil = x :: xs).
 Proof.
@@ -596,11 +531,10 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Logical Equivalence *)
+(** ** 逻辑等价 *)
 Print "<->".
-(** The handy "if and only if" connective, which asserts that two
-    propositions have the same truth value, is simply the conjunction
-    of two implications.
+(** 「当且仅当」用起来很方便。它是两个蕴含式的合取，
+    断言两命题有相同的真值。
 
       Print "<->".
 *)
@@ -610,7 +544,7 @@ Print "<->".
      iff = fun A B : Prop => (A -> B) /\ (B -> A)
          : Prop -> Prop -> Prop
 
-     Argumments iff (A B)%type_scope  *)
+     Arguments iff (A B)%type_scope  *)
 
 Theorem iff_sym : forall P Q : Prop,
   (P <-> Q) -> (Q <-> P).
@@ -630,26 +564,25 @@ Proof.
     intros H. rewrite H. intros H'. discriminate H'.
 Qed.
 
-(** We can also use [apply] with an [<->] in either direction,
-    without explicitly thinking about the fact that it is really an
-    [and] underneath. *)
+(** [<->] 也可在任意方向用 [apply]，
+    不必显式想到它底层其实是 [and]。 *)
 
 Lemma apply_iff_example1:
   forall P Q R : Prop, (P <-> Q) -> (Q -> R) -> (P -> R).
 Proof.
-  intros P Q R Hiff H HP. apply H. apply Hiff. apply HP.
+  intros P Q R Hiff H HP. apply H. apply Hiff (* P -> Q *). apply HP.
 Qed.
 
 Lemma apply_iff_example2:
   forall P Q R : Prop, (P <-> Q) -> (P -> R) -> (Q -> R).
 Proof.
-  intros P Q R Hiff H HQ. apply H. apply Hiff. apply HQ.
+  intros P Q R Hiff H HQ. apply H. apply Hiff (* Q -> P *). apply HQ.
 Qed.
 
 (** **** Exercise: 1 star, standard, optional (iff_properties)
 
-    Using the above proof that [<->] is symmetric ([iff_sym]) as
-    a guide, prove that it is also reflexive and transitive. *)
+    以上面证明 [<->] 是【对称|Symmetric】的 ([iff_sym]) 为参照，
+    证明它也是【自反|Reflexive】和【传递|Transitive】的。 *)
 
 Theorem iff_refl : forall P : Prop,
   P <-> P.
@@ -670,33 +603,29 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Setoids and Logical Equivalence *)
+(** ** 广集与逻辑等价 *)
 
-(** Some of Rocq's tactics treat [iff] statements specially, avoiding some
-    low-level proof-state manipulation.  In particular, [rewrite] and
-    [reflexivity] can be used with [iff] statements, not just equalities.
-    To enable this behavior, we have to import the Rocq library that
-    supports it: *)
+(** Rocq 的某些策略会特殊处理 [iff] 语句，
+    以免直接操作底层的证明状态。
+    特别地，[rewrite] 和 [reflexivity] 不只用于相等关系，
+    也可用于 [iff]。要开启此行为，需导入相应库： *)
 From Stdlib Require Import Setoids.Setoid.
 
-(** A "setoid" is a set equipped with an equivalence relation -- that
-    is, a relation that is reflexive, symmetric, and transitive.  When two
-    elements of a set are equivalent according to the relation, [rewrite]
-    can be used to replace one by the other.
+(** 「【广集|Setoid】」指配备了等价关系的集合。该关系需满足
+    自反性、对称性和传递性。两元素在此关系上等价时，
+    可用 [rewrite] 把一个换成另一个。
 
-    We've seen this already with the equality relation [=] in Rocq: when
-    [x = y], we can use [rewrite] to replace [x] with [y] or vice-versa.
+    我们在 Rocq 里见过相等关系 [=]：[x = y] 时，
+    可用 [rewrite] 把 [x] 换成 [y]，反之亦可。
 
-    Similarly, the logical equivalence relation [<->] is reflexive,
-    symmetric, and transitive, so we can use it to replace one part of a
-    proposition with another: if [P <-> Q], then we can use [rewrite] to
-    replace [P] with [Q], or vice-versa. *)
+    逻辑等价 [<->] 也满足自反、对称、传递。
+    于是可用它替换命题的一部分：若 [P <-> Q]，
+    则可用 [rewrite] 把 [P] 换成 [Q]，反之亦可。 *)
 
-(** Here is a simple example demonstrating how these tactics work with
-    [iff].
+(** 下面是一个简单的示例，它展示了这些策略如何使用 [iff]。
 
-    First, let's prove a couple of basic iff equivalences. (For these
-    proofs we are not using setoids yet.) *)
+    首先，我们来证明一些基本的 [iff] 等价关系命题。
+    （对于这些证明，我们现在还不使用广集。） *)
 
 Lemma mul_eq_0 : forall n m, n * m = 0 <-> n = 0 \/ m = 0.
 Proof.
@@ -719,9 +648,8 @@ Proof.
     + right. right. apply H.
 Qed.
 
-(** We can now use these facts with [rewrite] and [reflexivity] to
-    prove a ternary version of the [mult_eq_0] fact above _without_
-    splitting the top-level iff: *)
+(** 现在可用这些事实，配合 [rewrite] 与 [reflexivity]，
+    证出前面 [mult_eq_0] 的三元版本，【不必】再拆顶层的 iff：*)
 
 Lemma mul_eq_0_ternary :
   forall n m p, n * m * p = 0 <-> n = 0 \/ m = 0 \/ p = 0.
@@ -732,20 +660,18 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Existential Quantification *)
+(** ** 存在量化 *)
 
-(** Another fundamental logical connective is _existential
-    quantification_. To say that there is some [x] of type [T] such
-    that some property [P] holds of [x], we write [exists x : T, P].
-    As with [forall], the type annotation [: T] can be omitted if Rocq
-    is able to infer from the context what the type of [x] should be. *)
+(** 【存在量化|Existential Quantification】也是十分重要的逻辑联结词。
+    我们说存在某个类型为 [T] 的 [x]，使得某些性质 [P] 对于 [x] 成立，
+    写作 [exists x : T, P]。
+    和 [forall] 一样，如果 Rocq 能从语境中推断出 [x] 的类型，那么类型标注
+    [: T] 就可以省略。*)
 
-(** To prove a statement of the form [exists x, P], we must show that [P]
-    holds for some specific choice for [x], known as the _witness_ of the
-    existential.  This is done in two steps: First, we explicitly tell Rocq
-    which witness [t] we have in mind by invoking the tactic [exists t].
-    Then we prove that [P] holds after all occurrences of [x] are replaced
-    by [t]. *)
+(** 为了证明形如 [exists x, P] 的语句，我们必须证明 [P] 对某个特定的 [x] 成立。
+    这样的 [x] 叫作存在性的【证据】。证明分两步：
+    先用 [exists t] 告诉 Rocq 证据 [t] 已知；
+    再证明把所有 [x] 换成 [t] 后的 [P]。 *)
 
 Definition Even x := exists n : nat, x = double n.
 Check Even : nat -> Prop.
@@ -755,24 +681,22 @@ Proof.
   unfold Even. exists 2. reflexivity.
 Qed.
 
-(** Conversely, if we have an existential hypothesis [exists x, P] in
-    the context, we can destruct it to obtain a witness [x] and a
-    hypothesis stating that [P] holds of [x]. *)
+(** 反过来，若语境中有形如 [exists x, P] 的存在假设，
+    可解构它，得到例证 [x]，以及 [P] 对 [x] 成立的假设。 *)
 
 Theorem exists_example_2 : forall n,
   (exists m, n = 4 + m) ->
   (exists o, n = 2 + o).
 Proof.
   (* WORKED IN CLASS *)
-  intros n [m Hm]. (* note the implicit [destruct] here *)
+  intros n [m Hm]. (* 注意这里隐式使用了 [destruct] *)
   exists (2 + m).
   apply Hm.  Qed.
 
 (** **** Exercise: 1 star, standard, especially useful (dist_not_exists)
 
-    Prove that "[P] holds for all [x]" implies "there is no [x] for
-    which [P] does not hold."  (Hint: [destruct H as [x E]] works on
-    existential assumptions!)  *)
+    请证明「[P] 对所有 [x] 成立」蕴含「不存在 [x] 使得 [P] 不成立。」
+    （提示：[destruct H as [x E]] 可以用于存在假设！） *)
 
 Theorem dist_not_exists : forall (X:Type) (P : X -> Prop),
   (forall x, P x) -> ~ (exists x, ~ P x).
@@ -782,8 +706,7 @@ Proof.
 
 (** **** Exercise: 2 stars, standard (dist_exists_or)
 
-    Prove that existential quantification distributes over
-    disjunction. *)
+    请证明存在量化对析取满足分配律。 *)
 
 Theorem dist_exists_or : forall (X:Type) (P Q : X -> Prop),
   (exists x, P x \/ Q x) <-> (exists x, P x) \/ (exists x, Q x).
@@ -803,22 +726,51 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Programming with Propositions *)
+(** * 概要 -- Rocq 中的逻辑联结词 *)
 
-(** The logical connectives that we have seen provide a rich
-    vocabulary for defining complex propositions from simpler ones.
-    To illustrate, let's look at how to express the claim that an
-    element [x] occurs in a list [l].  Notice that this property has a
-    simple recursive structure:
+(** 以下是 Rocq 中逻辑联结词的总结: *)
 
-       - If [l] is the empty list, then [x] cannot occur in it, so the
-         property "[x] appears in [l]" is simply false.
+(** **** 【基本联结词|Basic Connective】：
+       - [and : Prop -> Prop -> Prop]（【合取|Conjunction】）：
+         - 用 [split] 策略【引入|Introduce】
+         - 用 [destruct H as [H1 H2]]【消去|Eliminate】
+       - [or : Prop -> Prop -> Prop]（【析取|Disjunction】）：
+         - 用 [left] 和 [right] 策略引入
+         - 用 [destruct H as [H1 | H2]] 消去
+       - [False : Prop]
+         - 用 [destruct H as []] 消去
+       - [True : Prop]
+         - 用 [apply I] 引入，但并不那么有用
+       - [ex : forall A:Type, (A -> Prop) -> Prop]（【存在量化|Existential】）
+         - 用 [exists w] 引入
+         - 用 [destruct H as [x H]] 消去
+*)
+(** **** 【派生联结词|Derived Connective】：
+       - [not : Prop -> Prop]（否定|Negation）：
+         - [not P] 定义为 [P -> False]
+       - [iff : Prop -> Prop -> Prop]（【逻辑等价|Logical Equivalence】）：
+         - [iff P Q] 定义为 [(P -> Q) /\ (Q -> P)]
 
-       - Otherwise, [l] has the form [x' :: l'].  In this case, [x]
-         occurs in [l] if it is equal to [x'] or it occurs in [l']. *)
+    **** 从一开始我们就一直在使用的【基础联结词|Fundamental Connective】：
+       - 相等关系 ([e1 = e2])
+       - 蕴含 ([P -> Q])
+       - 【全称量化|Universal Quantification】([forall x, P]) *)
 
-(** We can translate this directly into a straightforward recursive
-    function taking an element and a list and returning... a proposition! *)
+(* ################################################################# *)
+(** * 使用命题编程 *)
+
+(** 学过的逻辑联结词，提供了用简单命题构造复杂命题的丰富词汇。
+    为了说明，我们来看一下如何表达「元素 [x] 出现在列表 [l] 中」这一断言。
+    注意此性质有着简单的递归结构：
+
+       - 若 [l] 为空列表，则 [x] 无法在其中出现，因此性质「[x] 出现在 [l] 中」
+         为假。
+
+       - 否则，若 [l] 的形式为 [x' :: l']，此时 [x] 是否出现在 [l] 中，
+         取决于它是否等于 [x'] 或出现在 [l'] 中。 *)
+
+(** 我们可以将此定义直接翻译成递归函数，它接受一个元素和一个列表，
+    返回...一个命题！： *)
 
 Fixpoint In {A : Type} (x : A) (l : list A) : Prop :=
   match l with
@@ -826,8 +778,7 @@ Fixpoint In {A : Type} (x : A) (l : list A) : Prop :=
   | x' :: l' => x' = x \/ In x l'
   end.
 
-(** When [In] is applied to a concrete list, it expands into a
-    concrete sequence of nested disjunctions. *)
+(** 当 [In] 应用于具体的列表时，它会被展开为一系列具体的嵌套析取式。 *)
 
 Example In_example_1 : In 4 [1; 2; 3; 4; 5].
 Proof.
@@ -836,46 +787,42 @@ Proof.
 Qed.
 
 Example In_example_2 :
-  forall n, In n [2; 4] ->
-  exists n', n = 2 * n'.
+  forall n, In n [2; 4] -> Even n.
 Proof.
   (* WORKED IN CLASS *)
-  simpl.
-  intros n [H | [H | []]].
-  - exists 1. rewrite <- H. reflexivity.
-  - exists 2. rewrite <- H. reflexivity.
+  intros n H. unfold Even. simpl in H.
+  destruct H as [H | [H | []]].
+  - rewrite <- H. exists 1. reflexivity.
+  - rewrite <- H. exists 2. reflexivity.
 Qed.
-(** (Notice the use of the empty pattern to discharge the last case
-    _en passant_.) *)
+(** （顺带一提，注意我们用空模式【消除】了最后一种情况。） *)
 
-(** We can also reason about more generic statements involving [In]. *)
+(** 我们还可以对涉及 [In] 的更一般性的语句进行推理。 *)
 
 Theorem In_map :
   forall (A B : Type) (f : A -> B) (l : list A) (x : A),
          In x l ->
          In (f x) (map f l).
 Proof.
-  intros A B f l x.
+  intros A B f l x H.
   induction l as [|x' l' IHl'].
-  - (* l = nil, contradiction *)
-    simpl. intros [].
+  - (* l = nil，矛盾 *)
+    simpl. simpl in H. destruct H as [].
   - (* l = x' :: l' *)
-    simpl. intros [H | H].
+    simpl. simpl in H. destruct H as [H | H].
     + rewrite H. left. reflexivity.
     + right. apply IHl'. apply H.
 Qed.
 
-(** (Note here how [In] starts out applied to a variable and only
-    gets expanded when we do case analysis on this variable.) *)
+(** （注意，首先 [In] 会被应用到一个变量上，只有当我们对它进行分类讨论时，
+    它才会被展开。） *)
 
-(** This way of defining propositions recursively is very convenient in
-    some cases, less so in others.  In particular, it is subject to Rocq's
-    usual restrictions regarding definitions of recursive functions,
-    e.g., the requirement that they be "obviously terminating."
+(** 虽然递归定义命题在某些情况下会很方便，但这种方式也有其劣势。特别是，
+    这类命题会受到 Rocq 对递归函数要求的限制，例如，在 Rocq 中递归函数必须是
+    「明显会终止」的。
 
-    In the next chapter, we will see how to define propositions
-    _inductively_ -- a different technique with its own strengths and
-    limitations. *)
+    在下一章中，我们会了解如何【归纳地】定义命题，
+    这是一种与之不同的技巧，有着其独特的优势和限制。 *)
 
 (** **** Exercise: 2 stars, standard (In_map_iff) *)
 Theorem In_map_iff :
@@ -898,15 +845,12 @@ Proof.
 
 (** **** Exercise: 3 stars, standard, especially useful (All)
 
-    We noted above that functions returning propositions can be seen as
-    _properties_ of their arguments. For instance, if [P] has type
-    [nat -> Prop], then [P n] says that property [P] holds of [n].
+    回忆一下，返回命题的函数，可以看作对其参数【性质】的定义。例如，若
+    [P] 的类型为 [nat -> Prop]，那么 [P n] 就陈述了性质 [P] 对 [n] 成立。
 
-    Drawing inspiration from [In], write a recursive function [All]
-    stating that some property [P] holds of all elements of a list
-    [l]. To make sure your definition is correct, prove the [All_In]
-    lemma below.  (Of course, your definition should _not_ just
-    restate the left-hand side of [All_In].) *)
+    以 [In] 作为参考，请写出递归函数 [All]，它陈述某个 [P] 对列表 [l]
+    中的所有元素成立。为了确定你的定义是正确的，请在下方证明 [All_In] 引理。
+    （当然，你的定义【不应该】为了通过测试就把 [All_In] 的左边复述一遍。 ） *)
 
 Fixpoint All {T : Type} (P : T -> Prop) (l : list T) : Prop
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -921,15 +865,14 @@ Proof.
 
 (** **** Exercise: 2 stars, standard, optional (combine_odd_even)
 
-    Complete the definition of [combine_odd_even] below.  It takes as
-    arguments two properties of numbers, [Podd] and [Peven], and it should
-    return a property [P] such that [P n] is equivalent to [Podd n] when
-    [n] is [odd] and equivalent to [Peven n] otherwise. *)
+    完成以下 [combine_odd_even] 函数的定义。它接受两个对数字成立的性质
+    [Podd] 与 [Peven]，返回性质 [P] 使得当 [n] 为奇数时 [P n] 等价于 [Podd n]，
+    否则等价于 [Peven n]。*)
 
 Definition combine_odd_even (Podd Peven : nat -> Prop) : nat -> Prop
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 
-(** To test your definition, prove the following facts: *)
+(** 为了测试你的定义，请证明以下事实： *)
 
 Theorem combine_odd_even_intro :
   forall (Podd Peven : nat -> Prop) (n : nat),
@@ -957,76 +900,62 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Applying Theorems to Arguments *)
+(** * 对参数应用定理 *)
 
-(** One feature that distinguishes Rocq from some other popular proof
-    assistants (e.g., ACL2 and Isabelle) is that it treats _proofs_ as
-    first-class objects.
+(** Rocq 不同于其它证明助理（如 ACL2 与 Isabelle）的一点是：
+    它把【证明】本身也当作一等对象。
 
-    There is a great deal to be said about this, but it is not necessary to
-    understand it all in order to use Rocq.  This section gives just a
-    taste, leaving a deeper exploration for the optional chapters
-    [ProofObjects] and [IndPrinciples]. *)
+    这里可谈的很多，但用 Rocq 不必了解全部细节。
+    本节到此为止；深入讨论见 [ProofObjects] 与 [IndPrinciples]。 *)
 
-(** We have seen that we can use [Check] to ask Rocq to check whether
-    an expression has a given type: *)
+(** 我们已经知道 [Check] 命令可以让 Rocq 来检查一个表达式是否有给定的类型了： *)
 
 Check plus : nat -> nat -> nat.
 Check @rev : forall X, list X -> list X.
 
-(** We can also use it to check what theorem a particular identifier
-    refers to: *)
+(** 不过它还可以用来查找某个标识符所指代的定理： *)
 
 Check add_comm        : forall n m : nat, n + m = m + n.
 Check plus_id_example : forall n m : nat, n = m -> n + n = m + m.
 
-(** Rocq checks the _statements_ of the [add_comm] and
-    [plus_id_example] theorems in the same way that it checks the
-    _type_ of any term (e.g., plus). If we leave off the colon and
-    type, Rocq will print these types for us.
+(** 检查定理 [add_comm] 与 [plus_id_example] 的【陈述】时，
+    Rocq 用的方式与检查任意项（如 plus）的【类型】相同。
+    若保留冒号后的部分，就会打印出来。
 
-    Why? *)
+    为什么？ *)
 
-(** The reason is that the identifier [add_comm] actually refers to a
-    _proof object_ -- a logical derivation establishing the truth of the
-    statement [forall n m : nat, n + m = m + n].  The type of this object
-    is the proposition that it is a proof of.
+(** 因为标识符 [add_comm] 实际指代一个【证明对象|Proof Object】。
+    它表示在命题 [forall n m : nat, n + m = m + n] 为真之上建立的逻辑推导。
+    该对象的类型，就是所证命题的陈述。
 
-    The type of an ordinary function tells us what we can do with it.
-       - If we have a term of type [nat -> nat -> nat], we can give it two
-         [nat]s as arguments and get a [nat] back.
+    【普通函数|Ordinary Function】的类型说明能用它做什么。
+       - 若有一项类型为 [nat -> nat -> nat]，
+         可给它两个 [nat] 实参，得到一个 [nat]。
 
-    Similarly, the statement of a theorem tells us what we can use that
-    theorem for.
-       - If we have a term of type [forall n m, n = m -> n + n = m + m] and we
-         provide it two numbers [n] and [m] and a third "argument" of type
-         [n = m], we get back a proof object of type [n + n = m + m]. *)
+    定理的陈述也说明能用该定理做什么。
+       - 若有一项类型为 [forall n m, n = m -> n + n = m + m]，
+         给它两个数 [n]、[m]，再给第三个类型为 [n = m] 的「实参」，
+         就得到类型为 [n + n = m + m] 的证明对象。 *)
 
-(** Operationally, this analogy goes even further: by applying a
-    theorem as if it were a function, i.e., applying it to values and
-    hypotheses with matching types, we can specialize its result
-    without having to resort to intermediate assertions.  For example,
-    suppose we wanted to prove the following result: *)
+(** 操作上还能更进一步：定理可当函数用，
+    应用到相应类型的假设上，从而直接得到结论，中途不必用断言。
+    例如，假设要证下面的结论： *)
 
 Lemma add_comm3 :
   forall x y z, x + (y + z) = (z + y) + x.
 
-(** It appears at first sight that we ought to be able to prove this by
-    rewriting with [add_comm] twice to make the two sides match.  The
-    problem is that the second [rewrite] will undo the effect of the
-    first. *)
+(** 乍看起来，我们似乎可以用 [add_comm] 改写两次使两边匹配来证明它。
+    然而问题是，第二次 [rewrite] 会抵消第一次的效果。 *)
 
 Proof.
   intros x y z.
   rewrite add_comm.
   rewrite add_comm.
-  (* We are back where we started... *)
+  (* 我们又回到了开始的地方... *)
 Abort.
 
-(** We encountered similar issues back in [Induction], and we saw
-    one way to work around them by using [assert] to derive a specialized
-    version of [add_comm] that can be used to rewrite exactly where we
-    want. *)
+(** [Induction] 中见过类似问题。简单的绕法是用 [assert]
+    导出 [add_comm] 的特例，再按预期改写。 *)
 
 Lemma add_comm3_take2 :
   forall x y z, x + (y + z) = (z + y) + x.
@@ -1039,9 +968,8 @@ Proof.
   reflexivity.
 Qed.
 
-(** A more elegant alternative is to apply [add_comm] directly
-    to the arguments we want to instantiate it with, in much the same
-    way as we apply a polymorphic function to a type argument. *)
+(** 更优雅的做法是把要实例化的参数直接应用到 [add_comm] 上，
+    就像把多态函数应用到类型参数上。 *)
 
 Lemma add_comm3_take3 :
   forall x y z, x + (y + z) = (z + y) + x.
@@ -1052,7 +980,7 @@ Proof.
   reflexivity.
 Qed.
 
-(** If we really wanted, we could in fact do it for both rewrites. *)
+(** 如果确实需要，我们实际上可以为两个改写都这样做。 *)
 
 Lemma add_comm3_take4 :
   forall x y z, x + (y + z) = (z + y) + x.
@@ -1063,9 +991,8 @@ Proof.
   reflexivity.
 Qed.
 
-(** Here's another example of using a theorem about lists like
-    a function.  Suppose we have proved the following simple fact
-    about lists... *)
+(** 我们来看看另一个像函数那样使用定理的示例。
+    假设我们想要证明以下关于列表的简单事实... *)
 
 Theorem in_not_nil :
   forall A (x : A) (l : list A), In x l -> l <> [].
@@ -1076,15 +1003,12 @@ Proof.
   apply H.
 Qed.
 
-(** (I.e., if a list [l] contains some element [x], then [l]
-    must be nonempty.) *)
+(** （也就是说，如果列表 [l] 包含某个元素 [x]，那么 [l] 必定【非空|Nonempty】。） *)
 
-(** Note that one quantified variable ([x]) does not appear in
-    the conclusion ([l <> []]). *)
+(** 注意，有一个量化变量（[x]）并没有出现在【结论|Conclusion】（[l <> []]）中。 *)
 
-(** Intuitively, we should be able to use this theorem to prove the special
-    case where [x] is [42]. However, simply invoking the tactic [apply
-    in_not_nil] will fail because it cannot infer the value of [x]. *)
+(** 直观上，我们应该可以使用此定理来证明 [x] 为 [42] 的【特殊情况|Special Case】。
+    然而，简单地在目标上调用策略 [apply in_not_nil] 会失败，因为它无法推断出 [x] 的值。 *)
 
 Lemma in_not_nil_42 :
   forall l : list nat, In 42 l -> l <> [].
@@ -1093,19 +1017,10 @@ Proof.
   Fail apply in_not_nil.
 Abort.
 
-(** There are several ways to work around this: *)
+(** 有一些方法可以绕开它： *)
 
-(** We can use [apply ... with ...]: *)
+(** 我们可以转而使用 [apply ... in ...] 进行正向证明： *)
 Lemma in_not_nil_42_take2 :
-  forall l : list nat, In 42 l -> l <> [].
-Proof.
-  intros l H.
-  apply in_not_nil with (x := 42).
-  apply H.
-Qed.
-
-(** Or we can use [apply ... in ...]: *)
-Lemma in_not_nil_42_take3 :
   forall l : list nat, In 42 l -> l <> [].
 Proof.
   intros l H.
@@ -1113,8 +1028,16 @@ Proof.
   apply H.
 Qed.
 
-(** Or -- this is the new one -- we can explicitly
-    apply the lemma to the value [42] for [x]: *)
+(** 或者可以坚持使用 [apply ... with ...] 进行逆向证明： *)
+Lemma in_not_nil_42_take3 :
+  forall l : list nat, In 42 l -> l <> [].
+Proof.
+  intros l H.
+  apply in_not_nil with (x := 42).
+  apply H.
+Qed.
+
+(** 或者 -- 这是新的 -- 我们可以显式地为 [x] 应用该引理到值 [42]： *)
 Lemma in_not_nil_42_take4 :
   forall l : list nat, In 42 l -> l <> [].
 Proof.
@@ -1123,8 +1046,7 @@ Proof.
   apply H.
 Qed.
 
-(** We can also explicitly apply the lemma to a hypothesis,
-    causing the values of the other parameters to be inferred: *)
+(** 我们也可以显式地对假设应用引理，从而推断出另一个参数的值： *)
 Lemma in_not_nil_42_take5 :
   forall l : list nat, In 42 l -> l <> [].
 Proof.
@@ -1132,16 +1054,12 @@ Proof.
   apply (in_not_nil _ _ _ H).
 Qed.
 
-(** You can "use a theorem as a function" in this way with almost any
-    tactic that can take a theorem's name as an argument.
+(** 对于几乎所有将定理名作为参数的策略而言，你都可以「将定理作为函数」来使用。
 
-    Note, also, that theorem application uses the same inference
-    mechanisms as function application; thus, it is possible, for
-    example, to supply wildcards as arguments to be inferred, or to
-    declare some hypotheses to a theorem as implicit by default.
-    These features are illustrated in the proof below. (The details of
-    how this proof works are not critical -- the goal here is just to
-    illustrate applying theorems to arguments.) *)
+    注意，定理应用与函数应用用同一套类型推导机制。
+    所以可以把通配符作定理参数，
+    或为定理声明默认的隐式假设。下面的证明展示了这些用法。
+    （不必关心此证明如何工作；这里只为展示用途。） *)
 
 Example lemma_application_ex :
   forall {n : nat} {ns : list nat},
@@ -1154,71 +1072,64 @@ Proof.
   rewrite mul_0_r in Hm. rewrite <- Hm. reflexivity.
 Qed.
 
-(** We will see many more examples in later chapters. *)
+(** 在以后的章节中我们将会看到更多这方面的示例。 *)
 
 (* ################################################################# *)
-(** * Working with Decidable Properties *)
+(** * 处理可判定性质 *)
 
-(** We've seen two different ways of expressing logical claims in Rocq:
-    with _booleans_ (of type [bool]), and with _propositions_ (of type
-    [Prop]).
+(** 我们见过在 Rocq 中表达逻辑断言的两种方式：
+    用【布尔值|Boolean】（类型为 [bool]），以及用命题（类型为 [Prop]）。
 
-    Here are the key differences between [bool] and [Prop]:
+    以下是 [bool] 和 [Prop] 之间的关键区别：
 
-                                           bool     Prop
+                                           bool      Prop
                                            ====     ====
-           decidable?                      yes       no
-           useable with match?             yes       no
-           works with rewrite tactic?      no        yes
+           可判定？                         是        否
+           可用于 match？                   是        否
+           可用于 rewrite 策略？            否        是
 *)
 
-(** The crucial difference between the two worlds is _decidability_.
-    Every (closed) Rocq expression of type [bool] can be simplified in a
-    finite number of steps to either [true] or [false] -- i.e., there is a
-    terminating mechanical procedure for deciding whether or not it is
-    [true].
+(** 这两个世界之间的关键区别是【可判定性|Decidability】。
+    每个类型为 [bool] 的（闭合）Rocq 表达式，都能在有限步内化简为
+    [true] 或 [false]。也就是说，存在一个会终止的【机械过程|Mechanical Procedure】
+    判定它是否为 [true]。
 
-    This means that, for example, the type [nat -> bool] is inhabited only
-    by functions that, given a [nat], always yield either [true] or [false]
-    in finite time; and this, in turn, means (by a standard computability
-    argument) that there is _no_ function in [nat -> bool] that checks
-    whether a given number is the code of a terminating Turing machine.
+    这意味着，例如，类型 [nat -> bool] 只由这样的函数居留：
+    给定一个 [nat]，它总能在有限时间内产生 [true] 或 [false]；这反过来意味着（按标准的【可计算性|Computability】论证）：
+    [nat -> bool] 中不存在能检查给定数字是否为会终止的
+    【图灵机|Turing Machine】编码的函数。
 
-    By contrast, the type [Prop] includes both decidable and undecidable
-    mathematical propositions; in particular, the type [nat -> Prop] does
-    contain functions representing properties like "the nth Turing machine
-    halts."
+    相比之下，类型 [Prop] 包含【可判定|Decidable】和【不可判定|Undecidable】
+    的数学命题；特别地，类型 [nat -> Prop] 的确包含表示「第 n 台图灵机停机」
+    之类性质的函数。
 
-    The second row in the table follows directly from this essential
-    difference.  To evaluate a pattern match (or conditional) on a boolean,
-    we need to know whether the scrutinee evaluates to [true] or [false];
-    this only works for [bool], not [Prop].
+    表中的第二行直接来自这一本质差异。要对布尔值上的模式匹配
+    （或条件表达式）求值，我们需要知道被匹配者会求值为 [true] 还是 [false]；
+    这只适用于 [bool]，而不适用于 [Prop]。
 
-    The third row highlights an important practical difference:
-    equality functions like [eqb_nat] that return a boolean cannot be
-    used directly to justify rewriting with the [rewrite] tactic;
-    propositional equality is required for this. *)
+    第三行强调了一个重要的实践差异：像 [eqb_nat] 这样返回布尔值的相等函数，
+    不能直接用来保证 [rewrite] 所需的改写合理性；为此需要命题相等。 *)
 
 
-(** Since [Prop] includes _both_ decidable and undecidable properties, we
-    have two options when we want to formalize a property that happens to
-    be decidable: we can express it either as a boolean computation or as a
-    function into [Prop]. *)
+
+(** [Prop] 【同时】包含可判定与不可判定性质。
+    要【形式化|Formalize】一个碰巧可判定的性质时，有两条路：
+    表示成【布尔计算|Boolean Computation】，
+    或表示成到 [Prop] 的函数。 *)
 
 Example even_42_bool : even 42 = true.
 Proof. reflexivity. Qed.
 
-(** ... or that there exists some [k] such that [n = double k]. *)
+(** ...也可以说存在某个 [k] 使得 [n = double k]。 *)
 Example even_42_prop : Even 42.
 Proof. unfold Even. exists 21. reflexivity. Qed.
 
-(** Of course, it would be deeply strange if these two
-    characterizations of evenness did not describe the same set of
-    natural numbers!
+(** 当然，如果这两种对【偶性|Evenness】的刻画没有描述同一组自然数，
+    那就太奇怪了！
 
-    Fortunately, they do! *)
+    幸运的是，它们确实描述了同一组自然数！ *)
 
-(** To prove this, we first need two helper lemmas. *)
+(** 要证明这一点，我们首先需要两个辅助引理。 *)
 
 Lemma even_double : forall k, even (double k) = true.
 Proof.
@@ -1231,11 +1142,11 @@ Qed.
 Lemma even_double_conv : forall n, exists k,
   n = if even n then double k else S (double k).
 Proof.
-  (* Hint: Use the [even_S] lemma from [Induction.v]. *)
+  (* 提示，使用来自 [Induction.v] 的 [even_S] 引理。 *)
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Now the main theorem: *)
+(** 现在，主定理： *)
 
 Theorem even_bool_prop : forall n,
   even n = true <-> Even n.
@@ -1246,15 +1157,13 @@ Proof.
   - intros [k Hk]. rewrite Hk. apply even_double.
 Qed.
 
-(** In view of this theorem, we can say that the boolean computation
-    [even n] is _reflected_ in the truth of the proposition
-    [exists k, n = double k]. *)
+(** 根据这个定理，我们可以说布尔计算 [even n] 被【反映|Reflected】在命题
+    [exists k, n = double k] 的【真值|Truth】中。 *)
 
-(** Similarly, to state that two numbers [n] and [m] are equal, we can
-    say either
-      - (1) that [n =? m] returns [true], or
-      - (2) that [n = m].
-    Again, these two notions are equivalent: *)
+(** 类似地，要陈述两个数 [n] 和 [m] 相等，我们既可以说
+      - (1) [n =? m] 返回 [true]，或者
+      - (2) [n = m]。
+    同样，这两个【概念|Notion】是等价的： *)
 
 Theorem eqb_eq : forall n1 n2 : nat,
   n1 =? n2 = true <-> n1 = n2.
@@ -1264,107 +1173,88 @@ Proof.
   - intros H. rewrite H. rewrite eqb_refl. reflexivity.
 Qed.
 
-(** So what should we do in situations where some claim could be
-    formalized as either a proposition or a boolean computation? Which
-    should we choose?
+(** 那么，如果某个断言既可以形式化为命题，又可以形式化为布尔计算，
+    我们应该怎么做呢？应该选择哪一个？
 
-    In general, _both_ can be useful. *)
+    一般来说，【二者】都可能有用。 *)
 
-(** For example, booleans are more useful for defining functions.
-    There is no effective way to _test_ whether or not a [Prop] is
-    true, so we cannot use [Prop]s in conditional expressions. The
-    following definition is rejected: *)
+(** 例如，布尔值在定义计算时更有用。不存在有效的方法来测试一个 [Prop]
+    是否为真，因此我们不能在条件表达式中使用 [Prop]。以下定义会被拒绝： *)
 
 Fail
 Definition is_even_prime n :=
   if n = 2 then true
   else false.
 
-(** Rocq complains that [n = 2] has type [Prop], while it expects an
-    element of [bool] (or some other inductive type with two constructors).
-    This has to do with the _computational_ nature of Rocq's core language,
-    which is designed so that every function it can express is computable
-    and total. (One reason for this is to allow the extraction of
-    executable programs from Rocq developments.) As a consequence, [Prop] in
-    Rocq does _not_ have a universal case analysis operation telling whether
-    any given proposition is true or false, since such an operation would
-    allow us to write non-computable functions.  *)
+(** Rocq 会抱怨 [n = 2] 的类型为 [Prop]，但它期待的是 [bool]
+    的元素（或某个有两个构造子的其它归纳类型）。这与 Rocq 核心语言的
+    【计算式|Computational】本质有关：它被设计为使其能表达的每个函数都是
+    可计算且【全函数|Total】的。（其中一个原因是允许从 Rocq 开发中
+    【提取|Extraction】可执行程序。）因此，Rocq 中的 [Prop] 【没有】通用的情况分析操作，
+    不能判断任意给定命题的真假。因为这种操作会让我们写出
+    【不可计算|Non-Computable】函数。  *)
 
-(** Rather, we have to state this definition using a boolean equality
-    test. *)
+(** 相反，我们必须使用布尔相等性测试来陈述此定义。 *)
 
 Definition is_even_prime n :=
   if n =? 2 then true
   else false.
 
-(** Beyond the fact that non-computable properties are impossible in
-    general to phrase as boolean computations, even many _computable_
-    properties are easier to express using [Prop] than [bool], since
-    recursive function definitions in Rocq are subject to significant
-    restrictions.  For instance, the next chapter shows how to define the
-    property that a regular expression matches a given string using [Prop].
-    Doing the same with [bool] would amount to writing a regular expression
-    matching algorithm, which would be more complicated, harder to
-    understand, and harder to reason about than a simple (non-algorithmic)
-    definition of this property.
+(** 除不可计算性质通常无法写成布尔计算外，许多【可计算|Computable】
+    性质用 [Prop] 表达也比用 [bool] 容易。因为 Rocq 中递归函数定义
+    受到较多限制。例如，下一章会展示如何用 [Prop] 定义「某个正则表达式
+    匹配给定字符串」。若用 [bool] 做同样的事，就等于编写一个正则表达式匹配算法。
+    它比该性质的简单定义（【非算法式|Non-Algorithmic】）
+    更复杂、更难理解，也更难推理。
 
-    Conversely, an important side benefit of stating facts using booleans
-    is enabling some proof automation through computation with Rocq terms, a
-    technique known as _proof by reflection_.
+    反过来，用布尔值陈述事实有个重要好处：
+    可通过对 Rocq 项求值来启用某些【证明自动化|Proof Automation】。
+    这种技术叫【反射证明|Proof By Reflection】。
 
-    Consider the following statement: *)
+    考虑以下语句： *)
 
 Example even_1000 : Even 1000.
 
-(** The most direct way to prove this is to give the value of [k]
-    explicitly. *)
+(** 证明这一点最直接的方式是显式给出 [k] 的值。 *)
 
 Proof. unfold Even. exists 500. reflexivity. Qed.
 
-(** The proof of the corresponding boolean statement is simpler, because we
-    don't have to invent the witness [500]: Rocq's computation mechanism
-    does it for us! *)
+(** 对应布尔语句的证明更简单，因为我们不必想出【证据|Witness】 [500]：
+    Rocq 的计算机制会替我们完成！ *)
 
 Example even_1000' : even 1000 = true.
 Proof. reflexivity. Qed.
 
-(** Now, the useful observation is that, since the two notions are
-    equivalent, we can use the boolean formulation to prove the other one
-    without mentioning the value 500 explicitly: *)
+(** 有用的观察是：两个概念等价，
+    所以可用布尔【表述|Formulation】证明另一个概念，
+    而不必显式写出值 500： *)
 
 Example even_1000'' : Even 1000.
 Proof. apply even_bool_prop. reflexivity. Qed.
 
-(** Although we haven't gained much in terms of proof-script
-    line count in this case, larger proofs can often be made considerably
-    simpler by the use of reflection.  As an extreme example, a famous
-    Rocq proof of the even more famous _4-color theorem_ uses
-    reflection to reduce the analysis of hundreds of different cases
-    to a boolean computation. *)
+(** 尽管在这个示例中，证明脚本的行数并没有减少多少，
+    但使用【反射|Reflection】通常可以让更大的证明显著简化。
+    极端的例子是：关于【四色定理|Four-Color Theorem】的一份著名 Rocq 证明，
+    用反射把数百种不同情况的分析化约为布尔计算。 *)
 
-(** Another advantage of booleans is that the _negation_ of a claim
-    about booleans is straightforward to state and (when true) prove:
-    simply flip the expected boolean result. *)
+(** 布尔值的另一优势：布尔断言的否定很好写。
+    它为真时也很好证：只需把预期的布尔结果取反。 *)
 
 Example not_even_1001 : even 1001 = false.
 Proof.
   reflexivity.
 Qed.
 
-(** In contrast, propositional negation can be difficult to work with
-    directly.
+(** 相比之下，【命题式否定|Propositional Negation】可能难以直接处理。
 
-    For example, suppose we state the non-evenness of [1001]
-    propositionally: *)
+    例如，假设我们以命题方式陈述 [1001] 的非偶性： *)
 
 Example not_even_1001' : ~(Even 1001).
 
-(** Proving this directly -- by assuming that there is some [n] such that
-    [1001 = double n] and then somehow reasoning to a contradiction --
-    would be rather complicated.
+(** 直接证明这一点，也就是假设存在某个 [n] 使得 [1001 = double n]，
+    然后以某种方式推理出矛盾，会相当复杂。
 
-    But if we convert it to a claim about the boolean [even] function, we
-    can let Rocq do the work for us. *)
+    但如果我们将其转换为关于布尔函数 [even] 的断言，就可以让 Rocq 替我们完成工作。 *)
 
 Proof.
   (* WORKED IN CLASS *)
@@ -1375,13 +1265,11 @@ Proof.
   discriminate H.
 Qed.
 
-(** Conversely, there are situations where it can be easier to work
-    with propositions rather than booleans.
+(** 反过来，在某些情况下，处理命题可能比处理布尔值更容易。
 
-    In particular, knowing that [(n =? m) = true] is generally of
-    little direct help in the middle of a proof involving [n] and [m].
-    But if we convert the statement to the equivalent form [n = m],
-    then we can easily [rewrite] with it. *)
+    特别是，在涉及 [n] 和 [m] 的证明中间，知道 [(n =? m) = true]
+    通常没有多少直接帮助。但如果我们将该语句转换为等价形式
+    [n = m]，那么就可以轻松地用它来 [rewrite]。 *)
 
 Lemma plus_eqb_example : forall n m p : nat,
   n =? m = true -> n + p =? m + p = true.
@@ -1394,17 +1282,13 @@ Proof.
   reflexivity.
 Qed.
 
-(** We won't discuss reflection any further for the moment, but
-    it serves as a good example showing the different strengths of
-    booleans and general propositions. *)
+(** 我们暂时不会进一步讨论反射，但它很好地展示了布尔值和一般命题各自的长处。 *)
 
-(** Being able to cross back and forth between the boolean and
-    propositional worlds will often be convenient in later chapters. *)
+(** 在后续章节中，能够在布尔世界和命题世界之间来回切换通常会很方便。 *)
 
 (** **** Exercise: 2 stars, standard (logical_connectives)
 
-    The following theorems relate the propositional connectives studied
-    in this chapter to the corresponding boolean operations. *)
+    以下定理将本章中学习的命题联结词与对应的【布尔操作|Boolean Operation】关联起来。 *)
 
 Theorem andb_true_iff : forall b1 b2:bool,
   b1 && b2 = true <-> b1 = true /\ b2 = true.
@@ -1419,9 +1303,9 @@ Proof.
 
 (** **** Exercise: 1 star, standard (eqb_neq)
 
-    The following theorem is an alternate "negative" formulation of
-    [eqb_eq] that is more convenient in certain situations.  (We'll see
-    examples in later chapters.)  Hint: [not_true_iff_false]. *)
+    以下定理是 [eqb_eq] 的另一种「【负向|Negative】」表述，
+    它在某些情况下更加方便。（我们会在后续章节中看到示例。）
+    提示：[not_true_iff_false]。 *)
 
 Theorem eqb_neq : forall x y : nat,
   x =? y = false <-> x <> y.
@@ -1431,11 +1315,10 @@ Proof.
 
 (** **** Exercise: 3 stars, standard (eqb_list)
 
-    Given a boolean operator [eqb] for testing equality of elements of
-    some type [A], we can define a function [eqb_list] for testing
-    equality of lists with elements in [A].  Complete the definition
-    of the [eqb_list] function below.  To make sure that your
-    definition is correct, prove the lemma [eqb_list_true_iff]. *)
+    给定测试类型 [A] 中元素相等性的【布尔运算符|Boolean Operator】[eqb]，
+    可以定义 [eqb_list] 来测试 [A] 中元素构成的列表是否相等。
+    请完成下面 [eqb_list] 的定义。为确保定义正确，
+    请证明引理 [eqb_list_true_iff]。 *)
 
 Fixpoint eqb_list {A : Type} (eqb : A -> A -> bool)
                   (l1 l2 : list A) : bool
@@ -1452,12 +1335,11 @@ Proof.
 
 (** **** Exercise: 2 stars, standard, especially useful (All_forallb)
 
-    Prove the theorem below, which relates [forallb], from the
-    exercise [forall_exists_challenge] in chapter [Tactics], to
-    the [All] property defined above. *)
+    请证明下面的定理，它将 [Tactics] 一章练习 [forall_exists_challenge]
+    中的 [forallb] 与上面定义的 [All] 性质关联起来。 *)
 
-(** Copy the definition of [forallb] from your [Tactics] here
-    so that this file can be graded on its own. *)
+(** 请将你在 [Tactics] 中写的 [forallb] 定义复制到这里，
+    这样此文件就可以被独立评分。 *)
 Fixpoint forallb {X : Type} (test : X -> bool) (l : list X) : bool
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 
@@ -1466,70 +1348,57 @@ Theorem forallb_true_iff : forall X test (l : list X),
 Proof.
   (* FILL IN HERE *) Admitted.
 
-(** (Ungraded thought question) Are there any important properties of
-    the function [forallb] which are not captured by this
-    specification? *)
+(** （未评分思考题）函数 [forallb] 是否有某些重要性质没有被这个【规范|Specification】
+    捕捉到？ *)
 
 (* FILL IN HERE
 
     [] *)
 
 (* ################################################################# *)
-(** * The Logic of Rocq *)
+(** * Rocq 的逻辑 *)
 
-(** Rocq's logical core, the _Calculus of Inductive
-    Constructions_, differs in some important ways from other formal
-    systems that are used by mathematicians to write down precise and
-    rigorous definitions and proofs -- in particular from
-    Zermelo-Fraenkel Set Theory (ZFC), the most popular foundation for
-    paper-and-pencil mathematics.
+(** Rocq 的逻辑核心，即【归纳构造演算|Calculus of Inductive Constructions】，
+    在几个重要方面不同于数学家用来写下精确严谨定义与证明的形式化系统，
+    尤其是【策梅洛-弗兰克尔集合论|Zermelo-Fraenkel Set Theory (ZFC)】。
+    ZFC 是最流行的纸笔数学基础。
 
-    We conclude this chapter with a brief discussion of some of the
-    most significant differences between these two worlds. *)
+    在本章的结尾，我们将简要探讨这两个世界之间最显著的差别。 *)
 
 (* ================================================================= *)
-(** ** Functional Extensionality *)
+(** ** 函数外延性 *)
 
-(** Rocq's logic is quite minimalistic.  This means that one occasionally
-    encounters cases where translating standard mathematical reasoning into
-    Rocq is cumbersome -- or even impossible -- unless we enrich its core
-    logic with additional axioms. *)
+(** Rocq 的逻辑相当【极简|Minimalistic】。这意味着偶尔会遇到这样的情况：
+    若不给核心逻辑加上额外的【公理|Axiom】，
+    把标准数学推理译到 Rocq 就会很繁琐，甚至不可能。 *)
 
-(** For example, the equality assertions that we have seen so far
-    mostly have concerned elements of inductive types ([nat], [bool],
-    etc.).  But, since Rocq's equality operator is polymorphic, we can use
-    it at _any_ type -- in particular, we can write propositions claiming
-    that two _functions_ are equal to each other:
+(** 例如，到目前为止，我们见过的相等断言大多关乎归纳类型
+    （[nat]、[bool] 等）的元素。不过，由于 Rocq 的相等运算符是多态的，
+    因此我们可以在【任意|Any】类型上使用它。特别地，
+    我们可以写出断言两个函数彼此相等的命题：
 
-    In certain cases Rocq can successfully prove equality propositions stating
-    that two _functions_ are equal to each other: **)
+    在某些情况下，Rocq 可以成功证明断言两个函数彼此相等的相等命题： **)
 
 Example function_equality_ex1 :
   (fun x => 3 + x) = (fun x => (pred 4) + x).
 Proof. reflexivity. Qed.
 
-(** This works when Rocq can simplify the functions to the same expression,
-    but this doesn't always happen. **)
+(** 这两个函数仅通过简化就能相等，但通常情况下，
+    函数相等可能还有更有趣的原因。 **)
 
-(** These two functions are equal just by simplification, but in general
-    functions can be equal for more interesting reasons.
-
-    In common mathematical practice, two functions [f] and [g] are
-    considered equal if they produce the same output on every input:
+(** 在一般数学中，任意两个函数 [f] 和 [g]，
+    只要对相同输入产生相等结果，就被认为相等：
 
     (forall x, f x = g x) -> f = g
 
-    This is known as the principle of _functional extensionality_. *)
+    这叫【函数外延性|Functional Extensionality】原理。 *)
 
-(** (Informally, an "extensional" property is one that pertains to an
-    object's observable behavior.  Thus, functional extensionality
-    simply means that a function's identity is completely determined
-    by what we can observe from it -- i.e., the results we obtain
-    after applying it.) *)
+(** （不甚严谨地说，所谓「外延性」是指某个对象可观察到的行为。
+    因此，函数的外延性就是指函数的标识完全由其行为来决定。
+    用 Rocq 的术语来说，就是函数的身份视其被应用后的结果而定。） *)
 
-(** However, functional extensionality is not part of Rocq's built-in logic.
-    This means that some intuitively obvious propositions are not
-    provable. *)
+(** 然而，函数的外延性并不在 Rocq 的基本公理之内，
+    因此某些「合理」的命题是不可证明的。 *)
 
 Example function_equality_ex2 :
   (fun x => plus x 1) = (fun x => plus 1 x).
@@ -1538,19 +1407,16 @@ Proof.
   (* Stuck *)
 Abort.
 
-(** However, if we like, we can add functional extensionality to Rocq
-    using the [Axiom] command. *)
+(** 不过我们可以用 [Axiom] 指令将函数外延性添加到 Rocq 中。 *)
 
 Axiom functional_extensionality : forall {X Y: Type}
                                     {f g : X -> Y},
   (forall (x:X), f x = g x) -> f = g.
 
-(** Defining something as an [Axiom] has the same effect as stating a
-    theorem and skipping its proof using [Admitted], but it alerts the
-    reader that this isn't just something we're going to come back and
-    fill in later! *)
+(** 用 [Axiom] 把某条陈述定为公理，效果与写定理再用 [Admitted] 跳过证明相同。
+    不同的是：它会提醒读者这是公理，我们无需证明！*)
 
-(** We can now invoke functional extensionality in proofs: *)
+(** 现在我们可以在证明中调用函数的外延性了： *)
 
 Example function_equality_ex2 :
   (fun x => plus x 1) = (fun x => plus 1 x).
@@ -1559,20 +1425,16 @@ Proof.
   apply add_comm.
 Qed.
 
-(** Naturally, we need to be quite careful when adding new axioms into
-    Rocq's logic, as this can render it _inconsistent_ -- that is, it may
-    become possible to prove every proposition, including [False], [2+2=5],
-    etc.!
+(** 当然，给 Rocq 加公理必须十分小心，否则系统可能
+    【不一致】。系统一旦不一致，任何命题都能在其中证明，
+    包括 [False] 和 [2+2=5] 等等！
 
-    In general, there is no simple way of telling whether an axiom is safe
-    to add: hard work by highly trained mathematicians is often required to
-    establish the consistency of any particular combination of axioms.
+    不幸的是，没有简单办法判断加某条公理是否安全：
+    一般说来，确认任一组公理的一致性，都需要训练有素的数学家付出艰苦努力。
 
-    Fortunately, it is known that adding functional extensionality, in
-    particular, _is_ consistent. *)
+    然而，我们已经知道了添加函数外延性后的公理系统【确实是】一致的。 *)
 
-(** To check whether a particular proof relies on any additional
-    axioms, use the [Print Assumptions] command:
+(** 我们可以用 [Print Assumptions] 指令查看某个证明依赖的所有附加公理：
 
       Print Assumptions function_equality_ex2.
 *)
@@ -1582,18 +1444,17 @@ Qed.
          forall (X Y : Type) (f g : X -> Y),
                 (forall x : X, f x = g x) -> f = g
 
-    (If you try this yourself, you may also see [add_comm] listed as
-    an assumption, depending on whether the copy of [Tactics.v] in the
-    local directory has the proof of [add_comm] filled in.) *)
+    （如果你自己尝试，可能还会看到 [add_comm] 被列为一条假设，
+    这取决于本地目录中的 [Tactics.v] 副本是否已经补全了 [add_comm] 的证明。） *)
 
 (** **** Exercise: 4 stars, standard (tr_rev_correct)
 
-    One problem with the definition of the list-reversing function [rev]
-    that we have is that it performs a call to [app] on each step.  Running
-    [app] takes time asymptotically linear in the size of the list, which
-    means that [rev] is asymptotically quadratic.
+    我们已有的列表反转函数 [rev] 的定义有一个问题：
+    它在每一步都会调用一次 [app]。运行 [app] 所花的时间与列表大小
+    【渐近线性|Asymptotically Linear】相关，这意味着 [rev] 是
+    【渐近二次|Asymptotically Quadratic】的。
 
-    We can improve this with the following two-argument definition: *)
+    我们可以用以下双参数定义来改进它： *)
 
 Fixpoint rev_append {X} (l1 l2 : list X) : list X :=
   match l1 with
@@ -1604,13 +1465,12 @@ Fixpoint rev_append {X} (l1 l2 : list X) : list X :=
 Definition tr_rev {X} (l : list X) : list X :=
   rev_append l [].
 
-(** This version of [rev] is said to be _tail recursive_, because the
-    recursive call to the function is the last operation that needs to be
-    performed (i.e., we don't have to execute [++] after the recursive
-    call); a decent compiler will generate very efficient code in this
-    case.
+(** 此版本的 [rev] 是【尾递归|Tail Recursive】的：
+    对函数自身的递归调用是最后一步操作
+    （即递归调用之后不再执行 [++]）。在这种情况下，
+    一个足够好的编译器会为此生成十分高效的代码。
 
-    Prove that the two definitions are indeed equivalent. *)
+    请证明这两个定义确实等价。 *)
 
 Theorem tr_rev_correct : forall X, @tr_rev X = @rev X.
 Proof.
@@ -1618,28 +1478,22 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Classical vs. Constructive Logic *)
+(** ** 经典逻辑 vs. 构造逻辑 *)
 
-(** We have seen that it is not possible to test whether or not a
-    proposition [P] holds while defining a Rocq function.  You may be
-    surprised to learn that a similar restriction applies in _proofs_!
-    In other words, the following intuitive reasoning principle is not
-    derivable in Rocq: *)
+(** 我们已经知道了，在定义 Rocq 函数时是无法判断命题 [P] 是否成立。
+    然而【证明】也存在类似的限制！换句话说，以下推理原则即便符合直觉，
+    不过在 Rocq 中它是不可证明的： *)
 
 Definition excluded_middle := forall P : Prop,
   P \/ ~ P.
 
-(** To understand operationally why this is the case, recall
-    that, to prove a statement of the form [P \/ Q], we use the [left]
-    and [right] tactics, which effectively require knowing which side
-    of the disjunction holds.  But the universally quantified [P] in
-    [excluded_middle] is an _arbitrary_ proposition, which we know
-    nothing about.  We don't have enough information to choose which
-    of [left] or [right] to apply. *)
+(** 操作上要理解为何如此：证形如 [P \/ Q] 的陈述时，
+    我们用 [left] 与 [right] 策略。它们能有效指出析取的哪边成立。
+    但在 [excluded_middle] 中，[P] 是被全称量化的【任意】命题，我们对它一无所知。
+    信息不足以选用 [left] 还是 [right]。 *)
 
-(** However, in the special case where we happen to know that [P] is
-    reflected in some boolean term [b], knowing whether it holds or
-    not is trivial: we just have to check the value of [b]. *)
+(** 然而，若恰好知道 [P] 反射在某个布尔项 [b] 中，
+    就很容易知道它是否成立：只需检查 [b] 的值。 *)
 
 Theorem restricted_excluded_middle : forall P b,
   (P <-> b = true) -> P \/ ~ P.
@@ -1649,8 +1503,7 @@ Proof.
   - right. rewrite H. intros contra. discriminate contra.
 Qed.
 
-(** In particular, the excluded middle is valid for equations [n = m],
-    between natural numbers [n] and [m]. *)
+(** 特别来说，对于自然数 [n] 和 [m] 的 [n = m] 而言，排中律是成立的。 *)
 
 Theorem restricted_excluded_middle_eq : forall (n m : nat),
   n = m \/ n <> m.
@@ -1661,84 +1514,63 @@ Proof.
   apply eqb_eq.
 Qed.
 
-(** Sadly, this trick only works for decidable propositions. *)
+(** 遗憾的是，此技巧只能用于可判定的命题。 *)
 
-(** It may seem strange that the general excluded middle is not
-    available by default in Rocq, since it is a standard feature of familiar
-    logics like ZFC.  But there is a distinct advantage in _not_ assuming
-    the excluded middle: statements in Rocq make stronger claims than the
-    analogous statements in standard mathematics.  Notably, a Rocq proof of
-    [exists x, P x] always includes a particular value of [x] for which we
-    can prove [P x] -- in other words, every proof of existence is
-    _constructive_. *)
+(** 一般的排中律在 Rocq 中默认并不可用，这似乎有些奇怪，
+    因为它是常见的逻辑系统（如 ZFC）中的标准特性。
+    尽管如此，【不】假定排中律仍有独特好处：
+    Rocq 中的陈述可以构造出比标准数学中同样陈述更强的断言。特别是，
+    有 [exists x, P x] 的 Rocq 证明时，我们可以直接给出使 [P x]
+    得证的值 [x]。换言之，任何存在性证明必定是【构造性】的。 *)
 
-(** Logics like Rocq's, which do not assume the excluded middle, are
-    referred to as _constructive logics_.
+(** 像 Rocq 一样不假设排中律成立的逻辑系统被称作【构造逻辑|Constructive Logic】。
 
-    Logical systems such as ZFC, in which the excluded middle does
-    hold for arbitrary propositions, are referred to as _classical_. *)
+    像 ZFC 这样更加传统的，排中律对于任何命题都成立的逻辑系统则被称作
+    【经典逻辑|Classical Logic】。 *)
 
-(** The following example illustrates why assuming the excluded middle may
-    lead to non-constructive proofs:
+(** 以下示例展示了为何假设排中律成立会导致非构造性证明：
 
-    _Claim_: There exist irrational numbers [a] and [b] such that [a ^
-    b] ([a] to the power [b]) is rational.
+    【命题】：存在无理数 [a] 和 [b] 使得 [a ^ b]（[a] 的 [b] 次方）为有理数。
 
-    _Proof_: It is not difficult to show that [sqrt 2] is irrational.  So if
-    [sqrt 2 ^ sqrt 2] is rational, it suffices to take [a = b = sqrt 2] and
-    we are done.  Otherwise, [sqrt 2 ^ sqrt 2] is irrational.  In this
-    case, we can take [a = sqrt 2 ^ sqrt 2] and [b = sqrt 2], since [a ^ b
-    = sqrt 2 ^ (sqrt 2 * sqrt 2) = sqrt 2 ^ 2 = 2].  []
+    【证明】：易知 [sqrt 2] 为无理数。若 [sqrt 2 ^ sqrt 2] 为有理数，
+    那么可以取 [a = b = sqrt 2] 证明结束；否则 [sqrt 2 ^ sqrt 2] 为无理数。
+    此时，我们可以取 [a = sqrt 2 ^ sqrt 2] 和 [b = sqrt 2]，因为
+    [a ^ b = sqrt 2 ^ (sqrt 2 * sqrt 2) = sqrt 2 ^ 2 = 2].  []
 
-    Do you see what happened here?  We used the excluded middle to
-    consider separately the cases where [sqrt 2 ^ sqrt 2] is rational
-    and where it is not, without knowing which one actually holds!
-    Because of this, we finish the proof knowing that such [a] and [b]
-    exist, but not being sure of their actual values.
+    看到发生什么了吗？我们使用排中律在不知道 [sqrt 2 ^ sqrt 2]
+    是否为有理数的情况下就分别考虑了这两种情况！因此，我们通过证明知道了这样的
+    [a] 和 [b] 存在，但却无法确切知道它们的值。
 
-    As useful as constructive logic is, it does have its limitations:
-    There are many statements that can easily be proven in classical
-    logic but that have only much more complicated constructive
-    proofs, and there are some that are known to have no constructive
-    proof at all!  Fortunately, like functional extensionality, the
-    excluded middle is known to be compatible with Rocq's logic,
-    allowing us to add it safely as an axiom. However, we will not
-    need to do so here: the results that we cover in Software
-    Foundations can be developed entirely within constructive logic at
-    negligible extra cost.
+    即便构造逻辑很有用，它也有自身限制：
+    有些命题用经典逻辑很好证，构造证明却更复杂；
+    对某些已知命题，构造性证明甚至不存在！
+    幸运的是，排中律与函数外延性一样，都与 Rocq 的逻辑系统兼容，
+    可安全地作为公理添加。但本书不必如此：
+    我们涉及的结构都能完全用构造逻辑得到，额外代价微不足道。
 
-    It takes some practice to understand which proof techniques must
-    be avoided in constructive reasoning, but arguments by
-    contradiction, in particular, are infamous for leading to
-    non-constructive proofs. Here's a typical example: suppose that we
-    want to show that there exists [x] with some property [P], i.e.,
-    such that [P x].  We start by assuming that our conclusion is
-    false; that is, [~ exists x, P x]. From this premise, it is not
-    hard to derive [forall x, ~ P x].  If we manage to show that this
-    results in a contradiction, we arrive at an existence proof
-    without ever exhibiting a value of [x] for which [P x] holds!
+    需要一些实践，才能知道哪些证明技巧不该用于构造推理。
+    反证法尤其臭名昭著：它会导向非构造性证明。这里有个典型例子：
+    假设要证存在具有性质 [P] 的 [x]，即 [P x]。先假设结论为假，
+    也就是 [~ exists x, P x]。由此不难推出 [forall x, ~ P x]。
+    若能从这一中间事实得到矛盾，就得到存在性证明，
+    而完全不必指出使 [P x] 成立的 [x] 值！
 
-    The technical flaw here, from a constructive standpoint, is that we
-    claimed to prove [exists x, P x] using a proof of [~ ~ (exists x, P x)].
-    Allowing ourselves to remove double negations from arbitrary
-    statements is equivalent to assuming the excluded middle law, as shown
-    in one of the exercises below.  Thus, this line of reasoning cannot be
-    encoded in Rocq without assuming additional axioms. *)
+    从构造性的角度来看，这里存在着技术上的瑕疵，即我们试图通过对
+    [~ ~ (exists x, P x)] 的证明来证明 [exists x, P x]。从以下练习中我们会看到，
+    允许自己从任意陈述中去掉双重否定等价于引入排中律。因此，只要我们不引入排中律，
+    就无法在 Rocq 中编码此推理。 *)
 
 (** **** Exercise: 3 stars, standard (excluded_middle_irrefutable)
 
-    Proving the consistency of Rocq with the general excluded middle
-    axiom requires complicated reasoning that cannot be carried out
-    within Rocq itself.  However, the following theorem implies that it
-    is always safe to assume a decidability axiom (i.e., an instance
-    of excluded middle) for any _particular_ Prop [P].  Why?  Because
-    the negation of such an axiom leads to a contradiction.  If [~ (P
-    \/ ~P)] were provable, then by [de_morgan_not_or] as proved above,
-    [P /\ ~P] would be provable, which would be a contradiction. So, it
-    is safe to add [P \/ ~P] as an axiom for any particular [P].
+    证明通用排中律公理与 Rocq 的一致性需要复杂的推理，而且并不能在 Rocq
+    自身中进行。然而，以下定理蕴含了假设可判定性公理（即排中律的一个特例）
+    成立对于任何【具体的】命题 [P] 而言总是安全的。之所以如此，
+    是因为我们无法证明这类公理的否定命题。假如我们可以的话，就会同时有
+    [~ (P \/ ~P)] 和 [~ ~ (P \/ ~P)]（因为根据引理 [double_neg]，[P] 蕴含 [~ ~ P]），
+    而这会产生矛盾。但因为我们不能，所以将 [P \/ ~P] 作为公理加入是安全的。
 
-    Succinctly: for any proposition P,
-        [Rocq is consistent ==> Rocq + (P \/ ~P) is consistent]. *)
+    简言之：对于任意命题 [P]，
+        [Rocq 是一致的 ==> Rocq + (P \/ ~P) 是一致的]。 *)
 
 Theorem excluded_middle_irrefutable: forall (P : Prop),
   ~ ~ (P \/ ~ P).
@@ -1748,16 +1580,13 @@ Proof.
 
 (** **** Exercise: 3 stars, advanced (not_exists_dist)
 
-    It is a theorem of classical logic that the following two
-    assertions are equivalent:
+    在经典逻辑中有这样一条定理，它断言以下两条命题是等价的：
 
     ~ (exists x, ~ P x)
     forall x, P x
 
-    The [dist_not_exists] theorem above proves one side of this
-    equivalence. Interestingly, the other direction cannot be proved
-    in constructive logic. Your job is to show that it is implied by
-    the excluded middle. *)
+    之前的 [dist_not_exists] 证明了此等价式的一个方向。有趣的是，
+    我们无法用构造逻辑证明另一个方向。你的任务就是证明排中律蕴含此方向的证明。 *)
 
 Theorem not_exists_dist :
   excluded_middle ->
@@ -1769,19 +1598,16 @@ Proof.
 
 (** **** Exercise: 5 stars, standard, optional (classical_axioms)
 
-    For those who like a challenge, here is an exercise adapted from the
-    Coq'Art book by Bertot and Casteran (p. 123).  Each of the
-    following five statements, together with [excluded_middle], can be
-    considered as characterizing classical logic.  We can't prove any
-    of them in Rocq, but we can consistently add any _one_ of them as an
-    axiom if we wish to work in classical logic.
+    对于喜欢挑战的读者，以下练习来自于 Bertot 与 Casteran 所著的
+    Coq'Art 一书中第 123 页。以下四条陈述的每一条，加上 [excluded_middle]
+    可以认为刻画了经典逻辑。我们无法在 Rocq 中证明其中任意一条。
+    但若希望在经典逻辑下工作，可安全地把其中【任意一条】
+    作为公理加进 Rocq，而不会破坏一致性。
 
-    To see this, prove that all six propositions (these five plus
-    [excluded_middle]) are equivalent.
+    请证明所有五个命题都是等价的（这四个再加上 [excluded_middle]）。
 
-    Hint: Rather than considering all pairs of statements pairwise,
-    prove a single circular chain of implications that connects them
-    all. *)
+    提示：不要去分别考虑每一对命题，而是证明一条将它们连接起来的单向蕴含环链。
+*)
 
 Definition peirce := forall P Q: Prop,
   ((P -> Q) -> P) -> P.
@@ -1802,4 +1628,4 @@ Definition consequentia_mirabilis := forall P:Prop,
 
     [] *)
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

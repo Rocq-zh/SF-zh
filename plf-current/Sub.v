@@ -1,4 +1,4 @@
-(** * Sub: Subtyping *)
+(** * Sub: 子类型化 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From Stdlib Require Import Strings.String.
@@ -8,167 +8,148 @@ From PLF Require Import Smallstep.
 Set Default Goal Selector "!".
 
 (* ################################################################# *)
-(** * Concepts *)
+(** * 概念 *)
 
-(** We now turn to _subtyping_, a key feature of -- in
-    particular -- object-oriented programming languages. *)
+(** 我们现在转向【子类型化|Subtyping】，它是（尤其是）
+    【面向对象|Object-Oriented】编程语言的一项关键特性。 *)
 
 (* ================================================================= *)
-(** ** A Motivating Example *)
+(** ** 引子 *)
 
-(** Suppose we are writing a program involving two record types
-    defined as follows:
+(** 假设我们正在编写一个程序，其中涉及如下定义的两个【记录|Record】
+    类型：
 
       Person  = {name:String, age:Nat}
       Student = {name:String, age:Nat, gpa:Nat}
 *)
 
-(** In the simply typed lamdba-calculus with records, the term
+(** 在带记录的简单类型 lambda 演算中，项
 
       (\r:Person, (r.age)+1) {name="Pat",age=21,gpa=1}
 
-   is not typable, since it applies a function that wants a two-field
-   record to an argument that actually provides three fields, while the
-   [T_App] rule demands that the domain type of the function being
-   applied must match the type of the argument precisely.
+   是不可定型的。它把一个想要两字段记录的函数，应用于一个实际
+   提供了三字段的实参。而 [T_App] 规则要求：被应用函数的
+   【定义域类型|Domain Type】必须与实参的类型精确匹配。
 
-   But this is silly: we're passing the function a _better_ argument
-   than it needs!  The only thing the body of the function can
-   possibly do with its record argument [r] is project the field [age]
-   from it: nothing else is allowed by the type, and the presence or
-   absence of an extra [gpa] field makes no difference at all.  So,
-   intuitively, it seems that this function should be applicable to
-   any record value that has at least an [age] field.
+   但这很荒谬：我们给函数的是一个比它需要的_更好_的实参！
+   函数体对其记录实参 [r] 唯一能做的事，就是从中投影出字段
+   [age]。类型不允许做任何别的事情，而额外 [gpa] 字段的有无
+   完全没有影响。因此直观看来，这个函数应当可以应用于任何
+   至少具有 [age] 字段的记录值。
 
-   More generally, a record with more fields is "at least as good in
-   any context" as one with just a subset of these fields, in the
-   sense that any value belonging to the longer record type can be
-   used _safely_ in any context expecting the shorter record type.  If
-   the context expects something with the shorter type but we actually
-   give it something with the longer type, nothing bad will
-   happen (formally, the program will not get stuck).
+   更一般地，具有更多字段的记录，在「任何上下文中都至少一样好」
+   于只具有其中一部分字段的记录。属于较长记录类型的任何值，
+   都可以_安全地_用于期望较短记录类型的任何上下文。
+   如果上下文期望较短类型的东西，而我们实际给出较长类型的东西，
+   也不会出问题（形式化地说，程序不会卡住）。
 
-   The principle at work here is called _subtyping_.  We say that "[S]
-   is a subtype of [T]", written [S <: T], if a value of type [S] can
-   safely be used in any context where a value of type [T] is
-   expected.  The idea of subtyping applies not only to records, but
-   to all of the type constructors in the language -- functions,
-   pairs, etc. *)
+   这里起作用的原理称为_子类型化_。
+   我们说「[S] 是 [T] 的子类型」，记作 [S <: T]，
+   如果类型 [S] 的值可以安全地用于任何期望类型 [T] 的值的上下文。
+   子类型化的思想不仅适用于记录，也适用于语言中所有类型构造子，
+   如函数、序对等。 *)
 
-(** Safe substitution principle:
+(** 安全【替换|Substitution】原理：
 
-       - [S] is a subtype of [T], written [S <: T], if a value of type
-         [S] can safely be used in any context where a value of type
-         [T] is expected.
+       - [S] 是 [T] 的【子类型|Subtype】，记作 [S <: T]，如果
+         类型 [S] 的值可以安全地用于任何期望类型 [T] 的值的
+         上下文。
 *)
 
 (* ================================================================= *)
-(** ** Subtyping and Object-Oriented Languages *)
+(** ** 子类型化与面向对象语言 *)
 
-(** Subtyping plays a fundamental role in many programming
-    languages -- in particular, it is central to the design of
-    object-oriented languages and their libraries.
+(** 【子类型化】在许多编程语言中起着基础性作用，尤其是
+    它处于面向对象语言及其库的设计核心。
 
-    An _object_ in Java, C[#], etc. can be thought of as a record,
-    some of whose fields are functions ("methods") and some of whose
-    fields are data values ("fields" or "instance variables").
-    Invoking a method [m] of an object [o] on some arguments [a1..an]
-    roughly consists of projecting out the [m] field of [o] and
-    applying it to [a1..an].
+    Java、C# 等语言中的_对象_可以看作一个记录。
+    其中某些字段是函数（「方法」），某些字段是数据值
+    （「字段」或「实例变量」）。
+    在实参 [a1..an] 上调用对象 [o] 的方法 [m]，大致就是从 [o]
+    投影出 [m] 字段，再把它应用于 [a1..an]。
 
-    The type of an object is called a _class_ -- or, in some
-    languages, an _interface_.  It describes which methods and which
-    data fields the object offers.  Classes and interfaces are related
-    by the _subclass_ and _subinterface_ relations.  An object
-    belonging to a subclass (or subinterface) is required to provide
-    all the methods and fields of one belonging to a superclass (or
-    superinterface), plus possibly some more.
+    对象的类型称为_类_，在某些语言中也称_接口_。
+    它描述对象提供哪些方法和哪些数据字段。
+    类与接口通过_子类_和_子接口_关系相联系。
+    属于子类（或子接口）的对象，必须提供属于超类（或超接口）
+    的对象的全部方法和字段，外加可能还有一些额外的。
 
-    The fact that an object from a subclass can be used in place of
-    one from a superclass provides a degree of flexibility that is
-    extremely handy for organizing complex libraries.  For example, a
-    GUI toolkit like Java's Swing framework might define an abstract
-    interface [Component] that collects together the common fields and
-    methods of all objects having a graphical representation that can
-    be displayed on the screen and interact with the user, such as the
-    buttons, checkboxes, and scrollbars of a typical GUI.  A method
-    that relies only on this common interface can now be applied to
-    any of these objects.
+    子类的对象可以代替超类的对象使用。
+    这一事实提供了某种程度的灵活性，对于组织复杂的库极为方便。
+    例如，像 Java 的 Swing 框架这样的 GUI 工具包，可能会定义
+    一个抽象接口 [Component]。
+    它把所有具有图形表示、可显示在屏幕上并与用户交互的对象的
+    公共字段和方法汇集在一起，例如典型 GUI 的按钮、复选框和
+    滚动条。
+    一个只依赖这一公共接口的方法，现在可以应用于这些
+    对象中的任何一个。
 
-    Of course, real object-oriented languages include many other
-    features besides these.  For example, fields can be updated.
-    Fields and methods can be declared "private".  Classes can give
-    _initializers_ that are used when constructing objects.  Code in
-    subclasses can cooperate with code in superclasses via
-    _inheritance_.  Classes can have static methods and fields.  Etc.,
-    etc.
+    当然，真正的面向对象语言还包含许多别的特性。例如，字段
+    可以被更新；字段和方法可以声明为「私有」的；类可以给出
+    在构造对象时使用的_初始化器_；子类中的代码可以通过_继承_
+    与超类中的代码协作；类可以有静态方法和字段；等等。
 
-    To keep things simple here, we won't deal with any of these
-    issues -- in fact, we won't even talk any more about objects or
-    classes.  (There is a lot of discussion in [Pierce 2002] (in Bib.v), if
-    you are interested.)  Instead, we'll study the core concepts
-    behind the subclass / subinterface relation in the simplified
-    setting of the STLC. *)
+    为保持简单，我们不处理这些问题中的任何一个。
+    事实上，我们甚至不再谈论对象或类。
+    （如果你感兴趣，[Pierce 2002] (in Bib.v) 中有大量讨论。）
+    取而代之，我们将在 STLC 的简化设定下研究
+    子类 / 子接口关系背后的核心概念。 *)
 
 (* ================================================================= *)
-(** ** The Subsumption Rule *)
+(** ** 包含规则 *)
 
-(** Our goal for this chapter is to add subtyping to the simply typed
-    lambda-calculus (with some of the basic extensions from [MoreStlc]).
-    This involves two steps:
+(** 本章的目标是给简单类型 lambda 演算（以及 [MoreStlc] 中一些
+    基本扩展）加上子类型化。这包含两个步骤：
 
-      - Defining a binary _subtype relation_ between types.
+      - 定义类型之间的二元【子类型关系|Subtype Relation】。
 
-      - Enriching the typing relation to take subtyping into account.
+      - 丰富【定型关系|Typing Relation】，使其考虑子类型化。
 
-    The second step is actually very simple.  We add just a single rule
-    to the typing relation: the so-called _rule of subsumption_:
+    第二步实际上非常简单。我们只给定型关系加一条规则，即所谓的
+    【包含规则|Subsumption Rule】：
 
                          Gamma |-- t1 \in T1     T1 <: T2
                          --------------------------------           (T_Sub)
                                Gamma |-- t1 \in T2
 
-    This rule says, intuitively, that it is OK to "forget" some of
-    what we know about a term. *)
+    直观地说，这条规则表明，「忘掉」我们关于一个项所知的某些
+    信息是可以的。 *)
 
-(** For example, we may know that [t1] is a record with two
-    fields (e.g., [T1 = {x:A->A, y:B->B}]), but choose to forget about
-    one of the fields ([T2 = {y:B->B}]) so that we can pass [t1] to a
-    function that requires just a single-field record. *)
+(** 例如，我们可能知道 [t1] 是一个两字段记录
+    （例如 [T1 = {x:A->A, y:B->B}]），但选择忘掉其中一个字段
+    （[T2 = {y:B->B}]），以便把 [t1] 传给一个只需要单字段记录的
+    函数。 *)
 
 (* ================================================================= *)
-(** ** The Subtype Relation *)
+(** ** 子类型关系 *)
 
-(** The first step -- the definition of the relation [S <: T] -- is
-    where all the action is.  Let's look at each of the clauses of its
-    definition.  *)
+(** 第一步，即关系 [S <: T] 的定义，才是关键所在。我们逐条
+    查看它的定义。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Structural Rules *)
+(** *** 结构规则 *)
 
-(** To start off, we impose two "structural rules" that are
-    independent of any particular type constructor: a rule of
-    _transitivity_, which says intuitively that, if [S] is
-    better (richer, safer) than [U] and [U] is better than [T],
-    then [S] is better than [T]...
+(** 首先，我们施加两条与任何特定类型构造子无关的
+    【结构规则|Structural Rules】。
+    一条是_传递_规则。直观地说，如果 [S] 比 [U] 更好
+    （更丰富、更安全），而 [U] 比 [T] 更好，那么 [S] 就比 [T] 更好……
 
                               S <: U    U <: T
                               ----------------                        (S_Trans)
                                    S <: T
 
-    ... and a rule of _reflexivity_, since certainly any type [T] is
-    as good as itself:
+    ……另一条是_自反_规则，因为任何类型 [T] 当然都不比自己差：
 
                                    ------                              (S_Refl)
                                    T <: T
 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Products *)
+(** *** 积类型 *)
 
-(** Now we consider the individual type constructors, one by one,
-    beginning with product types.  We consider one pair to be a subtype
-    of another if each of its components is.
+(** 现在我们逐个考察各个类型构造子，先从【积类型|Product Types】开始。如果一个
+    序对的每个分量都是另一个序对对应分量的子类型，我们就认为
+    前者是后者的子类型。
 
                             S1 <: T1    S2 <: T2
                             --------------------                        (S_Prod)
@@ -176,104 +157,100 @@ Set Default Goal Selector "!".
 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Arrows *)
+(** *** 箭头类型 *)
 
-(** The subtyping rule for arrows is a little less intuitive.
-    Suppose we have functions [f] and [g] with these types:
+(** 【箭头类型|Arrow Types】的子类型规则不那么直观。
+    假设我们有类型如下的函数 [f] 和 [g]：
 
        f : C -> Student
        g : (C->Person) -> D
 
-    That is, [f] is a function that yields a record of type [Student],
-    and [g] is a (higher-order) function that expects its argument to be
-    a function yielding a record of type [Person].  Also suppose that
-    [Student] is a subtype of [Person].  Then the application [g f] is
-    safe even though their types do not match up precisely, because
-    the only thing [g] can do with [f] is to apply it to some
-    argument (of type [C]); the result will actually be a [Student],
-    while [g] will be expecting a [Person], but this is safe because
-    the only thing [g] can then do is to project out the two fields
-    that it knows about ([name] and [age]), and these will certainly
-    be among the fields that are present.
+    [f] 是一个产生 [Student] 类型记录的函数。
+    [g] 是一个（高阶）函数，它期望实参是一个产生 [Person] 类型
+    记录的函数。
+    再假设 [Student] 是 [Person] 的子类型。
+    那么应用 [g f] 是安全的，尽管它们的类型并不精确匹配。
+    [g] 对 [f] 唯一能做的事，就是把它应用于某个（[C] 类型的）
+    实参。结果实际上会是一个 [Student]，而 [g] 期望的是 [Person]。
+    但这是安全的：[g] 接下来唯一能做的，就是投影出它知道的
+    两个字段（[name] 和 [age]）。这些字段当然会出现在实际的
+    字段之中。
 
-    This example suggests that the subtyping rule for arrow types
-    should say that two arrow types are in the subtype relation if
-    their results are:
+    这个示例提示，箭头类型的子类型规则应当说：
+    如果两个箭头类型的结果类型处于子类型关系中，
+    它们就处于子类型关系中：
 
                                   S2 <: T2
                               ----------------                     (S_Arrow_Co)
                             S1 -> S2 <: S1 -> T2
 
-    We can generalize this to allow the arguments of the two arrow
-    types to be in the subtype relation as well:
+    我们可以把它推广为允许两个箭头类型的参数也处于子类型
+    关系中：
 
                             T1 <: S1    S2 <: T2
                             --------------------                      (S_Arrow)
                             S1 -> S2 <: T1 -> T2
 
-    But notice that the argument types are subtypes "the other way round":
-    in order to conclude that [S1->S2] to be a subtype of [T1->T2], it
-    must be the case that [T1] is a subtype of [S1].  The arrow
-    constructor is said to be _contravariant_ in its first argument
-    and _covariant_ in its second.
+    但注意参数类型是「反过来」的子类型：
+    要得出 [S1->S2] 是 [T1->T2] 的子类型，必须有 [T1] 是 [S1]
+    的子类型。箭头构造子在其第一个参数上是_逆变_的，
+    在第二个参数上是_协变_的。
 
-    Here is an example that illustrates this:
+    下面是一个说明这一点的示例：
 
        f : Person -> C
        g : (Student -> C) -> D
 
-    The application [g f] is safe, because the only thing the body of
-    [g] can do with [f] is to apply it to some argument of type
-    [Student].  Since [f] requires records having (at least) the
-    fields of a [Person], this will always work. So [Person -> C] is a
-    subtype of [Student -> C] since [Student] is a subtype of
-    [Person].
+    应用 [g f] 是安全的。[g] 的函数体对 [f] 唯一能做的，
+    就是把它应用于某个 [Student] 类型的实参。
+    由于 [f] 要求记录至少具有 [Person] 的字段，这总是行得通。
+    所以 [Person -> C] 是 [Student -> C] 的子类型，
+    因为 [Student] 是 [Person] 的子类型。
 
-    The intuition is that, if we have a function [f] of type [S1->S2],
-    then we know that [f] accepts elements of type [S1]; clearly, [f]
-    will also accept elements of any subtype [T1] of [S1]. The type of
-    [f] also tells us that it returns elements of type [S2]; we can
-    also view these results belonging to any supertype [T2] of
-    [S2]. That is, any function [f] of type [S1->S2] can also be
-    viewed as having type [T1->T2]. *)
+    直觉是，如果我们有类型 [S1->S2] 的函数 [f]，
+    那么我们知道 [f] 接受类型 [S1] 的元素。
+    显然，[f] 也会接受 [S1] 的任何子类型 [T1] 的元素。
+    [f] 的类型还告诉我们它返回类型 [S2] 的元素。
+    我们也可以把这些结果看作属于 [S2] 的任何
+    【超类型|Supertype】 [T2]。
+    因此，任何类型 [S1->S2] 的函数 [f]
+    也可以看作具有类型 [T1->T2]。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Records *)
+(** *** 记录 *)
 
-(** What about subtyping for record types? *)
+(** 记录类型的子类型化又如何？ *)
 
-(** The basic intuition is that it is always safe to use a "bigger"
-    record in place of a "smaller" one.  That is, given a record type,
-    adding extra fields will always result in a subtype.  If some code
-    is expecting a record with fields [x] and [y], it is perfectly safe
-    for it to receive a record with fields [x], [y], and [z]; the [z]
-    field will simply be ignored.  For example,
+(** 基本直觉是，用「更大的」记录代替「更小的」总是安全的。也
+    就是说，给定一个记录类型，添加额外字段总是会得到一个子
+    类型。如果某段代码期望具有字段 [x] 和 [y] 的记录，它完全
+    可以接受具有字段 [x]、[y] 和 [z] 的记录；[z] 字段只会被
+    忽略。例如，
 
     {name:String, age:Nat, gpa:Nat} <: {name:String, age:Nat}
     {name:String, age:Nat} <: {name:String}
     {name:String} <: {}
 
-    This is known as "width subtyping" for records. *)
+    这就是记录的所谓「宽度子类型化」。 *)
 
-(** We can also create a subtype of a record type by replacing the type
-    of one of its fields with a subtype.  If some code is expecting a
-    record with a field [x] of type [T], it will be happy with a record
-    having a field [x] of type [S] as long as [S] is a subtype of
-    [T]. For example,
+(** 我们也可以通过把记录类型某个字段的类型替换为其子类型来
+    创建记录类型的子类型。
+    如果某段代码期望具有类型 [T] 的字段 [x] 的记录，
+    只要 [S] 是 [T] 的子类型，它就可以接受具有类型 [S] 的
+    字段 [x] 的记录。例如，
 
     {x:Student} <: {x:Person}
 
-    This is known as "depth subtyping". *)
+    这就是所谓的「深度子类型化」。 *)
 
-(** Finally, although the fields of a record type are written in a
-    particular order, the order does not really matter. For example,
+(** 最后，虽然记录类型的字段按特定顺序书写，顺序其实并不
+    重要。例如，
 
     {name:String,age:Nat} <: {age:Nat,name:String}
 
-    This is known as "permutation subtyping". *)
+    这就是所谓的「排列子类型化」。 *)
 
-(** We _could_ formalize these requirements in a single subtyping rule
-    for records as follows:
+(** 我们_可以_用一条记录子类型规则把这些要求形式化如下：
 
                         forall jk in j1..jn,
                     exists ip in i1..im, such that
@@ -281,79 +258,71 @@ Set Default Goal Selector "!".
                   ----------------------------------                    (S_Rcd)
                   {i1:S1...im:Sm} <: {j1:T1...jn:Tn}
 
-    That is, the record on the left should have all the field labels of
-    the one on the right (and possibly more), while the types of the
-    common fields should be in the subtype relation.
+    左边的记录应当具有右边记录的所有字段标签（可能还有更多）。
+    公共字段的类型应当处于子类型关系中。
 
-    However, this rule is rather heavy and hard to read, so it is often
-    decomposed into three simpler rules, which can be combined using
-    [S_Trans] to achieve all the same effects. *)
+    然而，这条规则相当繁琐且难以阅读。
+    因此它常被分解为三条更简单的规则。
+    这些规则可以用 [S_Trans] 组合起来，达到完全相同的效果。 *)
 
-(** First, adding fields to the end of a record type gives a subtype:
+(** 首先，给记录类型末尾添加字段会得到子类型：
 
                                n > m
                  ---------------------------------                 (S_RcdWidth)
                  {i1:T1...in:Tn} <: {i1:T1...im:Tm}
 
-    We can use [S_RcdWidth] to drop later fields of a multi-field
-    record while keeping earlier fields, showing for example that
-    [{age:Nat,name:String} <: {age:Nat}]. *)
+    我们可以用 [S_RcdWidth] 丢弃多字段记录中靠后的字段而保留
+    靠前的字段，例如表明 [{age:Nat,name:String} <: {age:Nat}]。 *)
 
-(** Second, subtyping can be applied inside the components of a compound
-    record type:
+(** 其次，子类型化可以应用于复合记录类型的分量内部：
 
                        S1 <: T1  ...  Sn <: Tn
                   ----------------------------------               (S_RcdDepth)
                   {i1:S1...in:Sn} <: {i1:T1...in:Tn}
 
-    For example, we can use [S_RcdDepth] and [S_RcdWidth] together to
-    show that [{y:Student, x:Nat} <: {y:Person}]. *)
+    例如，我们可以把 [S_RcdDepth] 和 [S_RcdWidth] 一起使用，
+    表明 [{y:Student, x:Nat} <: {y:Person}]。 *)
 
-(** Third, subtyping can reorder fields.  For example, we
-    want [{name:String, gpa:Nat, age:Nat} <: Person], but we
-    haven't quite achieved this yet: using just [S_RcdDepth] and
-    [S_RcdWidth] we can only drop fields from the _end_ of a record
-    type.  So we add:
+(** 第三，子类型化可以重新排列字段。例如，我们想要
+    [{name:String, gpa:Nat, age:Nat} <: Person]，但目前还
+    没有完全做到：只用 [S_RcdDepth] 和 [S_RcdWidth]，我们
+    只能从记录类型_末尾_丢弃字段。所以我们添加：
 
          {i1:S1...in:Sn} is a permutation of {j1:T1...jn:Tn}
          ---------------------------------------------------        (S_RcdPerm)
                   {i1:S1...in:Sn} <: {j1:T1...jn:Tn}
 *)
 
-(** It is worth noting that full-blown language designs may choose not
-    to adopt all of these subtyping rules. For example, in Java:
+(** 完全成熟的语言设计可能选择不采用所有这些子类型规则。
+    例如在 Java 中：
 
-    - Each class member (field or method) can be assigned a single
-      index, adding new indices "on the right" as more members are
-      added in subclasses (i.e., no permutation for classes).
+    - 每个类成员（字段或方法）可以分配一个单一索引。
+      随着子类中添加更多成员，会在「右边」添加新索引
+      （即类不允许排列）。
 
-    - A class may implement multiple interfaces -- so-called "multiple
-      inheritance" of interfaces (i.e., permutation is allowed for
-      interfaces).
+    - 一个类可以实现多个接口，即所谓的接口「多重继承」
+      （即接口允许排列）。
 
-    - In early versions of Java, a subclass could not change the
-      argument or result types of a method of its superclass (i.e., no
-      depth subtyping or no arrow subtyping, depending how you look at
-      it). *)
+    - 在早期版本的 Java 中，子类不能改变其超类方法的参数或
+      结果类型（即没有深度子类型化，或没有箭头子类型化，
+      取决于你怎么看）。 *)
 
 (** **** Exercise: 2 stars, standard, especially useful (arrow_sub_wrong)
 
-    Suppose we had incorrectly defined subtyping as covariant on both
-    the right and the left of arrow types:
+    假设我们错误地把子类型化定义为在箭头类型左右两侧都是
+    协变的：
 
                             S1 <: T1    S2 <: T2
                             --------------------                (S_Arrow_wrong)
                             S1 -> S2 <: T1 -> T2
 
-    Give a concrete example of functions [f] and [g] with the following
-    types...
+    给出类型如下的具体函数 [f] 和 [g] 的示例……
 
        f : Student -> Nat
        g : (Person -> Nat) -> Nat
 
-    ... such that the application [g f] will get stuck during
-    execution.  (Use informal syntax.  No need to prove formally that
-    the application gets stuck.)
+    ……使得应用 [g f] 在执行期间会卡住。（使用非形式化语法。
+    无需形式化地证明该应用会卡住。）
 
 *)
 
@@ -364,35 +333,33 @@ Definition manual_grade_for_arrow_sub_wrong : option (nat*string) := None.
 (* ----------------------------------------------------------------- *)
 (** *** Top *)
 
-(** Finally, it is convenient to give the subtype relation a maximum
-    element -- a type that lies above every other type and is
-    inhabited by all (well-typed) values.  We do this by adding to the
-    language one new type constant, called [Top], together with a
-    subtyping rule that places it above every other type in the
-    subtype relation:
+(** 最后，给子类型关系一个最大元是很方便的。
+    也就是一个位于所有其它类型之上、并被所有（良定型的）值
+    所占据的类型。我们通过给语言添加一个称为 [Top] 的新类型
+    常量，以及一条把它置于子类型关系中所有其它类型之上的
+    子类型规则来做到这一点：
 
                                    --------                             (S_Top)
                                    S <: Top
 
-    The [Top] type is an analog of the [Object] type in Java and C#. *)
+    [Top] 类型类似于 Java 和 C# 中的 [Object] 类型。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Summary *)
+(** *** 小结 *)
 
-(** In summary, we form the STLC with subtyping by starting with the
-    pure STLC (over some set of base types) and then...
+(** 总之，我们通过从纯 STLC（基于某组基类型）出发，然后……
 
-    - adding a base type [Top],
+    - 添加基类型 [Top]，
 
-    - adding the rule of subsumption
+    - 给定型关系添加包含规则
 
                          Gamma |-- t1 \in T1     T1 <: T2
                          --------------------------------            (T_Sub)
                                Gamma |-- t1 \in T2
 
-      to the typing relation, and
+      ，以及
 
-    - defining a subtype relation as follows:
+    - 按如下方式定义子类型关系：
 
                               S <: U    U <: T
                               ----------------                        (S_Trans)
@@ -426,17 +393,16 @@ Definition manual_grade_for_arrow_sub_wrong : option (nat*string) := None.
 *)
 
 (* ================================================================= *)
-(** ** Exercises *)
+(** ** 习题 *)
 
-(** The following "thought exercises" are repeated later as formal
-    exercises. *)
+(** 下列「思考题」稍后会作为形式化习题再次出现。 *)
 
 (** **** Exercise: 1 star, standard, optional (subtype_instances_tf_1)
 
-    Suppose we have types [S], [T], [U], and [V] with [S <: T]
-    and [U <: V].  Which of the following subtyping assertions
-    are then true?  Write _true_ or _false_ after each one.
-    ([A], [B], and [C] here are base types like [Bool], [Nat], etc.)
+    假设我们有类型 [S]、[T]、[U] 和 [V]，满足 [S <: T] 和
+    [U <: V]。下列子类型断言哪些为真？在每条后面写 _true_ 或
+    _false_。（这里的 [A]、[B] 和 [C] 是像 [Bool]、[Nat] 等
+    那样的基类型。）
 
     - [T->S <: T->S]
 
@@ -456,18 +422,18 @@ Definition manual_grade_for_arrow_sub_wrong : option (nat*string) := None.
 
 (** **** Exercise: 2 stars, standard (subtype_order)
 
-    The following types happen to form a linear order with respect to subtyping:
+    下列类型关于子类型化恰好构成一个线性序：
     - [Top]
     - [Top -> Student]
     - [Student -> Person]
     - [Student -> Top]
     - [Person -> Student]
 
-Write these types in order from the most specific to the most general.
+把这些类型从最特殊到最一般排序。
 
-Where does the type [Top->Top->Student] fit into this order?
-That is, state how [Top -> (Top -> Student)] compares with each
-of the five types above. It may be unrelated to some of them.
+类型 [Top->Top->Student] 在这个序中的位置是什么？
+说明 [Top -> (Top -> Student)] 与上面五个类型各自如何比较。
+它可能与其中一些无关。
 *)
 
 (* Do not modify the following line: *)
@@ -476,8 +442,7 @@ Definition manual_grade_for_subtype_order : option (nat*string) := None.
 
 (** **** Exercise: 1 star, standard (subtype_instances_tf_2)
 
-    Which of the following statements are true?  Write _true_ or
-    _false_ after each one.
+    下列语句哪些为真？在每条后面写 _true_ 或 _false_。
 
       forall S T,
           S <: T  ->
@@ -511,32 +476,26 @@ Definition manual_grade_for_subtype_instances_tf_2 : option (nat*string) := None
 
 (** **** Exercise: 1 star, standard (subtype_concepts_tf)
 
-    Which of the following statements are true, and which are false?
-    - There exists a type that is a supertype of every other type.
+    下列语句哪些为真，哪些为假？
+    - 存在一个类型，它是其它每个类型的超类型。
 
-    - There exists a type that is a subtype of every other type.
+    - 存在一个类型，它是其它每个类型的子类型。
 
-    - There exists a pair type that is a supertype of every other
-      pair type.
+    - 存在一个序对类型，它是其它每个序对类型的超类型。
 
-    - There exists a pair type that is a subtype of every other
-      pair type.
+    - 存在一个序对类型，它是其它每个序对类型的子类型。
 
-    - There exists an arrow type that is a supertype of every other
-      arrow type.
+    - 存在一个箭头类型，它是其它每个箭头类型的超类型。
 
-    - There exists an arrow type that is a subtype of every other
-      arrow type.
+    - 存在一个箭头类型，它是其它每个箭头类型的子类型。
 
-    - There is an infinite descending chain of distinct types in the
-      subtype relation---that is, an infinite sequence of types
-      [S0], [S1], etc., such that all the [Si]'s are different and
-      each [S(i+1)] is a subtype of [Si].
+    - 在子类型关系中存在一条由互不相同的类型构成的无穷下降
+      链，即一列类型 [S0]、[S1] 等，使得所有 [Si] 互不相同，
+      且每个 [S(i+1)] 都是 [Si] 的子类型。
 
-    - There is an infinite _ascending_ chain of distinct types in
-      the subtype relation---that is, an infinite sequence of types
-      [S0], [S1], etc., such that all the [Si]'s are different and
-      each [S(i+1)] is a supertype of [Si].
+    - 在子类型关系中存在一条由互不相同的类型构成的无穷_上升_
+      链，即一列类型 [S0]、[S1] 等，使得所有 [Si] 互不相同，
+      且每个 [S(i+1)] 都是 [Si] 的超类型。
 
 *)
 
@@ -546,10 +505,9 @@ Definition manual_grade_for_subtype_concepts_tf : option (nat*string) := None.
 
 (** **** Exercise: 2 stars, standard (proper_subtypes)
 
-    Is the following statement true or false?  Briefly explain your
-    answer.  (Here [Base n] stands for a base type, where [n] is
-    a string standing for the name of the base type.  See the
-    Syntax section below.)
+    下列语句是真的还是假的？简要解释你的答案。（这里 [Base n]
+    代表一个基类型，其中 [n] 是代表基类型名称的字符串。参见
+    下面的语法一节。）
 
     forall T,
          ~(T = Bool \/ exists n, T = Base n) ->
@@ -562,14 +520,13 @@ Definition manual_grade_for_proper_subtypes : option (nat*string) := None.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard (small_large_1)
-   - What is the _smallest_ type [T] ("smallest" in the subtype
-     relation) that makes the following assertion true?  (Assume we
-     have [Unit] among the base types and [unit] as a constant of this
-     type.)
+   - 使下列断言为真的_最小_类型 [T]（「最小」指关于子类型
+     关系）是什么？（假设基类型中有 [Unit]，并有作为该类型
+     常量的 [unit]。）
 
        empty |-- (\p:T*Top, p.fst) ((\z:A,z), unit) \in A->A
 
-   - What is the _largest_ type [T] that makes the same assertion true?
+   - 使同一断言为真的_最大_类型 [T] 是什么？
 
 *)
 
@@ -578,12 +535,11 @@ Definition manual_grade_for_small_large_1 : option (nat*string) := None.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard (small_large_2)
-   - What is the _smallest_ type [T] that makes the following
-     assertion true?
+   - 使下列断言为真的_最小_类型 [T] 是什么？
 
        empty |-- (\p:(A->A * B->B), p) ((\z:A,z), (\z:B,z)) \in T
 
-   - What is the _largest_ type [T] that makes the same assertion true?
+   - 使同一断言为真的_最大_类型 [T] 是什么？
 
 *)
 
@@ -592,26 +548,23 @@ Definition manual_grade_for_small_large_2 : option (nat*string) := None.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (small_large_3)
-   - What is the _smallest_ type [T] that makes the following
-     assertion true?
+   - 使下列断言为真的_最小_类型 [T] 是什么？
 
        a:A |-- (\p:(A*T), (p.snd) (p.fst)) (a, \z:A,z) \in A
 
-   - What is the _largest_ type [T] that makes the same assertion true?
+   - 使同一断言为真的_最大_类型 [T] 是什么？
 
     [] *)
 
 
 
 (** **** Exercise: 2 stars, standard (small_large_4)
-   - What is the _smallest_ type [T] (if one exists) that makes the
-     following assertion true?
+   - 使下列断言为真的_最小_类型 [T]（如果存在）是什么？
 
        exists S,
          empty |-- (\p:(A*T), (p.snd) (p.fst)) \in S
 
-   - What is the _largest_ type [T] that makes the same
-     assertion true?
+   - 使同一断言为真的_最大_类型 [T] 是什么？
 
 *)
 
@@ -621,8 +574,7 @@ Definition manual_grade_for_small_large_4 : option (nat*string) := None.
 
 (** **** Exercise: 2 stars, standard (smallest_1)
 
-    What is the _smallest_ type [T] (if one exists) that makes
-    the following assertion true?
+    使下列断言为真的_最小_类型 [T]（如果存在）是什么？
 
       exists S t,
         empty |-- (\x:T, x x) t \in S
@@ -634,8 +586,7 @@ Definition manual_grade_for_smallest_1 : option (nat*string) := None.
 
 (** **** Exercise: 2 stars, standard (smallest_2)
 
-    What is the _smallest_ type [T] that makes the following
-    assertion true?
+    使下列断言为真的_最小_类型 [T] 是什么？
 
       empty |-- (\x:Top, x) ((\z:A,z) , (\z:B,z)) \in T
 *)
@@ -646,29 +597,28 @@ Definition manual_grade_for_smallest_2 : option (nat*string) := None.
 
 (** **** Exercise: 3 stars, standard, optional (count_supertypes)
 
-    How many supertypes does the record type [{x:A, y:C->C}] have?  That is,
-    how many different types [T] are there such that [{x:A, y:C->C} <:
-    T]?  (We consider two types to be different if they are written
-    differently, even if each is a subtype of the other.  For example,
-    [{x:A,y:B}] and [{y:B,x:A}] are different.)
+    记录类型 [{x:A, y:C->C}] 有多少个超类型？
+    也就是满足 [{x:A, y:C->C} <: T] 的不同类型 [T] 有多少个？
+    （如果两个类型写法不同，即使它们互为子类型，我们也视为不同的。
+    例如 [{x:A,y:B}] 和 [{y:B,x:A}] 是不同的。）
 
     [] *)
 
 (** **** Exercise: 2 stars, standard (pair_permutation)
 
-    The subtyping rule for product types
+    积类型的子类型规则
 
                             S1 <: T1    S2 <: T2
                             --------------------                        (S_Prod)
                                S1*S2 <: T1*T2
 
-    intuitively corresponds to the "depth" subtyping rule for records.
-    Extending the analogy, we might consider adding a "permutation" rule
+    直观上对应于记录的「深度」子类型规则。沿用这个类比，我们
+    可以考虑为积添加一条「排列」规则
 
                                    --------------
                                    T1*T2 <: T2*T1
 
-    for products.  Is this a good idea? Briefly explain why or why not.
+    这是个好主意吗？简要解释为什么是或为什么不是。
 
 *)
 
@@ -677,36 +627,32 @@ Definition manual_grade_for_pair_permutation : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
-(** * Formal Definitions *)
+(** * 形式化定义 *)
 
 Module STLCSub.
 
-(** Most of the definitions needed to formalize what we've discussed
-    above -- in particular, the syntax and operational semantics of
-    the language -- are identical to what we saw in the last chapter.
-    We just need to extend the typing relation with the subsumption
-    rule and add a new [Inductive] definition for the subtyping
-    relation.  Let's first do the identical bits. *)
+(** 形式化上面讨论所需的大部分定义，尤其是语言的语法和操作
+    语义，与上一章所见的完全相同。我们只需要用包含规则扩展
+    定型关系，并为子类型关系添加新的 [Inductive] 定义。
+    先做相同的部分。 *)
 
-(** We include products in the syntax of types and terms, but not,
-    for the moment, anywhere else; the [products] exercise below will
-    ask you to extend the definitions of the value relation, operational
-    semantics, subtyping relation, and typing relation and to extend
-    the proofs of progress and preservation to fully support products. *)
+(** 我们把积纳入类型和项的语法，但暂时不纳入其它任何地方。
+    下面的 [products] 习题会要求你扩展值关系、操作语义、
+    子类型关系和定型关系的定义，并扩展【进展|Progress】与
+    【保持|Preservation】的证明，以完全支持积。 *)
 
 (* ================================================================= *)
-(** ** Core Definitions *)
+(** ** 核心定义 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Syntax *)
+(** *** 语法 *)
 
-(** In the rest of the chapter, we formalize just base types,
-    booleans, arrow types, [Unit], and [Top], omitting record types
-    and leaving product types as an exercise.  For the sake of more
-    interesting examples, we'll add an arbitrary set of base types
-    like [String], [Float], etc.  (Since they are just for examples,
-    we won't bother adding any operations over these base types, but
-    we could easily do so.) *)
+(** 在本章其余部分，我们只形式化基类型、布尔值、箭头类型、
+    [Unit] 和 [Top]，省略记录类型，并把积类型留作习题。
+    为了示例更有趣，我们会添加一组任意的基类型，如 [String]、
+    [Float] 等。
+    （由于它们只是用于示例，我们不会费心为这些基类型添加任何
+    运算，但我们可以很容易地做到。） *)
 
 Inductive ty : Type :=
   | Ty_Top   : ty
@@ -788,10 +734,9 @@ Notation "t '.snd'" := (tm_snd t) (in custom stlc_tm at level 1) : stlc_scope.
 Notation "'Top'" := (Ty_Top) (in custom stlc_ty at level 0) : stlc_scope.
 
 (* ----------------------------------------------------------------- *)
-(** *** Substitution *)
+(** *** 替换 *)
 
-(** The definition of substitution remains exactly the same as for the
-    pure STLC. *)
+(** 替换的定义与纯 STLC 中完全相同。 *)
 
 Reserved Notation "'[' x ':=' s ']' t" (in custom stlc_tm at level 5, x global, s custom stlc_tm,
       t custom stlc_tm at next level, right associativity).
@@ -822,9 +767,9 @@ Fixpoint subst (x : string) (s : tm) (t : tm) : tm :=
 where "'[' x ':=' s ']' t" := (subst x s t) (in custom stlc_tm) : stlc_scope.
 
 (* ----------------------------------------------------------------- *)
-(** *** Reduction *)
+(** *** 归约 *)
 
-(** Likewise the definitions of [value] and [step]. *)
+(** [value] 和 [step] 的定义也类似。 *)
 
 Inductive value : tm -> Prop :=
   | v_abs : forall x T2 t1,
@@ -864,14 +809,12 @@ where "t '-->' t'" := (step t t').
 Hint Constructors step : core.
 
 (* ================================================================= *)
-(** ** Subtyping *)
+(** ** 子类型化 *)
 
-(** Now we come to the interesting part.  We begin by defining
-    the subtyping relation and developing some of its important
-    technical properties. *)
+(** 现在我们来到有趣的部分。我们首先定义子类型关系，并
+    发展它的一些重要技术性质。 *)
 
-(** The definition of subtyping is just what we sketched in the
-    motivating discussion. *)
+(** 子类型关系的定义正如我们在动机讨论中所勾勒的那样。 *)
 
 Reserved Notation "T '<:' U" (at level 40).
 
@@ -890,9 +833,10 @@ Inductive subtype : ty -> ty -> Prop :=
       <{{ S1->S2 }}> <: <{{ T1->T2 }}>
 where "T '<:' U" := (subtype T U).
 
-(** Note that we don't need any special rules for base types ([Bool]
-    and [Base]): they are automatically subtypes of themselves (by
-    [S_Refl]) and [Top] (by [S_Top]), and that's all we want. *)
+(** 注意，我们不需要为基类型（[Bool] 和 [Base]）添加任何特殊
+    规则：它们通过 [S_Refl] 自动是自身的子类型。
+    它们通过 [S_Top] 自动是 [Top] 的子类型。
+    这正是我们想要的全部。 *)
 
 Hint Constructors subtype : core.
 
@@ -917,14 +861,12 @@ Proof. auto. Qed.
 
 (** **** Exercise: 2 stars, standard, optional (subtyping_judgements)
 
-    (Leave this exercise [Admitted] until after you have finished adding product
-    types to the language -- see exercise [products] -- at least up to
-    this point in the file).
+    （在你完成给语言添加积类型之前，把本习题留作 [Admitted]
+    。参见习题 [products]，至少到文件的这个位置为止。）
 
-    Recall that, in chapter [MoreStlc], the optional section
-    "Encoding Records" describes how records can be encoded as pairs.
-    Using this encoding, define pair types representing the following
-    record types:
+    回想一下，在 [MoreStlc] 一章中，可选小节「编码记录」
+    描述了如何把记录编码为序对。使用这种编码，定义表示下列
+    记录类型的序对类型：
 
     Person := { name : String }
     Student := { name : String ; gpa : Float }
@@ -937,7 +879,7 @@ Definition Student : ty
 Definition Employee : ty
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 
-(** Now use the definition of the subtype relation to prove the following: *)
+(** 现在使用子类型关系的定义证明下列事实： *)
 
 Example sub_student_person :
   Student <: Person.
@@ -950,9 +892,8 @@ Proof.
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The following facts are mostly easy to prove in Rocq.  To get
-    full benefit from the exercises, make sure you also
-    understand how to prove them on paper! *)
+(** 下列事实在 Rocq 中大多容易证明。为了从习题中充分获益，
+    请确保你也理解如何在纸上证明它们！ *)
 
 (** **** Exercise: 1 star, standard, optional (subtyping_example_1) *)
 Example subtyping_example_1 :
@@ -971,10 +912,9 @@ Proof with eauto.
 End Examples.
 
 (* ================================================================= *)
-(** ** Typing *)
+(** ** 定型 *)
 
-(** The only change to the typing relation is the addition of the rule
-    of subsumption, [T_Sub]. *)
+(** 定型关系唯一的变化是添加了包含规则 [T_Sub]。 *)
 
 Definition context := partial_map ty.
 
@@ -1025,9 +965,8 @@ Hint Constructors has_type : core.
 Module Examples2.
 Import Examples.
 
-(** Do the following exercises after you have added product types to
-    the language.  For each informal typing judgement, write it as a
-    formal statement in Rocq and prove it. *)
+(** 在给语言添加积类型之后做下列习题。对每个非形式化的定型
+    判断，把它写成 Rocq 中的形式语句并证明它。 *)
 
 (** **** Exercise: 1 star, standard, optional (typing_example_0) *)
 (* empty |-- ((\z:A,z), (\z:B,z)) \in (A->A * B->B) *)
@@ -1053,31 +992,28 @@ Import Examples.
 End Examples2.
 
 (* ################################################################# *)
-(** * Properties *)
+(** * 性质 *)
 
-(** The fundamental properties of the system that we want to
-    check are the same as always: progress and preservation.  Unlike
-    the extension of the STLC with references (chapter [References]),
-    we don't need to change the _statements_ of these properties to
-    take subtyping into account.  However, their proofs do become a
-    little bit more involved. *)
+(** 我们想要检查的系统基本性质与往常一样：进展与保持。
+    与给 STLC 添加引用的扩展（[References] 一章）不同，
+    我们不需要改变这些性质的_陈述_来考虑子类型化。
+    不过，它们的证明确实会变得稍微复杂一些。 *)
 
 (* ================================================================= *)
-(** ** Inversion Lemmas for Subtyping *)
+(** ** 子类型化的反演引理 *)
 
-(** Before we look at the properties of the typing relation, we need
-    to establish a couple of critical structural properties of the
-    subtype relation:
-       - [Bool] is the only subtype of [Bool], and
-       - every subtype of an arrow type is itself an arrow type. *)
+(** 在考察定型关系的性质之前，我们需要确立子类型关系的几个
+    关键结构性质：
+       - [Bool] 是 [Bool] 的唯一子类型，且
+       - 箭头类型的每个子类型本身都是箭头类型。 *)
 
-(** These are called _inversion lemmas_ because they play a
-    similar role in proofs as the built-in [inversion] tactic: given a
-    hypothesis that there exists a derivation of some subtyping
-    statement [S <: T] and some constraints on the shape of [S] and/or
-    [T], each inversion lemma reasons about what this derivation must
-    look like to tell us something further about the shapes of [S] and
-    [T] and the existence of subtype relations between their parts. *)
+(** 这些称为_反演引理_，因为它们在证明中起着与内置
+    [inversion] 策略类似的作用。
+    给定存在某个子类型语句 [S <: T] 的导出式，
+    以及关于 [S] 和/或 [T] 形状的某些约束的假设，
+    每个反演引理都会推断该导出式必定是什么样子。
+    由此我们可以知道更多关于 [S] 和 [T] 的形状，
+    以及它们的分量之间是否存在子类型关系。 *)
 
 (** **** Exercise: 2 stars, standard, optional (sub_inversion_Bool) *)
 Lemma sub_inversion_Bool : forall U,
@@ -1101,10 +1037,10 @@ Proof with eauto.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** There are additional _inversion lemmas_ for the other types:
-       - [Unit] is the only subtype of [Unit], and
-       - [Base n] is the only subtype of [Base n], and
-       - [Top] is the only supertype of [Top]. *)
+(** 对其它类型还有额外的_反演引理_：
+       - [Unit] 是 [Unit] 的唯一子类型，且
+       - [Base n] 是 [Base n] 的唯一子类型，且
+       - [Top] 是 [Top] 的唯一超类型。 *)
 
 (** **** Exercise: 2 stars, standard, optional (sub_inversion_Unit) *)
 Lemma sub_inversion_Unit : forall U,
@@ -1137,31 +1073,27 @@ Proof with auto.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Canonical Forms *)
+(** ** 典范形式 *)
 
-(** The proof of the progress theorem -- that a well-typed
-    non-value can always take a step -- doesn't need to change too
-    much: we just need one small refinement.  When we're considering
-    the case where the term in question is an application [t1 t2]
-    where both [t1] and [t2] are values, we need to know that [t1] has
-    the _form_ of a lambda-abstraction, so that we can apply the
-    [ST_AppAbs] reduction rule.  In the ordinary STLC, this is
-    obvious: we know that [t1] has a function type [T11->T12], and
-    there is only one rule that can be used to give a function type to
-    a value -- rule [T_Abs] -- and the form of the conclusion of this
-    rule forces [t1] to be an abstraction.
+(** 进展定理的证明，即良定型的非值总能走一步，不需要
+    改变太多：我们只需要一处小的精化。
+    当所讨论的项是应用 [t1 t2]、且 [t1] 和 [t2] 都是值时，
+    我们需要知道 [t1] 具有 lambda 抽象的_形式_，
+    以便应用 [ST_AppAbs] 归约规则。
+    在普通 STLC 中，这是显然的：
+    我们知道 [t1] 具有函数类型 [T11->T12]。
+    能给值赋予函数类型的规则只有一条，即规则 [T_Abs]。
+    该规则结论的形式迫使 [t1] 是一个抽象。
 
-    In the STLC with subtyping, this reasoning doesn't quite work
-    because there's another rule that can be used to show that a value
-    has a function type: subsumption.  Fortunately, this possibility
-    doesn't change things much: if the last rule used to show [Gamma
-    |-- t1 \in T11->T12] is subsumption, then there is some
-    _sub_-derivation whose subject is also [t1], and we can reason by
-    induction until we finally bottom out at a use of [T_Abs].
+    在带子类型化的 STLC 中，这个推理不太行得通。
+    还有另一条规则可以用来表明一个值具有函数类型：包含规则。
+    幸运的是，这种可能性不会改变太多。
+    如果用来表明 [Gamma |-- t1 \in T11->T12] 的最后一条规则是
+    包含，那么存在某个主体也是 [t1] 的_子_导出式。
+    我们可以做归纳推理，直到最终落到使用 [T_Abs]。
 
-    This bit of reasoning is packaged up in the following lemma, which
-    tells us the possible "canonical forms" (i.e., values) of function
-    type. *)
+    这段推理被封装在下列引理中。
+    它告诉我们函数类型可能的【典范形式|Canonical Forms】（即值）。 *)
 
 (** **** Exercise: 3 stars, standard, optional (canonical_forms_of_arrow_types) *)
 Lemma canonical_forms_of_arrow_types : forall Gamma s T1 T2,
@@ -1173,8 +1105,8 @@ Proof with eauto.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Similarly, the canonical forms of type [Bool] are the constants
-    [tm_true] and [tm_false]. *)
+(** 类似地，类型 [Bool] 的典范形式是常量 [tm_true] 和
+    [tm_false]。 *)
 
 Lemma canonical_forms_of_Bool : forall Gamma s,
   <{ Gamma |-- s \in Bool }> ->
@@ -1189,63 +1121,59 @@ Proof with eauto.
 Qed.
 
 (* ================================================================= *)
-(** ** Progress *)
+(** ** 进展 *)
 
-(** The proof of progress now proceeds just like the one for the
-    pure STLC, except that in several places we invoke canonical forms
-    lemmas...
+(** 进展的证明现在与纯 STLC 的证明完全一样，只是在几处
+    我们调用典范形式引理……
 
-    _Theorem_ (Progress): For any term [t] and type [T], if [empty |--
-    t \in T] then [t] is a value or [t --> t'] for some term [t'].
+    _定理_（进展）：对任何项 [t] 和类型 [T]，如果
+    [empty |-- t \in T]，那么 [t] 是值，或者对某个项 [t'] 有
+    [t --> t']。
 
-    _Proof_: Let [t] and [T] be given, with [empty |-- t \in T].
-    Proceed by induction on the typing derivation.
+    _证明_：设给定 [t] 和 [T]，满足 [empty |-- t \in T]。
+    对定型导出式做归纳。
 
-    The cases for [T_Abs], [T_Unit], [T_True] and [T_False] are
-    immediate because abstractions, [unit], [true], and
-    [false] are already values.  The [T_Var] case is vacuous
-    because variables cannot be typed in the empty context.  The
-    remaining cases are more interesting:
+    [T_Abs]、[T_Unit]、[T_True] 和 [T_False] 的情形是直接的，
+    因为抽象、[unit]、[true] 和 [false] 已经是值。
+    [T_Var] 的情形是空的，因为空语境中不能给变量定型。其余
+    情形更有趣：
 
-    - If the last step in the typing derivation uses rule [T_App],
-      then there are terms [t1] [t2] and types [T1] and [T2] such that
-      [t = t1 t2], [T = T2], [empty |-- t1 \in T1 -> T2], and [empty
-      |-- t2 \in T1].  Moreover, by the induction hypothesis, either
-      [t1] is a value or it steps, and either [t2] is a value or it
-      steps.  There are three possibilities to consider:
+    - 如果定型导出式的最后一步使用规则 [T_App]，那么存在项
+      [t1]、[t2] 和类型 [T1]、[T2]，使得 [t = t1 t2]、
+      [T = T2]、[empty |-- t1 \in T1 -> T2] 且
+      [empty |-- t2 \in T1]。此外，由归纳假设，[t1] 或者是值
+      或者能走一步，[t2] 或者是值或者能走一步。有三种可能
+      需要考虑：
 
-      - First, suppose [t1 --> t1'] for some term [t1'].  Then [t1
-        t2 --> t1' t2] by [ST_App1].
+      - 首先，假设对某个项 [t1'] 有 [t1 --> t1']。那么由
+        [ST_App1] 有 [t1 t2 --> t1' t2]。
 
-      - Second, suppose [t1] is a value and [t2 --> t2'] for some term
-        [t2'].  Then [t1 t2 --> t1 t2'] by rule [ST_App2] because [t1]
-        is a value.
+      - 其次，假设 [t1] 是值，且对某个项 [t2'] 有
+        [t2 --> t2']。那么由规则 [ST_App2] 有
+        [t1 t2 --> t1 t2']，因为 [t1] 是值。
 
-      - Third, suppose [t1] and [t2] are both values.  By the
-        canonical forms lemma for arrow types, we know that [t1] has
-        the form [\x:S1,s2] for some [x], [S1], and [s2].  But then
-        [(\x:S1,s2) t2 --> [x:=t2]s2] by [ST_AppAbs], since [t2] is a
-        value.
+      - 第三，假设 [t1] 和 [t2] 都是值。由箭头类型的典范形式
+        引理，我们知道 [t1] 对某个 [x]、[S1] 和 [s2] 具有形式
+        [\x:S1,s2]。但随后由 [ST_AppAbs] 有
+        [(\x:S1,s2) t2 --> [x:=t2]s2]，因为 [t2] 是值。
 
-    - If the final step of the derivation uses rule [T_If], then
-      there are terms [t1], [t2], and [t3] such that [t = if t1
-      then t2 else t3], with [empty |-- t1 \in Bool] and with [empty
-      |-- t2 \in T] and [empty |-- t3 \in T].  Moreover, by the
-      induction hypothesis, either [t1] is a value or it steps.
+    - 如果导出式的最后一步使用规则 [T_If]，那么存在项 [t1]、
+      [t2] 和 [t3]，使得 [t = if t1 then t2 else t3]，且
+      [empty |-- t1 \in Bool]、[empty |-- t2 \in T] 且
+      [empty |-- t3 \in T]。此外，由归纳假设，[t1] 或者是值
+      或者能走一步。
 
-       - If [t1] is a value, then by the canonical forms lemma for
-         booleans, either [t1 = true] or [t1 = false].  In
-         either case, [t] can step, using rule [ST_IfTrue] or
-         [ST_IfFalse].
+       - 如果 [t1] 是值，那么由布尔值的典范形式引理，
+         [t1 = true] 或 [t1 = false]。无论哪种情况，[t] 都能
+         走一步，使用规则 [ST_IfTrue] 或 [ST_IfFalse]。
 
-       - If [t1] can step, then so can [t], by rule [ST_If].
+       - 如果 [t1] 能走一步，那么由规则 [ST_If]，[t] 也能。
 
-    - If the final step of the derivation is by [T_Sub], then there is
-      a type [T2] such that [T1 <: T2] and [empty |-- t1 \in T1].  The
-      desired result is exactly the induction hypothesis for the
-      typing subderivation. *)
+    - 如果导出式的最后一步是 [T_Sub]，那么存在类型 [T2]，使得
+      [T1 <: T2] 且 [empty |-- t1 \in T1]。所需结果恰好是
+      定型子导出式的归纳假设。 *)
 
-(** Formally: *)
+(** 形式化地： *)
 
 Theorem progress : forall t T,
      <{ empty |-- t \in T }> ->
@@ -1279,47 +1207,46 @@ Proof with eauto.
 Qed.
 
 (* ================================================================= *)
-(** ** Inversion Lemmas for Typing *)
+(** ** 定型的反演引理 *)
 
-(** The proof of the preservation theorem also becomes a little more
-    complex with the addition of subtyping.  The reason is that, as
-    with the "inversion lemmas for subtyping" above, there are a
-    number of facts about the typing relation that are immediate from
-    the definition in the pure STLC (formally: that can be obtained
-    directly from the [inversion] tactic) but that require real proofs
-    in the presence of subtyping because there are multiple ways to
-    derive the same [has_type] statement.
+(** 加上子类型化后，保持定理的证明也变得稍微复杂一些。
+    原因与上面「子类型化的反演引理」类似。
+    关于定型关系，有一些事实在纯 STLC 中由定义立即得到
+    （形式化地说：可以直接由 [inversion] 策略得到）。
+    但在有子类型化时，需要真正的证明。
+    因为导出同一个 [has_type] 语句有多种方式。
 
-    The following inversion lemma tells us that, if we have a
-    derivation of some typing statement [Gamma |-- \x:S1,t2 \in T] whose
-    subject is an abstraction, then there must be some subderivation
-    giving a type to the body [t2]. *)
+    下列反演引理告诉我们：
+    如果某个主体为抽象的定型语句
+    [Gamma |-- \x:S1,t2 \in T] 有导出式，
+    那么必定存在某个给函数体 [t2] 赋予类型的子导出式。 *)
 
-(** _Lemma_: If [Gamma |-- \x:S1,t2 \in T], then there is a type [S2]
-    such that [x|->S1; Gamma |-- t2 \in S2] and [S1 -> S2 <: T].
+(** _引理_：若 [Gamma |-- \x:S1,t2 \in T]，则存在类型 [S2]，
+    使得 [x|->S1; Gamma |-- t2 \in S2] 且 [S1 -> S2 <: T]。
 
-    Notice that the lemma does _not_ say, "then [T] itself is an arrow
-    type" -- this is tempting, but false!  (Why?) *)
+    注意该引理_没有_说「那么 [T] 本身是箭头类型」，这个说法
+    很诱人，但是错的！（为什么？） *)
 
-(** _Proof_: Let [Gamma], [x], [S1], [t2] and [T] be given as
-     described.  Proceed by induction on the derivation of [Gamma |--
-     \x:S1,t2 \in T].  The cases for [T_Var] and [T_App] are vacuous
-     as those rules cannot be used to give a type to a syntactic
-     abstraction.
+(** _证明_：设给定如上所述的 [Gamma]、[x]、[S1]、[t2] 和
+     [T]。对 [Gamma |-- \x:S1,t2 \in T] 的导出式做归纳。
+     [T_Var] 和 [T_App] 的情形是空的，因为那些规则不能用来
+     给语法抽象赋予类型。
 
-     - If the last step of the derivation is a use of [T_Abs] then
-       there is a type [T12] such that [T = S1 -> T12] and [x:S1;
-       Gamma |-- t2 \in T12].  Picking [T12] for [S2] gives us what we
-       need, since [S1 -> T12 <: S1 -> T12] follows from [S_Refl].
+     - 如果导出式的最后一步是使用 [T_Abs]，那么存在类型
+       [T12]，使得 [T = S1 -> T12] 且
+       [x:S1; Gamma |-- t2 \in T12]。取 [T12] 作为 [S2]
+       就给出我们所需，因为 [S1 -> T12 <: S1 -> T12] 由
+       [S_Refl] 得出。
 
-     - If the last step of the derivation is a use of [T_Sub] then
-       there is a type [S] such that [S <: T] and [Gamma |-- \x:S1,t2
-       \in S].  The IH for the typing subderivation tells us that there
-       is some type [S2] with [S1 -> S2 <: S] and [x:S1; Gamma |-- t2
-       \in S2].  Picking type [S2] gives us what we need, since [S1 ->
-       S2 <: T] then follows by [S_Trans]. *)
+     - 如果导出式的最后一步是使用 [T_Sub]，那么存在类型
+       [S]，使得 [S <: T] 且 [Gamma |-- \x:S1,t2 \in S]。
+       定型子导出式的归纳假设告诉我们，存在某个类型 [S2]，
+       满足 [S1 -> S2 <: S] 且
+       [x:S1; Gamma |-- t2 \in S2]。取类型 [S2] 就给出
+       我们所需，因为随后 [S1 -> S2 <: T] 由 [S_Trans]
+       得出。 *)
 
-(** Formally: *)
+(** 形式化地： *)
 
 Lemma typing_inversion_abs : forall Gamma x S1 t2 T,
      <{ Gamma |-- \x:S1,t2 \in T }> ->
@@ -1365,9 +1292,8 @@ Proof with eauto.
     inversion Heqtu; subst; intros...
 Qed.
 
-(** The inversion lemmas for typing and for subtyping between arrow
-    types can be packaged up as a useful "combination lemma" telling
-    us exactly what we'll actually require below. *)
+(** 箭头类型之间定型与子类型的反演引理可以打包为一条有用的
+    「组合引理」，它准确地告诉我们下面实际需要什么。 *)
 
 Lemma abs_arrow : forall x S1 s2 T1 T2,
   <{ empty |-- \x:S1,s2 \in T1->T2 }> ->
@@ -1382,9 +1308,9 @@ Proof with eauto.
   injection Heq as Heq; subst...  Qed.
 
 (* ================================================================= *)
-(** ** Weakening *)
+(** ** 削弱 *)
 
-(** The weakening lemma is proved as in pure STLC. *)
+(** 【削弱|Weakening】引理的证明与纯 STLC 中相同。 *)
 
 Lemma weakening : forall Gamma Gamma' t T,
      includedin Gamma Gamma' ->
@@ -1406,13 +1332,12 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Substitution *)
+(** ** 替换 *)
 
-(** When subtyping is involved proofs are generally easier
-    when done by induction on typing derivations, rather than on terms.
-    The _substitution lemma_ is proved as for pure STLC, but using
-    induction on the typing derivation this time (see Exercise
-    substitution_preserves_typing_from_typing_ind in StlcProp.v). *)
+(** 涉及子类型化时，对定型导出式做归纳的证明通常比对项
+    做归纳更容易。_替换引理_的证明与纯 STLC 相同，但这次使用
+    对定型导出式的归纳（参见 StlcProp.v 中的习题
+    substitution_preserves_typing_from_typing_ind）。 *)
 
 Lemma substitution_preserves_typing : forall Gamma x U t v T,
    <{ x |-> U ; Gamma |-- t \in T }> ->
@@ -1426,63 +1351,58 @@ Proof.
  (* FILL IN HERE *) Admitted.
 
 (* ================================================================= *)
-(** ** Preservation *)
+(** ** 保持 *)
 
-(** The proof of preservation now proceeds pretty much as in earlier
-    chapters, using the substitution lemma at the appropriate point
-    and the inversion lemma from above to extract structural
-    information from typing assumptions. *)
+(** 保持的证明现在与前面几章大体相同。
+    我们在适当时刻使用替换引理，并用上面的反演引理，
+    从定型假设中提取结构性信息。 *)
 
-(** _Theorem_ (Preservation): If [t], [t'] are terms and [T] is a type
-    such that [empty |-- t \in T] and [t --> t'], then [empty |-- t'
-    \in T].
+(** _定理_（保持）：若 [t]、[t'] 是项，[T] 是类型，满足
+    [empty |-- t \in T] 且 [t --> t']，则
+    [empty |-- t' \in T]。
 
-    _Proof_: Let [t] and [T] be given such that [empty |-- t \in T].
-    We proceed by induction on the structure of this typing
-    derivation. The [T_Abs], [T_Unit], [T_True], and [T_False] cases
-    are vacuous because abstractions and constants don't step.  Case
-    [T_Var] is vacuous as well, since the context is empty.
+    _证明_：设给定 [t] 和 [T]，满足 [empty |-- t \in T]。
+    我们对该定型导出式的结构做归纳。[T_Abs]、[T_Unit]、
+    [T_True] 和 [T_False] 的情形是空的，因为抽象和常量不会
+    走步。[T_Var] 的情形也是空的，因为空语境……
 
-     - If the final step of the derivation is by [T_App], then there
-       are terms [t1] and [t2] and types [T1] and [T2] such that [t =
-       t1 t2], [T = T2], [empty |-- t1 \in T1 -> T2], and [empty |--
-       t2 \in T1].
+     - 如果导出式的最后一步是 [T_App]，那么存在项 [t1] 和
+       [t2] 以及类型 [T1] 和 [T2]，使得 [t = t1 t2]、
+       [T = T2]、[empty |-- t1 \in T1 -> T2] 且
+       [empty |-- t2 \in T1]。
 
-       By the definition of the step relation, there are three ways
-       [t1 t2] can step.  Cases [ST_App1] and [ST_App2] follow
-       immediately by the induction hypotheses for the typing
-       subderivations and a use of [T_App].
+       由步进关系的定义，[t1 t2] 有三种走步方式。[ST_App1]
+       和 [ST_App2] 的情形由定型子导出式的归纳假设并使用
+       [T_App] 立即得出。
 
-       Suppose instead [t1 t2] steps by [ST_AppAbs].  Then [t1 =
-       \x:S,t12] for some type [S] and term [t12], and [t' =
-       [x:=t2]t12].
+       假设 [t1 t2] 由 [ST_AppAbs] 走步。那么对某个类型 [S]
+       和项 [t12]，有 [t1 = \x:S,t12]，且
+       [t' = [x:=t2]t12]。
 
-       By lemma [abs_arrow], we have [T1 <: S] and [x:S1 |-- s2 \in
-       T2].  It then follows by the substitution
-       lemma ([substitution_preserves_typing]) that [empty |-- [x:=t2]
-       t12 \in T2] as desired.
+       由引理 [abs_arrow]，我们有 [T1 <: S] 和
+       [x:S1 |-- s2 \in T2]。随后由替换引理
+       （[substitution_preserves_typing]）得出
+       [empty |-- [x:=t2] t12 \in T2]，这正是所需。
 
-     - If the final step of the derivation uses rule [T_If], then
-       there are terms [t1], [t2], and [t3] such that [t = if t1 then
-       t2 else t3], with [empty |-- t1 \in Bool] and with [empty |--
-       t2 \in T] and [empty |-- t3 \in T].  Moreover, by the induction
-       hypothesis, if [t1] steps to [t1'] then [empty |-- t1' : Bool].
-       There are three cases to consider, depending on which rule was
-       used to show [t --> t'].
+     - 如果导出式的最后一步使用规则 [T_If]，那么存在项
+       [t1]、[t2] 和 [t3]，使得 [t = if t1 then t2 else t3]，
+       且 [empty |-- t1 \in Bool]、[empty |-- t2 \in T] 且
+       [empty |-- t3 \in T]。此外，由归纳假设，若 [t1] 走步到
+       [t1']，则 [empty |-- t1' : Bool]。根据用哪条规则表明
+       [t --> t']，有三种情形要考虑。
 
-          - If [t --> t'] by rule [ST_If], then [t' = if t1' then t2
-            else t3] with [t1 --> t1'].  By the induction hypothesis,
-            [empty |-- t1' \in Bool], and so [empty |-- t' \in T] by
-            [T_If].
+          - 若 [t --> t'] 由规则 [ST_If]，则
+            [t' = if t1' then t2 else t3] 且 [t1 --> t1']。
+            由归纳假设 [empty |-- t1' \in Bool]，从而由
+            [T_If] 得 [empty |-- t' \in T]。
 
-          - If [t --> t'] by rule [ST_IfTrue] or [ST_IfFalse], then
-            either [t' = t2] or [t' = t3], and [empty |-- t' \in T]
-            follows by assumption.
+          - 若 [t --> t'] 由规则 [ST_IfTrue] 或 [ST_IfFalse]，
+            则 [t' = t2] 或 [t' = t3]，且
+            [empty |-- t' \in T] 由假设得出。
 
-     - If the final step of the derivation is by [T_Sub], then there
-       is a type [S] such that [S <: T] and [empty |-- t \in S].  The
-       result is immediate by the induction hypothesis for the typing
-       subderivation and an application of [T_Sub].  [] *)
+     - 如果导出式的最后一步是 [T_Sub]，那么存在类型 [S]，
+       使得 [S <: T] 且 [empty |-- t \in S]。结果由定型子
+       导出式的归纳假设并应用 [T_Sub] 立即得出。[] *)
 
 Theorem preservation : forall t t' T,
      <{ empty |-- t \in T }> ->
@@ -1504,72 +1424,67 @@ Proof with eauto.
 Qed.
 
 (* ================================================================= *)
-(** ** Records, via Products and Top *)
+(** ** 经由积与 Top 的记录 *)
 
-(** This formalization of the STLC with subtyping omits record
-    types for brevity.  If we want to deal with them more seriously,
-    we have two choices.
+(** 这个带子类型化的 STLC 形式化为简洁起见省略了记录类型。
+    如果我们想更认真地处理它们，有两个选择。
 
-    First, we can treat them as part of the core language, writing
-    down proper syntax, typing, and subtyping rules for them.  Chapter
-    [RecordSub] shows how this extension works.
+    首先，我们可以把它们当作核心语言的一部分，为它们写出真正的
+    语法、定型和子类型规则。[RecordSub] 一章展示了这种
+    扩展如何工作。
 
-    On the other hand, if we are treating them as a derived form that
-    is desugared in the parser, then we shouldn't need any new rules:
-    we should just check that the existing rules for subtyping product
-    and [Unit] types give rise to reasonable rules for record
-    subtyping via this encoding. To do this, we just need to make one
-    small change to the encoding described earlier: instead of using
-    [Unit] as the base case in the encoding of tuples and the "don't
-    care" placeholder in the encoding of records, we use [Top].  So:
+    另一方面，如果我们把它们当作在解析器中脱糖的派生形式，
+    那么我们不应需要任何新规则。
+    我们只需检查：积类型和 [Unit] 类型的现有子类型规则，
+    经由这种编码是否导出合理的记录子类型规则。
+    为此，我们只需对前面描述的编码做一个小改动。
+    在编码和「无所谓」占位符中，不再用 [Unit] 作为基础情形，
+    而是使用 [Top]。于是：
 
     {a:Nat, b:Nat} ----> {Nat,Nat}       i.e., (Nat,(Nat,Top))
     {c:Nat, a:Nat} ----> {Nat,Top,Nat}   i.e., (Nat,(Top,(Nat,Top)))
 
-    The encoding of record values doesn't change at all.  It is
-    easy (and instructive) to check that the subtyping rules above are
-    validated by the encoding. *)
+    记录值的编码完全不变。
+    检查上述子类型规则被该编码验证是容易的（也是有启发的）。 *)
 
 (* ================================================================= *)
-(** ** Exercises *)
+(** ** 习题 *)
 
 (** **** Exercise: 2 stars, standard (variations)
 
-    Each part of this problem suggests a different way of changing the
-    definition of the STLC with Unit and subtyping.  (These changes
-    are not cumulative: each part starts from the original language.)
-    In each part, list which properties (Progress, Preservation, both,
-    or neither) become false.  If a property becomes false, give a
-    counterexample.
+    本题每一部分提出一种不同的方式来改变带 Unit 和子类型化的
+    STLC 的定义。（这些改变不是累积的：每部分都从原始语言出发。）
+    在每部分中，列出哪些性质（进展、保持、二者、或都不）变为
+    假。若某性质变为假，给出一个反例。
 
-    - Suppose we add the following typing rule:
+    - 假设我们添加下列定型规则：
 
                            <{ Gamma |-- t \in S1->S2
                     S1 <: T1     T1 <: S1      S2 <: T2
                     -----------------------------------     (T_Funny1)
                            <{ Gamma |-- t \in T1->T2
 
-    - Suppose we add the following reduction rule:
+    - 假设我们添加下列归约规则：
 
                              --------------------          (ST_Funny2)
                              unit --> (\x:Top. x)
 
-    - Suppose we add the following subtyping rule:
+    - 假设我们添加下列子类型规则：
 
                                ----------------            (S_Funny3)
                                Unit <: Top->Top
 
-    - Suppose we add the following subtyping rule:
+    - 假设我们添加下列子类型规则：
 
                                ----------------            (S_Funny4)
                                Top->Top <: Unit
 
-    - Suppose we add the following reduction rule:
+    - 假设我们添加下列归约规则：
 
                              ---------------------        (ST_Funny5)
                              (unit t) --> (t unit)
 
-    - Suppose we add the same reduction rule _and_ a new typing rule:
+    - 假设我们添加相同的归约规则_以及_一条新的定型规则：
 
                              ---------------------        (ST_Funny5)
                              (unit t) --> (t unit)
@@ -1577,7 +1492,7 @@ Qed.
                            ---------------------------     (T_Funny6)
                            empty |-- unit \in Top->Top
 
-    - Suppose we _change_ the arrow subtyping rule to:
+    - 假设我们_改变_箭头子类型规则为：
 
                           S1 <: T1   S2 <: T2
                           -------------------              (S_Arrow')
@@ -1590,35 +1505,30 @@ Definition manual_grade_for_variations : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
-(** * Exercise: Adding Products *)
+(** * 习题：添加积 *)
 
 (** **** Exercise: 5 stars, standard (products)
 
-    Adding pairs, projections, and product types to the system we have
-    defined is a relatively straightforward matter.  Carry out this
-    extension by modifying the definitions and proofs above:
+    给我们已定义的系统添加序对、投影和积类型是相对直接的事。
+    通过修改上面的定义和证明来完成这一扩展：
 
-    - Constructors for pairs, first and second projections, and
-      product types have already been added to the definitions of
-      [ty] and [tm].  Also, the definition of substitution has been
-      extended.
+    - 序对、第一和第二投影以及积类型的构造子已经添加到 [ty]
+      和 [tm] 的定义中。替换的定义也已扩展。
 
-    - Extend the surrounding definitions accordingly (refer to chapter
-      [MoreSTLC]):
+    - 相应地扩展周围的定义（参见 [MoreSTLC]）：
 
-        - value relation
-        - operational semantics
-        - typing relation
+        - 值关系
+        - 操作语义
+        - 定型关系
 
-    - Extend the subtyping relation with this rule:
+    - 用下列规则扩展子类型关系：
 
                         S1 <: T1    S2 <: T2
                         --------------------   (S_Prod)
                          S1 * S2 <: T1 * T2
 
-    - Extend the proofs of progress, preservation, and all their
-      supporting lemmas to deal with the new constructs.  (You'll also
-      need to add a couple of completely new lemmas.) *)
+    - 扩展进展、保持及所有辅助引理的证明以处理新构造。
+      （你还需要添加几个全新的引理。） *)
 
 (* FILL IN HERE *)
 
@@ -1633,10 +1543,9 @@ Definition manual_grade_for_products_preservation : option (nat*string) := None.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Formalized "Thought Exercises" *)
+(** ** 形式化的「思考题」 *)
 
-(** The following are formal exercises based on the previous "thought
-    exercises." *)
+(** 下列是基于前面「思考题」的形式化习题。 *)
 
 Module FormalThoughtExercises.
 Import Examples.
@@ -1722,9 +1631,8 @@ Proof.
 
 (** **** Exercise: 2 stars, standard, optional (formal_subtype_instances_tf_2d)
 
-    Hint: Assert a generalization of the statement to be proved and
-    use induction on a type (rather than on a subtyping
-    derviation). *)
+    提示：断言待证语句的一个泛化，并对类型做归纳（而非对子类型
+    导出式做归纳）。 *)
 Theorem formal_subtype_instances_tf_2d:
   TF (exists S,
          S <: <{{ S->S }}>).
@@ -1816,4 +1724,4 @@ End FormalThoughtExercises.
 
 End STLCSub.
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

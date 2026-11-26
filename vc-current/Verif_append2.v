@@ -1,14 +1,16 @@
-(** * Verif_append2: Magic wand, partial data structure *)
+(** * Verif_append2: 魔杖与部分数据结构 *)
 
 (* ================================================================= *)
-(** ** Separating Implication *)
+(** ** 分离蕴含 *)
 
-(** Separating implication is another separation logic operator. It is
- written as  [-*]  in  Verifiable C. Because of its shape, it is usually
- called "magic wand". The following [Locate] command and [Check] command
- show this notation definition and its typing information. *)
+(** 【分离蕴含|Separating Implication】是另一种
+  【分离逻辑|Separation Logic】运算符。
+  在【可验证 C|Verifiable C】中它写作 [-*]。
+  由于其形状，它通常被称作【魔杖|Magic Wand】。
+ 下面的 [Locate] 命令与 [Check] 命令
+ 显示该记号定义及其定型信息。 *)
 
-Require VC.Preface. (* Check for the right version of VST *)
+Require VC.Preface. (* 检查 VST 的正确版本 *)
 
 Require Import VST.floyd.proofauto.
 
@@ -16,31 +18,29 @@ Locate "-*".
    (* Notation "P '-*' Q" := wand P Q : logic (default interpretation) *)
 Check wand. (* : mpred -> mpred -> mpred *)
 
-(** In separation logic, a heaplet (piece of memory) [m] satisfies [P -* Q]
-  if and only if: for any possible heaplet [n], if [n] and [m] are disjoint
-  and [n] satisfies [P], then the combination of [n] and [m] will satisfy [Q].
+(** 在分离逻辑中，【堆片|Heaplet】（一片内存）[m] 满足 [P -* Q]
+  当且仅当：对任意可能的堆片 [n]，若 [n] 与 [m] 不相交，
+  且 [n] 满足 [P]，则 [n] 与 [m] 的组合将满足 [Q]。
 
-  The most important proof rule for separating implication is the adjoint
-  property. It says, [P*Q] derives [R] if and only if [P] derives [Q-*R].
-  This rule is called [wand_sepcon_adjoint] in Verifiable C. *)
+  分离蕴含最重要的证明规则是【伴随性质|Adjoint Property】。
+  它说，[P*Q] 蕴含 [R] 当且仅当 [P] 蕴含 [Q-*R]。
+  这条规则在可验证 C 中称为 [wand_sepcon_adjoint]。 *)
 
 Check wand_sepcon_adjoint.
   (* : forall P Q R : mpred, P * Q |-- R   <->   P |-- Q -* R *)
 
-(** Because of this property, we also call [-*] a right adjoint of [*].
-  In propositional logic,
-  implication [->] is a right adjoint of conjunction [/\].
- *)
+(** 由于这一性质，我们也把 [-*] 叫作 [*] 的【右伴随|Right Adjoint】。
+  在命题逻辑中，蕴含 [->] 是合取 [/\] 的右伴随。 *)
 
 Lemma implies_and_adjoint:
    forall P Q R : Prop, (P /\ Q -> R)  <->  (P -> (Q -> R)).
 Proof. intuition. Qed.
 
-(** This intrinsic similarity gives [-*] the name "separating implication".
-  The following are two other important properties of [-*]; we can easily
-  find their counterparts about propositional-logic "implication". *)
+(** 这一内在相似性给了 [-*] 「分离蕴含」这个名字。
+  下面是 [-*] 的另外两条重要性质；我们可以轻易找到
+  命题逻辑「蕴含」的对应物。 *)
 
-(** Proof rules for separating implication: *)
+(** 分离蕴含的证明规则： *)
 
 Check wand_derives.
   (* : forall P P' Q Q' : mpred,
@@ -49,8 +49,8 @@ Check wand_derives.
 Check modus_ponens_wand.
   (*   : forall P Q : mpred, P * (P -* Q) |-- Q  *)
 
-(** Now, we learn to use the adjoint property to prove other
-  separation-logic rules about [-*]. We will start from an easy one. *)
+(** 现在，我们学习用伴随性质来证明关于 [-*] 的
+  其他分离逻辑规则。先从一条简单的开始。 *)
 
 Lemma wand_trivial: forall P Q: mpred, P |-- Q -* (P * Q).
 Proof.
@@ -59,8 +59,8 @@ Proof.
   apply derives_refl.
 Qed.
 
-(** Then, we will reprove the modus ponens rule for [-*] and [*] from
-  the adjoint property. *)
+(** 接着，我们将从伴随性质重新证明 [-*] 与 [*] 的
+  假言推理规则。 *)
 
 Lemma modus_ponens_wand_from_adjoint: forall P Q : mpred, P * (P -* Q) |-- Q.
 Proof.
@@ -70,9 +70,9 @@ Proof.
   apply derives_refl.
 Qed.
 
-(** Now prove [wand_derives] using [wand_sepcon_adjoint] and
- [modus_ponens_wand]. You can use other proof rules about [*], such as
- [sepcon_derives].  Also, the tactic [sep_apply] may be useful. *)
+(** 现在用 [wand_sepcon_adjoint] 与 [modus_ponens_wand]
+  证明 [wand_derives]。你可以使用关于 [*] 的其他证明规则，
+  如 [sepcon_derives]。另外，策略 [sep_apply] 可能有用。 *)
 
 (** **** Exercise: 2 stars, standard: (wand_derives) *)
 Lemma wand_derives_from_adjoint_and_modus_ponens:
@@ -82,13 +82,13 @@ Proof.
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Theorem [wand_frame_ver] is the counterpart of implication's transitivity.
-  As we will see, it allows "vertical composition" of wand frames.  *)
+(** 定理 [wand_frame_ver] 是蕴含【传递性|Transitivity】的对应物。
+  正如我们将看到的，它允许魔杖【框架|Frame】的「纵向组合」。  *)
 
 Check wand_frame_ver.
   (*   : forall P Q R : mpred, (P -* Q) * (Q -* R) |-- P -* R  *)
 
-(** Prove it by [wand_sepcon_adjoint] and [sep_apply (modus_ponens_wand ...)] *)
+(** 用 [wand_sepcon_adjoint] 与 [sep_apply (modus_ponens_wand ...)] 证明它 *)
 
 (** **** Exercise: 2 stars, standard: (wand_frame_ver) *)
 Lemma wand_frame_ver_from_adjoint_and_modus_ponens:
@@ -97,7 +97,7 @@ Proof.
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** More exercises: prove that [emp -* emp] and [emp] are equivalent. *)
+(** 更多练习：证明 [emp -* emp] 与 [emp] 等价。 *)
 
 (** **** Exercise: 3 stars, standard: (emp_wand_emp) *)
 Lemma emp_wand_emp_right: emp |-- emp -* emp.
@@ -110,40 +110,40 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** List segments by magic wand *)
+(** ** 用魔杖表示列表段 *)
 
 Require Import VC.append.
 Require Import VC.Verif_append1.
 
-(** In [Verif_append1], we recursively defined a new separation logic
-  predicate: list segment. That predicate describes a heaplet that contains
-  a partial linked list.
+(** 在 [Verif_append1] 中，我们递归定义了一条新的
+  分离逻辑谓词：【列表段|List Segment】。该谓词描述
+  一个包含部分链表的堆片。
 
-  In this chapter, we learn a different way of describing partial data
-  structures--we use magic wand together with quantifiers.
+  本章学习描述部分数据结构的另一种方式：
+  我们把魔杖与量词结合使用。
 
-  This is a natural idea. Using linked lists as an example, adding a linked
-  list to the tail of a partial linked list (or a list segment) will result
-  in a complete linked list from the head. Thus, a partial linked list
-  can be described by "the added list -* the complete list". Formally: *)
+  这是一个自然的想法。以链表为例，把一条链表
+  接到部分链表（或列表段）的尾部，会得到一条
+  从头起完整的链表。因此，部分链表可以用
+  「所添加的列表 -* 完整列表」来描述。形式化地： *)
 
 Definition wlseg (contents: list val) (x y: val) : mpred :=
   ALL tail: list val, listrep tail y -* listrep (contents ++ tail) x.
 
-(** Here, "w" in "wlseg" represents "wand".
+(** 这里 [wlseg] 中的 w 代表「魔杖」（wand）。
 
-   This definition is very different from [lseg] and is beautifully
-   simple, and it generalizes nicely to other data structures such as trees.
+   这个定义与 [lseg] 非常不同，却简洁而优美。
+   它还能很好地推广到树等其他数据结构。
 
-   Let's prove some basic properties of [wlseg]. The following lemmas
-   show how a wand expression can be introduced ([emp_wlseg] and
-   [singleton_wlseg]), how a wand expression can be eliminated ([wlseg_list])
-   and how two wand expressions can merge ([wlseg_wlseg]).
+   让我们证明 [wlseg] 的一些基本性质。下列引理
+   表明如何引入魔杖表达式（[emp_wlseg] 与
+   [singleton_wlseg]）、如何消去魔杖表达式（[wlseg_list]）
+   以及如何合并两条魔杖表达式（[wlseg_wlseg]）。
 
-   There are two logical operators in this definition, [-*] and the
-   universal quantifier. Previously, we have learned how to prove
-   properties about [*] and [-*].  To prove properties about universal
-   quantifiers, we will use [allp_left] and [allp_right]. *)
+   这个定义中有两个逻辑运算符：[-*] 与
+   【全称量词|Universal Quantifier】。此前我们已经学过
+   如何证明关于 [*] 与 [-*] 的性质。要证明关于全称量词的
+   性质，我们将使用 [allp_left] 与 [allp_right]。 *)
 
 Check allp_left.
   (*  : forall (P : ?B -> mpred) (x : ?B) (Q : mpred),
@@ -152,8 +152,8 @@ Check allp_right.
   (*  : forall (P : mpred) (Q : ?B -> mpred),
        (forall v : ?B, P |-- Q v) -> P |-- ALL x : _ , Q x  *)
 
-(** The first property of [wlseg] is that we can introduce [wlseg] from
-   [emp]. *)
+(** [wlseg] 的第一条性质是我们可以从 [emp]
+   引入 [wlseg]。 *)
 
 Lemma emp_wlseg: forall (x: val),
   emp |-- wlseg [] x x.
@@ -167,35 +167,32 @@ Proof.
   apply derives_refl.
 Qed.
 
-(** Next, we show that two [wlseg] predicates can be merged into one. *)
+(** 接下来，我们表明两条 [wlseg] 谓词可以合并为一条。 *)
 
 Lemma wlseg_wlseg: forall (s1 s2: list val) (x y z: val),
   wlseg s2 y z * wlseg s1 x y |-- wlseg (s1 ++ s2) x z.
 Proof.
  intros.
  unfold wlseg.
- (** First, extract the universally quantified variable [tail] on
-    the right side. *)
+ (** 首先，提取右侧全称量化的变量 [tail]。 *)
  apply allp_right; intro tail.
- (** Next, instantiate the first quantified [tail0] on the left
-    with [tail]. *)
+ (** 接着，用 [tail] 实例化左侧第一个量化的 [tail0]。 *)
  rewrite -> wand_sepcon_adjoint.
  apply (allp_left _ tail).
  rewrite <- wand_sepcon_adjoint.
- (** Then, instantiate the other quantified [tail0] on the left
-    with [s2 ++ tail]. *)
+ (** 然后，用 [s2 ++ tail] 实例化左侧另一个量化的 [tail0]。 *)
  rewrite sepcon_comm, -> wand_sepcon_adjoint.
  apply (allp_left _ (s2 ++ tail)).
  rewrite <- wand_sepcon_adjoint, sepcon_comm.
- (** Finally, complete the proof with wand_frame_ver. *)
+ (** 最后，用 wand_frame_ver 完成证明。 *)
  rewrite <- app_assoc.
  apply wand_frame_ver.
 Qed.
 
-(** This theorem [wlseg_wlseg] shares the same form with [lseg_lseg].
- In fact, properties about [lseg] and [wlseg] are very similar.
- The following exercises are to prove the counterparts of
- [singleton_lseg] and [lseg_list]. *)
+(** 定理 [wlseg_wlseg] 与 [lseg_lseg] 形式相同。
+ 事实上，关于 [lseg] 与 [wlseg] 的性质非常相似。
+ 下列练习证明 [singleton_lseg] 与 [lseg_list]
+ 的对应物。 *)
 
 (** **** Exercise: 2 stars, standard: (singleton_wlseg) *)
 Lemma singleton_wlseg: forall (a: val) (x y: val),
@@ -212,25 +209,25 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Proof of the [append] function by [wlseg] *)
+(** ** 用 [wlseg] 证明 [append] 函数 *)
 
-(** Now, we are ready to reprove the correctness for the C program [append].
-    This time, we will use [wlseg] to write the loop invariant. *)
+(** 现在，我们准备好重新证明 C 程序 [append] 的正确性。
+    这一次，我们将用 [wlseg] 来书写【循环不变式|Loop Invariant】。 *)
 
 (** **** Exercise: 3 stars, standard: (body_append_alter2) *)
 Lemma body_append_alter2: semax_body Vprog Gprog f_append append_spec.
 Proof.
 start_function.
 forward_if. (* if (x == NULL) *)
-- (* If-then *)
+- (* then 分支 *)
   rewrite (listrep_null _ x) by auto.
   (* FILL IN HERE *) admit.
-- (* If-else *)
+- (* else 分支 *)
   rewrite (listrep_nonnull _ x) by auto.
   Intros h r u.
   forward. (* t = x; *)
   forward. (* u = t -> tail; *)
-  (** Here, we use [wlseg] to represent a list segment. *)
+  (** 这里我们用 [wlseg] 表示列表段。 *)
   forward_while
     (EX s1a: list val, EX b: val, EX s1c: list val, EX t: val, EX u: val,
        PROP (s1 = s1a ++ b :: s1c)
@@ -239,50 +236,50 @@ forward_if. (* if (x == NULL) *)
             data_at Tsh t_list (b, u) t;
             listrep s1c u;
             listrep s2 y))%assert.
- + (* current assertion implies loop invariant *)
-   (** To derive a loop invariant from the current assertion, the key
-     point is to introduce [wlseg]. You may find [emp_wlseg] helpful here. *)
+ + (* 当前断言蕴含循环不变式 *)
+   (** 要从当前断言导出循环不变式，关键在于
+     引入 [wlseg]。这里 [emp_wlseg] 可能对你有帮助。 *)
   (* FILL IN HERE *) admit.
- + (* loop test is safe to execute *)
+ + (* 循环测试可安全执行 *)
      entailer!.
- + (* loop body preserves invariant *)
-   (** Step forward through the loop body; along the way you'll need to do
-  other transformations on the current assertion, to uncover opportunities
-  to step [forward]. At the end of the loop body, you need to prove that a
-  list segment for [s1a] and a singleton cell for [b] forms a longer list
-  segment, whose contents is [s1a ++ b :: nil]. You may find
-  [singleton_wlseg] and [wlseg_wlseg] useful there. *)
+ + (* 循环体保持不变式 *)
+   (** 沿循环体逐步 [forward]；在此过程中你需要对当前断言
+  做其他变换，以揭示继续 [forward] 的机会。
+  在循环体末尾，你需要证明 [s1a] 的列表段与 [b] 的
+  单元素单元构成一条更长的列表段，其内容为
+  [s1a ++ b :: nil]。这里 [singleton_wlseg] 与
+  [wlseg_wlseg] 可能有用。 *)
   (* FILL IN HERE *) admit.
- + (* after the loop *)
-   (** After you symbolicly execute the return command, you need to establish
-    one single linked list with contents [s1a ++ b :: s2] from a list segment
-    for [s1a], a singleton cell for [b] and another linked list for [s2].
-    You may find [singleton_wlseg] and [wlseg_list] useful there. *)
+ + (* 循环之后 *)
+   (** 对 return 命令做符号执行之后，你需要把三样东西
+    拼成一条完整的链表：
+    [s1a] 的列表段、[b] 的单元素单元，以及 [s2] 的另一条链表。
+    新链表的内容是 [s1a ++ b :: s2]。
+    这里 [singleton_wlseg] 与 [wlseg_list] 可能有用。 *)
   (* FILL IN HERE *) admit.
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** The general idea: magic wand as frame *)
+(** ** 一般思想：魔杖即框架 *)
 
-(** Let's review the proof script above. Before the loop, we first derive
-[wlseg [] x x] from [emp]. After every iteration of the loop body, we merge
-a piece of singleton list segment [wlseg [b] t u] into it. When exiting the
-loop, we get [wlseg [s1a] x t] where [s1 = s1a ++ [b]]. Eventually, this
-list segment is merged with a tail [listrep ([b] ++ s2) t], which results in
-[listrep (s1 ++ s2) x].
+(** 让我们回顾上面的证明脚本。循环之前，我们先从 [emp]
+ 导出 [wlseg [] x x]。循环体每迭代一次，我们就把一片
+ 单元素列表段 [wlseg [b] t u] 合并进去。退出循环时，
+ 我们得到 [wlseg [s1a] x t]，其中 [s1 = s1a ++ [b]]。
+ 最终，这个列表段与尾部 [listrep ([b] ++ s2) t] 合并，
+ 得到 [listrep (s1 ++ s2) x]。
 
-From where the list segment is introduced in the proof, to where the list
-segment is eliminated by merging, the C program never modifies the submemory
-described by that [wlseg] predicate. In separation logic, such a separating
-conjunct is called a "frame". Thus, the general idea here is to use a wand
-expression to describe a partial data structure and this wand expression
- will act as a frame in program verification.
+ 从列表段在证明中被引入之处，到列表段被合并消去之处，
+ C 程序从未修改该 [wlseg] 谓词所描述的子内存。
+ 在分离逻辑中，这样的【分离合取项|Separating Conjunct】称为「框架」。
+ 因此，这里的一般思想是：用魔杖表达式描述部分数据结构。
+ 该魔杖表达式将在程序验证中充当框架。
 
-In the proof of [body_append_alter2], we only need four of [wlseg]'s
-properties: [emp_wlseg], [singleton_wlseg], [wlseg_wlseg] and [wlseg_list].
-They are used to introduce, merge and eliminate [wlseg] predicates. Here are
-some general patterns beyond these specific rules. *)
+ 在 [body_append_alter2] 的证明中，我们只需要 [wlseg] 的
+ 四条性质：[emp_wlseg]、[singleton_wlseg]、[wlseg_wlseg]
+ 与 [wlseg_list]。它们用于引入、合并与消去 [wlseg] 谓词。
+ 下面是一些超越这些具体规则的一般模式。 *)
 
 Lemma wandQ_frame_elim_mpred: forall {A: Type} (P Q: A -> mpred) (a: A),
   (ALL x : A, P x -* Q x) * P a |-- Q a.
@@ -293,8 +290,8 @@ Proof.
   apply derives_refl.
 Qed.
 
-(** "ver" in the name of the next lemma stands for "vertical composition"
-   of wand frames.   One wand-frame is nested inside another.  *)
+(** 下一引理名字中的 ver 代表魔杖框架的「纵向组合」。
+   一个魔杖框架嵌套在另一个之内。  *)
 Lemma wandQ_frame_ver_mpred: forall {A: Type} (P Q R: A -> mpred),
   (ALL x : A, P x -* Q x) * (ALL x: A, Q x -* R x) |-- ALL x: A, P x -* R x.
 Proof.
@@ -310,12 +307,12 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Case study: list segments for linked list box *)
+(** ** 案例研究：链表盒的列表段 *)
 
-(** In the following exercise, you are going to apply the magic-wand-as-frame
-method on a slightly different data structure.
+(** 在下列练习中，你将把魔杖即框架的方法
+   应用到略有不同的数据结构上。
 
-   Consider the following C function, [append2].
+   考虑下面的 C 函数 [append2]。
 
 struct list * append2 (struct list * x, struct list * y) {
   struct list **retp, **curp;
@@ -328,7 +325,7 @@ struct list * append2 (struct list * x, struct list * y) {
   return *retp;
 }
 
- In comparison, this is [append].
+ 作为对照，这是 [append]。
 
 struct list *append (struct list *x, struct list *y) {
   struct list *t, *u;
@@ -346,22 +343,21 @@ struct list *append (struct list *x, struct list *y) {
   }
 }
 
-  In [append], [u] always equals [t -> tail] after every iteration. When
-  exiting the loop, the value of [u] is always null; that is not important.
-  More important is the address from whence the null value is loaded. A new
-  value will be stored into that location in memory. The program variable
-  [t] is used to remember that address.
+  在 [append] 中，[u] 在每次迭代之后总等于 [t -> tail]。
+  退出循环时，[u] 的值总是空；这并不重要。
+  更重要的是空值从中载入的那个地址。
+  一个新值将被存入内存中的那个位置。
+  程序变量 [t] 用来记住那个地址。
 
-  The C function [append2] implements linked-list append in an
-  alternative way.  In this function, [curp]'s value is not an address
-  in the linked list. Instead, it records where a linked list address is
-  stored in memory. Specifically, when [curp] points the head
-  pointer [x], the value of [curp] is the address of [x].  When [curp]
-  points to some intermediate linked list node, the value of [curp] is
-  the predecessor node's [tail] field address. Using this implementation,
-  we do not need to test whether [x] is null in the beginning.
+  C 函数 [append2] 以另一种方式实现链表拼接。
+  在该函数中，[curp] 的值不是链表中的一个地址。
+  它记录的是链表地址被存放于内存何处。具体来说，
+  当 [curp] 指向头指针 [x] 时，[curp] 的值是 [x] 的地址。
+  当 [curp] 指向某个中间链表结点时，[curp] 的值是
+  前驱结点 [tail] 字段的地址。用这种实现，
+  我们不必在开头测试 [x] 是否为空。
 
-  The following separation logic predicate defines this data structure. *)
+  下面的分离逻辑谓词定义了这个数据结构。 *)
 
 Definition t_list_box := tptr t_list.
 
@@ -371,15 +367,15 @@ Definition listboxrep (contents: list val) (x: val) :=
 Definition lbseg (contents: list val) (x y: val) :=
   ALL tail: list val, listboxrep tail y -* listboxrep (contents ++ tail) x.
 
-(** Previously, we have shown that we can introduce, eliminate and merge
-  wand expressions by proving [emp_wlseg], [singleton_wlseg], [wlseg_list]
-  and [wlseg_wlseg]. Now, your task is to prove [lbseg]'s properties. Hint:
-  proving [wlseg]'s properties and proving [lbseg]'s properties should be very
-  similar. *)
+(** 此前我们已经表明，通过证明 [emp_wlseg]、[singleton_wlseg]、
+  [wlseg_list] 与 [wlseg_wlseg]，我们可以引入、消去与合并
+  魔杖表达式。现在，你的任务是证明 [lbseg] 的性质。
+  提示：证明 [wlseg] 的性质与证明 [lbseg] 的性质
+  应当非常相似。 *)
 
 (** **** Exercise: 1 star, standard: (emp_lbseg)
 
-    Introducing a wand expression, [lbseg], from [emp]. *)
+    从 [emp] 引入魔杖表达式 [lbseg]。 *)
 Lemma emp_lbseg: forall (x: val),
   emp |-- lbseg [] x x.
 Proof.
@@ -388,7 +384,7 @@ Proof.
 
 (** **** Exercise: 2 stars, standard: (lbseg_lbseg)
 
-    Merging two wand expressions. *)
+    合并两条魔杖表达式。 *)
 Lemma lbseg_lbseg: forall (s1 s2: list val) (x y z: val),
   lbseg s2 y z * lbseg s1 x y |-- lbseg (s1 ++ s2) x z.
 Proof.
@@ -397,7 +393,7 @@ Proof.
 
 (** **** Exercise: 2 stars, standard: (listbox_lbseg)
 
-    Eliminating a wand expression. *)
+    消去魔杖表达式。 *)
 Lemma listbox_lbseg: forall (s1 s2: list val) (x y: val),
   lbseg s1 x y * listboxrep s2 y |-- listboxrep (s1 ++ s2) x.
 Proof.
@@ -405,17 +401,16 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Comparison and connection: [lseg] vs. [wlseg] *)
+(** ** 比较与联系：[lseg] 与 [wlseg] *)
 
-(** We have demonstrated two different approaches to define a
-  separation logic predicate for list segments. In [Verif_append1]
-  we define it using recursive definition over the list. In this chapter,
-  we use a quantifed magic wand expression.  It is natural to ask: what
-  is the relation between [lseg] and [wlseg]? Are they equivalent to each
-  other? They following theorems can offer a brief answer. *)
+(** 我们已经展示了定义列表段分离逻辑谓词的两种不同方式。
+  在 [Verif_append1] 中我们用列表上的递归定义它。
+  本章中我们使用量化的魔杖表达式。自然要问：
+  [lseg] 与 [wlseg] 之间是什么关系？它们彼此等价吗？
+  下列定理可以给出简要回答。 *)
 
-(** First of all, recursive defined [lseg] is a logically stronger
-  predicate than [wlseg]. *)
+(** 首先，递归定义的 [lseg] 是比 [wlseg] 逻辑上更强的
+  谓词。 *)
 Lemma lseg2wlseg: forall s x y, lseg s x y |-- wlseg s x y.
 Proof.
   intros.
@@ -426,7 +421,7 @@ Proof.
   apply derives_refl.
 Qed.
 
-(** In some special cases, [wlseg] derives [lseg] as well. *)
+(** 在某些特殊情形下，[wlseg] 也蕴含 [lseg]。 *)
 Lemma wlseg2lseg_nullval: forall s x, wlseg s x nullval |-- lseg s x nullval.
 Proof.
   intros.
@@ -437,20 +432,20 @@ Proof.
   entailer!.
   rewrite app_nil_r.
 
-  (** The proof goal now has the form: a wand expression derives some
-  wand-free assertion.  Usually, this is a tough task because there is
-  no good way to eliminate magic wand on left side. But this proof
-  goal is special. We can add an extra separating conjunct [emp] to
-  the left side and use [modus_ponens_wand] to eliminate wand. *)
+  (** 此时证明目标的形式是：一条魔杖表达式蕴含某个
+  不含魔杖的断言。通常这是艰巨的任务，因为左侧
+  没有好办法消去魔杖。但这个证明目标很特殊。
+  我们可以在左侧添加一条额外的分离合取项 [emp]，
+  并用 [modus_ponens_wand] 消去魔杖。 *)
   rewrite <- (emp_sepcon (emp -* listrep s x)).
   sep_apply (modus_ponens_wand emp (listrep s x)).
 
-  (** Then, easy! *)
+  (** 然后，就容易了！ *)
   apply listrep2lseg.
 Qed.
 
-(** Combining these two lemmas above together, we know that
-  [wlseg]-to-null equals [lseg]. *)
+(** 把上面两条引理合起来，我们知道
+  到空的 [wlseg] 等于 [lseg]。 *)
 Lemma wlseg_nullval: forall s x, wlseg s x nullval = lseg s x nullval.
 Proof.
   intros.
@@ -466,14 +461,15 @@ Proof.
   reflexivity.
 Qed.
 
-(** However, [wlseg] does not derive [lseg] in general. As mentioned
-  above, to eliminate magic wand on the left side is hard. When
-  [y <> nullval], we cannot instantiate the universally quantified variable
-  [tail] inside [(wlseg s x y)] to get the form [emp -* _].  The
-  following is a counterexample of the general entailment from [wlseg]
-  to [lseg].  On one hand, it is obvious that
-  [data_at_ Tsh t_list y |-/- lseg [a] x y]. On the other hand,
-  [data_at_ Tsh t_list y |-- wlseg [a] x y]. See the following theorem: *)
+(** 然而，[wlseg] 一般并不蕴含 [lseg]。如上所述，
+  在左侧消去魔杖很困难。当 [y <> nullval] 时，
+  我们无法实例化 [(wlseg s x y)] 中全称量化的变量
+  [tail] 以得到 [emp -* _] 的形式。
+  下面是从 [wlseg] 到 [lseg] 的一般蕴含关系的一个反例。
+  一方面，我们有
+  [data_at_ Tsh t_list y |-/- lseg [a] x y]。
+  另一方面，[data_at_ Tsh t_list y |-- wlseg [a] x y]。
+  见下列定理： *)
 
 Lemma wlseg_weird: forall a x y,
   data_at_ Tsh t_list y |-- wlseg [a] x y.
@@ -493,4 +489,4 @@ Proof.
     entailer!.
 Qed.
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

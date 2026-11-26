@@ -1,20 +1,17 @@
-(** * Typechecking: A Typechecker for STLC *)
+(** * Typechecking：STLC 的类型检查器 *)
 
-(** The [has_type] relation of the STLC defines what it means for a
-    term to belong to a type (in some context).  But it doesn't, by
-    itself, give us an algorithm for _checking_ whether or not a term
-    is well typed.
+(** STLC 的 [has_type] 关系定义了一个项（在某个语境下）属于某个类型
+    是什么意思。但它本身并没有给出一个【算法|Algorithm】来
+    _检查_ 一个项是否【良型|Well-Typed】。
 
-    Fortunately, the rules defining [has_type] are _syntax directed_
-    -- that is, for every syntactic form of the language, there is
-    just one rule that can be used to give a type to terms of that
-    form.  This makes it straightforward to translate the typing rules
-    into clauses of a typechecking _function_ that takes a term and a
-    context and either returns the term's type or else signals that
-    the term is not typable.  *)
+    幸运的是，定义 [has_type] 的规则是【语法导向|Syntax Directed】的：
+    对语言的每一种语法形式，恰有一条规则可用于为该形式的项赋予类型。
+    这使得把定型规则翻译成类型检查【函数|Function】的子句
+    变得直接了当。该函数接受一个项和一个语境：
+    要么返回该项的类型，
+    要么发出该项不可定型的信号。 *)
 
-(** This short chapter constructs such a function and proves it
-    correct. *)
+(** 本短章构造这样一个函数，并证明它是正确的。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 Set Warnings "-non-recursive".
@@ -28,9 +25,9 @@ Module STLCTypes.
 Export STLC.
 
 (* ################################################################# *)
-(** * Comparing Types *)
+(** * 类型比较 *)
 
-(** First, we need a function to compare two types for equality... *)
+(** 首先，我们需要一个函数来比较两个类型是否相等…… *)
 
 Fixpoint eqb_ty (T1 T2:ty) : bool :=
   match T1,T2 with
@@ -42,9 +39,8 @@ Fixpoint eqb_ty (T1 T2:ty) : bool :=
       false
   end.
 
-(** ... and we need to establish the usual two-way connection between
-    the boolean result returned by [eqb_ty] and the logical
-    proposition that its inputs are equal. *)
+(** ……并且我们需要建立 [eqb_ty] 返回的布尔结果与其输入相等这一
+    逻辑命题之间惯常的双向联系。 *)
 
 Lemma eqb_ty_refl : forall T,
   eqb_ty T T = true.
@@ -65,16 +61,13 @@ Proof with auto.
 End STLCTypes.
 
 (* ################################################################# *)
-(** * The Typechecker *)
+(** * 类型检查器 *)
 
-(** The typechecker works by walking over the structure of the given
-    term, returning either [Some T] or [None].  Each time we make a
-    recursive call to find out the types of the subterms, we need to
-    pattern-match on the results to make sure that they are not
-    [None].  Also, in the [app] case, we use pattern matching to
-    extract the left- and right-hand sides of the function's arrow
-    type (and fail if the type of the function is not [T11->T12]
-    for some [T11] and [T12]). *)
+(** 类型检查器通过遍历给定项的结构来工作，返回 [Some T] 或 [None]。
+    每次我们递归调用以求出子项的类型时，都需要对结果做模式匹配，
+    以确保它们不是 [None]。此外，在 [app] 情况中，我们使用模式匹配
+    来抽取函数箭头类型的左右两部分（若函数的类型不是某个
+    [T11] 与 [T12] 的 [T11->T12]，则失败）。 *)
 
 Module FirstTry.
 Import STLCTypes.
@@ -113,13 +106,11 @@ Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
 End FirstTry.
 
 (* ################################################################# *)
-(** * Digression: Improving the Notation *)
+(** * 题外话：改进记法 *)
 
-(** Before we consider the properties of this algorithm, let's write
-    it out again in a cleaner way, using "monadic" notations in the
-    style of Haskell to streamline the plumbing of options.  First, we
-    define a notation for composing two potentially failing (i.e.,
-    option-returning) computations: *)
+(** 在考虑该算法的性质之前，让我们用 Haskell 风格的【单子式|Monadic】
+    记法把它以更干净的方式再写一遍，以简化 option 的管道处理。
+    首先，我们为组合两个可能失败（即返回 option）的计算定义一个记法： *)
 
 Notation " x <- e1 ;; e2" := (match e1 with
                               | Some x => e2
@@ -127,8 +118,7 @@ Notation " x <- e1 ;; e2" := (match e1 with
                               end)
          (right associativity, at level 60).
 
-(** Second, we define [return] and [fail] as synonyms for [Some] and
-    [None]: *)
+(** 其次，我们把 [return] 与 [fail] 定义为 [Some] 与 [None] 的同义词： *)
 
 Notation " 'return' e "
   := (Some e) (at level 60).
@@ -139,8 +129,7 @@ Notation " 'fail' "
 Module STLCChecker.
 Import STLCTypes.
 
-(** Now we can write the same type-checking function in a more
-    imperative-looking style using these notations. *)
+(** 现在我们可以用这些记法，以更像命令式的风格写出同一个类型检查函数。 *)
 
 Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
   match t with
@@ -176,12 +165,13 @@ Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
   end.
 
 (* ################################################################# *)
-(** * Properties *)
+(** * 性质 *)
 
-(** To verify that the typechecking algorithm is correct, we show that
-    it is _sound_ and _complete_ for the original [has_type]
-    relation -- that is, [type_check] and [has_type] define the same
-    partial function. *)
+(** 为验证类型检查算法是正确的，
+    我们证明它对原来的 [has_type] 关系是
+    【可靠|Sound】且【完备|Complete】的。
+    也就是说，[type_check] 与 [has_type] 定义了同一个
+    【偏函数|Partial Function】。 *)
 
 Theorem type_checking_sound : forall Gamma t T,
   type_check Gamma t = Some T -> has_type Gamma t T.
@@ -241,11 +231,10 @@ Qed.
 End STLCChecker.
 
 (* ################################################################# *)
-(** * Exercises *)
+(** * 练习 *)
 
-(** In this exercise we'll extend the typechecker to deal with the
-    extended features discussed in chapter [MoreStlc].  Your job
-    is to fill in the omitted cases in the following. *)
+(** 在本练习中，我们将扩展类型检查器以处理 [MoreStlc] 一章
+    讨论的扩展特性。你的任务是补全下面各处省略的情况。 *)
 
 Module TypecheckerExtensions.
 Import MoreStlc.
@@ -336,11 +325,11 @@ Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
       | _ => fail
       end
 
-  (* Complete the following cases. *)
+  (* 补全以下情况。 *)
 
   (* sums *)
   (* FILL IN HERE *)
-  (* lists (the [tm_lcase] is given for free) *)
+  (* 列表（[tm_lcase] 已给出） *)
   (* FILL IN HERE *)
   | <{ case t0 of | nil => t1 | x21 :: x22 => t2 }> =>
       T0 <- type_check Gamma t0 ;;
@@ -365,8 +354,8 @@ Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
 Definition manual_grade_for_type_check_defn : option (nat*string) := None.
 (** [] *)
 
-(** Just for fun, we'll do the soundness proof with just a bit more
-    automation than above, using these "mega-tactics": *)
+(** 为了好玩，我们将用下面这些「巨型策略」做可靠性证明，
+    比上面多用一点自动化： *)
 
 Ltac invert_typecheck Gamma t T :=
   remember (type_check Gamma t) as TO;
@@ -423,10 +412,10 @@ Proof with eauto.
     invert_typecheck Gamma t3 T3.
     destruct T1; try solve_by_invert.
     case_equality T2 T3.
-  (* Complete the following cases. *)
+  (* 补全以下情况。 *)
   (* sums *)
   (* FILL IN HERE *)
-  (* lists (the [tm_lcase] is given for free) *)
+  (* 列表（[tm_lcase] 已给出） *)
   (* FILL IN HERE *)
   - (* tlcase *)
     rename s into x31, s0 into x32.
@@ -463,24 +452,23 @@ Proof.
     try (rewrite (eqb_ty_refl T3));
     eauto.
     - destruct (Gamma _); [assumption| solve_by_invert].
-  (* The above proof script suffices for the reference solution. *)
+  (* 上面的证明脚本足以作为参考解答。 *)
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
 End TypecheckerExtensions.
 
-(** Above, we showed how to write a typechecking function and prove it
-    sound and complete for the typing relation.  Do the same for the
-    operational semantics -- i.e., write a _function_ [stepf] of type
-    [tm -> option tm] and prove that it is sound and complete with
-    respect to [step] from chapter [MoreStlc]. *)
+(** 上面我们展示了如何编写类型检查函数，并证明它对定型关系
+    可靠且完备。请对操作语义做同样的事：写出类型为
+    [tm -> option tm] 的【函数|Function】[stepf]，
+    并证明它对 [MoreStlc] 一章中的 [step] 可靠且完备。 *)
 
 Module StepFunction.
 Import MoreStlc.
 Import STLCExtended.
 
 (** **** Exercise: 2 stars, standard, optional (valuef_defn) *)
-(* We must first also redefine [value] as a function. *)
+(* 我们必须先把 [value] 也重定义为一个函数。 *)
 Fixpoint valuef (t : tm) : bool :=
   match t with
   | tm_var _ => false
@@ -488,7 +476,7 @@ Fixpoint valuef (t : tm) : bool :=
   | <{ _ _ }> => false
   | tm_const _ => true
   | <{ succ _ }> | <{ pred _ }> | <{ _ * _ }> | <{ if0 _ then _ else _ }> => false
-  (* Complete the following cases *)
+  (* 补全以下情况 *)
   (* sums *)
   (* FILL IN HERE *)
   | _ => false  (* ... and delete this line when you complete the exercise. *)
@@ -497,48 +485,48 @@ Fixpoint valuef (t : tm) : bool :=
 Definition manual_grade_for_valuef_defn : option (nat*string) := None.
 (** [] *)
 
-(* A little helper to concisely check some boolean properties
-   (in this case, that some term is a value, with [valuef]). *)
+(* 一个小助手，用于简洁地检查某些布尔性质
+   （此处是用 [valuef] 检查某项是否为值）。 *)
 Definition assert (b : bool) (a : option tm) : option tm :=
   if b then a else None.
 
 (** **** Exercise: 3 stars, standard, optional (stepf_defn) *)
-(* Operational semantics as a Rocq function. *)
+(* 作为 Rocq 函数的操作语义。 *)
 Fixpoint stepf (t : tm) : option tm :=
   match t with
-  (* pure STLC *)
-  | tm_var x => None (* We only define step for closed terms *)
-  | <{ \x1:T1, t2 }> => None (* Abstraction is a value *)
+  (* 纯 STLC *)
+  | tm_var x => None (* 我们只为闭合项定义 step *)
+  | <{ \x1:T1, t2 }> => None (* 抽象是值 *)
   | <{ t1 t2 }> =>
     match stepf t1, stepf t2, t1 with
     | Some t1', _, _ => Some <{ t1' t2 }>
-    (* otherwise [t1] is a normal form *)
+    (* 否则 [t1] 是正规式 *)
     | None, Some t2', _ => assert (valuef t1) (Some <{ t1 t2' }>)
-    (* otherwise [t1], [t2] are normal forms *)
+    (* 否则 [t1]、[t2] 是正规式 *)
     | None, None, <{ \x:T, t11 }> =>
       assert (valuef t2) (Some <{ [x:=t2]t11 }>)
     | _, _, _ => None
     end
   (* numbers *)
-  | tm_const _ => None (* number value *)
+  | tm_const _ => None (* 数值 *)
   | <{ succ t1 }> =>
     match stepf t1, t1 with
     | Some t1', _ => Some <{ succ t1' }>
-    (* otherwise [t1] is a normal form *)
+    (* 否则 [t1] 是正规式 *)
     | None, tm_const n => Some (tm_const (S n))
     | None, _ => None
     end
   | <{ pred t1 }> =>
     match stepf t1, t1 with
     | Some t1', _ => Some <{ pred t1' }>
-    (* otherwise [t1] is a normal form *)
+    (* 否则 [t1] 是正规式 *)
     | None, tm_const n => Some (tm_const (n - 1))
     | _, _ => None
     end
   | <{ t1 * t2 }>  =>
     match stepf t1, stepf t2, t1, t2 with
     | Some t1', _, _, _ => Some <{ t1' * t2 }>
-    (* otherwise [t1] is a normal form *)
+    (* 否则 [t1] 是正规式 *)
     | None, Some t2', _, _ =>
       assert (valuef t1) (Some <{ t1 * t2' }>)
     | None, None, tm_const n1, tm_const n2 => Some (tm_const (mult n1 n2))
@@ -547,20 +535,20 @@ Fixpoint stepf (t : tm) : option tm :=
   | <{ if0 guard then t else f }> =>
     match stepf guard, guard with
     | Some guard', _ => Some <{ if0 guard' then t else f }>
-    (* otherwise [guard] is a normal form *)
+    (* 否则 [guard] 是正规式 *)
     | None, tm_const 0 => Some t
     | None, tm_const (S _) => Some f
     | _, _ => None
     end
-  (* Complete the following cases. *)
+  (* 补全以下情况。 *)
   (* sums *)
   (* FILL IN HERE *)
-  (* lists (the [tm_lcase] is given for free) *)
+  (* 列表（[tm_lcase] 已给出） *)
   (* FILL IN HERE *)
   | <{ case t0 of | nil => t1 | x21 :: x22 => t2 }> =>
     match stepf t0, t0 with
     | Some t0', _ => Some <{ case t0' of | nil => t1 | x21 :: x22 => t2 }>
-    (* otherwise [t0] is a normal form *)
+    (* 否则 [t0] 是正规式 *)
     | None, <{ nil T }> => Some t1
     | None, <{ vh :: vt }> =>
       assert (valuef vh) (assert (valuef vt)
@@ -581,13 +569,12 @@ Fixpoint stepf (t : tm) : option tm :=
 Definition manual_grade_for_stepf_defn : option (nat*string) := None.
 (** [] *)
 
-(* To prove that [stepf] is equivalent to [step], we start with
-   a couple of intermediate lemmas. *)
+(* 为证明 [stepf] 等价于 [step]，我们先从若干中间引理开始。 *)
 
-(* We show that [valuef] is sound and complete with respect to [value]. *)
+(* 我们表明 [valuef] 对 [value] 可靠且完备。 *)
 
 (** **** Exercise: 2 stars, standard, optional (sound_valuef) *)
-(* [valuef] is sound with respect to [value] *)
+(* [valuef] 对 [value] 可靠 *)
 Lemma sound_valuef : forall t,
     valuef t = true -> value t.
 Proof.
@@ -595,7 +582,7 @@ Proof.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (complete_valuef) *)
-(* [valuef] is complete with respect to [value].
+(* [valuef] 对 [value] 完备。
    This proof by induction is quite easily done by simplification. *)
 Lemma complete_valuef : forall t,
     value t -> valuef t = true.
@@ -603,57 +590,54 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* Soundness of [stepf]:
+(* [stepf] 的可靠性：
 
    Theorem sound_stepf : forall t t',
        stepf t = Some t'  ->  t --> t'.
 
-   By induction on [t]. We automate the handling of each case with
-   the following tactic [auto_stepf]. *)
+   对 [t] 归纳。我们用下面的策略 [auto_stepf]
+   自动化处理每种情况。 *)
 
 Tactic Notation "auto_stepf" ident(H) :=
-  (* Step 1: In every case, the left hand side of the hypothesis
-     [H : stepf t = Some t'] simplifies to some combination of
-     [match u with ... end], [assert u (...)] (for some [u]).
-     The tactic [auto_stepf] then destructs [u] as required.
-     We repeat this step as long as it is possible. *)
+  (* 第 1 步：在每种情况中，假设 [H : stepf t = Some t'] 的
+     左边都会化简为 [match u with ... end]、[assert u (...)]
+     （对某个 [u]）的某种组合。策略 [auto_stepf] 随后按需
+     对 [u] 做解构。只要可能我们就重复这一步。 *)
   repeat
     match type of H with
     | (match ?u with _ => _ end = _) =>
       let e := fresh "e" in
       destruct u eqn:e
     | (assert ?u _ = _) =>
-      (* In this case, [u] is always of the form [valuef t0]
-         for some term [t0]. If [valuef t0 = true], we immediately
-         deduce [value t0] via [sound_valuef]. If [valuef t0 = false],
-         then that equation simplifies to [None = Some t'], which is
-         contradictory and can be eliminated with [discriminate]. *)
+      (* 在这种情况中，[u] 总是某个项 [t0] 的 [valuef t0] 形式。
+         若 [valuef t0 = true]，我们经 [sound_valuef] 立即推出
+         [value t0]。若 [valuef t0 = false]，则该方程化简为
+         [None = Some t']，它是矛盾的，可用 [discriminate] 消去。 *)
       let e := fresh "e" in
       destruct u eqn:e;
-      simpl in H; (* [assert true (...)] must be simplified
-                     explicitly. *)
+      simpl in H; (* [assert true (...)] 必须显式化简。 *)
       [apply sound_valuef in e | discriminate]
     end;
-  (* Step 2: We are now left with either [H : None = Some t'] or
-     [Some (...) = Some t'], and the rest of the proof is a
-     straightforward combination of the induction hypotheses. *)
+  (* 第 2 步：现在剩下 [H : None = Some t'] 或
+     [Some (...) = Some t']，证明其余部分是归纳假设的
+     直接组合。 *)
   (discriminate + (inversion H; subst; auto)).
 
 (** **** Exercise: 2 stars, standard, optional (sound_stepf) *)
-(* Soundness of [stepf]. *)
+(* [stepf] 的可靠性。 *)
 Theorem sound_stepf : forall t t',
     stepf t = Some t'  ->  t --> t'.
 Proof.
   intros t.
   induction t; simpl; intros t' H;
     auto_stepf H.
- (* The above proof script suffices for the reference solution. *)
+ (* 上面的证明脚本足以作为参考解答。 *)
  (* FILL IN HERE *) Admitted.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (value_stepf_nf) *)
-(* Now for completeness, another lemma will be useful:
-   every value is a normal form for [stepf]. *)
+(* 现在为完备性，另一个引理会很有用：
+   每个值都是 [stepf] 的正规式。 *)
 Lemma value_stepf_nf : forall t,
     value t -> stepf t = None.
 Proof.
@@ -661,7 +645,7 @@ Proof.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (complete_stepf) *)
-(* Completeness of [stepf]. *)
+(* [stepf] 的完备性。 *)
 Theorem complete_stepf : forall t t',
     t --> t'  ->  stepf t = Some t'.
 Proof.
@@ -672,11 +656,10 @@ End StepFunction.
 
 (** **** Exercise: 5 stars, standard, optional (stlc_impl)
 
-    Using the Imp parser described in the [ImpParser] chapter
-    of _Logical Foundations_ as a guide, build a parser for extended
-    STLC programs.  Combine it with the typechecking and stepping
-    functions from the above exercises to yield a complete typechecker
-    and interpreter for this language. *)
+    以【《逻辑基础》】[ImpParser] 一章中描述的 Imp
+    解析器为指南，为扩展 STLC 程序构建一个解析器。
+    把它与上面练习中的类型检查和步进函数结合起来，
+    为该语言得到一个完整的类型检查器与解释器。 *)
 
 Module StlcImpl.
 Import StepFunction.
@@ -685,4 +668,4 @@ Import StepFunction.
 End StlcImpl.
 (** [] *)
 
-(* 2026-06-19 18:14 *)
+(* 2026-11-26 07:19 *)

@@ -1,17 +1,20 @@
-(** * VSU_triang: VSU verification of the Triang module *)
+(** * VSU_triang: Triang 模块的 VSU 验证 *)
 
-(** In this chapter we construct the VSU proving that [triang2.c]
-  implements the specification from [Spec_triang]. *)
+(** 本章我们构造 VSU，证明 [triang2.c]
+  实现了 [Spec_triang] 中的规约。 *)
 
 (* ================================================================= *)
-(** ** Imports *)
+(** ** 导入 *)
 
 (**
-  - We import the standard [floyd.proofauto] and [floyd.VSU].
-  - This module calls upon functions from [stack2.c], so it needs to import [Spec_stack].
-  - The module implements the [TriangASI], so it needs to import [Spec_triang], which defines that.
-  - This module uses the [MallocFreeAPD], but not (directly) the [MallocFreeASI].  That is, it uses the [mem_mgr] predicate but doesn't call any of the malloc or free functions.  If we had defined the APD in a separate file from the ASI, we would need to import only one of those files.  As it is, we import [Spec_stdlib].
-  - And we must import the C program, [triang2].
+  - 我们导入标准的 [floyd.proofauto] 与 [floyd.VSU]。
+  - 本模块调用 [stack2.c] 中的函数，因此需要导入 [Spec_stack]。
+  - 本模块实现 [TriangASI]，因此需要导入定义了它的 [Spec_triang]。
+  - 本模块使用 [MallocFreeAPD]，但（不直接）使用 [MallocFreeASI]。
+    它使用 [mem_mgr] 谓词，却不调用任何 malloc 或 free 函数。
+    如果当初我们把 APD 与 ASI 定义在不同文件中，
+    就只需导入其中之一。事实上，我们导入 [Spec_stdlib]。
+  - 还必须导入 C 程序 [triang2]。
 *)
 Require Import VST.floyd.proofauto.
 Require Import VST.floyd.VSU.
@@ -22,10 +25,10 @@ Require Import VC.triang2.
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 
 (* ================================================================= *)
-(** ** Parameters for the VSU *)
+(** ** VSU 的形参 *)
 
-(** As usual, we make a Section to parameterize the VSU by the
- imported APDs. *)
+(** 照常，我们创建一个 Section，
+  按导入的 APD 将 VSU 参数化。 *)
 
 Section Triang_VSU.
 Variable M: MallocFreeAPD.
@@ -33,10 +36,10 @@ Variable STACK: StackAPD.
 
 (** **** Exercise: 3 stars, standard (Triang_private)
 
-    Write funspecs for the two private internal functions, and list them in
-    [Triang_private].   Hint: copy and adapt from [Verif_triang],
-    bringing in supporting definitions (such as [decreasing]) as needed.
-    Refer to [Stack_private] in [VSU_stack] for an example.
+    为两个私有内部函数写【函数规约|funspec】，
+    并把它们列在 [Triang_private] 中。提示：从 [Verif_triang]
+    复制并改编，按需引入辅助定义（如 [decreasing]）。
+    示例见 [VSU_stack] 中的 [Stack_private]。
  *)
 
 Definition push_increasing_spec : ident * funspec
@@ -58,9 +61,9 @@ Definition Triang_Vprog : varspecs.  mk_varspecs prog. Defined.
 
 (** **** Exercise: 2 stars, standard (body_push_increasing) *)
 
-(** Prove the semax_body lemma for push_increasing.
-   You'll want to copy definitions and lemmas from your solution
-   to [Verif_triang]. *)
+(** 为 push_increasing 证明 semax_body 引理。
+   你会想从你在 [Verif_triang] 的解答中
+   复制定义与引理。 *)
 
 Lemma body_push_increasing: semax_body Triang_Vprog Triang_Gprog
                          f_push_increasing push_increasing_spec.
@@ -69,9 +72,9 @@ Lemma body_push_increasing: semax_body Triang_Vprog Triang_Gprog
 
 (** **** Exercise: 2 stars, standard (body_pop_and_add) *)
 
-(** Prove the semax_body lemma for pop_and_add.
-   You'll want to copy definitions and lemmas from your solution
-   to [Verif_triang]. *)
+(** 为 pop_and_add 证明 semax_body 引理。
+   你会想从你在 [Verif_triang] 的解答中
+   复制定义与引理。 *)
 
 Lemma body_pop_and_add: semax_body Triang_Vprog Triang_Gprog f_pop_and_add pop_and_add_spec.
 (* FILL IN HERE *) Admitted.
@@ -80,42 +83,39 @@ Lemma body_pop_and_add: semax_body Triang_Vprog Triang_Gprog f_pop_and_add pop_a
 
 (** **** Exercise: 3 stars, standard (body_triang)
 
-    Prove the correctness of the triang function.
+    证明 triang 函数的正确性。
 
-   When you get near the end, you may come upon the proof goal,
+   接近结尾时，你可能会遇到这个证明目标：
    [ stackrep STACK nil st |-- emp ]
 
-   This goal arises because the current assertion is,
+   因为当前断言是
     [ ... SEP(mem_mgr M gv;  stackrep STACK nil st)  ]
-   but the postcondition of triang contains just,
-   [ ... SEP(mem_mgr M gv) ].
+   而 triang 的后置条件只包含
+   [ ... SEP(mem_mgr M gv) ]。
 
-  This is a symptom of the fact that the specifications and abstractions
-  don't actually fit together!   There are three possible ways to fix
-  the problem:
+  这说明规约与抽象实际上并不契合！有三种可能的解决办法：
 
-  - Adjust the postcondition of [triang] to [...SEP(mem_mgr M gv; TT)],
-     which means that [triang] is permitted to have a "space leak".
-     That is, [triang] may allocate things that it does not free.
-  - Adjust the StackAPD with one more field in its Rocq record:
-     [stackrep_nil: forall st, stackrep STACK [] st |-- emp].
-     This specifies that, whatever is the low-level representation
-     of a stack, the empty stack will always use no memory.
-     Although that is true of our [stack2.c] implementation, one
-     can easily imagine other implementations of stacks in which
-     that is not true.  Therefore, this design choice limits the
-     generality of the interface.
-  - Adjust the Stack API with another function, [freestack],
-     perhaps with precondition [SEP(mem_mgr M gv; stackrep STACK st)]
-     and postcondition [SEP(mem_mgr M gv)].  Then call this at the
-     end of the [triang] function.
+  - 把 [triang] 的后置条件调整为 [...SEP(mem_mgr M gv; TT)]，
+     这意味着 [triang] 被允许存在「空间泄漏」。
+     也就是说，[triang] 可以分配它不释放的东西。
+  - 在 StackAPD 的 Rocq 记录体中再加一个字段：
+     [stackrep_nil: forall st, stackrep STACK [] st |-- emp]。
+     它指定：无论栈的低层表示如何，
+     空栈永远不占用内存。
+     我们的 [stack2.c] 实现确实如此。
+     但很容易想象出不满足这一点的其他栈实现。
+     因此，这一设计选择限制了接口的通用性。
+  - 给 Stack API 增加另一个函数 [freestack]，
+     其前置条件或许为 [SEP(mem_mgr M gv; stackrep STACK st)]，
+     后置条件为 [SEP(mem_mgr M gv)]。
+     然后在 [triang] 函数末尾调用它。
 
-   Any one of these choices is a legitimate software-engineering
-   design decision, but the point is that _some_ choice must be made,
-   otherwise this collection of modules (stack, triang) can't be verified.
+   这些选择都是合理的软件工程设计决策。
+   关键是必须做出_某种_选择，
+   否则这组模块（stack、triang）就无法被验证。
 
-   As a work-around, you can finish the verification of body_triang
-   by assuming this axiom: *)
+   作为一种变通办法，你可以假定这条公理
+   来完成 body_triang 的验证： *)
 
 Axiom stackrep_nil: forall st, stackrep STACK [] st |-- emp.
 
@@ -128,7 +128,7 @@ Lemma body_triang: semax_body Triang_Vprog Triang_Gprog f_triang (triang_spec M)
 Definition TriangVSU: @VSU NullExtension.Espec nil Triang_imports
      ltac:(QPprog prog) (TriangASI M) emp.
 Proof.
-(** with the right definition of [body_push_increasing] etc. this will work: *)
+(** 有了 [body_push_increasing] 等的正确定义，这样就能行： *)
 (* mkVSU prog Triang_internals.
  + solve_SF_internal body_push_increasing.
    solve_SF_internal body_push_increasing.
@@ -139,6 +139,6 @@ Proof.
 End Triang_VSU.
 
 (* ================================================================= *)
-(** ** Next Chapter: [VSU_stdlib] *)
+(** ** 下一章：[VSU_stdlib] *)
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

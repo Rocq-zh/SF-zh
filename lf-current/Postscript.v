@@ -1,85 +1,77 @@
-(** * Postscript *)
+(** * Postscript: 后记 *)
 
-(** Congratulations: We've made it to the end of _Logical
-    Foundations_! *)
+(** 恭喜：我们已读到《逻辑基础》的结尾！ *)
 
 (* ################################################################# *)
-(** * Looking Back *)
+(** * 回顾 *)
 
-(** We've covered quite a bit of ground so far.  Here's a quick review...
+(** 到目前为止我们已学了不少内容。快速回顾如下……
 
-   - _Functional programming_:
-          - "declarative" programming style (recursion over immutable
-            data structures, rather than looping over mutable arrays
-            or pointer structures)
-          - higher-order functions
-          - polymorphism *)
+   - 【函数式编程|Functional Programming】：
+          - 「声明式」编程风格（在不可变数据结构上递归，
+            而非在可变数组或指针结构上循环）
+          - 高阶函数
+          - 多态 *)
 
 (**
-     - _Logic_, the mathematical basis for software engineering:
+     - 【逻辑|Logic】，软件工程的数学基础：
 
-               logic                        calculus
+               逻辑                        微积分
         --------------------   ~   ----------------------------
-        software engineering       mechanical/civil engineering
+        软件工程       机械/土木工程
 
-          - inductively defined sets and relations
-          - inductive proofs
-          - proof objects *)
+          - 归纳定义的集合与关系
+          - 归纳证明
+          - 证明对象 *)
 
 (**
-     - _Rocq_, an industrial-strength proof assistant
-          - functional core language
-          - core tactics
-          - automation
+     - 【Rocq】，工业级证明助手
+          - 函数式核心语言
+          - 核心策略
+          - 自动化
 *)
 
 (* ################################################################# *)
-(** * Looking Forward *)
+(** * 展望 *)
 
-(** If what you've seen so far has whetted your interest, you have
-    several choices for further reading in later volumes of the
-    _Software Foundations_ series.  Some of these are intended to be
-    accessible to readers immediately after finishing _Logical
-    Foundations_; others require a few chapters from Volume 2,
-    _Programming Language Foundations_.  The Preface chapter in each
-    volume gives details about prerequisites. *)
+(** 如果前面的内容激起了你的兴趣，《软件基础》系列后续各卷还有不少
+    选择。其中一些读完《逻辑基础》后即可上手；另一些则需要第二卷
+    《编程语言基础》中的若干章。每卷的前言章会说明先修要求。 *)
 
 (* ################################################################# *)
-(** * Resources *)
+(** * 资源 *)
 
-(** Here are some other good places to learn more...
+(** 想学更多，还有不少好去处……
 
-       - This book includes some optional chapters covering topics
-         that you may find useful.  Take a look at the table of contents and the chapter dependency diagram to find
-         them.
+       - 本书含若干可选章节，内容可能对你有用。查看
+         目录 与
+         章节依赖图 即可找到它们。
 
-       - For questions about Rocq, the [#coq] area of Stack
-         Overflow ({https://stackoverflow.com/questions/tagged/coq})
-         is an excellent community resource.
+       - 关于 Rocq 的问题，Stack Overflow 上的 [#coq] 区域
+         ({https://stackoverflow.com/questions/tagged/coq})
+         是极好的社区资源。
 
-       - Here are some great books on functional programming
+       - 几本很棒的函数式编程书：
             - Learn You a Haskell for Great Good, by Miran Lipovaca
               [Lipovaca 2011] (in Bib.v).
             - Real World Haskell, by Bryan O'Sullivan, John Goerzen,
               and Don Stewart [O'Sullivan 2008] (in Bib.v)
-            - ...and many other excellent books on Haskell, OCaml,
-              Scheme, Racket, Scala, F sharp, etc., etc.
+            - ……以及 Haskell、OCaml、Scheme、Racket、Scala、F sharp
+              等许多其他优秀书籍。
 
-       - And some further resources for Rocq:
+       - Rocq 的进一步资源：
            - Certified Programming with Dependent Types, by Adam
              Chlipala [Chlipala 2013] (in Bib.v).
            - Interactive Theorem Proving and Program Development:
              Coq'Art: The Calculus of Inductive Constructions, by Yves
              Bertot and Pierre Casteran [Bertot 2004] (in Bib.v).
 
-       - If you're interested in real-world applications of formal
-         verification to critical software, see the Postscript chapter
-         of _Programming Language Foundations_.
+       - 若你对形式化验证在关键软件上的现实应用感兴趣，
+         见《编程语言基础》的后记章。
 
-       - For applications of Rocq in building verified systems, the
-         lectures and course materials for the 2017 DeepSpec Summer
-         School are a great resource.
+       - 关于 Rocq 在构建经验证系统中的应用，
+         2017 DeepSpec 夏令营的讲座与课程材料是很好的资源。
          {https://deepspec.org/event/dsss17/index.html}
 *)
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

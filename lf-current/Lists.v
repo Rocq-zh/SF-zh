@@ -6,8 +6,8 @@ Module NatList.
 (* ################################################################# *)
 (** * 数值序对 *)
 
-(** 在 [Inductive] 类型定义中，每个【构造子|Constructor】可以有任意多个参数
-    ——可以没有（如 [true] 和 [O]），可以只有一个（如 [S]），也可以超过一个
+(** 在 [Inductive] 类型定义中，每个【构造子|Constructor】可以有任意多个参数。
+    可以没有（如 [true] 和 [O]），可以只有一个（如 [S]），也可以超过一个
     （如 [nybble]，以及下文所示）： *)
 
 Inductive natprod : Type :=
@@ -18,7 +18,7 @@ Inductive natprod : Type :=
 
 Check (pair 3 5) : natprod.
 
-(** 以下函数可提取序对中第一个和第二个分量，通过模式匹配来定义。 *)
+(** 以下函数通过模式匹配，提取序对中第一个和第二个分量。 *)
 
 Definition fst (p : natprod) : nat :=
   match p with
@@ -38,7 +38,7 @@ Compute (fst (pair 3 5)).
 
 Notation "( x , y )" := (pair x y).
 
-(** 新的记法在表达式和模式匹配中都可以使用。 *)
+(** 新的记法在表达式和模式匹配中均可使用。 *)
 
 Compute (fst (3,5)).
 
@@ -57,12 +57,10 @@ Definition swap_pair (p : natprod) : natprod :=
   | (x,y) => (y,x)
   end.
 
-(** Note that pattern-matching on a pair (with parentheses: [(x, y)])
-    is not to be confused with the "multiple pattern" syntax (with no
-    parentheses: [x, y]) that we have seen previously.  The above
-    examples illustrate pattern matching on a pair with elements [x]
-    and [y], whereas, for example, the definition of [minus] in
-    [Basics] performs pattern matching on the values [n] and [m]:
+(** 注意，不要将对序对进行【模式匹配|Pattern Matching】（带括号：[(x, y)]）
+    与我们之前见过的【多重模式|Multiple Pattern】语法（不带括号：[x, y]）
+    混淆。上面的示例展示了如何对元素为 [x] 和 [y] 的序对进行模式匹配；
+    而 [Basics] 中 [minus] 的定义，则是对值 [n] 和 [m] 分别匹配：
 
        Fixpoint minus (n m : nat) : nat :=
          match n, m with
@@ -71,17 +69,16 @@ Definition swap_pair (p : natprod) : natprod :=
          | S n', S m' => minus n' m'
          end.
 
-    The distinction is minor, but it is worth understanding that they
-    are not the same. For instance, the following definitions are
-    ill-formed:
+    这种区别很小，但仍然值得理解：它们并不相同。例如，以下定义是
+    【非良构|Ill-Formed】的：
 
-        (* Can't match on a pair with multiple patterns: *)
+        (* 无法用多重模式匹配序对: *)
         Definition bad_fst (p : natprod) : nat :=
           match p with
           | x, y => x
           end.
 
-        (* Can't match on multiple values with pair patterns: *)
+        (* 无法用序对模式匹配多个值: *)
         Definition bad_minus (n m : nat) : nat :=
           match n, m with
           | (O   , _   ) => O
@@ -90,37 +87,33 @@ Definition swap_pair (p : natprod) : natprod :=
           end.
 *)
 
-(** If we state properties of pairs in a slightly peculiar way, we can
-    sometimes complete their proofs with just reflexivity and its
-    built-in simplification: *)
+(** 如果我们以稍显古怪的方式陈述序对的性质，那么有时只需
+    [reflexivity] 及其内建的简化即可完成证明： *)
 
 Theorem surjective_pairing' : forall (n m : nat),
   (n,m) = (fst (n,m), snd (n,m)).
 Proof.
   reflexivity. Qed.
 
-(** But just [reflexivity] is not enough if we state the lemma in a more
-    natural way: *)
+(** 但如果我们想要用一种更为自然的方式来陈述此引理的话，只用
+    [reflexivity] 还不够： *)
 
 Theorem surjective_pairing_stuck : forall (p : natprod),
   p = (fst p, snd p).
 Proof.
-  simpl. (* Doesn't reduce anything! *)
+  simpl. (* 啥也没有归约！ *)
 Abort.
 
-(** Instead, we need to expose the structure of [p] so that
-    [simpl] can perform the pattern match in [fst] and [snd].  We can
-    do this with [destruct]. *)
+(** 我们还需要向 Rocq 展示 [p] 的具体结构，这样 [simpl] 才能对
+    [fst] 和 [snd] 做模式匹配。 [destruct] 即可。 *)
 
 Theorem surjective_pairing : forall (p : natprod),
   p = (fst p, snd p).
 Proof.
   intros p. destruct p as [n m]. simpl. reflexivity. Qed.
 
-(** Notice that, by contrast with the behavior of [destruct] on
-    [nat]s, where it generates two subgoals, [destruct] generates just
-    one subgoal here.  That's because [natprod]s can only be
-    constructed in one way. *)
+(** 注意：不同于解构自然数产生两个子目标，[destruct] 在此只产生
+    一个子目标。这是因为 [natprod] 只有一种构造方法。 *)
 
 (** **** Exercise: 1 star, standard (snd_fst_is_swap) *)
 Theorem snd_fst_is_swap : forall (p : natprod),
@@ -137,76 +130,63 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Lists of Numbers *)
+(** * 数值列表 *)
 
-(** Generalizing the definition of pairs, we can describe the
-    type of _lists_ of numbers like this: "A list is either the empty
-    list or else a pair of a number and another list." *)
+(** 通过推广序对的定义，数值【列表】类型可以这样描述：
+    「一个列表要么是空的；
+    要么就是一个数和另一个列表组成的序对。」 *)
 
 Inductive natlist : Type :=
   | nil
   | cons (n : nat) (l : natlist).
 
-(** For example, here is a three-element list: *)
+(** 例如，这是一个三元素列表： *)
 
 Definition mylist := cons 1 (cons 2 (cons 3 nil)).
 
-(** As with pairs, it is convenient to write lists in familiar
-    notation.  The following declarations allow us to use [::] as an
-    infix [cons] operator and square brackets as an "outfix" notation
-    for constructing lists. *)
+(** 和序对一样，使用熟悉的编程记法来表示列表会更方便些。
+    以下两个声明能让我们用 [::] 作为中缀的 [cons] 操作符，
+    用方括号作为构造列表的【外缀|Outfix】记法。 *)
 
 Notation "x :: l" := (cons x l)
                      (at level 60, right associativity).
 Notation "[ ]" := nil.
 Notation "[ x ; .. ; y ]" := (cons x .. (cons y nil) ..).
 
-(** It is not necessary to understand the details of these
-    declarations, but here is roughly what's going on in case you are
-    interested.  The "[right associativity]" annotation tells Rocq how to
-    parenthesize expressions involving multiple uses of [::] so that,
-    for example, the next three declarations mean exactly the same
-    thing: *)
+(** 我们不必完全理解这些声明，但如果你感兴趣的话，我会大致说明发生了什么。
+    注解 "[right associativity]" 告诉 Rocq 当遇到多个 [::]
+    时如何给表达式加括号，如此一来下面三个声明做的就是同一件事： *)
 
 Definition mylist1 := 1 :: (2 :: (3 :: nil)).
 Definition mylist2 := 1 :: 2 :: 3 :: nil.
 Definition mylist3 := [1;2;3].
 
-(** The "[at level 60]" part tells Rocq how to parenthesize
-    expressions that involve both [::] and some other infix operator.
-    For example, since we defined [+] as infix notation for the [plus]
-    function at level 50,
+(** "[at level 60]" 告诉 Rocq 当遇到表达式和其它中缀运算符时应该如何加括号。
+    例如，我们已经为 [plus] 函数定义了 [+] 中缀符号，它的优先级是 50：
 
   Notation "x + y" := (plus x y) (at level 50, left associativity).
 
-    the [+] operator will bind tighter than [::], so [1 + 2 :: [3]]
-    will be parsed, as we'd expect, as [(1 + 2) :: [3]] rather than [1
-    + (2 :: [3])].
+    [+] 会比 [::] 结合的更紧密，所以 [1 + 2 :: [3]] 会被解析成
+    [(1 + 2) :: [3]] 而非 [1 + (2 :: [3])]。
 
-    (Expressions like "[1 + 2 :: [3]]" can be a little confusing when
-    you read them in a [.v] file.  The inner brackets, around 3,
-    indicate a list, but the outer brackets, which are invisible in
-    the HTML rendering, are there to instruct the "rocq doc" tool that
-    the bracketed part should be displayed as Rocq code rather than
-    running text.)
+    (当你在 [.v] 文件中看到「[1 + (2 :: [3])]」这样的记法时可能会很疑惑。
+    最里面那个括住了 3 的方括号，表明它是一个列表。
+    而外层的方括号则是用来指示「rocq doc」这部分要被显示为代码而非普通的文本；
+    在生成的 HTML 文件中，外层的方括号是看不到的。)
 
-    The second and third [Notation] declarations above introduce the
-    standard square-bracket notation for lists; the right-hand side of
-    the third one illustrates Rocq's syntax for declaring n-ary
-    notations and translating them to nested sequences of binary
-    constructors.
+    上面的第二和第三个 [Notation] 声明引入了标准的方括号记法来表示列表。
+    第三个声明的右半部分展示了在 Rocq 中声明 n 元记法的语法，
+    以及将它们翻译成嵌套的二元构造子序列的方法。
 
-    Again, don't worry if some of these parsing details are puzzling:
-    all the notations you'll need in this course will be defined for
-    you. *)
+    再次提醒，如果这些解析细节让你感到困惑，也请不用担心：
+    本课程中需要的所有符号都会为你定义。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Repeat *)
+(** *** Repeat 重复 *)
 
-(** Next let's look at several functions for constructing and
-    manipulating lists.  First is the [repeat] function, which takes a
-    number [n] and a [count] and returns a list of length [count] in
-    which every element is [n]. *)
+(** 接下来我们看几个用来构造和操作列表的函数。
+    第一个是 [repeat] 函数，它接受一个数字 [n] 和一个 [count]，
+    返回一个长度为 [count]、每个元素都是 [n] 的列表。 *)
 
 Fixpoint repeat (n count : nat) : natlist :=
   match count with
@@ -215,9 +195,9 @@ Fixpoint repeat (n count : nat) : natlist :=
   end.
 
 (* ----------------------------------------------------------------- *)
-(** *** Length *)
+(** *** Length 长度 *)
 
-(** The [length] function calculates the length of a list. *)
+(** [length] 函数用来计算列表的长度。 *)
 
 Fixpoint length (l:natlist) : nat :=
   match l with
@@ -226,9 +206,9 @@ Fixpoint length (l:natlist) : nat :=
   end.
 
 (* ----------------------------------------------------------------- *)
-(** *** Append *)
+(** *** Append 追加 *)
 
-(** The [app] function appends (concatenates) two lists. *)
+(** [app] 函数用来把两个列表联接起来。 *)
 
 Fixpoint app (l1 l2 : natlist) : natlist :=
   match l1 with
@@ -236,8 +216,7 @@ Fixpoint app (l1 l2 : natlist) : natlist :=
   | h :: t => h :: (app t l2)
   end.
 
-(** Since [app] will be used extensively, it is again convenient
-    to have an infix operator for it. *)
+(** 由于下文中 [app] 随处可见，不妨将其定义为中缀运算符。 *)
 
 Notation "x ++ y" := (app x y)
                      (right associativity, at level 60).
@@ -250,13 +229,12 @@ Example test_app3:             [1;2;3] ++ nil = [1;2;3].
 Proof. reflexivity. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Head and Tail *)
+(** *** 表头与表尾 *)
 
-(** Here are two more handy functions for working with lists.
-    The [hd] function returns the first element (the "head") of the
-    list, while [tl] returns everything but the first element (the
-    "tail").  Since the empty list has no first element, we pass
-    a default value to be returned in that case.  *)
+(** 下面介绍列表上的两种运算：[hd] 函数返回列表的第一个元素
+    （即「【表头|Head】」）；[tl] 函数返回列表除去第一个元素以外的部分
+    （即「【表尾|Tail】」）。由于空表没有表头，
+    我们必须传入一个参数作为返回的默认值。 *)
 
 Definition hd (default : nat) (l : natlist) : nat :=
   match l with
@@ -282,9 +260,8 @@ Proof. reflexivity. Qed.
 
 (** **** Exercise: 2 stars, standard, especially useful (list_funs)
 
-    Complete the definitions of [nonzeros], [oddmembers], and
-    [countoddmembers] below. Have a look at the tests to understand
-    what these functions should do. *)
+    完成以下 [nonzeros]、[oddmembers] 和 [countoddmembers] 的定义，
+    你可以查看测试函数来理解这些函数应该做什么。 *)
 
 Fixpoint nonzeros (l:natlist) : natlist
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -300,11 +277,9 @@ Example test_oddmembers:
   oddmembers [0;1;0;2;3;0;0] = [1;3].
   (* FILL IN HERE *) Admitted.
 
-(** For the next problem, [countoddmembers], we're giving you a header
-    that uses the keyword [Definition] instead of [Fixpoint].  The
-    point of stating the question this way is to encourage you to
-    implement the function by using already-defined functions, rather
-    than writing your own recursive definition. *)
+(** 对于下一个问题 [countoddmembers]，我们给出了一个使用关键字
+    [Definition] 而非 [Fixpoint] 的头部。以这种方式陈述问题，
+    是为了鼓励你用已经定义好的函数来实现它，而非编写自己的递归定义。 *)
 
 Definition countoddmembers (l:natlist) : nat
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -324,17 +299,13 @@ Example test_countoddmembers3:
 
 (** **** Exercise: 3 stars, advanced (alternate)
 
-    Complete the following definition of [alternate], which
-    interleaves two lists into one, alternating between elements taken
-    from the first list and elements from the second.  See the tests
-    below for more specific examples.
+    完成以下 [alternate] 的定义，它从两个列表中交替地取出元素并合并成
+    一个交错的列表。更多具体示例见后面的测试。
 
-    Hint: there are natural ways of writing [alternate] that fail to
-    satisfy Rocq's requirement that all [Fixpoint] definitions be
-    _structurally recursive_, as mentioned in [Basics]. If you
-    encounter this difficulty, consider pattern matching against both
-    lists at the same time with the "multiple pattern" syntax we've
-    seen before. *)
+    提示：[alternate] 有一种自然而优雅的定义，但是这一定义无法满足 Rocq
+    对于 [Fixpoint] 必须满足「【结构上递归|structurally recursive】」的要求，
+    如 [Basics] 一章所述。如果你遇到了困难，
+    请考虑同时对两个列表使用我们之前学过的「多重匹配」语法进行模式匹配。 *)
 
 Fixpoint alternate (l1 l2 : natlist) : natlist
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -356,39 +327,35 @@ Example test_alternate4:
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* ----------------------------------------------------------------- *)
-(** *** Bags via Lists *)
+(* ================================================================= *)
+(** ** 用列表实现口袋 *)
 
-(** A [bag] (or [multiset]) is like a set, except that each element
-    can appear multiple times rather than just once.  One way of
-    representating a bag of numbers is as a list. *)
+(** 【[bag]|口袋】（或者叫 【[Multiset]|多重集】）类似于集合，
+    只是其中每个元素都能出现不止一次。口袋可以用列表来表示。 *)
 
 Definition bag := natlist.
 
 (** **** Exercise: 3 stars, standard, especially useful (bag_functions)
 
-    Complete the following definitions for the functions [count],
-    [sum], [add], and [member] for bags. *)
+    为口袋完成以下 [count]、[sum]、[add]、和 [member] 函数的定义。 *)
 
 Fixpoint count (v : nat) (s : bag) : nat
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
 
-(** All these proofs can be completed with [reflexivity]. *)
+(** 这些命题都能通过 [reflexivity] 来证明。 *)
 
 Example test_count1:              count 1 [1;2;3;1;4;1] = 3.
  (* FILL IN HERE *) Admitted.
 Example test_count2:              count 6 [1;2;3;1;4;1] = 0.
  (* FILL IN HERE *) Admitted.
 
-(** Multiset [sum] is similar to set [union]: [sum a b] contains all
-    the elements of [a] and those of [b].  (Mathematicians usually
-    define [union] on multisets a little bit differently -- using max
-    instead of sum -- which is why we don't call this operation
-    [union].)
+(** 【多重集|Multiset】[sum] 类似于【集合|Set】 [union]：
+    [sum a b] 包含 [a] 的所有元素以及 [b] 的所有元素。
+    （数学家通常会以稍有不同的方式在多重集上定义【并集|Union】，
+    即使用 max 而非 sum。这就是我们不将此操作称为 [union] 的原因。）
 
-    We've deliberately given you a header that does not give explicit
-    names to the arguments.  Implement [sum] in terms of an
-    already-defined function, without changing the header. *)
+    我们有意给出了一个没有为参数指定显式名称的头部。请在不修改头部的情况下，
+    用一个已经定义好的函数来实现 [sum]。 *)
 
 Definition sum : bag -> bag -> bag
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -416,13 +383,10 @@ Example test_member2:             member 2 [1;4;1] = false.
 
 (** **** Exercise: 3 stars, standard, optional (bag_more_functions)
 
-    Here are some more [bag] functions for you to practice with. *)
+    你可以把下面这些与 [bag] 有关的函数当作额外的练习。 *)
 
-(** When [remove_one] is applied to a bag without the number to
-    remove, it should return the same bag unchanged.  (This exercise
-    is optional, but students following the advanced track will need
-    to fill in the definition of [remove_one] for a later
-    exercise.) *)
+(** 倘若某口袋中不含所要移除的数字，那么将 [remove_one] 作用于其上不应改变其内容。
+    （本练习为选做，但进阶班的学生为了完成后面的练习，需要写出 [remove_one] 的定义。） *)
 
 Fixpoint remove_one (v : nat) (s : bag) : bag
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -466,8 +430,8 @@ Example test_included2:              included [1;2;2] [2;1;4;1] = false.
 
 (** **** Exercise: 2 stars, standard, optional (add_inc_count)
 
-    Adding a value to a bag should increase the value's count by one.
-    State this as a theorem and prove it in Rocq. *)
+    向口袋中添加一个值，应该使该值的计数增加一。
+    请将其陈述为一个定理，并在 Rocq 中证明它。 *)
 (*
 Theorem add_inc_count : ...
 Proof.
@@ -480,23 +444,19 @@ Definition manual_grade_for_add_inc_count : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
-(** * Reasoning About Lists *)
+(** * 有关列表的论证 *)
 
-(** As with numbers, simple facts about list-processing
-    functions can sometimes be proved entirely by simplification.  For
-    example, just [reflexivity] is enough for this theorem... *)
+(** 和数字一样，有些列表处理函数的简单事实仅通过化简就能证明。
+    例如，对于下面这个示例，[reflexivity] 所做的简化就已经足够了... *)
 
 Theorem nil_app : forall l : natlist,
   [] ++ l = l.
 Proof. reflexivity. Qed.
 
-(** ...because the [[]] is substituted into the "scrutinee" (the
-    expression whose value is being "scrutinized" by the match) in the
-    definition of [app], allowing the match itself to be simplified. *)
+(** ...因为 [[]] 被代入 [app] 定义中的「被检项」
+    （即 [match] 要检查其值的表达式），整个 [match] 得以简化。 *)
 
-(** Also, as with numbers, it is sometimes helpful to perform case
-    analysis on the possible shapes -- empty or non-empty -- of an unknown
-    list. *)
+(** 和数字一样，有时对一个列表做分类讨论（是否为空）是非常有用的。 *)
 
 Theorem tl_length_pred : forall l:natlist,
   pred (length l) = length (tl l).
@@ -507,55 +467,46 @@ Proof.
   - (* l = cons n l' *)
     reflexivity.  Qed.
 
-(** Here, the [nil] case works because we've chosen to define
-    [tl nil = nil]. Notice that the [as] annotation on the [destruct]
-    tactic here introduces two names, [n] and [l'], corresponding to
-    the fact that the [cons] constructor for lists takes two
-    arguments (the head and tail of the list it is constructing). *)
+(** 在这里 [nil] 的情况能够工作是因为我们定义了 [tl nil = nil]。
+    而 [destruct] 策略中 [as] 注解引入的两个名字，[n] 和 [l']，
+    分别对应了 [cons] 构造子的两个参数（正在构造的列表的头和尾）。 *)
 
-(** Usually, though, interesting theorems about lists require
-    induction for their proofs.  We'll see how to do this next. *)
+(** 然而一般来说，许多关于列表的有趣定理都需要用到归纳法来证明。
+    接下来我们就会看到证明的方法。 *)
 
-(** (Micro-Sermon: As we get deeper into this material, simply
-    _reading_ proof scripts will not help you very much.  Rather, it
-    is important to step through the details of each one using Rocq and
-    think about what each step achieves.  Otherwise it is more or less
-    guaranteed that the exercises will make no sense when you get to
-    them.  'Nuff said.) *)
+(** （一点点说教：随着不断地深入，若你只是【阅读】证明的话，
+    并不会获得什么特别有用的东西。
+    搞清楚每一个细节非常重要。你应该在
+    Rocq 中单步执行这些证明并思考每一步在整个证明中的作用，
+    否则练习题将毫无用处。
+    啰嗦完毕。） *)
 
 (* ================================================================= *)
-(** ** Induction on Lists *)
+(** ** 对列表进行归纳 *)
 
-(** Proofs by induction over datatypes like [natlist] are a
-    little less familiar than standard natural number induction, but
-    the idea is equally simple.  Each [Inductive] declaration defines
-    a set of data values that can be built up using the declared
-    constructors.  For example, a boolean can be either [true] or
-    [false]; a number can be either [O] or else [S] applied to another
-    number; and a list can be either [nil] or else [cons] applied to a
-    number and a list.  Moreover, applications of the declared
-    constructors to one another are the _only_ possible shapes that
-    elements of an inductively defined set can have.
+(** 比起对自然数的归纳，读者可能对归纳证明 [natlist] 这样的数据类型更加陌生。
+    不过基本思路同样简单。每个 [Inductive] 声明定义了一组数据值，
+    这些值可以用声明过的构造子来构造。
+    例如，布尔值可以用 [true] 或 [false] 来构造；
+    自然数可以用 [O] 或 [S] 应用到另一个自然数上来构造；
+    而列表可以用 [nil] 或者将 [cons] 应用到一个自然数和另一个列表上来构造。
+    除此以外，归纳定义的集合中元素的形式【只能是】构造子对其它项的应用。
 
-    This last fact directly gives rise to a way of reasoning about
-    inductively defined sets: a number is either [O] or else it is [S]
-    applied to some _smaller_ number; a list is either [nil] or else
-    it is [cons] applied to some number and some _smaller_ list;
-    etc.  Thus, if we have in mind some proposition [P] that mentions a
-    list [l] and we want to argue that [P] holds for _all_ lists, we
-    can reason as follows:
+    这一事实同时也给出了一种对归纳定义的集合进行论证的方法：
+    一个自然数要么是 [O]，要么就是 [S] 应用到某个【更小】的自然数上；
+    一个列表要么是 [nil]，要么就是 [cons] 应用到某个数字和某个【更小】的列表上，
+    诸如此类。所以，如果我们有某个命题 [P] 涉及列表 [l]，
+    而我们想证明 [P] 对 【一切】列表都成立，那么可以像这样推理：
 
-      - First, show that [P] is true of [l] when [l] is [nil].
+    - 首先，证明当 [l] 为 [nil] 时 [P l] 成立。
 
-      - Then show that [P] is true of [l] when [l] is [cons n l'] for
-        some number [n] and some smaller list [l'], assuming that [P]
-        is true for [l'].
+    - 然后，证明当 [l] 为 [cons n l'] 时 [P l] 成立。
+      其中 [n] 是某个自然数，[l'] 是某个更小的列表，并假设 [P l'] 成立。
 
-    Since larger lists can always be broken down into smaller ones,
-    eventually reaching [nil], these two arguments together establish
-    the truth of [P] for all lists [l].
+    由于较大的列表总是能够分解为较小的列表，最终这个较小的列表会变成
+    [nil]，这两点合在一起就完成了 [P] 对一切列表 [l] 成立的证明。
 
-    Here's a concrete example: *)
+    下面是个具体的示例： *)
 
 Theorem app_assoc : forall l1 l2 l3 : natlist,
   (l1 ++ l2) ++ l3 = l1 ++ (l2 ++ l3).
@@ -566,57 +517,48 @@ Proof.
   - (* l1 = cons n l1' *)
     simpl. rewrite -> IHl1'. reflexivity.  Qed.
 
-(** Notice that, as we saw with induction on natural numbers,
-    the [as...] clause provided to the [induction] tactic gives a name
-    to the induction hypothesis corresponding to the smaller list
-    [l1'] in the [cons] case.
+(** 注意，和归纳自然数时一样，此处 [induction] 策略的 [as...] 子句
+    为「[l1] 由构造子 [cons] 构造而来」这一情况时出现的
+    「更小的列表」和归纳假设取了名字。
 
-    Once again, this Rocq proof is not especially illuminating as a
-    static document -- it is easy to see what's going on if you are
-    reading the proof in an interactive Rocq session and you can see
-    the current goal and context at each point, but this state is not
-    visible in the written-down parts of the Rocq proof.  So a
-    natural-language proof -- one written for human readers -- would
-    include more explicit signposts; in particular, it helps the
-    reader stay oriented to remind them exactly what the induction
-    hypothesis is in the second case. *)
+    再次强调，如果你把 Rocq 的证明当做静态的文档，那么可能不会有特别多的收获。
+    如果你通过交互式的 Rocq 会话来阅读证明，就能看到当前的目标和语境，
+    而这些状态在你阅读写下来的脚本时是不可见的。
+    所以一份用自然语言写成的证明（写给人看的）
+    需要包含更多的提示，来帮助读者理解当前的状态，
+    比如第二种情况下的归纳假设到底是什么。 *)
 
-(** For comparison, here is an informal proof of the same theorem. *)
-
-(** _Theorem_: For all lists [l1], [l2], and [l3],
-               [(l1 ++ l2) ++ l3 = l1 ++ (l2 ++ l3)].
+(** 【定理】：对所有的列表 [l1], [l2], 和 [l3]，
+              [(l1 ++ l2) ++ l3 = l1 ++ (l2 ++ l3)]。
 
    _Proof_: By induction on [l1].
 
-   - First, suppose [l1 = []].  We must show
+   - 首先, 假设 [l1 = []]。我们必须证明：
 
-       ([] ++ l2) ++ l3 = [] ++ (l2 ++ l3),
+       ([] ++ l2) ++ l3 = [] ++ (l2 ++ l3)，
 
-     which follows directly from the definition of [++].
+     这可以通过展开 [++] 的定义得到。
 
-   - Next, suppose [l1 = n::l1'], with
+   - 然后, 设 [l1 = n::l1']，有：
 
        (l1' ++ l2) ++ l3 = l1' ++ (l2 ++ l3)
 
-     (the induction hypothesis). We must show
+     （归纳假设）。我们必须证明：
 
        ((n :: l1') ++ l2) ++ l3 = (n :: l1') ++ (l2 ++ l3).
 
-     By the definition of [++], this follows from
+     根据 [++] 的定义, 上式等价于：
 
        n :: ((l1' ++ l2) ++ l3) = n :: (l1' ++ (l2 ++ l3)),
 
-     which is immediate from the induction hypothesis.  [] *)
+     该式可通过我们的归纳假设立即证得。  [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Generalizing Statements *)
+(** *** 泛化陈述 *)
 
-(** In some situations, it is necessary to generalize a
-    statement in order to prove it by induction.  Intuitively, the
-    reason is that a more general statement also yields a more general
-    (stronger) inductive hypothesis.  If you find yourself stuck in a
-    proof, it may help to step back and see whether you can prove a
-    stronger statement. *)
+(** 在某些情况下，为了用归纳法证明一个陈述，有必要对它进行泛化。
+    直观地说，原因在于更一般的陈述也会产生更一般（更强）的归纳假设。
+    如果你在证明中卡住了，退后一步看看能否证明一个更强的陈述，可能会有所帮助。 *)
 
 Theorem repeat_double_firsttry : forall c n: nat,
   repeat n c ++ repeat n c = repeat n (c + c).
@@ -626,15 +568,12 @@ Proof.
     intros n. simpl. reflexivity.
   - (* c = S c' *)
     intros n. simpl.
-    (*  Now we seem to be stuck.  The IH cannot be used to
-        rewrite [repeat n (c' + S c')]: it only works
-        for [repeat n (c' + c')]. If the IH were more liberal here
-        (e.g., if it worked for an arbitrary second summand),
-        the proof would go through. *)
+    (*  现在我们似乎卡住了。IH 不能用来改写 [repeat n (c' + S c')]：
+        它只适用于 [repeat n (c' + c')]。如果这里的 IH 更宽泛一些
+        （例如，如果它适用于任意第二个加数），证明就能通过。 *)
 Abort.
 
-(** To get a more general inductive hypothesis, we can generalize
-    the statement as follows: *)
+(** 为了得到一个更一般的归纳假设，我们可以像下面这样泛化该陈述： *)
 
 Theorem repeat_plus: forall c1 c2 n: nat,
     repeat n c1 ++ repeat n c2 = repeat n (c1 + c2).
@@ -648,11 +587,10 @@ Proof.
   Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Reversing a List *)
+(** *** 反转列表 *)
 
-(** For a slightly more involved example of inductive proof over
-    lists, suppose we use [app] to define a list-reversing function
-    [rev]: *)
+(** 举一个更加深入的示例来说明对列表的归纳证明：假设我们使用 [app]
+    来定义一个列表反转函数 [rev]： *)
 
 Fixpoint rev (l:natlist) : natlist :=
   match l with
@@ -665,9 +603,9 @@ Proof. reflexivity.  Qed.
 Example test_rev2:            rev nil = nil.
 Proof. reflexivity.  Qed.
 
-(** For something a bit more challenging, let's prove that
-    reversing a list does not change its length.  Our first attempt
-    gets stuck in the successor case... *)
+(** 为了比目前所见的证明多一点挑战性，
+    我们来证明反转一个列表不会改变它的长度。
+    我们的首次尝试在后继这一分支上卡住了... *)
 
 Theorem rev_length_firsttry : forall l : natlist,
   length (rev l) = length l.
@@ -676,21 +614,17 @@ Proof.
   - (* l = nil *)
     reflexivity.
   - (* l = n :: l' *)
-    (* This is the tricky case.  Let's begin as usual
-       by simplifying. *)
+    (* 这种情况比较棘手。我们从一般的化简开始。 *)
     simpl.
-    (* Now we seem to be stuck: the goal is an equality
-       involving [++], but we don't have any useful equations
-       in either the immediate context or in the global
-       environment!  We can make a little progress by using
-       the IH to rewrite the goal... *)
+    (* 现在我们好像卡住了：目标是要证明涉及 [++] 的等式，
+       但是我们在语境和全局环境下并没有任何有用的等式！
+       通过用 IH 来重写目标，我们可以推进一点... *)
     rewrite <- IHl'.
-    (* ... but now we can't go any further. *)
+    (* ...但也仅此而已。 *)
 Abort.
 
-(** A first attempt to make progress would be to prove exactly
-    the statement that we are missing at this point.  But this attempt
-    will fail because the inductive hypothesis is not general enough. *)
+(** 推进证明的第一次尝试，是直接证明我们此刻缺少的那个陈述。
+    但这次尝试会失败，因为归纳假设还不够一般。 *)
 Theorem app_rev_length_S_firsttry: forall l n,
   length (rev l ++ [n]) = S (length (rev l)).
 Proof.
@@ -699,12 +633,11 @@ Proof.
     intros n. simpl. reflexivity.
   - (* l = m:: l' *)
     intros n. simpl.
-    (* IHl' not applicable. *)
+    (* IHl' 不适用。 *)
 Abort.
 
-(** It turns out that the above lemma is more specific than it
-    needs to be. We can strengthen the lemma to work not only on reversed
-    lists but on general lists. *)
+(** 结果发现，上面的引理比实际需要的更特殊。我们可以强化该引理，
+    使其不仅适用于反转后的列表，也适用于一般列表。 *)
 Theorem app_length_S: forall l n,
   length (l ++ [n]) = S (length l).
 Proof.
@@ -717,7 +650,7 @@ Proof.
     reflexivity.
 Qed.
 
-(** Now we can complete the original proof. *)
+(** 现在我们可以完成原来的证明。 *)
 
 Theorem rev_length : forall l : natlist,
   length (rev l) = length l.
@@ -732,9 +665,8 @@ Proof.
     reflexivity.
 Qed.
 
-(** Note that the [app_length_S] lemma we proved above is pretty
-    narrow, requiring that the second list contains only a single element.
-    We can prove a more general version for any two lists. *)
+(** 注意，我们上面证明的 [app_length_S] 引理相当狭窄，
+    它要求第二个列表只包含一个元素。我们可以为任意两个列表证明一个更一般的版本。 *)
 Theorem app_length : forall l1 l2 : natlist,
   length (l1 ++ l2) = (length l1) + (length l2).
 Proof.
@@ -745,133 +677,114 @@ Proof.
   - (* l1 = cons *)
     simpl. rewrite -> IHl1'. reflexivity.  Qed.
 
-(** For comparison, here are informal proofs of these two theorems:
+(** 作为对比，以下是这两个定理的非形式化证明：
 
-    _Theorem_: For all lists [l1] and [l2],
-       [length (l1 ++ l2) = length l1 + length l2].
+    【定理】：对于所有的列表 [l1] 和 [l2]，
+       [length (l1 ++ l2) = length l1 + length l2]。
 
-    _Proof_: By induction on [l1].
+    【证明】：对 [l1] 进行归纳。
 
-    - First, suppose [l1 = []].  We must show
+    - 首先，假设 [l1 = []]。我们必须证明
 
         length ([] ++ l2) = length [] + length l2,
 
-      which follows directly from the definitions of [length],
-      [++], and [plus].
+      根据 [length]、[++] 和 [plus] 的定义，上式显然可得。
 
-    - Next, suppose [l1 = n::l1'], with
+    - 其次，假设 [l1 = n::l1']，并且
 
         length (l1' ++ l2) = length l1' + length l2.
 
-      We must show
+      我们必须证明
 
         length ((n::l1') ++ l2) = length (n::l1') + length l2.
 
-      This follows directly from the definitions of [length] and [++]
-      together with the induction hypothesis. [] *)
+      根据 [length] 和 [++] 的定义以及归纳假设，上式显然可得。 [] *)
 
-(** _Theorem_: For all lists [l], [length (rev l) = length l].
+(** 【定理】: 对于所有的列表 [l]，[length (rev l) = length l]。
 
-    _Proof_: By induction on [l].
+    【证明】: 对 [l] 进行归纳。
 
-      - First, suppose [l = []].  We must show
+      - 首先，假设 [l = []]。我们必须证明
 
           length (rev []) = length [],
 
-        which follows directly from the definitions of [length]
-        and [rev].
+        根据 [length] 和 [rev] 的定义，上式显然可得。
 
-      - Next, suppose [l = n::l'], with
+      - 其次，假设 [l = n::l']，并且
 
           length (rev l') = length l'.
 
-        We must show
+        我们必须证明
 
           length (rev (n :: l')) = length (n :: l').
 
-        By the definition of [rev], this follows from
+        根据 [rev] 的定义，上式来自于
 
           length ((rev l') ++ [n]) = S (length l')
 
-        which, by the previous lemma, is the same as
+        根据之前的引理，此式等同于
 
           length (rev l') + length [n] = S (length l').
 
-        This follows directly from the induction hypothesis and the
-        definition of [length]. [] *)
+        根据归纳假设和 [length] 的定义，上式显然可得。 [] *)
 
-(** The style of these proofs is rather longwinded and pedantic.
-    After reading a couple like this, we might find it easier to
-    follow proofs that give fewer details (which we can easily work
-    out in our own minds or on scratch paper if necessary) and just
-    highlight the non-obvious steps.  In this more compressed style,
-    the above proof might look like this: *)
+(** 这些证明的风格实在是冗长而迂腐。读多了之后，我们会发现减少细枝末节，
+    详述不太显然的步骤更有助于我们理解证明。
+    毕竟细节更容易在大脑中思考，必要时我们还可以在草稿纸上补全。
+    下面我们以一种更加紧凑的方式呈现之前的证明： *)
 
-(** _Theorem_: For all lists [l], [length (rev l) = length l].
+(** 【定理】：对于所有 [l]，[length (rev l) = length l]。
 
-    _Proof_: First observe, by a straightforward induction on [l],
-     that [length (l ++ [n]) = S (length l)] for any [l].  The main
-     property then follows by another induction on [l], using the
-     observation together with the induction hypothesis in the case
-     where [l = n'::l']. [] *)
+    【证明】：首先，观察到 [length (l ++ [n]) = S (length l)] 对一切 [l] 成立，
+    这一点可通过对 [l] 的归纳直接得到。当 [l = n'::l'] 时，通过再次对 [l] 使用归纳，
+    然后同时使用之前观察得到的性质和归纳假设即可证明。 [] *)
 
-(** Which style is preferable in a given situation depends on
-    the sophistication of the expected audience and how similar the
-    proof at hand is to ones that they will already be familiar with.
-    The more pedantic style is a good default for our present purposes
-    because we're trying to be ultra-clear about the details. *)
+(** 一般而言，在不同的情况下合适的风格也会不同。
+    读者对这个问题的了解程度，以及当前的证明与读者熟悉的证明之间的相似度，
+    都会影响到这一点。对于我们现在的目的而言，最好先用更加冗长的方式。 *)
 
-(* ================================================================= *)
-(** ** [Search] *)
+(** ** [Search] 搜索*)
 
-(** We've seen that proofs can make use of other theorems we've
-    already proved, e.g., using [rewrite].  But in order to refer to a
-    theorem, we need to know its name!  Indeed, it is often hard even
-    to remember what theorems have been proven, much less what they
-    are called.
+(** 我们已经见过很多需要使用之前证明过的结论（例如通过 [rewrite]）来证明的定理了。
+    但是在引用别的定理时，我们必须事先知道它们的名字。
+    当然，即使是已被证明的定理本身，我们也不能全部记住，更不用提它们的名字了。
 
-    Rocq's [Search] command is quite helpful with this.
+    Rocq 的 [Search] 指令在这时就非常有用了。
 
-    Let's say you've forgotten the name of a theorem about [rev].  The
-    command [Search rev] will cause Rocq to display a list of all
-    theorems involving [rev]. *)
+    比如你忘记了一个关于 [rev] 的定理，执行 [Search rev] 会让 Rocq
+    显示所有涉及到 [rev] 的定理。 *)
 
 Search rev.
 
-(** Or say you've forgotten the name of the theorem showing that plus
-    is commutative.  You can use a pattern to search for all theorems
-    involving the equality of two additions. *)
+(** 或者，比如你忘记了证明加法满足交换律的定理的名字，
+    那么可以使用模式匹配，搜索所有涉及两个加法的等式的定理。 *)
 
 Search (_ + _ = _ + _).
 
-(** You'll see a lot of results there, nearly all of them from the
-    standard library.  To restrict the results, you can search inside
-    a particular module: *)
+(** 你会在那里看到很多结果，其中几乎全都来自标准库。为了限制结果，
+    你可以在某个特定「【模块|Module】」中搜索： *)
 
 Search (_ + _ = _ + _) inside Induction.
 
-(** You can also make the search more precise by using variables in
-    the search pattern instead of wildcards: *)
+(** 你也可以在搜索模式中使用变量而非「【通配符|Wildcard】」，
+    从而让搜索更加精确： *)
 
 Search (?x + ?y = ?y + ?x).
 
-(** (The question mark in front of the variable is needed to indicate
-    that it is a variable in the search pattern, rather than a defined
-    identifier that is expected to be in scope currently.) *)
+(** （变量前面的问号是必需的，用于表明它是搜索模式中的变量，
+    而非一个已定义且预期当前在作用域内的「【标识符|Identifier】」。） *)
 
-(** Keep [Search] in mind as you do the following exercises and
-    throughout the rest of the book; it can save you a lot of time!
+(** 在接下来的学习中，你要记得使用 [Search]，它能为你节约大量的时间！
 
-    Your IDE likely has its own functionality to help with searching.
-    For example, in VSRocq, you can open a tab for performing searches
-    with [Command-Control-K]. *)
+    你的 IDE 很可能有自己的功能来帮助搜索。例如，在 VSRocq 中，
+    你可以使用 [Command-Control-K] 打开一个用于执行搜索的标签页。 *)
 
 (* ================================================================= *)
-(** ** List Exercises, Part 1 *)
+(** ** 列表练习，第一部分 *)
 
 (** **** Exercise: 3 stars, standard (list_exercises)
 
-    More practice with lists: *)
+    更多列表练习： *)
 
 Theorem app_nil_r : forall l : natlist,
   l ++ [] = l.
@@ -885,21 +798,24 @@ Proof.
 
 (** An _involution_ is a function that is its own inverse. That is,
     applying the function twice yield the original input. *)
+
+(** 【对合|Involution】函数是指自身是其逆函数的函数。
+    将该函数应用两次即可得到原始输入。*)
 Theorem rev_involutive : forall l : natlist,
   rev (rev l) = l.
 Proof.
   (* FILL IN HERE *) Admitted.
 
-(** There is a short solution to the next one.  If you find yourself
-    getting tangled up, step back and try to look for a simpler
-    way. *)
+(** 下面的练习有简短的解法。
+    如果你开始发现情况已经复杂到你无法理清的程度，
+    请后退一步并试着寻找更为简单的方法。 *)
 
 Theorem app_assoc4 : forall l1 l2 l3 l4 : natlist,
   l1 ++ (l2 ++ (l3 ++ l4)) = ((l1 ++ l2) ++ l3) ++ l4.
 Proof.
   (* FILL IN HERE *) Admitted.
 
-(** An exercise about your implementation of [nonzeros]: *)
+(** 一个关于你对 [nonzeros] 的实现的练习： *)
 
 Lemma nonzeros_app : forall l1 l2 : natlist,
   nonzeros (l1 ++ l2) = (nonzeros l1) ++ (nonzeros l2).
@@ -909,9 +825,8 @@ Proof.
 
 (** **** Exercise: 2 stars, standard (eqblist)
 
-    Fill in the definition of [eqblist], which compares
-    lists of numbers for equality.  Prove that [eqblist l l]
-    yields [true] for every list [l]. *)
+    填写 [eqblist] 的定义，它通过比较列表中的数字来判断是否相等。
+    证明对于所有列表 [l]，[eqblist l l] 返回 [true]。 *)
 
 Fixpoint eqblist (l1 l2 : natlist) : bool
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -935,10 +850,9 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** List Exercises, Part 2 *)
+(** ** 列表练习, 第二部分 *)
 
-(** Here are a couple of little theorems to prove about your
-    definitions about bags above. *)
+(** 下面这组简单的定理用于证明你之前关于口袋的定义。 *)
 
 (** **** Exercise: 1 star, standard (count_member_nonzero) *)
 Theorem count_member_nonzero : forall (s : bag),
@@ -947,8 +861,8 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** The following lemma about [leb] might help you in the next
-    exercise (it will also be useful in later chapters). *)
+(** 下面这条关于 [leb] 的引理可助你完成下一个证明
+    （它在后面的章节中也很有用）。 *)
 
 Theorem leb_n_Sn : forall n,
   n <=? (S n) = true.
@@ -959,8 +873,7 @@ Proof.
   - (* S n' *)
     simpl.  rewrite IHn'.  reflexivity.  Qed.
 
-(** Before doing the next exercise, make sure you've filled in the
-   definition of [remove_one] above. *)
+(** 在做下一个练习前，请确认你已经将上面 [remove_one] 的定义补充完毕。 *)
 (** **** Exercise: 3 stars, advanced (remove_does_not_increase_count) *)
 Theorem remove_does_not_increase_count: forall (s : bag),
   (count 0 (remove_one 0 s)) <=? (count 0 s) = true.
@@ -970,14 +883,11 @@ Proof.
 
 (** **** Exercise: 3 stars, standard, optional (bag_count_sum)
 
-    Write down an interesting theorem [bag_count_sum] about bags
-    involving the functions [count] and [sum], and prove it using
-    Rocq.  (You may find that the difficulty of the proof depends on
-    how you defined [count]!
+    写下一个用到函数 [count] 和 [sum] 的，关于袋子的有趣定理 [bag_count_sum]，
+    然后证明它。（你可能会发现该证明的难度取决于你如何定义 [count]！
 
-    Hint: If you defined [count] using [=?] you may find it useful
-    to know that [destruct] works on arbitrary expressions, not just
-    simple identifiers.)
+    提示：如果你使用 [=?] 定义了 [count]，那么你会发现 [destruct]
+    可以处理任意表达式，而不仅仅是简单的标识符。）
 *)
 (* FILL IN HERE
 
@@ -985,11 +895,10 @@ Proof.
 
 (** **** Exercise: 3 stars, advanced (involution_injective) *)
 
-(** Prove that every involution is injective.
+(** 证明每个「【对合|Involution】」都是「【单射|Injective】」。
 
-    Involutions were defined above in [rev_involutive]. An _injective_
-    function is one-to-one: it maps distinct inputs to distinct
-    outputs, without any collisions. *)
+    我们在上面的 [rev_involutive] 中定义了对合。一个【单射|Injective】函数
+    是一一对应的：它将不同的输入映射到不同的输出，不会发生任何冲突。 *)
 
 Theorem involution_injective : forall (f : nat -> nat),
     (forall n : nat, n = f (f n)) -> (forall n1 n2 : nat, f n1 = f n2 -> n1 = n2).
@@ -1000,10 +909,9 @@ Proof.
 
 (** **** Exercise: 2 stars, advanced (rev_injective)
 
-    Prove that [rev] is injective. Do not prove this by induction --
-    that would be hard. Instead, re-use the same proof technique that
-    you used for [involution_injective]. (But: Don't try to use that
-    exercise directly as a lemma: the types are not the same!) *)
+    证明 [rev] 是单射。不要用归纳法证明它，那会很难。相反，请复用你在
+    [involution_injective] 中使用的同一种证明技巧。（不过：不要试图直接将那个
+    练习作为引理使用：类型并不相同！） *)
 
 Theorem rev_injective : forall (l1 l2 : natlist),
   rev l1 = rev l2 -> l1 = l2.
@@ -1012,12 +920,10 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Options *)
+(** * Options 可选类型 *)
 
-(** Suppose we want to write a function that returns the [n]th
-    element of some list.  If we give it type [nat -> natlist -> nat],
-    then we'll have to choose some number to return when the list is
-    too short... *)
+(** 假设我们想要写一个返回某个列表中第 [n] 个元素的函数。如果我们为它赋予类型
+    [nat -> natlist -> nat]，那么当列表太短时我们仍须返回某个数... *)
 
 Fixpoint nth_bad (l:natlist) (n:nat) : nat :=
   match l with
@@ -1028,29 +934,27 @@ Fixpoint nth_bad (l:natlist) (n:nat) : nat :=
                end
   end.
 
-(** This solution is not so good: If [nth_bad] returns [42], we
-    don't know whether that value actually appears in the input
-    or whether we gave bad arguments. A better alternative is to change the
-    return type of [nth_bad] to include an error value as a possible
-    outcome. We call this new type [natoption]. *)
+(** 这种方案并不好：如果 [nth_bad] 返回了 [42]，
+    那么不经过进一步处理的话，我们无法得知该值是否真的出现在了输入中。
+    （译注：我们无法判断是什么因素让它返回了 [42]。
+    它可能是列表过短时的返回值，也可能（此时列表足够长）是在列表中找到的值。）
+    一种更好的方式是改变 [nth_bad] 的返回类型，
+    使其包含一个错误值作为可能的结果。
+    我们将此类型命名为 [natoption]。 *)
 
 Inductive natoption : Type :=
   | Some (n : nat)
   | None.
 
-(* Note that we've capitalized the constructor names [None] and
-   [Some], following their definition in Rocq's standard library.  In
-   general, constructor (and variable) names can begin with either
-   capital or lowercase letters. *)
+(* 注意，我们按照 Rocq 标准库中的定义，将构造子名称 [None] 和 [Some]
+   首字母大写了。一般来说，构造子（以及变量）名称既可以以大写字母开头，
+   也可以以小写字母开头。 *)
 
-(** We can then change the above definition of [nth_bad] to
-    return [None] when the list is too short and [Some a] when the
-    list has enough members and [a] appears at position [n]. We call
-    this new function [nth_error] to indicate that it may result in an
-    error.
+(** 然后，我们可以修改上面对 [nth_bad] 的定义，使其在列表过短时返回
+    [None]，而在列表足够长且 [a] 在 [n] 处时返回 [Some a]。
+    我们将这个新函数称为 [nth_error]，以表示它可能产生错误。
 
-    (As we see here, constructors of inductive definitions are allowed
-    to be be capitalized.) *)
+    （如这里所见，归纳定义的构造子允许首字母大写。） *)
 
 Fixpoint nth_error (l:natlist) (n:nat) : natoption :=
   match l with
@@ -1068,12 +972,9 @@ Proof. reflexivity. Qed.
 Example test_nth_error3 : nth_error [4;5;6;7] 9 = None.
 Proof. reflexivity. Qed.
 
-(** (In the HTML version, the boilerplate proofs of these
-    examples are elided.  Click on a box if you want to see the
-    details.) *)
+(** （在 HTML 版本中隐藏了这些老套的证明。若你想看它请点击小方格。）*)
 
-(** The function below pulls the [nat] out of a [natoption], returning
-    a supplied default in the [None] case. *)
+(** 下面的函数从 [natoption] 中提取出 [nat]，在 [None] 的情况下提供一个默认值。 *)
 
 Definition option_elim (d : nat) (o : natoption) : nat :=
   match o with
@@ -1083,8 +984,7 @@ Definition option_elim (d : nat) (o : natoption) : nat :=
 
 (** **** Exercise: 2 stars, standard (hd_error)
 
-    Using the same idea, fix the [hd] function from earlier so we don't
-    have to pass a default element for the [nil] case.  *)
+    用同样的思路修正之前的 [hd] 函数，使我们无需为 [nil] 的情况提供默认元素。  *)
 
 Definition hd_error (l : natlist) : natoption
   (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
@@ -1102,7 +1002,7 @@ Example test_hd_error3 : hd_error [5;6] = Some 5.
 
 (** **** Exercise: 1 star, standard, optional (option_elim_hd)
 
-    This exercise relates your new [hd_error] to the old [hd]. *)
+    此练习能帮助你在新的 [hd_error] 和旧的 [hd] 之间建立联系。 *)
 
 Theorem option_elim_hd : forall (l:natlist) (default:nat),
   hd default l = option_elim default (hd_error l).
@@ -1113,25 +1013,22 @@ Proof.
 End NatList.
 
 (* ################################################################# *)
-(** * Partial Maps *)
+(** * 偏映射 *)
 
-(** As a final illustration of how data structures can be defined in
-    Rocq, here is a simple _partial map_ data type, analogous to the
-    map or dictionary data structures found in most programming
-    languages. *)
+(** 最后演示一下如何在 Rocq 中定义基础的数据结构。
+    这是一个简单的【偏映射|Partial Maps】数据类型，
+    它类似于大多数编程语言中的映射或字典数据结构。 *)
 
-(** First, we define a new inductive datatype [id] to serve as the
-    "keys" of our partial maps. *)
+(** 首先，我们定义一个新的归纳数据类型 [id] 来用作偏映射的「键」。 *)
 
 Inductive id : Type :=
   | Id (n : nat).
 
-(** Internally, an [id] is just a number.  Introducing a separate type
-    by wrapping each nat with the tag [Id] makes definitions more
-    readable and gives us flexibility to change representations later
-    if we want to. *)
+(** 本质上来说，[id] 只是一个数。
+    但通过 [Id] 标签封装自然数来引入新的类型，
+    能让定义变得更加可读，同时也给了我们更多的灵活性。 *)
 
-(** We'll also need an equality test for [id]s: *)
+(** 我们还需要一个 [id] 的相等关系测试： *)
 
 Definition eqb_id (x1 x2 : id) :=
   match x1, x2 with
@@ -1144,35 +1041,31 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(** Now we define the type of partial maps: *)
+(** 现在我们定义偏映射的类型： *)
 
 Module PartialMap.
-Export NatList.  (* make the definitions from NatList available here *)
+Export NatList.  (* 让来自 NatList 的定义可以在这里使用 *)
 
 Inductive partial_map : Type :=
   | empty
   | record (i : id) (v : nat) (m : partial_map).
 
-(** This declaration can be read: "There are two ways to construct a
-    [partial_map]: either using the constructor [empty] to represent an
-    empty partial map, or applying the constructor [record] to
-    a key, a value, and an existing [partial_map] to construct a
-    [partial_map] with an additional key-to-value mapping." *)
+(** 此声明可以读作：「有两种方式可以构造一个 [partial_map]。
+    用构造子 [empty] 表示一个空的偏映射；
+    或将构造子 [record] 应用到一个键、一个值和一个既有的 [partial_map]，
+    来构造一个带「键-值」映射的 [partial_map]。」*)
 
-(** The [update] function overrides the entry for a given key in a
-    partial map by shadowing it with a new one (or simply adds a new
-    entry if the given key is not already present). *)
+(** [update] 函数在偏映射中覆盖给定的键以取代原值（如该键尚不存在，
+    则新建其记录）。 *)
 
 Definition update (d : partial_map)
                   (x : id) (value : nat)
                   : partial_map :=
   record x value d.
 
-(** Last, the [find] function searches a [partial_map] for a given
-    key.  It returns [None] if the key was not found and [Some val] if
-    the key was associated with [val]. If the same key is mapped to
-    multiple values, [find] will return the first one it
-    encounters. *)
+(** 最后，[find] 函数按照给定的键搜索一个 [partial_map]。若该键无法找到，
+    它就返回 [None]；若该键与 [val] 相关联，则返回 [Some val]。
+    若同一个键被映到多个值，[find] 就会返回它遇到的第一个值。 *)
 
 Fixpoint find (x : id) (d : partial_map) : natoption :=
   match d with
@@ -1199,4 +1092,4 @@ Proof.
 (** [] *)
 End PartialMap.
 
-(* 2026-06-19 18:13 *)
+(* 2026-11-26 07:18 *)

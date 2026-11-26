@@ -1,6 +1,6 @@
-(** * Verif_stack: Stack ADT implemented by linked lists *)
+(** * Verif_stack: 用链表实现的栈抽象数据类型 *)
 
-(** Here is a little C program, [stack.c]
+(** 这里是一个小程序 [stack.c]
 
     #include <stddef.h>
 
@@ -44,35 +44,35 @@
       return i;
     }
 
- This program implements a stack ADT (abstract data type).
- - To create a new stack, [st = newstack();]
- - To push integer [i] onto the stack, [push(st,i);]
- - To pop from the stack, [i=pop(st);]
+ 该程序实现了一个栈【抽象数据类型|Abstract Data Type】（ADT）。
+ - 创建新栈：[st = newstack();]
+ - 将整数 [i] 压入栈：[push(st,i);]
+ - 从栈弹出：[i=pop(st);]
 
- This stack is implemented as a header node ([struct stack])
- pointing to a linked list of cons cells ([struct cons]). *)
+ 该栈实现为一个头节点（[struct stack]），
+ 指向由 cons 单元组成的链表（[struct cons]）。 *)
 
 (* ================================================================= *)
-(** ** Let's verify! *)
+(** ** 我们来验证吧！ *)
 
-Require VC.Preface. (* Check for the right version of VST *)
+Require VC.Preface. (* 检查 VST 的正确版本 *)
 Require Import VST.floyd.proofauto.
 Require Import VST.floyd.library.
 Require Import VC.stack.
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 Definition Vprog : varspecs.  mk_varspecs prog. Defined.
-Require Import VC.hints.  (* Import special hints for this tutorial. *)
+Require Import VC.hints.  (* 为本教程导入特殊提示。 *)
 
 (* ================================================================= *)
-(** ** Malloc and free *)
+(** ** Malloc 与 free *)
 
-(** When you use C's malloc/free library, you write [p=malloc(n);]
-  to get a pointer [p] to a block of [n] bytes; when you're done
-  with that block, you call [free(p)] to dispose of it.
-  How does the [free] function know how many bytes to dispose?
+(** 当你使用 C 的 malloc/free 库时，你写 [p=malloc(n);]
+  以获得指向 [n] 字节块的指针 [p]；用完该块之后，
+  你调用 [free(p)] 释放它。
+  [free] 函数怎么知道要释放多少字节？
 
-  The answer is, the malloc/free library puts an extra "header"
-  field just before address [p], so really you get this:
+  答案是：malloc/free 库在地址 [p] 之前
+  放了一个额外的「头」字段。你实际得到的是：
 
       +-----------+
       | header    |
@@ -84,23 +84,24 @@ Require Import VC.hints.  (* Import special hints for this tutorial. *)
       |  two      |
       +-----------+
 
-  where in this case, [header=3].
+  本例中 [header=3]。
 
-  In separation logic, we can describe this as
+  在【分离逻辑|Separation Logic】中，我们可以把它描述为
   - [malloc_token Ews p * data_at Ews (Tstruct _mystruct noattr) (zero,one,two) p]
-  where [malloc_token Ews p] describes this picture:
+  其中 [malloc_token Ews p] 描述这幅图：
 
       +-----------+
       | header    |
       +-----------+
   p-->
 
-  Of course, the malloc/free library might have a different way
-  of "remembering" the size that [p] points to, so its representation
-  of [malloc_token] is _not necessarily_ a word at offset -1.
-  Therefore, clients of the malloc/free library treat [malloc_token]
-  as an abstract predicate.  Now, the function-specifications of malloc
-  and free are something like this: *)
+  当然，malloc/free 库可以有别的方式「记住」[p]
+  所指向的大小。所以它对 [malloc_token] 的表示
+  _不一定_ 是偏移 -1 处的一个字。
+  因此，malloc/free 库的【客户|Client】把 [malloc_token]
+  当作一个【抽象谓词|Abstract Predicate】。
+  下面是 malloc 与 free 的
+  【函数规约|Function Specification】，大致如下： *)
 
 Definition malloc_spec_example  :=
  DECLARE _malloc
@@ -128,24 +129,22 @@ Definition free_spec_example :=
  POST [ Tvoid ]
      PROP () RETURN () SEP (mem_mgr gv).
 
-(** If your source program says [malloc(sizeof(t))], your [forward_call]
-    should supply (as a WITH-witness) the C type [t].
-    Malloc may choose to return NULL, in which case the SEP part
-    of the postcondition is [emp], or it may return a pointer,
-    in which case you get [data_at_ Ews t p], and as a free bonus
-    you get a [malloc_token Ews t p].  But don't lose that [malloc_token]!
-    You will need to supply it later to the [free] function when
-    you dispose of the object.
+(** 如果你的源程序写 [malloc(sizeof(t))]，你的 [forward_call]
+    应当（作为 WITH-见证）提供 C 类型 [t]。
+    Malloc 可以选择返回 NULL，此时后置条件的 SEP 部分
+    是 [emp]。它也可能返回一个指针，此时你得到
+    [data_at_ Ews t p]，还白得一个 [malloc_token Ews t p]。
+    但别把那个 [malloc_token] 弄丢！
+    稍后释放该对象时，你要把它交给 [free] 函数。
 
-    The SEP predicate [data_at_ Ews t p] is an _uninitialized_
-    structure of type [t].  It is equivalent to,
-    [data_at Ews t (default_val t) p].  The [default_val] is basically
-    a struct or array full of [Vundef] values. *)
+    SEP 谓词 [data_at_ Ews t p] 是类型 [t] 的一个 _未初始化_
+    结构体。它等价于 [data_at Ews t (default_val t) p]。
+    [default_val] 基本上是充满 [Vundef] 值的结构体或数组。 *)
 
 (* ================================================================= *)
-(** ** Specification of linked lists
+(** ** 链表的规约
 
-    This is much like the linked lists in [Verif_reverse]. *)
+    这与 [Verif_reverse] 中的链表非常类似。 *)
 
 Fixpoint listrep (il: list Z) (p: val) : mpred :=
  match il with
@@ -156,34 +155,34 @@ Fixpoint listrep (il: list Z) (p: val) : mpred :=
  | nil => !! (p = nullval) && emp
  end.
 
-(** Proof automation for user-defined separation predicates works better
-  if you disable automatic simplification, as follows: *)
+(** 对用户定义的分离谓词，若像下面这样禁用自动简化，
+  证明自动化会更有效： *)
 Arguments listrep il p : simpl never.
 
-(** As usual, we should populate the Hint databases
-    [saturate_local] and [valid_pointer] *)
+(** 照例，我们应当填充提示数据库
+    [saturate_local] 与 [valid_pointer] *)
 
 (** **** Exercise: 1 star, standard (stack_listrep_properties) *)
 Lemma listrep_local_prop: forall il p, listrep il p |--
         !! (is_pointer_or_null p  /\ (p=nullval <-> il=nil)).
-(** See if you can remember how to prove this; or look again
-  at [Verif_reverse] to see how it's done. *)
+(** 看看还记不记得怎么证明；也可以再翻翻
+  [Verif_reverse]，看它是怎么做的。 *)
 (* FILL IN HERE *) Admitted.
 #[export] Hint Resolve listrep_local_prop : saturate_local.
 
 Lemma listrep_valid_pointer:
   forall il p,
    listrep il p |-- valid_pointer p.
-(** See if you can remember how to prove this; or look again
-  at [Verif_reverse] to see how it's done. *)
+(** 看看还记不记得怎么证明；也可以再翻翻
+  [Verif_reverse]，看它是怎么做的。 *)
 (* FILL IN HERE *) Admitted.
 #[export] Hint Resolve listrep_valid_pointer : valid_pointer.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Specification of stack data structure *)
+(** ** 栈数据结构的规约 *)
 
-(** Our stack data structure looks like this:
+(** 我们的栈数据结构如下所示：
 
       +-----------+
       | token     |
@@ -191,9 +190,9 @@ Lemma listrep_valid_pointer:
   p-->|  top------+---q-->| linked list...
       +-----------+       +---------
 
- The stack object [p] points to a header node with one field [top]
- (plus a malloc token); the _contents_ of the [top] field
- is some pointer [q] that points to a linked list. *)
+ 栈对象 [p] 指向一个头节点，该节点有一个字段 [top]
+ （外加一个 malloc 令牌）；[top] 字段的 _内容_
+ 是指向某条链表的指针 [q]。 *)
 
 Definition stack (il: list Z) (p: val) :=
  EX q: val,
@@ -216,7 +215,7 @@ Lemma stack_valid_pointer:
 (** [] *)
 
 (* ================================================================= *)
-(** ** Function specifications for the stack operations *)
+(** ** 栈操作的函数规约 *)
 
 Definition newstack_spec : ident * funspec :=
  DECLARE _newstack
@@ -246,7 +245,7 @@ Definition pop_spec : ident * funspec :=
  POST [ tint ]
     PROP ( ) RETURN (Vint (Int.repr i)) SEP (stack il p; mem_mgr gv).
 
-(** Putting all the funspecs together: *)
+(** 把所有函数规约放在一起： *)
 
 Definition Gprog : funspecs :=
         ltac:(with_library prog [
@@ -254,32 +253,29 @@ Definition Gprog : funspecs :=
  ]).
 
 (* ================================================================= *)
-(** ** Proofs of the function bodies *)
+(** ** 函数体的证明 *)
 
-(** An _Abstract Data Type_ (ADT) is a type provided with a
-  _representation_ and a set of _operations_.  Clients of the ADT
-  never see the representation, they only call upon the operations.
-  Implementations of the operations do need to manipulate the
-  representation directly.
+(** 一种_抽象数据类型_（ADT）是带有【表示|Representation】
+  和一组【操作|Operation】的类型。
+  ADT 的客户永远看不到表示，只调用操作。
+  操作的实现则要直接操纵表示。
 
-  In this case, [stack] is our ADT.  The operations are [newstack],
-  [push], and [pop].  Clients of these operations see only
-  [stack il p], where [il] is the list of values that the client
-  has pushed onto the stack, and [p] is the client's "handle",
-  the address of the representation of the stack.  The client does
-  not know whether the abstract list [il] is represented in C
-  data structures by a singly linked list, a doubly linked list,
-  an array, or some other data structure.  The client _never unfolds_
-  the Definition [stack].
+  本例中 [stack] 就是我们的 ADT。
+  操作是 [newstack]、[push] 与 [pop]。
+  客户只看到 [stack il p]，
+  其中 [il] 是客户压入栈的值的列表，
+  [p] 是客户的「句柄」，即栈表示的地址。
+  客户并不知道抽象列表 [il]
+  在 C 数据结构中用单链表、双链表、数组
+  还是其他数据结构表示。
+  客户 _绝不展开_ 定义 [stack]。
 
-  The operations [newstack, push, pop] are implemented in C,
-  and they directly manipulate (in this case) a singly linked list.
-  In proving the correctness of [newstack, push, pop], we need to
-  know the representation.  Therefore,
+  操作 [newstack, push, pop] 用 C 实现，
+  （本例中）直接操纵一条单链表。
+  证明它们的正确性需要知道表示。因此，
 
-  Hint:  At the beginning of [body_pop], of [body_push], and of
-  [body_newstack], the first thing you should do is
-  [unfold stack in *]. *)
+  提示：在 [body_pop]、[body_push] 与 [body_newstack] 的
+  开头，你首先应当做的是 [unfold stack in *]。 *)
 
 (** **** Exercise: 2 stars, standard (body_pop) *)
 Lemma body_pop: semax_body Vprog Gprog f_pop pop_spec.
@@ -303,4 +299,4 @@ start_function.
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-06-19 18:20 *)
+(* 2026-11-26 07:25 *)

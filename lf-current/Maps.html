@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Maps: Total and Partial Maps</title>
+<title>Maps</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,50 +31,44 @@
 
 <div id="main">
 
-<h1 class="libtitle">Maps<span class="subtitle">Total and Partial Maps</span></h1>
+<h1 class="libtitle">Maps</h1>
 
 
 <div class="doc">
+<a id="lab311"></a><h1 class="section">映射：全映射与偏映射</h1>
 
 <div class="paragraph"> </div>
 
- <i>Maps</i> (or <i>dictionaries</i>) are ubiquitous data structures both in
-    ordinary programming and in the theory of programming languages;
-    we're going to need them in many places in the coming chapters.
+ 【映射|Map】（或【字典|Dictionary】）是无处不在的数据结构，
+    普通编程和编程语言理论中都离不开它；接下来许多章节都要用到。
 
 <div class="paragraph"> </div>
 
-    They also make a nice case study using ideas we've seen in
-    previous chapters, including building data structures out of
-    higher-order functions (from <span class="inlinecode"><span class="id" title="var">Basics</span></span> and <span class="inlinecode"><span class="id" title="var">Poly</span></span>) and the use of
-    reflection to streamline proofs (from <span class="inlinecode"><span class="id" title="var">IndProp</span></span>).
+    它们也是运用前面各章概念的好例子：用高阶函数构造数据结构
+    （来自 <span class="inlinecode"><span class="id" title="var">Basics</span></span> 和 <span class="inlinecode"><span class="id" title="var">Poly</span></span>），用反射简化证明（来自 <span class="inlinecode"><span class="id" title="var">IndProp</span></span>）。
 
 <div class="paragraph"> </div>
 
-    We'll define two flavors of maps: <i>total</i> maps, which include a
-    "default" element to be returned when a key being looked up
-    doesn't exist, and <i>partial</i> maps, which instead return an
-    <span class="inlinecode"><span class="id" title="var">option</span></span> to indicate success or failure.  Partial maps are defined
-    in terms of total maps, using <span class="inlinecode"><span class="id" title="var">None</span></span> as the default element. 
+    我们将定义两种映射：【全映射|Total Map】带有一个「默认」
+    元素，查找不存在的键时返回该元素；【偏映射|Partial
+    Map】则返回一个 <span class="inlinecode"><span class="id" title="var">option</span></span>，以指示成功或失败。偏映射建立在
+    全映射之上，用 <span class="inlinecode"><span class="id" title="var">None</span></span> 作为默认元素。 
 </div>
 
 <div class="doc">
-<a id="lab301"></a><h1 class="section">The  Standard Library</h1>
+<a id="lab312"></a><h1 class="section">标准库</h1>
 
 <div class="paragraph"> </div>
 
- One small digression before we begin...
+ 开始前的一个小插曲……
 
 <div class="paragraph"> </div>
 
-    Unlike the chapters we have seen so far, this one does not
-    <span class="inlinecode"><span class="id" title="keyword">Require</span></span> <span class="inlinecode"><span class="id" title="keyword">Import</span></span> the chapter before it (or, transitively, all the
-    earlier chapters).  Instead, in this chapter and from now on,
-    we're going to import the definitions and theorems we need
-    directly from Rocq's standard library.  You should not notice much
-    difference, though, because we've been careful to name our own
-    definitions and theorems the same as their counterparts in the
-    standard library, wherever they overlap. 
+    与前面各章不同，本章并不 <span class="inlinecode"><span class="id" title="keyword">Require</span></span> <span class="inlinecode"><span class="id" title="keyword">Import</span></span> 前一章
+    （也就不会传递导入更早的各章）。从本章起，我们直接从
+    Rocq 的标准库导入所需的定义和定理。不过你不会察觉到太大
+    差别：有重叠的地方，我们一直小心地让自己定义和定理的命名
+    与标准库中的对应物保持一致。 
 </div>
 <div class="code">
 
@@ -87,19 +81,17 @@
 </div>
 
 <div class="doc">
-Documentation for the standard library can be found at
-    <a href="https://rocq-prover.org/doc/V9.0.0/stdlib/index.html" <a href='https://rocq-prover.org/doc/V9.0.0/stdlib/index.html</a>.'>https://rocq-prover.org/doc/V9.0.0/stdlib/index.html</a>.</a>
+标准库的文档见
+    <a href="https://rocq-prover.org/doc/V9.0.0/stdlib/index.html" <a href='https://rocq-prover.org/doc/V9.0.0/stdlib/index.html</a>。'>https://rocq-prover.org/doc/V9.0.0/stdlib/index.html</a>。</a>
 
 <div class="paragraph"> </div>
 
-    The <span class="inlinecode"><span class="id" title="keyword">Search</span></span> command is a good way to look for theorems involving
-    objects of specific types. See <a href="Lists.html"><span class="inlineref">Lists</span></a> for a reminder of how
-    to use it. 
+    <span class="inlinecode"><span class="id" title="keyword">Search</span></span> 命令适合查找与特定类型对象有关的定理。它的用法
+    在 <a href="Lists.html"><span class="inlineref">Lists</span></a> 中回顾过。 
 <div class="paragraph"> </div>
 
- If you want to find out how or where a notation is defined, the
-    <span class="inlinecode"><span class="id" title="keyword">Locate</span></span> command is useful.  For example, where is the natural
-    addition operation defined in the standard library? 
+ 若你想弄清某个记号是如何或在何处定义的，<span class="inlinecode"><span class="id" title="keyword">Locate</span></span> 命令很有用。
+    例如，标准库中自然数加法运算定义在何处？ 
 </div>
 <div class="code">
 
@@ -107,8 +99,7 @@ Documentation for the standard library can be found at
 </div>
 
 <div class="doc">
-(There are several uses of the <span class="inlinecode">+</span> notation, but only one for
-    naturals.) 
+（<span class="inlinecode">+</span> 记号有若干用法，但只有一个针对自然数。） 
 </div>
 <div class="code">
 
@@ -116,23 +107,22 @@ Documentation for the standard library can be found at
 </div>
 
 <div class="doc">
-We'll see some more uses of <span class="inlinecode"><span class="id" title="keyword">Locate</span></span> in the <a href="Imp.html"><span class="inlineref">Imp</span></a> chapter. 
+我们将在 <a href="Imp.html"><span class="inlineref">Imp</span></a> 章中看到 <span class="inlinecode"><span class="id" title="keyword">Locate</span></span> 的更多用法。 
 </div>
 
 <div class="doc">
-<a id="lab302"></a><h1 class="section">Identifiers</h1>
+<a id="lab313"></a><h1 class="section">标识符</h1>
 
 <div class="paragraph"> </div>
 
- To define maps, we first need a type for the keys that we will use
-    to index into our maps.  In <span class="inlinecode"><span class="id" title="var">Lists.v</span></span> we introduced a fresh type
-    <span class="inlinecode"><span class="id" title="var">id</span></span> for a similar purpose; here and for the rest of <i>Software
-    Foundations</i> we will use the <span class="inlinecode"><span class="id" title="var">string</span></span> type from Rocq's standard
-    library. 
+ 要定义映射，首先需要一个类型来充当键，用它索引映射。
+    在 <span class="inlinecode"><span class="id" title="var">Lists.v</span></span> 中我们为类似目的引入了新类型 <span class="inlinecode"><span class="id" title="var">id</span></span>；这里以及
+    《软件基础》其余部分，我们改用 Rocq 标准库中的 <span class="inlinecode"><span class="id" title="var">string</span></span>
+    类型。 
 <div class="paragraph"> </div>
 
- To compare strings, we use the function <span class="inlinecode"><span class="id" title="var">eqb_refl</span></span> from the <span class="inlinecode"><span class="id" title="var">String</span></span>
-    module in the standard library. 
+ 为比较字符串，我们使用标准库 <span class="inlinecode"><span class="id" title="var">String</span></span> 模块中的函数
+    <span class="inlinecode"><span class="id" title="var">eqb_refl</span></span>。 
 </div>
 <div class="code">
 
@@ -141,7 +131,7 @@ We'll see some more uses of <span class="inlinecode"><span class="id" title="key
 </div>
 
 <div class="doc">
-We will often use a few basic properties of string equality... 
+我们将经常使用字符串相等性的若干基本性质…… 
 </div>
 <div class="code">
 <span class="id" title="keyword">Check</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#eqb_eq"><span class="id" title="lemma">String.eqb_eq</span></a> :<br/>
@@ -153,28 +143,23 @@ We will often use a few basic properties of string equality...
 </div>
 
 <div class="doc">
-<a id="lab303"></a><h1 class="section">Total Maps</h1>
+<a id="lab314"></a><h1 class="section">全映射</h1>
 
 <div class="paragraph"> </div>
 
- Our main job in this chapter will be to build a definition of
-    partial maps that is similar in behavior to the one we saw in the
-    <a href="Lists.html"><span class="inlineref">Lists</span></a> chapter, plus accompanying lemmas about its behavior.
+ 本章的主要任务，是构造一个偏映射的定义。它在行为上类似于
+    <a href="Lists.html"><span class="inlineref">Lists</span></a> 章中见过的那个，还要配上关于其行为的引理。
 
 <div class="paragraph"> </div>
 
-    This time around, though, we're going to use <i>functions</i>, rather
-    than lists of key-value pairs, to build maps.  The advantage of
-    this representation is that it offers a more "extensional" view of
-    maps: two maps that respond to queries in the same way will be
-    represented as exactly the same function, rather than just as
-    "equivalent" list structures.  This simplifies proofs that use
-    maps. 
+    不过这一次，我们用【函数】而非键值对列表来构造映射。这种
+    表示法提供了更具【外延】的视角。对查询响应方式相同的两个
+    映射，会表示为完全相同的函数，而非「等价的」列表结构。
+    这简化了使用映射的证明。 
 <div class="paragraph"> </div>
 
- We build up to partial maps in two steps.  First, we define a type
-    of <i>total maps</i> that return a default value when we look up a key
-    that is not present in the map. 
+ 我们分两步构造出偏映射。首先，我们定义一个【全映射】类型：
+    查找其中不存在的键时，返回默认值。 
 </div>
 <div class="code">
 
@@ -182,13 +167,12 @@ We will often use a few basic properties of string equality...
 </div>
 
 <div class="doc">
-Intuitively, a total map over an element type <span class="inlinecode"><span class="id" title="var">A</span></span> is just a
-    function that can be used to look up <span class="inlinecode"><span class="id" title="var">string</span></span>s, yielding <span class="inlinecode"><span class="id" title="var">A</span></span>s. 
+直观地说，元素类型 <span class="inlinecode"><span class="id" title="var">A</span></span> 上的全映射就是一个函数：输入
+    <span class="inlinecode"><span class="id" title="var">string</span></span>，产出 <span class="inlinecode"><span class="id" title="var">A</span></span>。 
 <div class="paragraph"> </div>
 
- The function <span class="inlinecode"><span class="id" title="var">t_empty</span></span> yields an empty total map, given a default
-    element; this map always returns the default element when applied
-    to any string. 
+ 给定一个默认元素，<span class="inlinecode"><span class="id" title="var">t_empty</span></span> 产生一个空的全映射：应用于
+    任何字符串时，它都返回默认元素。 
 </div>
 <div class="code">
 
@@ -197,11 +181,10 @@ Intuitively, a total map over an element type <span class="inlinecode"><span cla
 </div>
 
 <div class="doc">
-More interesting is the map-updating function, which (as always)
-    takes a map <span class="inlinecode"><span class="id" title="var">m</span></span>, a key <span class="inlinecode"><span class="id" title="var">x</span></span>, and a value <span class="inlinecode"><span class="id" title="var">v</span></span> and returns a new map
-    that takes <span class="inlinecode"><span class="id" title="var">x</span></span> to <span class="inlinecode"><span class="id" title="var">v</span></span> and takes every other key to whatever <span class="inlinecode"><span class="id" title="var">m</span></span>
-    does.  The novelty here is that we achieve this effect by wrapping
-    a new function around the old one. 
+更有意思的是映射更新函数。它（一如既往）接受映射 <span class="inlinecode"><span class="id" title="var">m</span></span>、
+    键 <span class="inlinecode"><span class="id" title="var">x</span></span> 和值 <span class="inlinecode"><span class="id" title="var">v</span></span>，返回一个新映射：把 <span class="inlinecode"><span class="id" title="var">x</span></span> 映到 <span class="inlinecode"><span class="id" title="var">v</span></span>，
+    其他每个键映到 <span class="inlinecode"><span class="id" title="var">m</span></span> 原来映到的内容。这里的新办法是，
+    我们在旧函数外面包一个新函数，就达到了这一效果。 
 </div>
 <div class="code">
 
@@ -211,14 +194,13 @@ More interesting is the map-updating function, which (as always)
 </div>
 
 <div class="doc">
-This definition is a nice example of higher-order programming:
-    <span class="inlinecode"><span class="id" title="var">t_update</span></span> takes a <i>function</i> <span class="inlinecode"><span class="id" title="var">m</span></span> and yields a new function
-    <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">x'</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode">...</span> that behaves like the desired map. 
+这个定义是高阶编程的好例子：<span class="inlinecode"><span class="id" title="var">t_update</span></span> 接受一个【函数】
+    <span class="inlinecode"><span class="id" title="var">m</span></span>，产生一个新函数 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">x'</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode">...</span>，其行为就是所需的映射。 
 <div class="paragraph"> </div>
 
- For example, we can build a map taking <span class="inlinecode"><span class="id" title="var">string</span></span>s to <span class="inlinecode"><span class="id" title="var">bool</span></span>s, where
-    <span class="inlinecode">&quot;<span class="id" title="var">foo</span>&quot;</span> and <span class="inlinecode">&quot;<span class="id" title="var">bar</span>&quot;</span> are mapped to <span class="inlinecode"><span class="id" title="var">true</span></span> and every other key is
-    mapped to <span class="inlinecode"><span class="id" title="var">false</span></span>, like this: 
+ 例如，我们可以构造一个把 <span class="inlinecode"><span class="id" title="var">string</span></span> 映到 <span class="inlinecode"><span class="id" title="var">bool</span></span> 的映射，其中
+    <span class="inlinecode">&quot;<span class="id" title="var">foo</span>&quot;</span> 和 <span class="inlinecode">&quot;<span class="id" title="var">bar</span>&quot;</span> 映到 <span class="inlinecode"><span class="id" title="var">true</span></span>，其他每个键映到 <span class="inlinecode"><span class="id" title="var">false</span></span>，
+    像这样： 
 </div>
 <div class="code">
 
@@ -228,12 +210,10 @@ This definition is a nice example of higher-order programming:
 </div>
 
 <div class="doc">
-Next, let's introduce some notations to facilitate working with
-    maps. 
+接下来，我们引入一些记法来方便映射的使用。 
 <div class="paragraph"> </div>
 
- First, we use the following notation to represent an empty total
-    map with a default value. 
+ 首先，我们用如下记法表示带默认值的空全映射。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Notation</span> <a id="8a0f3b16882e25c0a6dffabd026e6b<sub>26</sub>" class="idref" href="#8a0f3b16882e25c0a6dffabd026e6b<sub>26</sub>"><span class="id" title="notation">&quot;</span></a>'__' '!<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>' v" := (<a class="idref" href="Maps.html#t_empty"><span class="id" title="definition">t_empty</span></a> <span class="id" title="var">v</span>)<br/>
@@ -242,8 +222,7 @@ Next, let's introduce some notations to facilitate working with
 </div>
 
 <div class="doc">
-We next introduce a symbolic notation for extending an existing
-    map with a new binding. 
+接着，我们引入用新绑定扩展现有映射的符号记法。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Notation</span> <a id="630986d105c0f1782d085b9a306379a<sub>7</sub>" class="idref" href="#630986d105c0f1782d085b9a306379a<sub>7</sub>"><span class="id" title="notation">&quot;</span></a>x '!<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>' v ';' m" := (<a class="idref" href="Maps.html#t_update"><span class="id" title="definition">t_update</span></a> <span class="id" title="var">m</span> <span class="id" title="var">x</span> <span class="id" title="var">v</span>)<br/>
@@ -251,7 +230,7 @@ We next introduce a symbolic notation for extending an existing
 </div>
 
 <div class="doc">
-The <span class="inlinecode"><span class="id" title="var">examplemap</span></span> above can now be defined as follows: 
+上面的 <span class="inlinecode"><span class="id" title="var">examplemap</span></span> 现在可以定义如下： 
 </div>
 <div class="code">
 
@@ -263,26 +242,23 @@ The <span class="inlinecode"><span class="id" title="var">examplemap</span></spa
 </div>
 
 <div class="doc">
-This completes the definition of total maps.  Note that we
-    don't need to define a <span class="inlinecode"><span class="id" title="var">find</span></span> operation on this representation of
-    maps because it is just function application! 
+至此完成了全映射的定义。注意我们无需在此映射表示上
+    定义 <span class="inlinecode"><span class="id" title="var">find</span></span> 操作，因为它就是函数应用！ 
 </div>
 
 <div class="doc">
-When we use maps in later chapters, we'll need several fundamental
-    facts about how they behave. 
+当我们在后续章节中使用映射时，需要若干关于其行为的基本事实。 
 <div class="paragraph"> </div>
 
- Even if you don't work the following exercises, make sure
-    you thoroughly understand the statements of the lemmas! 
+ 即使你不做下面的练习，也要确保透彻理解这些引理的陈述！ 
 <div class="paragraph"> </div>
 
- (Some of the proofs require the functional extensionality axiom,
-    which was discussed in the <a href="Logic.html"><span class="inlineref">Logic</span></a> chapter.) 
+ （其中一些证明需要函数外延性公理，我们在 <a href="Logic.html"><span class="inlineref">Logic</span></a>
+    章讨论过它。） 
 <div class="paragraph"> </div>
 
-<a id="lab304"></a><h4 class="section">Exercise: 1 star, standard, optional (t_apply_empty)</h4>
- First, the empty map returns its default element for all keys: 
+<a id="lab315"></a><h4 class="section">Exercise: 1 star, standard, optional (t_apply_empty)</h4>
+ 首先，空映射对所有键都返回其默认元素： 
 </div>
 <div class="code">
 
@@ -296,10 +272,9 @@ When we use maps in later chapters, we'll need several fundamental
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab305"></a><h4 class="section">Exercise: 2 stars, standard, optional (t_update_eq)</h4>
- Next, if we update a map <span class="inlinecode"><span class="id" title="var">m</span></span> at a key <span class="inlinecode"><span class="id" title="var">x</span></span> with a new value <span class="inlinecode"><span class="id" title="var">v</span></span>
-    and then look up <span class="inlinecode"><span class="id" title="var">x</span></span> in the map resulting from the <span class="inlinecode"><span class="id" title="var">update</span></span>, we
-    get back <span class="inlinecode"><span class="id" title="var">v</span></span>: 
+<a id="lab316"></a><h4 class="section">Exercise: 2 stars, standard, optional (t_update_eq)</h4>
+ 接着，若我们在键 <span class="inlinecode"><span class="id" title="var">x</span></span> 处用新值 <span class="inlinecode"><span class="id" title="var">v</span></span> 更新映射 <span class="inlinecode"><span class="id" title="var">m</span></span>，再在所得
+    映射中查找 <span class="inlinecode"><span class="id" title="var">x</span></span>，就会得到 <span class="inlinecode"><span class="id" title="var">v</span></span>： 
 </div>
 <div class="code">
 
@@ -313,10 +288,9 @@ When we use maps in later chapters, we'll need several fundamental
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab306"></a><h4 class="section">Exercise: 2 stars, standard, optional (t_update_neq)</h4>
- On the other hand, if we update a map <span class="inlinecode"><span class="id" title="var">m</span></span> at a key <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> and then
-    look up a <i>different</i> key <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span> in the resulting map, we get the
-    same result that <span class="inlinecode"><span class="id" title="var">m</span></span> would have given: 
+<a id="lab317"></a><h4 class="section">Exercise: 2 stars, standard, optional (t_update_neq)</h4>
+ 另一方面，若我们在键 <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> 处更新映射 <span class="inlinecode"><span class="id" title="var">m</span></span>，再查找【另一个】
+    键 <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span>，结果与直接在 <span class="inlinecode"><span class="id" title="var">m</span></span> 中查找 <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span> 相同： 
 </div>
 <div class="code">
 
@@ -331,12 +305,10 @@ When we use maps in later chapters, we'll need several fundamental
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab307"></a><h4 class="section">Exercise: 2 stars, standard, optional (t_update_shadow)</h4>
- If we update a map <span class="inlinecode"><span class="id" title="var">m</span></span> at a key <span class="inlinecode"><span class="id" title="var">x</span></span> with a value <span class="inlinecode"><span class="id" title="var">v<sub>1</sub></span></span> and then
-    update again with the same key <span class="inlinecode"><span class="id" title="var">x</span></span> and another value <span class="inlinecode"><span class="id" title="var">v<sub>2</sub></span></span>, the
-    resulting map behaves the same (gives the same result when applied
-    to any key) as the simpler map obtained by performing just
-    the second <span class="inlinecode"><span class="id" title="var">update</span></span> on <span class="inlinecode"><span class="id" title="var">m</span></span>: 
+<a id="lab318"></a><h4 class="section">Exercise: 2 stars, standard, optional (t_update_shadow)</h4>
+ 若我们在键 <span class="inlinecode"><span class="id" title="var">x</span></span> 处用 <span class="inlinecode"><span class="id" title="var">v<sub>1</sub></span></span> 更新映射 <span class="inlinecode"><span class="id" title="var">m</span></span>，接着又用同一键和另一
+    个值 <span class="inlinecode"><span class="id" title="var">v<sub>2</sub></span></span> 再更新一次。所得映射与只做第二次 <span class="inlinecode"><span class="id" title="var">update</span></span> 的映射
+    行为相同，应用于任何键都给出相同结果： 
 </div>
 <div class="code">
 
@@ -353,15 +325,13 @@ When we use maps in later chapters, we'll need several fundamental
   
 <div class="paragraph"> </div>
 
-<a id="lab308"></a><h4 class="section">Exercise: 2 stars, standard (t_update_same)</h4>
- Given <span class="inlinecode"><span class="id" title="var">string</span></span>s <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span>, we can use the tactic
-    <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode">(<span class="id" title="var">eqb_spec</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span>)</span> to simultaneously perform case
-    analysis on the result of <span class="inlinecode"><span class="id" title="var">String.eqb</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span> and generate
-    hypotheses about the equality (in the sense of <span class="inlinecode">=</span>) of <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> and
-    <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span>.  With the example in chapter <a href="IndProp.html"><span class="inlineref">IndProp</span></a> as a template,
-    use <span class="inlinecode"><span class="id" title="var">String.eqb_spec</span></span> to prove the following theorem, which states
-    that if we update a map to assign key <span class="inlinecode"><span class="id" title="var">x</span></span> the same value as it
-    already has in <span class="inlinecode"><span class="id" title="var">m</span></span>, then the result is equal to <span class="inlinecode"><span class="id" title="var">m</span></span>: 
+<a id="lab319"></a><h4 class="section">Exercise: 2 stars, standard (t_update_same)</h4>
+ 给定 <span class="inlinecode"><span class="id" title="var">string</span></span> 类型的 <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> 和 <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span>，我们可以用策略
+    <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode">(<span class="id" title="var">eqb_spec</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span>)</span>，同时对 <span class="inlinecode"><span class="id" title="var">String.eqb</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span> 的
+    结果分类讨论，得到 <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span>（按 <span class="inlinecode">=</span> 意义）相等的假设。
+    以 <a href="IndProp.html"><span class="inlineref">IndProp</span></a> 章中的示例为模板，用 <span class="inlinecode"><span class="id" title="var">String.eqb_spec</span></span>
+    证明如下定理：若把键 <span class="inlinecode"><span class="id" title="var">x</span></span> 更新为它在 <span class="inlinecode"><span class="id" title="var">m</span></span> 中已有的值，
+    结果与 <span class="inlinecode"><span class="id" title="var">m</span></span> 相同： 
 </div>
 <div class="code">
 
@@ -375,10 +345,9 @@ When we use maps in later chapters, we'll need several fundamental
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab309"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (t_update_permute)</h4>
- Similarly, use <span class="inlinecode"><span class="id" title="var">String.eqb_spec</span></span> to prove one final property of
-    the <span class="inlinecode"><span class="id" title="var">update</span></span> function: If we update a map <span class="inlinecode"><span class="id" title="var">m</span></span> at two distinct
-    keys, it doesn't matter in which order we do the updates. 
+<a id="lab320"></a><h4 class="section">Exercise: 3 stars, standard, especially useful (t_update_permute)</h4>
+ 类似地，用 <span class="inlinecode"><span class="id" title="var">String.eqb_spec</span></span> 证明 <span class="inlinecode"><span class="id" title="var">update</span></span> 函数的最后一条性质：
+    若我们在两个不同的键处更新映射，更新的顺序无关紧要。 
 </div>
 <div class="code">
 
@@ -395,13 +364,12 @@ When we use maps in later chapters, we'll need several fundamental
 
 
 <div class="doc">
-<a id="lab310"></a><h1 class="section">Partial maps</h1>
+<a id="lab321"></a><h1 class="section">偏映射</h1>
 
 <div class="paragraph"> </div>
 
- Lastly, we define <i>partial maps</i> on top of total maps.  A partial
-    map with elements of type <span class="inlinecode"><span class="id" title="var">A</span></span> is simply a total map with elements
-    of type <span class="inlinecode"><span class="id" title="var">option</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span> and default element <span class="inlinecode"><span class="id" title="var">None</span></span>. 
+ 最后，我们在全映射之上定义【偏映射】。元素类型为 <span class="inlinecode"><span class="id" title="var">A</span></span> 的偏映射
+    就是元素类型为 <span class="inlinecode"><span class="id" title="var">option</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span>、默认元素为 <span class="inlinecode"><span class="id" title="var">None</span></span> 的全映射。 
 </div>
 <div class="code">
 
@@ -414,7 +382,7 @@ When we use maps in later chapters, we'll need several fundamental
 </div>
 
 <div class="doc">
-We introduce a similar notation for partial maps: 
+我们为偏映射引入类似的记法： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Notation</span> <a id="79e346e151f2da51bbfb94360002b798" class="idref" href="#79e346e151f2da51bbfb94360002b798"><span class="id" title="notation">&quot;</span></a>x '<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span>' v ';' m" := (<a class="idref" href="Maps.html#update"><span class="id" title="definition">update</span></a> <span class="id" title="var">m</span> <span class="id" title="var">x</span> <span class="id" title="var">v</span>)<br/>
@@ -422,7 +390,7 @@ We introduce a similar notation for partial maps:
 </div>
 
 <div class="doc">
-We can also hide the last case when it is empty. 
+当最后一种情况为空时，我们也可以隐藏它。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Notation</span> <a id="819be4dc49a8dae2dc0d3d5326586385" class="idref" href="#819be4dc49a8dae2dc0d3d5326586385"><span class="id" title="notation">&quot;</span></a>x '<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>&#x22A2;</span><span style='font-size:90%;'>&gt;</span></span></span></span>' v" := (<a class="idref" href="Maps.html#update"><span class="id" title="definition">update</span></a> <a class="idref" href="Maps.html#empty"><span class="id" title="definition">empty</span></a> <span class="id" title="var">x</span> <span class="id" title="var">v</span>)<br/>
@@ -432,8 +400,7 @@ We can also hide the last case when it is empty.
 </div>
 
 <div class="doc">
-We now straightforwardly lift all of the basic lemmas about total
-    maps to partial maps.  
+现在我们把关于全映射的所有基本引理直接提升到偏映射。 
 </div>
 <div class="code">
 
@@ -460,9 +427,8 @@ We now straightforwardly lift all of the basic lemmas about total
 </div>
 
 <div class="doc">
-The <span class="inlinecode"><span class="id" title="var">update_eq</span></span> lemma is used very often in proofs.  Adding it to
-    Rocq's global "hint database" allows proof-automation tactics such
-    as <span class="inlinecode"><span class="id" title="tactic">auto</span></span> to find it. 
+<span class="inlinecode"><span class="id" title="var">update_eq</span></span> 引理在证明中用得非常多。把它加入 Rocq 的全局
+    「提示数据库」，能让 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 等证明自动化策略找到它。 
 </div>
 <div class="code">
 #[<span class="id" title="var">global</span>] <span class="id" title="keyword">Hint</span> <span class="id" title="keyword">Resolve</span> <span class="id" title="var">update_eq</span> : <span class="id" title="var">core</span>.<br/><hr class='doublespaceincode'/>
@@ -517,9 +483,8 @@ The <span class="inlinecode"><span class="id" title="var">update_eq</span></span
 </div>
 
 <div class="doc">
-One last thing: For partial maps, it's convenient to introduce a
-    notion of map inclusion, stating that all the entries in one map
-    are also present in another: 
+最后一件事：偏映射还有一个方便的「包含」概念。它说的是：
+    一个映射中的所有条目，也出现在另一个映射中： 
 </div>
 <div class="code">
 
@@ -528,7 +493,7 @@ One last thing: For partial maps, it's convenient to introduce a
 </div>
 
 <div class="doc">
-We can then show that map update preserves map inclusion, that is: 
+然后可以说明：映射更新保持这种包含关系。即： 
 </div>
 <div class="code">
 
@@ -555,15 +520,13 @@ We can then show that map update preserves map inclusion, that is:
 </div>
 
 <div class="doc">
-This property is quite useful for reasoning about languages with
-    variable binding -- e.g., the Simply Typed Lambda Calculus, which
-    we will see in <i>Programming Language Foundations</i>, where maps are
-    used to keep track of which program variables are defined in a
-    given scope. 
+这一性质对论证带变量绑定的语言很有用。例如《程序语言基础》
+    中的简单类型 lambda 演算：那里用映射跟踪给定作用域中
+    定义了哪些程序变量。 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-06-19&nbsp;18:13&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-11-26&nbsp;07:18&nbsp;*)</span><br/>
 </div>
 </div>
 
