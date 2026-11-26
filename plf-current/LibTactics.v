@@ -1,4 +1,4 @@
-(** * LibTactics：一批便利的通用策略 *)
+(** * LibTactics: 一批便利的通用策略 *)
 
 (* 本章由 Arthur Charguéraud 维护 *)
 
@@ -4955,4 +4955,4 @@ End LibTacticsCompatibility.
 Open Scope nat_scope.
 
 
-(* 2026-11-26 07:19 *)
+(* 2026-11-26 15:07 *)

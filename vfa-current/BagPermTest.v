@@ -249,4 +249,4 @@ idtac "---------- bag_perm ---------".
 Print Assumptions bag_perm.
 Abort.
 
-(* 2026-11-26 07:23 *)
+(* 2026-11-26 15:12 *)

@@ -44,7 +44,7 @@ int triang(int n) {
 
 在文件 [triang2.c] 中，函数 [push_increasing] 与
 [pop_and_add] 与 [Verif_stack] 中的完全相同。
-它们是模块的_内部_函数，不导出。
+它们是模块的【内部】函数，不导出。
 在典型的 C 程序中，通常会把这些函数声明为 _static_
 以限制可见性。但这里我们不这样做，原因有二：
  - 我们将使用 VSU 的规约设施在证明中强制局部性；
@@ -85,7 +85,7 @@ Section TriangASI.
   使用了 [mem_mgr]。 *)
 Variable M: MallocFreeAPD.
 
-(** 尽管本模块的_实现_使用了 StackAPD，
+(** 尽管本模块的【实现】使用了 StackAPD，
   那种使用完全是内部的，
   不必在外层接口规约中提及。 *)
 
@@ -147,4 +147,4 @@ Check TriangASI.  (*   : MallocFreeAPD -> funspecs *)
 (* ================================================================= *)
 (** ** 下一章：[Spec_stdlib] *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

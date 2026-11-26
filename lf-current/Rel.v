@@ -230,8 +230,7 @@ Proof.
 (* ----------------------------------------------------------------- *)
 (** *** 对称关系与反对称关系 *)
 
-(** 若 [R a b] 蕴含 [R b a]，则关系 [R] 是【对称关系|
-    Symmetric Relation】。 *)
+(** 若 [R a b] 蕴含 [R b a]，则关系 [R] 是【对称关系|Symmetric Relation】。 *)
 
 Definition symmetric {X: Type} (R: relation X) :=
   forall a b : X, (R a b) -> (R b a).
@@ -269,8 +268,7 @@ Proof.
 (* ----------------------------------------------------------------- *)
 (** *** 等价关系 *)
 
-(** 若一个关系是自反、对称且传递的，则它是【等价关系|
-    Equivalence Relation】。  *)
+(** 若一个关系是自反、对称且传递的，则它是【等价关系|Equivalence Relation】。 *)
 
 Definition equivalence {X:Type} (R: relation X) :=
   (reflexive R) /\ (symmetric R) /\ (transitive R).
@@ -278,8 +276,8 @@ Definition equivalence {X:Type} (R: relation X) :=
 (* ----------------------------------------------------------------- *)
 (** *** 偏序关系与预序关系 *)
 
-(** 若一个关系是自反、【反】对称且传递的，则它是【偏序关系|
-    Partial Order】。在 Rocq 标准库中，它就叫 order。 *)
+(** 若一个关系是自反、【反】对称且传递的，则它是【偏序关系|Partial Order】。
+    在 Rocq 标准库中，它就叫 order。 *)
 
 Definition order {X:Type} (R: relation X) :=
   (reflexive R) /\ (antisymmetric R) /\ (transitive R).
@@ -383,4 +381,4 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-11-26 07:18 *)
+(* 2026-11-26 15:06 *)

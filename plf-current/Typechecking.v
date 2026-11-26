@@ -1,8 +1,8 @@
-(** * Typechecking：STLC 的类型检查器 *)
+(** * Typechecking: STLC 的类型检查器 *)
 
 (** STLC 的 [has_type] 关系定义了一个项（在某个语境下）属于某个类型
     是什么意思。但它本身并没有给出一个【算法|Algorithm】来
-    _检查_ 一个项是否【良型|Well-Typed】。
+    【检查】 一个项是否【良型|Well-Typed】。
 
     幸运的是，定义 [has_type] 的规则是【语法导向|Syntax Directed】的：
     对语言的每一种语法形式，恰有一条规则可用于为该形式的项赋予类型。
@@ -668,4 +668,4 @@ Import StepFunction.
 End StlcImpl.
 (** [] *)
 
-(* 2026-11-26 07:19 *)
+(* 2026-11-26 15:07 *)

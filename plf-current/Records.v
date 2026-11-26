@@ -1,4 +1,4 @@
-(** * 记录体：为 STLC 添加记录体 *)
+(** * Records: 记录体：为 STLC 添加记录体 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From Stdlib Require Import Strings.String.
@@ -412,7 +412,7 @@ Hint Constructors has_type : core.
     （特别是用 [apply] 而非 [eapply]）。
     然后再考虑用自动化压缩它。
 
-    在开始证明_任何东西_之前，先确保你理解它在说什么。 :-) *)
+    在开始证明【任何东西】之前，先确保你理解它在说什么。 :-) *)
 
 Lemma typing_example_2 :
   <{ empty |-- (\a : ( i1 : (A -> A) :: i2 : (B -> B) :: nil), a --> i2)
@@ -647,8 +647,8 @@ Qed.
 (* ----------------------------------------------------------------- *)
 (** *** 保型性 *)
 
-(** 如前所述，我们通过对项 t 归纳来证明【替换引理|Substitution
-    Lemma】。与 StlcProp.v 中的证明相比，唯一的新情形是 rcons。
+(** 如前所述，我们通过对项 t 归纳来证明【替换引理|Substitution Lemma】。
+    与 StlcProp.v 中的证明相比，唯一的新情形是 rcons。
     对于此情形，我们必须多做一点工作，来表明对一个项做替换不改变
     它是否为记录项。 *)
 
@@ -725,4 +725,4 @@ Qed.
 
 End STLCExtendedRecords.
 
-(* 2026-11-26 07:19 *)
+(* 2026-11-26 15:07 *)

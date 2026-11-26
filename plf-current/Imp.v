@@ -16,8 +16,8 @@
 
 (** 我们在此集中定义 Imp 的【语法|Syntax】和【语义|Semantics】。
     以后在《编程语言基础》（《Software Foundations》第 2 卷）中，
-    我们会发展【程序等价|Program Equivalence】理论，并引入【霍尔逻辑|Hoare
-    Logic】。它是推理指令式程序的一种流行逻辑。 *)
+    我们会发展【程序等价|Program Equivalence】理论，并引入【霍尔逻辑|Hoare Logic】。
+    它是推理指令式程序的一种流行逻辑。 *)
 
 Set Warnings "-notation-overridden".
 From Stdlib Require Import Bool.
@@ -60,8 +60,8 @@ Inductive bexp : Type :=
   | BNot (b : bexp)
   | BAnd (b1 b2 : bexp).
 
-(** 在本章中，我们会基本略去从程序员实际书写的【具体语法|Concrete
-    Syntax】到这些抽象语法树的翻译过程。
+(** 在本章中，我们会基本略去从程序员实际书写的【具体语法|Concrete Syntax】
+    到这些抽象语法树的翻译过程。
     例如，把字符串 ["1 + 2 * 3"] 翻译成 AST
 
       APlus (ANum 1) (AMult (ANum 2) (ANum 3)).
@@ -1891,4 +1891,4 @@ End BreakImp.
 
     [] *)
 
-(* 2026-11-26 07:19 *)
+(* 2026-11-26 15:07 *)

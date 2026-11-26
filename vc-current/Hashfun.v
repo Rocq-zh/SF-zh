@@ -287,7 +287,7 @@ End FunTable.
   而非常数时间。[Znth i al] 的耗时与 [i] 成正比。
   这没关系。我们并不把 [hashtable_get] 与
   [hashtable_incr] 当成真正的实现；
-  它们只是 C 中快速实现的_函数模型_。 *)
+  它们只是 C 中快速实现的【函数模型】。 *)
 
 Module IntHashTable <: COUNT_TABLE.
  Definition hashtable_invariant (cts: hashtable_contents) : Prop :=
@@ -329,4 +329,4 @@ Proof.
 
 End IntHashTable.
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

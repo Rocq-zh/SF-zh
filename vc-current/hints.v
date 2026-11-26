@@ -51,4 +51,4 @@ Ltac vc_special_hint :=
 
 Ltac hint_special ::=  try vc_special_hint.
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

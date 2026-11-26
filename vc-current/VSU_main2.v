@@ -56,7 +56,7 @@ Time Definition stacktriangVSU1 := ltac:(linkVSUs
    [stacktriangVSU1] 的【导出|Exports】列表
    以得到 [stacktriangVSU]。我们用
    [privatizeExports] 做到了这一点。
-   但有时人们还_想_用别的方式限制 Exports 列表：
+   但有时人们还【想】用别的方式限制 Exports 列表：
    用 funspec_sub 弱化某些【函数规约|funspec】，
    提供更多抽象，给客户更少的信息。
 
@@ -150,4 +150,4 @@ Proof. proveWholeProgSafe. Qed.
 
 Eval red in WholeProgSafeType WholeComp tt.
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

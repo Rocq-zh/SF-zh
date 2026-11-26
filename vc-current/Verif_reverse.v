@@ -68,8 +68,8 @@ Fixpoint listrep (sigma: list val) (p: val) : mpred :=
   那么地址 [p] 处有一个分量为 [(h,y)] 的 cons 单元。
   这个 cons 单元由 [data_at Tsh t_list (h,y) p] 描述。
   与它分离地，在地址 [y] 处有列表其余部分的表示，
-  即 [listrep hs y]。[listrep (h::hs) p] 的【内存足迹|Memory
-  Footprint】包含地址 [p] 处的第一个 cons 单元，
+  即 [listrep hs y]。[listrep (h::hs) p] 的【内存足迹|Memory Footprint】
+  包含地址 [p] 处的第一个 cons 单元，
   以及从地址 [y] 开始的其余 cons 单元。
 
   但如果 [sigma] 是 [nil]，那么 [p] 就是【空指针|Null Pointer】，
@@ -79,7 +79,7 @@ Fixpoint listrep (sigma: list val) (p: val) : mpred :=
 
   因为 [!!P]（对命题 [P]）不指定任何足迹
   （无论空与否），我们不用分离合取 [*] 把它与 [emp] 结合。
-  [!!P] 没有可供分离的_空间_【规约|Specification】。
+  [!!P] 没有可供分离的【空间】【规约|Specification】。
   相反，我们使用普通合取 [&&]。
 
  现在，我们想阻止 [simpl] 策略自动展开 [listrep]。
@@ -181,7 +181,7 @@ Lemma listrep_local_facts:
    !! (is_pointer_or_null p /\ (p=nullval <-> sigma=nil)).
 
 (** 对每个空间谓词 [Definition f(_): mpred]，
-  都应当有_一条_「局部事实」，即形如
+  都应当有【一条】「局部事实」，即形如
   [f(_) |-- !! _] 的引理。右侧放上你能从 [f(_)]
   导出的所有命题。在本例中，我们知道：
   - [p] 要么是指针要么是空值（它绝不会是 [Vundef]、
@@ -264,7 +264,7 @@ Qed.
 (* ----------------------------------------------------------------- *)
 (** *** 有效指针与 [valid_pointer] 提示数据库 *)
 
-(** 在 C 语言中，只有当 [p] 是_有效指针_时，
+(** 在 C 语言中，只有当 [p] 是【有效指针】时，
     你才能做 [p!=NULL] 或 [p==q] 这样的指针比较。
     也就是说，[p] 要么是 NULL，要么确实指向某个已分配对象之内。
     证明 [p] 有效的一种方式是，例如，
@@ -384,7 +384,7 @@ start_function.
 
 forward.  (* w = NULL; *)
 
-(** 新的 [semax] 判断针对的是命令 [w=NULL] _之后_
+(** 新的 [semax] 判断针对的是命令 [w=NULL] 【之后】
   的函数体其余部分。这个 [semax] 的前置条件
   实际上是 [w=NULL] 语句的后置条件。
   它很像 [w=NULL] 的前置条件，但包含额外的 LOCAL 事实
@@ -663,7 +663,7 @@ Proof.
 Qed.
 
 (** 事实上，即使性质 [x<>y] 也不够强！我们需要
-  知道 [x] 不与记录 [y] 的_任何字段_重叠。
+  知道 [x] 不与记录 [y] 的【任何字段】重叠。
   例如（用 C 记号）[x != &(y->tail)] 与 [&(x->tail) != y]。
   否则，当存入 [y->tail] 时，我们就无法知道 [x->head]
   没有被改动。
@@ -746,4 +746,4 @@ Abort.
   分离逻辑对推理这些结构的更新必不可少。
   可验证 C 的 SEP 子句确保其所有合取项之间的分离。 *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

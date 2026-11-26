@@ -20,7 +20,7 @@ From LF Require Export Logic.
 (** 【考拉兹猜想|Collatz Conjecture】是数论中一个著名的开放问题。
 
     陈述很简单。先在自然数上定义函数 [csf]
-    （[csf] 即「【考拉兹步骤函数|Collatz Step Function」）： *)
+    （[csf] 即「【考拉兹步骤函数|Collatz Step Function】」）： *)
 
 Fixpoint div2 (n : nat) : nat :=
   match n with
@@ -50,8 +50,8 @@ Fail Fixpoint reaches1_in (n : nat) : nat :=
   if n =? 1 then 0
   else 1 + reaches1_in (csf n).
 
-(** 这个定义在标准编程语言里能写。但 Rocq 的【终止检查器|Termination
-  Checker】会拒绝它：递归调用的实参 [csf n] 并不比 [n]「显然更小」。
+(** 这个定义在标准编程语言里能写。但 Rocq 的【终止检查器|Termination Checker】
+  会拒绝它：递归调用的实参 [csf n] 并不比 [n]「显然更小」。
 
   这限制并非毫无意义：Rocq 中的函数必须是【全函数|Total Function】，
   才能保证【逻辑一致性|Logical Consistency】。
@@ -1167,8 +1167,8 @@ End R.
 (** **** Exercise: 4 stars, advanced (subsequence)
 
     若第一个列表的所有元素都以相同顺序出现在第二个列表中（其间
-    可能夹有额外元素），则称一个列表是另一个列表的【子序列|
-    Subsequence】。例如，
+    可能夹有额外元素），则称一个列表是另一个列表的【子序列|Subsequence】。
+    例如，
 
       [1;2;3]
 
@@ -1274,8 +1274,7 @@ Theorem empty_relation_is_empty : forall n m, ~ empty_relation n m.
 
 (** 上面的许多示例都很简单，就 [ev] 的性质而言甚至有点人为设计。
     为更好体会归纳定义命题的威力，现在展示如何用它们建模
-    计算机科学中的一个经典概念：【正则表达式|Regular
-    Expressions】。 *)
+    计算机科学中的一个经典概念：【正则表达式|Regular Expressions】。 *)
 
 (* ================================================================= *)
 (** ** 定义 *)
@@ -1726,8 +1725,8 @@ Proof.
 (* ================================================================= *)
 (** ** 「弱」抽泵引理 *)
 
-(** 正则表达式理论中最早真正有趣的定理之一，是所谓的【抽泵引理|
-    Pumping Lemma】。非形式化地说：任何足够长的、匹配正则表达式
+(** 正则表达式理论中最早真正有趣的定理之一，是所谓的【抽泵引理|Pumping Lemma】。
+    非形式化地说：任何足够长的、匹配正则表达式
     [re] 的字符串 [s]，都可通过把 [s] 的某个中间部分重复任意多次
     来「抽泵」，从而产生同样匹配 [re] 的新字符串。为简单起见，
     本练习的定理比自动机理论课上通常陈述的稍弱，故名
@@ -2147,8 +2146,8 @@ Proof.
 
     这种使用 [reflect] 的方式由【SSReflect】推广，它是一个 Rocq
     库，曾用于形式化数学中的重要结果，包括四色定理和
-    Feit-Thompson 定理。SSReflect 这个名字代表【小规模反射|
-    Small-Scale Reflection】，即普遍使用反射，通过把小的证明步骤
+    Feit-Thompson 定理。SSReflect 这个名字代表【小规模反射|Small-Scale Reflection】，
+    即普遍使用反射，通过把小的证明步骤
     变成布尔计算来简化它们。 *)
 
 (* ################################################################# *)
@@ -2711,4 +2710,4 @@ Proof.
   (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-11-26 07:18 *)
+(* 2026-11-26 15:06 *)

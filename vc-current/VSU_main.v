@@ -5,7 +5,7 @@
   构成一个完整的经验证程序。
 
   在 VST 的分离逻辑中，[main()] 函数很特殊：
-  其前置条件的 SEP 子句包含_所有_模块的_所有_全局变量。
+  其前置条件的 SEP 子句包含【所有】模块的【所有】全局变量。
 
   在本例（stdlib/stack/triang/main）中这不太明显，
   因为这些模块都没有全局变量。但一般而言，
@@ -30,7 +30,7 @@
      Precondition: PROP ... LOCAL ... SEP(data_at ...; mem_mgr M gv; other_stuff)
 
   后置条件中的 [mem_mgr M gv] 与前置条件中的不同：
-  它表示空闲链表的_一个不同状态_
+  它表示空闲链表的【一个不同状态】
   （其中已移除一项）。
 
   在 VST 中验证任何程序时，main 的前置条件
@@ -80,17 +80,17 @@ Definition triangVSU := VSU_triang.TriangVSU M STACK.
 (** 每个 VSU 有
   - [Externs]：完全外部于整个 C 程序的函数。
                例如系统调用，以及我们不会在 VST 中证明的
-               汇编语言函数。这些函数的规约是_公理_。
+               汇编语言函数。这些函数的规约是【公理】。
                （但可参阅 Mansky 等人 2020 年的
                〈Connecting Higher-Order Separation Logic to a
                First-Order Outside World〉，看这些公理
                如何能在 Rocq 中作为定理被证明。）
-  - [Imports]：外部于_本_模块、但将在其他 VSU 中被证明的
+  - [Imports]：外部于【本】模块、但将在其他 VSU 中被证明的
                函数；[Imports] 列表说明我们对它们
                假定了哪些函数规约。
   - [Exports]：本模块导出的函数，
                其函数规约由证明保证。
-  - [G]：模块_内部_函数的函数规约。
+  - [G]：模块【内部】函数的函数规约。
          这些函数不导出，也不被其他模块使用。
          我们不必「公布」它们的函数规约；
          它们只为支持导出函数的 [semax_body] 证明而存在。
@@ -115,7 +115,7 @@ Definition stacktriangVSU1 := ltac:(linkVSUs stackVSU triangVSU).
 
 (** 链接 VSU 时，若 C=linkVSUs(A,B)，
    则 C 的 Imports 是 A 与 B 的 Imports 的并集，
-   _减去_ A 与 B 已定义的函数（以及 externs）。
+   【减去】 A 与 B 已定义的函数（以及 externs）。
    所以例如 newstack、push、pop 被 triangVSU 导入，
   但它们不在 stacktriangVSU 的 Imports 中，
    因为它们由 stackVSU 提供。
@@ -154,7 +154,7 @@ Eval hnf in VSU_Imports VSU_stdlib.MallocFreeVSU.  (* nil *)
 Eval hnf in VSU_Exports VSU_stdlib.MallocFreeVSU.  (* malloc, free, exit *)
 
 (** 这里学到一件事（读 VSU_stdlib.v 也能知道）：
-   malloc、free、exit 是_外部_函数。
+   malloc、free、exit 是【外部】函数。
    我们正在验证的整个 C 程序内并未实现它们。
    一旦 MallocFree 模块（stdlib.c）重新导出它们，
    客户（如 stackVSU）就把它们当作普通的 Imports 对待，
@@ -187,7 +187,7 @@ Eval simpl in VSU_Exports coreVSU.  (* triang *)
 Time Definition whole_prog := ltac:(QPlink_progs (QPprog prog) (VSU_prog coreVSU)).
 
 (** 关于 whole_prog 的要点是，
-   它包含每个全局变量的初始化器，_包括_ main。
+   它包含每个全局变量的初始化器，【包括】 main。
 
    [main] 的函数规约应有前置条件 [main_pre p z gv]，其中
   - [p] 是程序（例如链接在一起的所有 .c 文件）；
@@ -227,7 +227,7 @@ Locate f_main.  (* VC main2.f_main *)
    就像在任何模块中那样。  *)
 #[export] Instance Compspecs: compspecs. make_compspecs VC.main2.prog. Defined.
 
-(** 要在上面那些 [Require] 语句_之后_构造这个 [Instance]，
+(** 要在上面那些 [Require] 语句【之后】构造这个 [Instance]，
  这一点很重要；这样类型类解析找到的才是这个 [compspecs] 实例，
  而非 [VSU_stdlib.CompSpecs]、[VSU_stack.CompSpecs] 等。 *)
 
@@ -245,7 +245,7 @@ Definition Main_Gprog : funspecs := Main_imports ++ [main_spec].
 (* ################################################################# *)
 (** * body_main 的证明 *)
 
-(** [main] 的 [semax_body] 证明与其他证明_几乎_一样，
+(** [main] 的 [semax_body] 证明与其他证明【几乎】一样，
   只是在 [start_function] 之前我们执行
   [pose proof Core_VSU]。这向 [start_function] 发出信号：
   它可以使用 [Core_VSU] 中的 [mkInitPred] 引理
@@ -384,4 +384,4 @@ Eval red in (WholeProgSafeType WholeComp tt).
 (* ================================================================= *)
 (** ** 下一章：[VSU_stdlib2] *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

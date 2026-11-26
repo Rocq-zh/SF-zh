@@ -311,10 +311,10 @@ start_function.
   PROP ( )  LOCAL (temp _str str)  SEP (cstring sh s str))
 
  证明字符串处理函数时，先要决定一件事。
-  该函数是_抽象地_处理字符串，
+  该函数是【抽象地】处理字符串，
   还是下标访问数组、逐个查看字符？
-  - 若是抽象处理，我们_不_应展开 [cstring] 的定义。
-  - 若直接下标访问数组，就_必须_展开 [cstring]。
+  - 若是抽象处理，我们【不】应展开 [cstring] 的定义。
+  - 若直接下标访问数组，就【必须】展开 [cstring]。
   [strlen] 确实会读数组内容，
   所以我们先展开 [cstring]。*)
 unfold cstring in *.
@@ -355,12 +355,12 @@ forward_loop  (EX i : Z,
   - 32 位整数，[Int.int] 或简写 [int]
   - 64 位整数，[Int64.int]
   还有一个 C 中写作 [size_t] 的概念，
-  即_与指针同位数的整数类型_。
+  即【与指针同位数的整数类型】。
   它可能与 32 位 int 相同，也可能与 64 位 int 相同。
 
   CompCert 有推理 32 位整数的 [Int] 模块，
   也有推理 64 位整数的 Int64 模块；
-  同样地，它有推理_指针偏移_的 [Ptrofs] 模块。
+  同样地，它有推理【指针偏移】的 [Ptrofs] 模块。
   [Ptrofs] 与 [Int64] 或 [Int] 之一同构（但不相同），
   取决于布尔值 [Archi.ptr64]。 *)
 
@@ -380,7 +380,7 @@ Print Vptrofs. (* =
     于是 [_i] 是类型 [size_t] 的 C 变量，
   [i] 是类型 [Z] 的 Rocq 变量；
   [Vptrofs (Ptrofs.repr i)] 是 CompCert [val]，
-  把 [i] _表示_成 [val]。 *)
+  把 [i] 【表示】成 [val]。 *)
 
 assert (Example: Archi.ptr64=false ->
           forall n, Vptrofs (Ptrofs.repr n) = Vint (Int.repr n)). {
@@ -457,8 +457,8 @@ repeat_app'、app_Znth1、map_app、app_assoc、sublist_len_1。 *)
 (* ================================================================= *)
 (** ** data_at 不是单射的！
 
-    [Vundef] 值表示_未初始化_、_未定义_，
-   或_已定义但不关心_。考虑这条引理： *)
+    [Vundef] 值表示【未初始化】、【未定义】，
+   或【已定义但不关心】。考虑这条引理： *)
 Lemma data_at_Vundef_example:
   forall i n sh p,
     0 <= i < n ->
@@ -540,8 +540,8 @@ apply sepcon_derives.
 (** 第一个子目标用到 |-- 是自反的 *)
 apply derives_refl.
 -
-(** 第二个子目标用到：_任何_值都蕴含 Vundef。
-  更一般地，_任何_值都蕴含 CompCert 类型 t 的
+(** 第二个子目标用到：【任何】值都蕴含 Vundef。
+  更一般地，【任何】值都蕴含 CompCert 类型 t 的
   [default_val t]。 *)
 apply stronger_default_val.
 Qed.
@@ -561,7 +561,7 @@ Lemma body_strcpy: semax_body Vprog Gprog f_strcpy strcpy_spec.
 Proof.
 start_function.
 (** 这个函数下标访问字符串，
-  并非_抽象地_处理字符串，
+  并非【抽象地】处理字符串，
   所以必须展开 [cstring] 与 [cstringn]。 *)
 unfold cstring,cstringn in *.
 forward.
@@ -627,4 +627,4 @@ Lemma body_strcmp: semax_body Vprog Gprog f_strcmp strcmp_spec.
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

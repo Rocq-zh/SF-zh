@@ -282,4 +282,4 @@ Proof using.
   rewrite IHn1. extens. rew_istrue. nat_math.
 Qed.
 
-(* 2026-11-26 07:22 *)
+(* 2026-11-26 15:10 *)

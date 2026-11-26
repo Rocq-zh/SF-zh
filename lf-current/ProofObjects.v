@@ -1,4 +1,4 @@
-(** * 证明对象：柯里-霍华德对应 *)
+(** * ProofObjects: 证明对象：柯里-霍华德对应 *)
 
 Set Warnings "-notation-overridden,-notation-incompatible-prefix".
 From LF Require Export IndProp.
@@ -40,8 +40,8 @@ Inductive ev : nat -> Prop :=
     类型 [ev 0]」，也可以说「[ev_0] 是 [ev 0] 的一个证明」。 *)
 
 (** 类型与命题之间、[:] 作为「具有类型」与 [:] 作为「是……的证明」
-    或「是……的证据」之间的这种双关，称为【柯里-霍华德对应|
-    Curry-Howard Correspondence】。它提出逻辑世界与计算世界之间
+    或「是……的证据」之间的这种双关，称为【柯里-霍华德对应|Curry-Howard Correspondence】。
+    它提出逻辑世界与计算世界之间
     存在深刻联系：
 
                  命题  ~  类型
@@ -697,8 +697,8 @@ End EqualityPlayground.
     完全消除这种担忧是不可能的，但 Rocq 基于柯里-霍华德对应
     这一事实给了它坚实基础。
     因为命题只是类型、证明只是项，
-    检查一个所谓命题的证明是否有效，就等于对该项做【类型检查|Type
-    Checking】。类型检查器是相对小而直接的程序。
+    检查一个所谓命题的证明是否有效，就等于对该项做【类型检查|Type Checking】。
+    类型检查器是相对小而直接的程序。
     所以 Rocq 的「可信计算基」，即我们必须相信其正确运行的那部分代码，
     也很小。
 
@@ -829,8 +829,8 @@ Proof. (* FILL IN HERE *) Admitted.
     Proving in Computational Type Theory Using the Coq Proof
     Assistant, 2021 启发。 *)
 
-(** 命题外延性另一个或许令人惊讶的推论是它蕴含【证明无关性|Proof
-    Irrelevance】，后者断言一个命题的所有证明对象都相等。*)
+(** 命题外延性另一个或许令人惊讶的推论是它蕴含【证明无关性|Proof Irrelevance】，
+    后者断言一个命题的所有证明对象都相等。*)
 
 Definition proof_irrelevance : Prop :=
   forall (P : Prop) (pf1 pf2 : P), pf1 = pf2.
@@ -844,4 +844,4 @@ Theorem pe_implies_pi :
 Proof. (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-11-26 07:18 *)
+(* 2026-11-26 15:06 *)

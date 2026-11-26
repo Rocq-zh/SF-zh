@@ -12,12 +12,12 @@
   - 一个 Rocq 中的【可靠性|Soundness】证明。它保证：你为程序证明的
     任何性质，确实都在 C 源语言【操作语义|Operational Semantics】
     的任何执行中成立。而且，该证明与 CompCert 经验证的优化 C 编译器的
-    正确性证明_可复合_。于是，你还能获得关于汇编语言程序行为的保证。
+    正确性证明【可复合】。于是，你还能获得关于汇编语言程序行为的保证。
 
   【《软件基础》】这一卷教你如何使用可验证 C 与 VST-Floyd
   来证明 C 程序正确。在此过程中，你将学到一些关于
   【霍尔逻辑|Hoare Logic】与分离逻辑的关键概念。
-  本书_不_涵盖 VST 的可靠性证明（该证明在
+  本书【不】涵盖 VST 的可靠性证明（该证明在
   _Program Logics for Certified Compilers_ 一书中有所描述
   [Appel 2014] (in Bib.v)）。 *)
 
@@ -28,17 +28,17 @@
   以两个示例 C 程序演示：对一个数组求和，以及反转一个【链表|Linked List】。
   最好在 Rocq 中单步执行这两章来理解它们。这样你可以在每个阶段
   看到证明目标；仅在 HTML 中阅读它们收益较小。
-  这两章紧密跟随_Verifiable C 参考手册_[VC.pdf]的前 48 个小章。
+  这两章紧密跟随【Verifiable C 参考手册】[VC.pdf]的前 48 个小章。
   该手册随 VST 一起分发。你可以在随【《软件基础》】这一卷
   分发的副本中找到它。前两章没有习题。
 
-  【《软件基础》】的这一_可验证 C_卷是自足的，
+  【《软件基础》】的这一【可验证 C】卷是自足的，
   你无需到参考手册 [VC.pdf] 中查资料。
   但若要使用本教材所需之外的可验证 C 特性，
   [VC.pdf] 会非常有用。SEE ALSO（另见）一词提示了
   参考手册的哪些章节涵盖了本文讨论的特性。
 
-  其余 7 章_主要_是习题。最好的学习方法是亲自动手。
+  其余 7 章【主要】是习题。最好的学习方法是亲自动手。
   因此每一章都给出一个小 C 程序，并引导你自己去验证它。
   「压轴习题」是验证一个带【外链|External Chaining】的哈希表。 *)
 
@@ -128,7 +128,7 @@ Definition Vprog : varspecs.  mk_varspecs prog. Defined.
 (** *** 功能模型 *)
 
 (** 为证明 [sumarray.c] 的正确性，我们首先写出
-   对一个序列求和的_功能模型_。
+   对一个序列求和的【功能模型】。
    我们可以用列表折叠来表达一个整数列表中所有元素之和： *)
 
 Definition sum_Z : list Z -> Z := fold_right Z.add 0.
@@ -155,7 +155,7 @@ Qed.
 (** C 程序的【应用程序接口|Application Programmer Interface】（API）
    在其头文件中表达：函数原型与数据结构定义。
    它们解释如何调用各模块的功能。在可验证 C 中，
-   一份_API 规约_写成一系列_函数规约_
+   一份【API 规约】写成一系列【函数规约】
    （[funspec]），与函数原型相对应。 *)
 
 Definition sumarray_spec : ident * funspec :=
@@ -190,7 +190,7 @@ DECLARE _sumarray
   在断言 [PROP(P) LOCAL(Q) SEP(R)] 中，序列 [P] 中的
   命题都是 Rocq 类型 [Prop]。它们描述独立于程序状态而为真的东西。
   在上面的前置条件中，语句 [0 <= size <= Int.max_signed]
-  _恰好在变量 [size] 的量化范围之内_为真；
+  【恰好在变量 [size] 的量化范围之内】为真；
   该变量由 [WITH] 绑定，并贯穿 [PRE] 与 [POST] 断言。
 
   描述 C【局部变量|Local Variable】内容的 [LOCAL] 子句，
@@ -203,7 +203,7 @@ DECLARE _sumarray
     来描述局部变量（包括参数）的值。
 
   无论是 PARAMS、RETURN 还是 LOCAL，我们谈的都是
-  参数或局部变量中所包含的_值_。
+  参数或局部变量中所包含的【值】。
   一般而言，C 标量变量保存某种 [val] 类型的东西；
   该类型由 CompCert 定义为： *)
 Print val.
@@ -249,7 +249,7 @@ Print val.
 (** *** main() 的函数规约 *)
 
 (** [main] 的函数规约有一种特殊形式，我们在下文
-   名为_全局变量与 main_的章节中讨论。
+   名为【全局变量与 main】的章节中讨论。
    特别地，它的前置条件用 [main_pre] 定义。 *)
 Definition main_spec :=
  DECLARE _main
@@ -279,7 +279,7 @@ Definition main_spec :=
   [Int.repr (sum_Z contents)]。但如果所有 [s] 的和
   大于 2^32，以至于该和放不进 32 位有符号整数呢？
   那么 [Int.unsigned(Int.repr (sum_Z contents)) <> sum_Z contents]。
-  一般而言，要让关于 [Int.repr(x)] 的断言_有用_，
+  一般而言，要让关于 [Int.repr(x)] 的断言【有用】，
   还需要知道 [0 <= x <= Int.max_unsigned] 或
   [Int.min_signed <= x <= Int.max_signed]。
   [sumarray] 的调用者多半需要证明
@@ -365,7 +365,7 @@ start_function. (* 在 semax_body 证明的开头总是这样做 *)
        类型的语境；
   - [SH,H,H0]，恰好取自 [sumarray_spec] 前置条件的
        [PROP] 子句。
-  线上方还有两个_缩写_，
+  线上方还有两个【缩写】，
   [POSTCONDITION] 与 [MORE_COMMANDS]，下文讨论。 *)
 
 (* ----------------------------------------------------------------- *)
@@ -393,8 +393,8 @@ forward.  (* i = 0; *)
 
 (** 看当前证明目标的前置条件，即 [semax] 的第二个参数；
   它形如 [PROP(...) LOCAL(...) SEP(...)]。
-  该前置条件也是 [i=0;] 的_后置条件_。
-  它很像 [i=0;] 的_前置条件_，只有一处不同：
+  该前置条件也是 [i=0;] 的【后置条件】。
+  它很像 [i=0;] 的【前置条件】，只有一处不同：
   我们现在知道 [i] 等于 [0]。这在 [LOCAL] 部分
   表达为 [temp _i (Vint (Int.repr 0))]。 *)
 
@@ -417,7 +417,7 @@ About abbreviate.
 (*   Arguments A, x are implicit and maximally inserted  . . . *)
 
 (** 我们在这里看到，[abbreviate] 只是【恒等函数|Identity Function】，
-   它的_两个_参数都是隐式的！ *)
+   它的【两个】参数都是隐式的！ *)
 
 (** 要检视 MORE_COMMANDS 的实际内容，只需这样做： *)
 
@@ -577,7 +577,7 @@ Fail forward. (* x = a[i]
 (** 另见：VST.pdf 的 [assert_PROP] 一章
 
    证明 [Zlength contents = size] 所需的信息来自
-   当前 [semax] 目标的_前置条件_。在前置条件中，我们有
+   当前 [semax] 目标的【前置条件】。在前置条件中，我们有
 
    data_at sh (tarray tuint size) (map Vint (map Int.repr contents)) a
 
@@ -623,7 +623,7 @@ forward. (* i++; *)
 (** 另见：VC.pdf 第 18 章（_At the end of the loop body_） *)
 
 (** 我们已经到达循环体的末尾。
-   现在该证明_当前前置条件_蕴含该循环不变式。
+   现在该证明【当前前置条件】蕴含该循环不变式。
    该前置条件就是循环体的后置条件。 *)
  Exists (i+1).
  entailer!.
@@ -733,7 +733,7 @@ Qed.
   [semax_prog] 证明（下面 [prog_correct] 引理中）： *)
 
 #[export] Existing Instance NullExtension.Espec.
-(** 这是一个_类型类实例_。如果你不熟悉类型类，
+(** 这是一个【类型类实例】。如果你不熟悉类型类，
   不必担心，只把它当作可以忽略的「样板」。 *)
 
 (** 如果一个完整的 C 程序的所有函数都满足它们的 funspec，
@@ -756,4 +756,4 @@ Qed.
 
 (** 推荐：阅读 VC.pdf 第 23-49 章（直到_Pointer comparisons_） *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

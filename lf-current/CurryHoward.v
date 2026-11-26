@@ -1317,4 +1317,4 @@ End Propositional.
 
     See [Sørensen and Urzyczyn 2006] (in Bib.v) for a deeper exploration. *)
 
-(* 2026-11-26 07:18 *)
+(* 2026-11-26 15:06 *)

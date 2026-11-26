@@ -12,8 +12,7 @@
 
     - 让处理假设名不那么繁琐、也更可维护的新策略；
 
-    - 无需人工协助即可证明有限类别定理的【自动求解器|Automatic
-      Solver】；
+    - 无需人工协助即可证明有限类别定理的【自动求解器|Automatic Solver】；
 
     - 用 [auto] 策略做的【证明搜索|Proof Search】；以及
 
@@ -1728,4 +1727,4 @@ Definition manual_grade_for_nor_intuition : option (nat*string) := None.
 
     - Ltac 函数与 [match goal] *)
 
-(* 2026-11-26 07:18 *)
+(* 2026-11-26 15:06 *)

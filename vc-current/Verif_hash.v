@@ -689,7 +689,7 @@ void incr_list (struct cell **r0, char *s) {
   它满足 [listboxrep]、表示序列 [dl]；
   那么拼接后的堆片就在地址 [r] 处满足 [listboxrep]，
   表示序列 [(key,count)::dl]。
-  而且这对_任何_序列 [dl] 都成立。
+  而且这对【任何】序列 [dl] 都成立。
   于是程序可以随意改 [p->next] 的内容，
   也可以改序列中靠后的任何 [_next] 字段。 *)
 
@@ -764,11 +764,11 @@ Qed.
 (** **** Exercise: 4 stars, standard (body_incr_list) *)
 Lemma body_incr_list: semax_body Vprog Gprog f_incr_list incr_list_spec.
 Proof.
-(** 这个证明用「魔杖作框架」遍历_并更新_
+(** 这个证明用「魔杖作框架」遍历【并更新】
    一个（链表）数据结构。它比 body_get 中的
    魔杖作框架模式稍复杂；那个模式不更新结构。
    「带洞的数据结构」与「洞中放什么」照旧要用；
-   不同的是，带洞结构现在要能接受_未来_的填洞者，
+   不同的是，带洞结构现在要能接受【未来】的填洞者，
    而非此刻已在洞中的那个。
 
   关键引理是 [wand_refl_cancel_right]、
@@ -950,7 +950,7 @@ Goal (~ legal_nested_field (tarray (tptr tcell) 109) [ArraySubsc 109]).
 compute.  intuition congruence.
 Qed.
 
-(** C 里有时想要一个_恰好落在数组末尾_的指针。
+(** C 里有时想要一个【恰好落在数组末尾】的指针。
     给定 [struct cell *a[109]]，
     我们想要指针值 [ &a[109] ]。
     这是合法的，哪怕数组并不存在这一槽。
@@ -1146,4 +1146,4 @@ erewrite (wand_slice_array h (h+1) N _ (tptr tcell))
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

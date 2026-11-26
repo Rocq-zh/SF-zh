@@ -1616,4 +1616,4 @@ Proof using. (* FILL IN HERE *) Admitted.
     history of higher-order Separation Logic for higher-order programs may be
     found in the companion course notes, linked in the [Preface]. *)
 
-(* 2026-11-26 07:22 *)
+(* 2026-11-26 15:10 *)

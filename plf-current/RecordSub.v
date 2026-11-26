@@ -1,4 +1,4 @@
-(** * RecordSub：带记录体的子类型 *)
+(** * RecordSub: 带记录体的子类型 *)
 
 (** 在本章中，我们结合纯 STLC 的两个重要扩展：
     来自 [Records] 一章的【记录体|Record】，
@@ -602,10 +602,10 @@ Proof with eauto.
       right. destruct H1 as [t' Hstp].
       exists <{ i := t' :: tr}>...  Qed.
 
-(** _定理_ ：对任意项 [t] 和类型 [T]，若 [empty |-- t : T]，
+(** 【定理】 ：对任意项 [t] 和类型 [T]，若 [empty |-- t : T]，
     则 [t] 是值，或者对某个项 [t'] 有 [t --> t']。
 
-    _证明_ ：设 [t] 和 [T] 满足 [empty |-- t : T]。我们对给定的
+    【证明】 ：设 [t] 和 [T] 满足 [empty |-- t : T]。我们对给定的
     定型导出式归纳。
 
       - 定型导出式的最后一步是 [T_Abs] 或 [T_RNil] 的情形是直接的，
@@ -781,10 +781,10 @@ Proof with eauto.
     inversion HE; subst...
     eauto using step_preserves_record_tm.  Qed.
 
-(** _定理_ ：若 [t]、[t'] 是项，[T] 是类型，满足
+(** 【定理】 ：若 [t]、[t'] 是项，[T] 是类型，满足
      [empty |-- t : T] 且 [t --> t']，则 [empty |-- t' : T]。
 
-    _证明_ ：设 [t] 和 [T] 满足 [empty |-- t : T]。我们对该定型
+    【证明】 ：设 [t] 和 [T] 满足 [empty |-- t : T]。我们对该定型
      导出式的结构归纳，保持 [t'] 为一般情形。情形 [T_Abs] 和
      [T_RNil] 是空虚的，因为抽象和 [{}] 不会步进。情形 [T_Var]
      也是空虚的，因为语境为空。
@@ -835,4 +835,4 @@ Proof with eauto.
 
 End RecordSub.
 
-(* 2026-11-26 07:19 *)
+(* 2026-11-26 15:07 *)

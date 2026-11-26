@@ -97,7 +97,7 @@ Require Import VC.hints.  (* 为本教程导入特殊提示。 *)
 
   当然，malloc/free 库可以有别的方式「记住」[p]
   所指向的大小。所以它对 [malloc_token] 的表示
-  _不一定_ 是偏移 -1 处的一个字。
+  【不一定】 是偏移 -1 处的一个字。
   因此，malloc/free 库的【客户|Client】把 [malloc_token]
   当作一个【抽象谓词|Abstract Predicate】。
   下面是 malloc 与 free 的
@@ -137,7 +137,7 @@ Definition free_spec_example :=
     但别把那个 [malloc_token] 弄丢！
     稍后释放该对象时，你要把它交给 [free] 函数。
 
-    SEP 谓词 [data_at_ Ews t p] 是类型 [t] 的一个 _未初始化_
+    SEP 谓词 [data_at_ Ews t p] 是类型 [t] 的一个 【未初始化】
     结构体。它等价于 [data_at Ews t (default_val t) p]。
     [default_val] 基本上是充满 [Vundef] 值的结构体或数组。 *)
 
@@ -191,7 +191,7 @@ Lemma listrep_valid_pointer:
       +-----------+       +---------
 
  栈对象 [p] 指向一个头节点，该节点有一个字段 [top]
- （外加一个 malloc 令牌）；[top] 字段的 _内容_
+ （外加一个 malloc 令牌）；[top] 字段的 【内容】
  是指向某条链表的指针 [q]。 *)
 
 Definition stack (il: list Z) (p: val) :=
@@ -255,7 +255,7 @@ Definition Gprog : funspecs :=
 (* ================================================================= *)
 (** ** 函数体的证明 *)
 
-(** 一种_抽象数据类型_（ADT）是带有【表示|Representation】
+(** 一种【抽象数据类型】（ADT）是带有【表示|Representation】
   和一组【操作|Operation】的类型。
   ADT 的客户永远看不到表示，只调用操作。
   操作的实现则要直接操纵表示。
@@ -268,7 +268,7 @@ Definition Gprog : funspecs :=
   客户并不知道抽象列表 [il]
   在 C 数据结构中用单链表、双链表、数组
   还是其他数据结构表示。
-  客户 _绝不展开_ 定义 [stack]。
+  客户 【绝不展开】 定义 [stack]。
 
   操作 [newstack, push, pop] 用 C 实现，
   （本例中）直接操纵一条单链表。
@@ -299,4 +299,4 @@ start_function.
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

@@ -42,11 +42,11 @@ Require Import VC.Spec_stdlib.
   无法访问各个字段。
   这类文件应当用 API 函数 [newstack]、[push] 与 [pop]
   来创建与操作类型 <struct stack *> 的值。
-  C 程序无法精确_强制_这一点：客户端可以「作弊」，
+  C 程序无法精确【强制】这一点：客户端可以「作弊」，
   自行声明 <struct stack {...fields...}>，
   或把类型 <struct stack *> 的值强制转换为其他类型。
-  但在 VST 验证中，我们_可以_强制这种数据抽象，
-  办法是给出一个_抽象谓词声明_（APD）。 *)
+  但在 VST 验证中，我们【可以】强制这种数据抽象，
+  办法是给出一个【抽象谓词声明】（APD）。 *)
 
 Record StackAPD := {
   stackrep: list Z -> val -> mpred;
@@ -58,20 +58,20 @@ Record StackAPD := {
   作用相同：它是栈的分离逻辑表示关系。
   特别地，[stackrep il p] 是一个 [mpred]，
   表示「地址 p 处有一个表示序列 il 的数据结构」。
-  区别在于，我们不说明表示_是什么_，
+  区别在于，我们不说明表示【是什么】，
   只给出类型签名 [list Z -> val -> mpred]。
   此外，还要为该关系提供 [local_facts] 与
   [valid_pointer] 引理，正如 [Verif_stack] 中那样。
   不过这里我们把它们作为公理而非定理给出。
   这些内容打包进一个 Record，
-  即_抽象谓词声明_（APD）。
+  即【抽象谓词声明】（APD）。
   客户端无需知道数据结构究竟如何表示，
   即 stackrep 谓词的细节。 *)
 
 (** 若我们检查 [stackrep] 的类型，…… *)
 Check stackrep.  (* : StackAPD -> list Z -> val -> mpred
 
-    我们发现：给定一个_实例_ [S:StackAPD]，
+    我们发现：给定一个【实例】 [S:StackAPD]，
    [stackrep S] 就是类型 [list Z -> val -> mpred] 的关系。
   目前还没有实例。毕竟这是抽象数据类型，
   它的表示将由某个模块的实现提供，
@@ -164,4 +164,4 @@ Check StackASI.  (*   : MallocFreeAPD -> StackAPD -> funspecs *)
 (* ================================================================= *)
 (** ** 下一章：[Spec_triang] *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

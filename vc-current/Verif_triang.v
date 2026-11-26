@@ -69,7 +69,7 @@ Proof. intros. lia. Qed.
 Print Z.
 (* Inductive Z : Set := Z0 : Z | Zpos : positive -> Z | Zneg : positive -> Z
 
-    但我们通常更愿意对 [Z] 做_抽象_推理，
+    但我们通常更愿意对 [Z] 做【抽象】推理，
  使用 Rocq 库中的引理（由 Rocq 开发者
  从归纳定义证明而来）。
  从该归纳定义自动导出的 [Z] 归纳原理，
@@ -486,4 +486,4 @@ sep_apply (create_mem_mgr gv).
 (* FILL IN HERE *) Admitted.
 (** [] *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

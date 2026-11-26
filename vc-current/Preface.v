@@ -1,4 +1,4 @@
-(** * Preface *)
+(** * Preface: 前言 *)
 
 (* ################################################################# *)
 (** * 欢迎 *)
@@ -27,15 +27,13 @@
     并完成习题。）
 
     可验证 C 基于霍尔逻辑的一个 21 世纪版本，
-    称为【高阶非直谓并发分离逻辑|
-    Higher-Order Impredicative Concurrent Separation Logic】。
+    称为【高阶非直谓并发分离逻辑|Higher-Order Impredicative Concurrent Separation Logic】。
     回到 20 世纪。霍尔逻辑不擅长验证带【指针|Pointer】的
     数据结构，于是有了【分离逻辑|Separation Logic】。
     霍尔逻辑写【并发|Concurrent】程序很笨拙，
     于是有了【并发分离逻辑|Concurrent Separation Logic】。
     霍尔逻辑还处理不了高阶面向对象编程模式与函数闭包，
-    于是有了【高阶非直谓程序逻辑|
-    Higher-Order Impredicative Program Logic】。
+    于是有了【高阶非直谓程序逻辑|Higher-Order Impredicative Program Logic】。
 
     这本电子书是【《软件基础》】系列的第 5 卷。
     这个系列讲可靠软件的数学基础。
@@ -72,13 +70,13 @@
    注意：截至 2026 年 1 月，尚无针对 Rocq 9 的
    Rocq Platform 发行版。请按此处说明用 opam 安装。
 
-   _如果你使用 opam_，可按以下说明安装 Rocq 与 RocqIDE：
+   【如果你使用 opam】，可按以下说明安装 Rocq 与 RocqIDE：
      https://rocq-prover.org/opam-using.html
    然后继续执行：
-   - opam update   （_视需要_）
-   - opam install coq-vst.2.16 （_要花 30 分钟以上_）
+   - opam update   （【视需要】）
+   - opam install coq-vst.2.16 （【要花 30 分钟以上】）
 
-   _不装 CompCert clightgen_ 也能完成本卷习题。
+   【不装 CompCert clightgen】 也能完成本卷习题。
    但若你想改动并重新解析 .c 文件，
    或验证自己的 C 程序，请装上 CompCert，
    即那个经验证的优化 C 编译器。
@@ -119,7 +117,7 @@
 
        - 四星与五星：较难的习题（半小时起）。
 
-    _请不要在任何公开场所发布习题解答_：
+    【请不要在任何公开场所发布习题解答】：
     软件基础被广泛用于自学与大学课程。
 
     解答若唾手可得，它对课程的用处就大打折扣；
@@ -202,4 +200,4 @@ to install the properly configured clightgen outputs."
 "It is not necessary to have clightgen installed".
 Abort.
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

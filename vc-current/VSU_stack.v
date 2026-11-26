@@ -85,7 +85,7 @@ Require Import VC.stack2.
   一个程序的不同模块可能有不同的
   结构体与联合类型。不同模块即不同的 .c 文件，
   它们将来会被链接在一起。
-  这里我们处理_本_模块的 compspecs。
+  这里我们处理【本】模块的 compspecs。
   此处的 [prog] 实际上是 VC.stack2.prog。  *)
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 
@@ -186,11 +186,11 @@ Definition surely_malloc_spec :=
 Definition Stack_imports : funspecs := MallocFreeASI M.
 
 (** 模块的【私有|Privates】部分由局部定义函数的
-  函数规约组成；这些函数_不_导出给客户使用。 *)
+  函数规约组成；这些函数【不】导出给客户使用。 *)
 Definition Stack_private : funspecs := [surely_malloc_spec].
 
 (** 【内部|Internals】部分就是私有部分加上其余内部函数规约。
-  _如果_模块不重新导出任何导入的函数，
+  【如果】模块不重新导出任何导入的函数，
   它就等于私有部分加上【导出|Exports】部分，
   如下所示： *)
 Definition Stack_internals : funspecs := Stack_private ++ (StackASI M STACK).
@@ -246,13 +246,13 @@ forward_call (malloc_spec_sub M t) gv.
   所用的 Espec，因此可移植到任何 Espec。
   如果其中某些证明做了 I/O，情况就不是这样了。 *)
 
-(** 为了构造 StackVSU，我们首先定义它的_类型_，如下： *)
+(** 为了构造 StackVSU，我们首先定义它的【类型】，如下： *)
 Lemma StackVSU: VSU nil Stack_imports ltac:(QPprog stack2.prog)
                                            (StackASI M STACK) emp.
 (** 也就是说，
  - nil，本模块的【外部函数|Externs】；
  - [Stack_imports]，本模块的【导入|Imports】；
- - [prog]，本模块的_程序_，但由 [QPprog] 策略
+ - [prog]，本模块的【程序】，但由 [QPprog] 策略
    转换为 [QP.program]；
  - [StackASI]，本模块的导出；
  - [emp] 是全局变量说明符，因为该 stack 模块的实现
@@ -261,7 +261,7 @@ Lemma StackVSU: VSU nil Stack_imports ltac:(QPprog stack2.prog)
 
 (**  指定了 StackVSU 引理之后，我们现在来证明它。
   [mkVSU] 行有两个实参：C 程序（stack2.prog），
-  以及【内部|Internals】（未在 VSU 的_类型_中提及）。
+  以及【内部|Internals】（未在 VSU 的【类型】中提及）。
   随后，.c 文件中定义的每个函数体对应一个子目标。
   在每个子目标中，[solve_SF_internal] 用你已证明的
   相应 [semax_body] 引理解决目标。 *)
@@ -286,4 +286,4 @@ End Stack_VSU.
 (* ================================================================= *)
 (** ** 下一章：[VSU_triang] *)
 
-(* 2026-11-26 07:25 *)
+(* 2026-11-26 15:15 *)

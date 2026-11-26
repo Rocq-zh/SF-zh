@@ -1,4 +1,4 @@
-(** * StlcProp：STLC 的性质 *)
+(** * StlcProp: STLC 的性质 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From PLF Require Import Maps.
@@ -56,7 +56,7 @@ Theorem progress : forall t T,
   <{ empty |-- t \in T }> ->
   value t \/ exists t', t --> t'.
 
-(** _证明_：对 [|-- t \in T] 的【导出式|Derivation】作【归纳|Induction】。
+(** 【证明】：对 [|-- t \in T] 的【导出式|Derivation】作【归纳|Induction】。
 
     - 导出式的最后一条规则不可能是 [T_Var]，因为变量在空语境中
       永远不会良型。
@@ -198,7 +198,7 @@ Qed.
 (** ** 替换引理 *)
 
 (** 现在我们来到「归约保持类型」这一证明的概念核心，
-    即_替换_保持类型这一观察。 *)
+    即【替换】保持类型这一观察。 *)
 
 (** 形式化地，所谓【替换引理|Substitution Lemma】说的是：
     假设我们有一个带自由变量 [x] 的项 [t]，并且我们已在假设
@@ -219,7 +219,7 @@ Lemma substitution_preserves_typing : forall Gamma x U t v T,
     把它们组合起来；也可以先替换，再为 [ [x:=v] t ]
     赋予类型；两种方式结果相同。
 
-    _证明_：我们对 [t] 归纳地证明：对所有 [T] 与 [Gamma]，
+    【证明】：我们对 [t] 归纳地证明：对所有 [T] 与 [Gamma]，
     若 [x|->U; Gamma |-- t \in T] 且 [|-- v \in U]，
     则 [Gamma |-- [x:=v]t \in T]。
 
@@ -285,7 +285,7 @@ Proof.
       rewrite update_permute; auto.
 Qed.
 
-(** 上述引理陈述中的一个技术细节是：我们假设 [v] 在_空_语境中
+(** 上述引理陈述中的一个技术细节是：我们假设 [v] 在【空】语境中
     具有类型 [U]，换句话说，我们假设 [v] 是闭合的。
     （由于我们使用的是简单的、非【捕获避免|Capture Avoiding】
     的替换定义，把非闭合项替换进其他项是没有意义的。
@@ -320,7 +320,7 @@ Theorem preservation : forall t t' T,
   t --> t'  ->
   <{ empty |-- t' \in T }>.
 
-(** _证明_：对 [|-- t \in T] 的导出式归纳。
+(** 【证明】：对 [|-- t \in T] 的导出式归纳。
 
     - 我们可以立即排除 [T_Var]、[T_Abs]、[T_True] 与 [T_False]
       作为导出式的最后规则。这些情况下 [t] 都不能走一步。
@@ -380,7 +380,7 @@ Qed.
     【主体扩张|Subject Expansion】性质。该性质对那种语言不成立，
     对 STLC 也失败。也就是说，并非总有：若 [t --> t']
     且 [empty |-- t' \in T]，则 [empty |-- t \in T]。
-    请通过给出一个_不涉及条件表达式_的反例来表明这一点。 *)
+    请通过给出一个【不涉及条件表达式】的反例来表明这一点。 *)
 
 (* FILL IN HERE *)
 
@@ -402,7 +402,7 @@ Definition manual_grade_for_subject_expansion_stlc : option (nat*string) := None
 (** **** Exercise: 2 stars, standard, optional (type_soundness)
 
     把可进性与保型性放在一起，表明良型的项
-    _永远不会_到达【卡住|Stuck】状态。 *)
+    【永远不会】到达【卡住|Stuck】状态。 *)
 
 Definition stuck (t:tm) : Prop :=
   (normal_form step) t /\ ~ value t.
@@ -447,7 +447,7 @@ Proof.
     自由变量出现在项中这样的位置：
     该位置不在绑定同名变量的外层函数抽象作用域内。
 
-    更技术化地：变量 [x] 在项 _t_ 中_自由出现_，
+    更技术化地：变量 [x] 在项 _t_ 中【自由出现】，
     是指 [t] 含有 [x] 的某次出现，
     且该出现不在标记为 [x] 的抽象之下。
     例如：
@@ -481,7 +481,7 @@ Inductive appears_free_in (x : string) : tm -> Prop :=
 
 Hint Constructors appears_free_in : core.
 
-(** 项的_自由变量_就是在其中自由出现的变量。
+(** 项的【自由变量】就是在其中自由出现的变量。
     这给了我们另一种定义【闭合|Closed】项的方式，
     可以说更好的一种，因为它甚至适用于非良型的项。
     事实上，这才是「闭合」一词的标准定义。 *)
@@ -516,7 +516,7 @@ Lemma free_in_context : forall x t T Gamma,
    <{ Gamma |-- t \in T }> ->
    exists T', Gamma x = Some T'.
 
-(** _证明_：我们对 [x] 在 [t] 中自由出现的证明作归纳，
+(** 【证明】：我们对 [x] 在 [t] 中自由出现的证明作归纳，
     表明对所有语境 [Gamma]，若 [t] 在 [Gamma] 下良型，
     则 [Gamma] 为 [x] 赋予某个类型。
 
@@ -578,7 +578,7 @@ Lemma context_invariance : forall Gamma Gamma' t T,
      (forall x, appears_free_in x t -> Gamma x = Gamma' x) ->
      <{ Gamma' |-- t \in T }>.
 
-(** _证明_：对 [Gamma |-- t \in T] 的导出式归纳。
+(** 【证明】：对 [Gamma |-- t \in T] 的导出式归纳。
 
     - 若导出式的最后规则是 [T_Var]，则 [t = x] 且
       [Gamma x = T]。由假设 [Gamma' x = T] 也成立，
@@ -938,7 +938,7 @@ Proof.
 (* ================================================================= *)
 (** ** 技术定理 *)
 
-(** 下面的引理与之前_完全_一样证明。 *)
+(** 下面的引理与之前【完全】一样证明。 *)
 
 (** **** Exercise: 4 stars, standard (STLCArith.weakening) *)
 Lemma weakening : forall Gamma Gamma' t T,
@@ -974,4 +974,4 @@ Proof with eauto. (* FILL IN HERE *) Admitted.
 
 End STLCArith.
 
-(* 2026-11-26 07:19 *)
+(* 2026-11-26 15:07 *)

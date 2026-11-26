@@ -1,4 +1,4 @@
-(** * UseTactics：Rocq 策略库轻松入门 *)
+(** * UseTactics: Rocq 策略库轻松入门 *)
 
 (* 本章由 Arthur Chargueraud 编写并维护 *)
 
@@ -853,4 +853,4 @@ End ExamplesLets.
     请务必从下列地址获取最新版本：
     {https://www.chargueraud.org/softs/tlc/}. *)
 
-(* 2026-11-26 07:19 *)
+(* 2026-11-26 15:07 *)
