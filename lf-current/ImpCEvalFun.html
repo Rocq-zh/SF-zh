@@ -38,13 +38,13 @@
 
 <div class="paragraph"> </div>
 
- 在 <a href="Imp.html"><span class="inlineref">Imp</span></a> 一章中，我们看到：为 Imp 写表示求值的函数时，
-    朴素做法会遇到困难。当时的方案是把求值改成关系式定义。
-    本可选章节考察让函数式方法可行的策略。 
+ 在 <a href="Imp.html"><span class="inlineref">Imp</span></a> 一章中我们看到，若用朴素的方式为 Imp 定义表示求值的
+    函数，就会陷入困境。当时我们采用的方案，是把求值从函数式定义改为
+    关系式定义。本可选章节考察的是：怎样让函数式的方法也能奏效。 
 </div>
 
 <div class="doc">
-<a id="lab482"></a><h1 class="section">一个无法完成的求值器</h1>
+<a id="lab490"></a><h1 class="section">一个有缺陷的求值器</h1>
 
 </div>
 <div class="code">
@@ -83,7 +83,7 @@
 </div>
 
 <div class="doc">
-正如我们在 <a href="Imp.html"><span class="inlineref">Imp</span></a> 一章中指出的：在 ML 或 Haskell 这类传统
+正如我们在 <a href="Imp.html"><span class="inlineref">Imp</span></a> 一章中指出的：在 ML 或 Haskell 这类传统的
     函数式语言中，while 情形可以这样写：
 <pre>
     | while b<sub>1</sub> do c<sub>1</sub> end =&gt;
@@ -92,35 +92,34 @@
         else st
 </pre>
     Rocq 不接受这样的定义（<span class="inlinecode"><span class="id" title="var">Error</span>:</span> <span class="inlinecode"><span class="id" title="var">Cannot</span></span> <span class="inlinecode"><span class="id" title="var">guess</span></span>
-    <span class="inlinecode"><span class="id" title="var">decreasing</span></span> <span class="inlinecode"><span class="id" title="var">argument</span></span> <span class="inlinecode"><span class="id" title="keyword">of</span></span> <span class="inlinecode"><span class="id" title="keyword">fix</span></span>），因为该函数并不保证终止。
-    改动后的 <span class="inlinecode"><span class="id" title="var">ceval_step1</span></span> 若作用于 <span class="inlinecode"><span class="id" title="var">Imp.v</span></span> 中的 <span class="inlinecode"><span class="id" title="var">loop</span></span>，
-    将永不终止。Rocq 不只是函数式语言，还是一致的逻辑。
-    任何可能不终止的函数都需要被拒绝。
-    下面是一个无效(!)的 Rocq 程序，说明若允许不终止递归会出什么问题：
+    <span class="inlinecode"><span class="id" title="var">decreasing</span></span> <span class="inlinecode"><span class="id" title="var">argument</span></span> <span class="inlinecode"><span class="id" title="keyword">of</span></span> <span class="inlinecode"><span class="id" title="keyword">fix</span></span>），因为我们想定义的函数并不保证终止。
+    的确，改动后的 <span class="inlinecode"><span class="id" title="var">ceval_step1</span></span> 函数若作用于 <span class="inlinecode"><span class="id" title="var">Imp.v</span></span> 中的 <span class="inlinecode"><span class="id" title="var">loop</span></span> 程序，
+    将永不终止。Rocq 不只是函数式编程语言，也是一致的逻辑，
+    因此任何可能不终止的函数都必须被拒绝。下面这个无效(!)的
+    Rocq 程序展示了：若 Rocq 允许不终止的递归函数，会出什么问题：
 <pre>
      Fixpoint loop_false (n : nat) : False := loop_false n.
 </pre>
-    像 <span class="inlinecode"><span class="id" title="var">False</span></span> 这样的命题会变得可证
-    （例如 <span class="inlinecode"><span class="id" title="var">loop_false</span></span> <span class="inlinecode">0</span> 会是 <span class="inlinecode"><span class="id" title="var">False</span></span> 的证明）。
-    这将摧毁 Rocq 的逻辑一致性。
+    也就是说，像 <span class="inlinecode"><span class="id" title="var">False</span></span> 这样的命题会变得可证（例如 <span class="inlinecode"><span class="id" title="var">loop_false</span></span> <span class="inlinecode">0</span>
+    会成为 <span class="inlinecode"><span class="id" title="var">False</span></span> 的一个证明），这对 Rocq 的逻辑一致性将是一场灾难。
 
 <div class="paragraph"> </div>
 
-    由于它在所有输入上都不终止，<span class="inlinecode"><span class="id" title="var">ceval_step1</span></span> 的完整版本
-    无法在 Rocq 中写出。至少在没有额外技巧时不行…… 
+    因此，由于它并非在所有输入上都终止，<span class="inlinecode"><span class="id" title="var">ceval_step1</span></span> 的完整版本
+    无法在 Rocq 中写出，至少还得再加一个技巧才行…… 
 </div>
 
 <div class="doc">
-<a id="lab483"></a><h1 class="section">一个计步的求值器</h1>
+<a id="lab491"></a><h1 class="section">一个计步的求值器</h1>
 
 <div class="paragraph"> </div>
 
- 技巧是给求值函数传入一个【附加|Additional】参数，
-    告诉它该运行多久。非正式地说：求值器带着油箱里一定量的
-    「汽油」启动，允许它运行，直到按通常方式【终止】，
-    或者耗尽汽油。此时我们干脆停止求值，说最终结果是空内存。
-    （也可以说结果是耗尽汽油时的当前状态。
-    这无关紧要，因为无论哪种情况结果都是错的！） 
+ 我们需要一个技巧：给求值函数传入一个【附加|Additional】参数，
+    告诉它该运行多久。非正式地说，我们让求值器带着油箱里一定量的
+    「汽油」启动，允许它一直运行，直到它要么按通常方式【终止】，
+    要么耗尽汽油；此时我们干脆停止求值，说最终结果是空内存。
+    （我们也可以说，结果是耗尽汽油那一刻的当前状态。这无关紧要，
+    因为无论哪种情况，结果都是错的！） 
 </div>
 <div class="code">
 
@@ -150,16 +149,16 @@
 </div>
 
 <div class="doc">
-【注意】：很容易以为索引 <span class="inlinecode"><span class="id" title="var">i</span></span> 是在数「求值的步数」。
-    仔细看并非如此。例如在【串连|Sequencing】规则中，
-    同一个 <span class="inlinecode"><span class="id" title="var">i</span></span> 被传给两个递归调用。要理解 <span class="inlinecode"><span class="id" title="var">i</span></span> 究竟怎么处理，
-    才能做好下面的练习 <span class="inlinecode"><span class="id" title="var">ceval__ceval_step</span></span>。
+【注意】：人们很容易以为这里的索引 <span class="inlinecode"><span class="id" title="var">i</span></span> 数的是「求值步数」。
+    但仔细看就会发现并非如此：例如在【串连|Sequencing】规则中，
+    同一个 <span class="inlinecode"><span class="id" title="var">i</span></span> 会传给两个递归调用。弄清楚 <span class="inlinecode"><span class="id" title="var">i</span></span> 究竟是如何处理的，
+    对下面作为练习给出的 <span class="inlinecode"><span class="id" title="var">ceval__ceval_step</span></span> 的证明很重要。
 
 <div class="paragraph"> </div>
 
-    这个求值器有个缺陷：从结果无法判断，它是因程序正常终止，
-    还是因耗尽汽油而停。下一版返回 <span class="inlinecode"><span class="id" title="var">option</span></span> <span class="inlinecode"><span class="id" title="var">state</span></span> 而非 <span class="inlinecode"><span class="id" title="var">state</span></span>，
-    从而区分正常终止与异常终止。 
+    这个求值器有一点不太好：从结果里看不出它是因程序正常终止而停下，
+    还是因耗尽汽油而停下。下一版返回 <span class="inlinecode"><span class="id" title="var">option</span></span> <span class="inlinecode"><span class="id" title="var">state</span></span> 而非 <span class="inlinecode"><span class="id" title="var">state</span></span>，
+    以便区分正常终止与异常终止。 
 </div>
 <div class="code">
 
@@ -194,8 +193,8 @@
 </div>
 
 <div class="doc">
-可以引入一点辅助记法，藏起反复对可选状态做匹配的管道代码，
-    提高这个版本的可读性。 
+我们可以引入一点辅助记法，把反复对可选状态做匹配的那些管道代码
+    隐藏起来，从而提高这个版本的可读性。 
 </div>
 <div class="code">
 
@@ -248,9 +247,9 @@
 </div>
 
 <div class="doc">
-<a id="lab484"></a><h4 class="section">练习： 1 star，标准，可选 (pup_to_n)</h4>
- 编写一个 Imp 程序，把从 <span class="inlinecode">1</span> 到 <span class="inlinecode"><span class="id" title="var">X</span></span>（含端点，即 <span class="inlinecode">1</span> <span class="inlinecode">+</span> <span class="inlinecode">2</span> <span class="inlinecode">+</span> <span class="inlinecode">...</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">X</span></span>）
-   的数求和存入变量 <span class="inlinecode"><span class="id" title="var">Y</span></span>。确保你的解答满足随后的测试。 
+<a id="lab492"></a><h4 class="section">练习： 1 star，标准，可选 (pup_to_n)</h4>
+ 编写一个 Imp 程序，把从 <span class="inlinecode">1</span> 到 <span class="inlinecode"><span class="id" title="var">X</span></span>（含两端，即 <span class="inlinecode">1</span> <span class="inlinecode">+</span> <span class="inlinecode">2</span> <span class="inlinecode">+</span> <span class="inlinecode">...</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">X</span></span>）
+    的数加起来存入变量 <span class="inlinecode"><span class="id" title="var">Y</span></span>。确保你的解答能通过随后的测试。 
 </div>
 <div class="code">
 
@@ -269,8 +268,8 @@ Proof.&nbsp;reflexivity.&nbsp;Qed.<br/>
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab485"></a><h4 class="section">练习： 2 stars，标准，可选 (peven)</h4>
- 编写一个 <span class="inlinecode"><span class="id" title="var">Imp</span></span> 程序：当 <span class="inlinecode"><span class="id" title="var">X</span></span> 为偶数时把 <span class="inlinecode"><span class="id" title="var">Z</span></span> 置为 <span class="inlinecode">0</span>，
+<a id="lab493"></a><h4 class="section">练习： 2 stars，标准，可选 (peven)</h4>
+ 编写一个 <span class="inlinecode"><span class="id" title="var">Imp</span></span> 程序：若 <span class="inlinecode"><span class="id" title="var">X</span></span> 为偶数则把 <span class="inlinecode"><span class="id" title="var">Z</span></span> 置为 <span class="inlinecode">0</span>，
     否则置为 <span class="inlinecode">1</span>。用 <span class="inlinecode"><span class="id" title="var">test_ceval</span></span> 测试你的程序。 
 </div>
 <div class="code">
@@ -281,12 +280,12 @@ Proof.&nbsp;reflexivity.&nbsp;Qed.<br/>
 
 
 <div class="doc">
-<a id="lab486"></a><h1 class="section">关系求值与计步求值</h1>
+<a id="lab494"></a><h1 class="section">关系式求值与计步求值</h1>
 
 <div class="paragraph"> </div>
 
- 与算术和布尔表达式一样：两种求值的替代定义，
-    我们希望它们其实是同一回事。本节说明确实如此。 
+ 与算术表达式和布尔表达式一样，我们期望求值的两种替代定义
+    到头来其实是同一回事。本节说明确实如此。 
 </div>
 <div class="code">
 
@@ -303,7 +302,7 @@ Proof.&nbsp;reflexivity.&nbsp;Qed.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">generalize</span> <span class="id" title="tactic">dependent</span> <span class="id" title="var">st</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">generalize</span> <span class="id" title="tactic">dependent</span> <span class="id" title="var">c</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">i</span> <span class="id" title="keyword">as</span> [| <span class="id" title="var">i'</span> ].<br/><hr class='doublespaceincode'/>
-&nbsp;&nbsp;- <span class="comment">(*&nbsp;i&nbsp;=&nbsp;0，矛盾&nbsp;*)</span><br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;i&nbsp;=&nbsp;0&nbsp;--&nbsp;contradictory&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">c</span> <span class="id" title="var">st</span> <span class="id" title="var">st'</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">discriminate</span> <span class="id" title="var">H</span>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;- <span class="comment">(*&nbsp;i&nbsp;=&nbsp;S&nbsp;i'&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">c</span> <span class="id" title="var">st</span> <span class="id" title="var">st'</span> <span class="id" title="var">H</span>.<br/>
@@ -313,22 +312,22 @@ Proof.&nbsp;reflexivity.&nbsp;Qed.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;:=&nbsp;*)</span> <span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_Asgn"><span class="id" title="constructor">E_Asgn</span></a>. <span class="id" title="tactic">reflexivity</span>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;;&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="ImpCEvalFun.html#ceval_step"><span class="id" title="definition">ceval_step</span></a> <span class="id" title="var">st</span> <span class="id" title="var">c<sub>1</sub></span> <span class="id" title="var">i'</span>) <span class="id" title="var">eqn</span>:<span class="id" title="var">Heqr1</span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r<sub>1</sub>&nbsp;的求值正常终止&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;Evaluation&nbsp;of&nbsp;r<sub>1</sub>&nbsp;terminates&nbsp;normally&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_Seq"><span class="id" title="constructor">E_Seq</span></a> <span class="id" title="keyword">with</span> <span class="id" title="var">s</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHi'</span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">Heqr1</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHi'</span>. <span class="id" title="tactic">assumption</span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;否则矛盾&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;Otherwise&nbsp;--&nbsp;contradiction&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">discriminate</span> <span class="id" title="var">H<sub>1</sub></span>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;if&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="Imp.html#beval"><span class="id" title="definition">beval</span></a> <span class="id" title="var">st</span> <span class="id" title="var">b</span>) <span class="id" title="var">eqn</span>:<span class="id" title="var">Heqr</span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r&nbsp;为真&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r&nbsp;=&nbsp;true&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_IfTrue"><span class="id" title="constructor">E_IfTrue</span></a>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">Heqr</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHi'</span>. <span class="id" title="tactic">assumption</span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r&nbsp;为假&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r&nbsp;=&nbsp;false&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_IfFalse"><span class="id" title="constructor">E_IfFalse</span></a>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">Heqr</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHi'</span>. <span class="id" title="tactic">assumption</span>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="comment">(*&nbsp;while&nbsp;*)</span> <span class="id" title="tactic">destruct</span> (<a class="idref" href="Imp.html#beval"><span class="id" title="definition">beval</span></a> <span class="id" title="var">st</span> <span class="id" title="var">b</span>) <span class="id" title="var">eqn</span> :<span class="id" title="var">Heqr</span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r&nbsp;为真&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r&nbsp;=&nbsp;true&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="ImpCEvalFun.html#ceval_step"><span class="id" title="definition">ceval_step</span></a> <span class="id" title="var">st</span> <span class="id" title="var">c</span> <span class="id" title="var">i'</span>) <span class="id" title="var">eqn</span>:<span class="id" title="var">Heqr1</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{ <span class="comment">(*&nbsp;r<sub>1</sub>&nbsp;=&nbsp;Some&nbsp;s&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_WhileTrue"><span class="id" title="constructor">E_WhileTrue</span></a> <span class="id" title="keyword">with</span> <span class="id" title="var">s</span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">Heqr</span>.<br/>
@@ -336,18 +335,18 @@ Proof.&nbsp;reflexivity.&nbsp;Qed.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHi'</span>. <span class="id" title="tactic">rewrite</span> <span class="id" title="var">Heqr1</span>. <span class="id" title="tactic">reflexivity</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">IHi'</span>. <span class="id" title="tactic">assumption</span>. }<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{ <span class="comment">(*&nbsp;r<sub>1</sub>&nbsp;=&nbsp;None&nbsp;*)</span> <span class="id" title="tactic">discriminate</span> <span class="id" title="var">H<sub>1</sub></span>. }<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r&nbsp;为假&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;× <span class="comment">(*&nbsp;r&nbsp;=&nbsp;false&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">injection</span> <span class="id" title="var">H<sub>1</sub></span> <span class="id" title="keyword">as</span> <span class="id" title="var">H<sub>2</sub></span>. <span class="id" title="tactic">rewrite</span> &lt;- <span class="id" title="var">H<sub>2</sub></span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_WhileFalse"><span class="id" title="constructor">E_WhileFalse</span></a>. <span class="id" title="tactic">apply</span> <span class="id" title="var">Heqr</span>. <span class="id" title="keyword">Qed</span>.<br/>
 </div>
 </div>
 
 <div class="doc">
-<a id="lab487"></a><h4 class="section">练习： 4 stars，高级 (ceval_step__ceval_inf)</h4>
- 按通常模板写出 <span class="inlinecode"><span class="id" title="var">ceval_step__ceval</span></span> 的非形式化证明。
-    （对归纳定义的值做分类讨论时，模板与归纳证明相同，
+<a id="lab495"></a><h4 class="section">练习： 4 stars，高级 (ceval_step__ceval_inf)</h4>
+ 按通常的模板写出 <span class="inlinecode"><span class="id" title="var">ceval_step__ceval</span></span> 的非形式化证明。
+    （对归纳定义的值做分类讨论时，模板应当与归纳证明相同，
     只是没有归纳假设。）证明要把主要思想传达给人类读者，
-    不要逐字转写形式化证明的步骤。 
+    不要只是逐字转写形式化证明的步骤。 
 </div>
 <div class="code">
 
@@ -403,7 +402,7 @@ Proof.&nbsp;reflexivity.&nbsp;Qed.<br/>
 </div>
 
 <div class="doc">
-<a id="lab488"></a><h4 class="section">练习： 3 stars，标准，特别有用 (ceval__ceval_step)</h4>
+<a id="lab496"></a><h4 class="section">练习： 3 stars，标准，特别有用 (ceval__ceval_step)</h4>
  请完成以下证明。你会在几处用到 <span class="inlinecode"><span class="id" title="var">ceval_step_more</span></span>，
     以及关于 <span class="inlinecode">≤</span> 和 <span class="inlinecode"><span class="id" title="var">plus</span></span> 的一些基本事实。 
 </div>
@@ -431,12 +430,12 @@ Proof.&nbsp;reflexivity.&nbsp;Qed.<br/>
 </div>
 
 <div class="doc">
-<a id="lab489"></a><h1 class="section">再论求值的确定性</h1>
+<a id="lab497"></a><h1 class="section">再论求值的确定性</h1>
 
 <div class="paragraph"> </div>
 
- 利用关系式与计步定义给出相同求值这一事实，
-    我们可以更漂亮地证明：求值【关系】是【确定性|Determinism】的。 
+ 利用关系式定义与计步定义给出的求值相同这一事实，我们可以更漂亮地
+    证明求值【关系】是【确定性|Determinism】的。 
 </div>
 <div class="code">
 
@@ -459,7 +458,7 @@ Proof.&nbsp;reflexivity.&nbsp;Qed.<br/>
 </div>
 
 <br/>
-<span class="comment">(*&nbsp;2026-11-26&nbsp;15:54&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-03&nbsp;20:26&nbsp;*)</span><br/>
 </div>
 </div>
 

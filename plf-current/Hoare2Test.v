@@ -133,4 +133,4 @@ idtac "---------- minimum_correct ---------".
 Print Assumptions minimum_correct.
 Abort.
 
-(* 2026-11-26 15:55 *)
+(* 2026-12-03 20:27 *)

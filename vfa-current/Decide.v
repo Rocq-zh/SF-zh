@@ -503,4 +503,4 @@ simpl.
    it does.   Either of these two methods is a reasonable way of programming
    with proof.  *)
 
-(* 2026-11-26 15:59 *)
+(* 2026-12-03 20:32 *)

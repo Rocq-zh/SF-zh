@@ -1421,4 +1421,4 @@ Conjecture conditional_prop_example :
 (** The first version of this material was developed in collaboration
     with Nicolas Koh. *)
 
-(* 2026-11-26 16:03 *)
+(* 2026-12-03 20:37 *)

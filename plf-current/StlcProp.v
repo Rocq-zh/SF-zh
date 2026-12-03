@@ -974,4 +974,4 @@ Proof with eauto. (* 在这里填写 *) Admitted.
 
 End STLCArith.
 
-(* 2026-11-26 15:55 *)
+(* 2026-12-03 20:27 *)

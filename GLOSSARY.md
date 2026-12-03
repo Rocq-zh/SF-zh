@@ -110,7 +110,7 @@
 | Reflexivity                      | 自反性               |
 | Transitive                       | 传递                 |
 | Setoid                           | 广集                 |
-| Witness                          | 证据                 |
+| Witness                          | 见证                 |
 | Basic Connective                 | 基本联结词           |
 | Conjunction                      | 合取                 |
 | Introduce                        | 引入                 |
@@ -501,99 +501,124 @@
 | Flowchart Program                | 流程图程序           |
 | Binding-Time Improvement         | 绑定时间改进         |
 | Example                          | 示例                 |
-| Program Logic                 | 程序逻辑           |
-| Separation Logic              | 分离逻辑           |
-| Concurrent Separation Logic   | 并发分离逻辑       |
-| Functional Correctness        | 功能正确性         |
-| Static Analyzer               | 静态分析器         |
-| Safety                        | 安全性             |
-| Assertion Language            | 断言语言           |
-| Funspec                       | 函数规约           |
-| Abstract Predicate Declaration | 抽象谓词声明      |
-| Abstract Specification Interface | 抽象规约接口    |
-| Verified Software Unit        | 经验证软件单元     |
-| Functional Model              | 函数模型           |
-| Data Abstraction              | 数据抽象           |
-| Refinement                    | 精化               |
-| Locality                      | 局部性             |
-| Triangular Number             | 三角数             |
-| Resource                      | 资源               |
-| Foundational Soundness        | 基础可靠性         |
-| Abstract Data Type            | 抽象数据类型       |
-| Null-Terminated String       | 空字符结尾字符串   |
-| Memory Predicate             | 内存谓词           |
-| Ownership Share              | 所有权份额         |
-| Top Share                    | 最大份额           |
-| Share                        | 份额               |
-| Character                    | 字符               |
-| Byte                         | 字节               |
-| Lexicographic Order          | 字典序             |
-| Underspecification           | 规约不足           |
-| Hash Table                   | 哈希表             |
-| External Chaining            | 链地址法           |
-| Bucket                       | 桶                 |
-| Finite Mapping               | 有限映射           |
-| Count Table                  | 计数表             |
-| Magic Wand                   | 魔杖               |
-| Heaplet                      | 堆片               |
-| Data Structure With a Hole   | 带洞的数据结构     |
-| Frame                        | 框架               |
-| Field Compatible             | 字段相容           |
-| Address Arithmetic           | 地址算术           |
-| Occurrence Count             | 出现次数           |
-| Loop Test                    | 循环测试           |
-| Join Point                   | 汇合点             |
-| Boilerplate                  | 样板               |
-| Modular Integer              | 模整数             |
-| Subscript                    | 下标               |
-| Abstract Predicate Definition | 抽象谓词定义      |
-| Externs                      | 外部函数           |
-| Imports                      | 导入               |
-| Exports                      | 导出               |
-| Internals                    | 内部               |
-| Privates                     | 私有               |
-| Component                    | 组件               |
-| Initial Footprint             | 初始足迹           |
-| Free List                    | 空闲链表           |
-| External Oracle               | 外部神谕           |
-| Composite Specifications     | 复合类型规约       |
-| Abstract Syntax Tree          | 抽象语法树         |
-| Space Leak                   | 空间泄漏           |
-| Opaque Constant              | 不透明常量         |
-| Local State                  | 局部状态           |
-| Calling Convention           | 调用约定           |
-| Data Representation          | 数据表示           |
-| Verified Software Toolchain  | 已验证软件工具链   |
-| Entailment                   | 蕴含式             |
-| Spatial Assertion            | 空间断言           |
-| Forward Symbolic Execution   | 前向符号执行       |
-| Strongest Postcondition      | 最强后置条件       |
-| Memory Footprint             | 内存足迹           |
-| Address Anti-Aliasing        | 地址反别名         |
-| Valid Pointer                | 有效指针           |
-| Null Pointer                 | 空指针             |
-| Global Variable              | 全局变量           |
-| Local Variable               | 局部变量           |
-| Type-checking Condition      | 类型检查条件       |
-| Typeclass Instance           | 类型类实例         |
-| Application Programmer Interface | 应用程序接口  |
-| Overflow                     | 溢出               |
-| Abstract Predicate            | 抽象谓词           |
-| Function Specification        | 函数规约           |
-| Client                       | 客户               |
-| Representation                | 表示               |
-| Operation                    | 操作               |
-| List Segment                  | 列表段             |
-| Separating Implication        | 分离蕴含           |
-| Separating Conjunct           | 分离合取项         |
-| Adjoint Property              | 伴随性质           |
-| Right Adjoint                 | 右伴随             |
-| Universal Quantifier          | 全称量词           |
-| Verifiable C                  | 可验证 C           |
-| Transitivity                  | 传递性             |
-| Semantic Typing               | 语义定型           |
-| Syntactic Typing              | 语法定型           |
-| Redex                         | 可归约式           |
-| Logical Predicate             | 逻辑谓词           |
-| Environment                   | 环境               |
-| Value Interpretation          | 值解释             |
+| Program Logic                    | 程序逻辑             |
+| Separation Logic                 | 分离逻辑             |
+| Concurrent Separation Logic      | 并发分离逻辑         |
+| Functional Correctness           | 功能正确性           |
+| Static Analyzer                  | 静态分析器           |
+| Safety                           | 安全性               |
+| Assertion Language               | 断言语言             |
+| Funspec                          | 函数规约             |
+| Abstract Predicate Declaration   | 抽象谓词声明         |
+| Abstract Specification Interface | 抽象规约接口         |
+| Verified Software Unit           | 经验证软件单元       |
+| Functional Model                 | 函数模型             |
+| Data Abstraction                 | 数据抽象             |
+| Refinement                       | 精化                 |
+| Locality                         | 局部性               |
+| Triangular Number                | 三角数               |
+| Resource                         | 资源                 |
+| Foundational Soundness           | 基础可靠性           |
+| Abstract Data Type               | 抽象数据类型         |
+| Null-Terminated String           | 空字符结尾字符串     |
+| Memory Predicate                 | 内存谓词             |
+| Ownership Share                  | 所有权份额           |
+| Top Share                        | 最大份额             |
+| Share                            | 份额                 |
+| Character                        | 字符                 |
+| Byte                             | 字节                 |
+| Lexicographic Order              | 字典序               |
+| Underspecification               | 规约不足             |
+| Hash Table                       | 哈希表               |
+| External Chaining                | 链地址法             |
+| Bucket                           | 桶                   |
+| Finite Mapping                   | 有限映射             |
+| Count Table                      | 计数表               |
+| Magic Wand                       | 魔杖                 |
+| Heaplet                          | 堆片                 |
+| Data Structure With a Hole       | 带洞的数据结构       |
+| Frame                            | 框架                 |
+| Field Compatible                 | 字段相容             |
+| Address Arithmetic               | 地址算术             |
+| Occurrence Count                 | 出现次数             |
+| Loop Test                        | 循环测试             |
+| Join Point                       | 汇合点               |
+| Boilerplate                      | 样板                 |
+| Modular Integer                  | 模整数               |
+| Subscript                        | 下标                 |
+| Abstract Predicate Definition    | 抽象谓词定义         |
+| Externs                          | 外部函数             |
+| Imports                          | 导入                 |
+| Exports                          | 导出                 |
+| Internals                        | 内部                 |
+| Privates                         | 私有                 |
+| Component                        | 组件                 |
+| Initial Footprint                | 初始足迹             |
+| Free List                        | 空闲链表             |
+| External Oracle                  | 外部神谕             |
+| Composite Specifications         | 复合类型规约         |
+| Abstract Syntax Tree             | 抽象语法树           |
+| Space Leak                       | 空间泄漏             |
+| Opaque Constant                  | 不透明常量           |
+| Local State                      | 局部状态             |
+| Calling Convention               | 调用约定             |
+| Data Representation              | 数据表示             |
+| Verified Software Toolchain      | 已验证软件工具链     |
+| Entailment                       | 蕴含式               |
+| Spatial Assertion                | 空间断言             |
+| Forward Symbolic Execution       | 前向符号执行         |
+| Strongest Postcondition          | 最强后置条件         |
+| Memory Footprint                 | 内存足迹             |
+| Address Anti-Aliasing            | 地址反别名           |
+| Valid Pointer                    | 有效指针             |
+| Null Pointer                     | 空指针               |
+| Global Variable                  | 全局变量             |
+| Local Variable                   | 局部变量             |
+| Type-checking Condition          | 类型检查条件         |
+| Typeclass Instance               | 类型类实例           |
+| Application Programmer Interface | 应用程序接口         |
+| Overflow                         | 溢出                 |
+| Abstract Predicate               | 抽象谓词             |
+| Function Specification           | 函数规约             |
+| Client                           | 客户                 |
+| Representation                   | 表示                 |
+| Operation                        | 操作                 |
+| List Segment                     | 列表段               |
+| Separating Implication           | 分离蕴含             |
+| Separating Conjunct              | 分离合取项           |
+| Adjoint Property                 | 伴随性质             |
+| Right Adjoint                    | 右伴随               |
+| Universal Quantifier             | 全称量词             |
+| Verifiable C                     | 可验证 C             |
+| Transitivity                     | 传递性               |
+| Semantic Typing                  | 语义定型             |
+| Syntactic Typing                 | 语法定型             |
+| Redex                            | 可归约式             |
+| Logical Predicate                | 逻辑谓词             |
+| Environment                      | 环境                 |
+| Value Interpretation             | 值解释               |
+| Recursor                         | 递归器               |
+| Neutral Element                  | 单位元               |
+| Logical Directory                | 逻辑目录             |
+| Bullet                           | 标号                 |
+| Structurally Recursive           | 结构上递归           |
+| Outfix                           | 外缀                 |
+| Head                             | 表头                 |
+| Tail                             | 表尾                 |
+| Conditional Hypotheses           | 条件假设             |
+| Re-Generalize                    | 重新一般化           |
+| Higher-Order Function            | 高阶函数             |
+| Exception                        | 异常                 |
+| Trusted Computing Base           | 可信计算基           |
+| Incomplete                       | 不完备               |
+| Ring                             | 环                   |
+| Joker                            | 百搭                 |
+| Well-Typed Expression            | 良型表达式           |
+| Inductive Definition             | 归纳定义             |
+| Sanity Check                     | 健全性检查           |
+| Matches Regexes                  | 匹配正则表达式       |
+| Transitive Closure               | 传递闭包             |
+| Reflexive and Transitive Closure | 自反与传递闭包       |
+| Inductively Defined              | 归纳定义的           |
+| Inductive Type                   | 归纳类型             |
+| Equality Proposition             | 相等命题             |

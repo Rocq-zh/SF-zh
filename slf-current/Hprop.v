@@ -680,4 +680,4 @@ End Extensionality.
     had spotted the potential benefit of working with the separating
     conjunction. *)
 
-(* 2026-11-26 15:58 *)
+(* 2026-12-03 20:30 *)

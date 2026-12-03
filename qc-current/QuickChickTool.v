@@ -502,4 +502,4 @@ Definition compiles_correctly (e : exp) := (execute [] (compile e)) = [eval e]?.
     in [QuickChickInterface].
 *)
 
-(* 2026-11-26 16:03 *)
+(* 2026-12-03 20:37 *)

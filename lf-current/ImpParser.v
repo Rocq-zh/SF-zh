@@ -1,14 +1,16 @@
 (** * ImpParser: Rocq 中的词法分析与语法分析 *)
 
-(** [Imp.v] 展开 Imp 语言时，完全略去了具体语法问题：
-    程序员写下的 ASCII 字符串，如何翻译成由 [aexp]、[bexp] 与 [com]
-    定义的抽象语法树。本章用 Rocq 的函数式编程设施，构造一个简单的
-    词法分析器与解析器，补上故事的其余部分。 *)
+(** [Imp.v] 对 Imp 语言的阐述，完全略去了【具体语法|Concrete Syntax】
+    方面的问题：程序员可能写下的 ASCII 字符串，如何翻译成由数据类型
+    [aexp]、[bexp] 和 [com] 定义的【抽象语法树|Abstract Syntax Tree】。
+    本章借助 Rocq 的函数式编程设施，构造一个简单的词法分析器与解析器，
+    以展示故事的其余部分如何补全。 *)
 
 (** 并不需要理解这里的全部细节（因此解释相当简短，也没有练习）。
-    要点只是表明这件事做得到。代码可以浏览：大部分并不太复杂。
-    解析器依赖一些需要稍加辨认的「单子式」编程习语。
-    多数读者大概只想略读到末尾的 Examples 一节，抓住要点即可。 *)
+    要点只是表明这件事做得到。欢迎浏览这些代码：大部分并不太复杂，
+    只是解析器依赖一些「【单子式|Monadic】」编程习语，要辨认清楚可能
+    得费点功夫。不过多数读者大概只想直接翻到最后的示例一节，
+    抓住要点即可。 *)
 
 Set Warnings "-notation-overridden,-notation-incompatible-prefix".
 From Stdlib Require Import Strings.String.
@@ -110,7 +112,7 @@ Proof. reflexivity. Qed.
 (** ** 解析 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** 带错误信息的 option *)
+(** *** 带错误的 option *)
 
 (** 一个带错误信息的 [option] 类型： *)
 
@@ -121,7 +123,7 @@ Inductive optionE (X:Type) : Type :=
 Arguments SomeE {X}.
 Arguments NoneE {X}.
 
-(** 一点语法糖，让对 optionE 编写嵌套的 match 表达式更方便。 *)
+(** 一些语法糖，使针对 optionE 编写嵌套的 match 表达式更方便。 *)
 
 Notation "' p <- e1 ;; e2"
    := (match e1 with
@@ -158,7 +160,7 @@ Fixpoint many_helper {T} (p : parser T) acc steps xs :=
       many_helper p (t :: acc) steps' xs'
   end.
 
-(** 一个（按步数索引的）解析器，期望零个或多个 [p]： *)
+(** 一个（计步的）解析器，期望零个或多个 [p]： *)
 
 Definition many {T} (p : parser T) (steps : nat) : parser (list T) :=
   many_helper p [] steps.
@@ -261,7 +263,7 @@ with parseSumExp (steps:nat) (xs : list token)  :=
                 ' (e, rest') <-
                     firstExpect "-"
                                 (parseProductExp steps') xs ;;
-                    SomeE ( (false, e), rest'))
+                SomeE ( (false, e), rest'))
         steps' rest ;;
       SomeE (fold_left (fun e0 term =>
                           match term with
@@ -455,4 +457,4 @@ Example eg2 : parse "
       "x" := "z" }>.
 Proof. cbv. reflexivity. Qed.
 
-(* 2026-11-26 15:54 *)
+(* 2026-12-03 20:26 *)

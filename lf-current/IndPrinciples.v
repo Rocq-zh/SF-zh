@@ -2,8 +2,7 @@
 
 (** 每当我们声明一个新的 [Inductive] 数据类型时，Rocq 都会
      自动为该类型生成一个【归纳法则|Induction Principle】。
-     这条归纳法则与其他定理一样是一条定理：如果 [t] 是归纳定义的，
-     则对应的归纳法则被称为 [t_ind]。 *)
+     这条归纳法则本质上也是一条定理：若 [t] 是归纳定义的，则其对应的归纳法则被称为 [t_ind]。 *)
 
 Set Warnings "-notation-overridden".
 From LF Require Export ProofObjects.
@@ -26,7 +25,7 @@ Check nat_ind :
       - [P] 对 [0] 成立
       - 对任意 [n]，若 [P] 对 [n] 成立，则 [P] 对 [S n] 成立。 *)
 
-(** [induction] 策略只是一层薄封装，核心是执行 [apply t_ind]。
+(** [induction] 策略只是一层简单的封装，核心是执行 [apply t_ind]。
     为了更清楚地理解这一点，让我们试着不用 [induction]，
     直接用 [apply nat_ind] 来完成一些证明。
     例如，下面是我们在 [Induction] 一章中见过的某个定理的
@@ -40,7 +39,7 @@ Proof.
   - (* n = S n' *) simpl. intros n' IHn'. rewrite -> IHn'.
     reflexivity.  Qed.
 
-(** 这个证明与先前那个基本相同，只有几处细微差别。
+(** 这个证明与之前的证明基本一致，仅有几处细微差别。
 
     首先，在归纳步骤（[S] 情形）中，有些 [induction] 会自动
     完成的簿记工作（即 [intros]）须由我们手动做。
@@ -887,4 +886,4 @@ Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(* 2026-11-26 15:54 *)
+(* 2026-12-03 20:26 *)

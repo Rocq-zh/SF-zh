@@ -1,10 +1,10 @@
 (** * Rel: 关系的性质 *)
 
-(** 本章（较短且可选）介绍 Rocq 中二元关系的一些基本定义与定理。
-    关键定义会在用到之处再次出现，即 _Programming Language Foundations_
-    的 [Smallstep] 一章。已经熟悉这些内容的读者可以略过本章。
-    不过，关系也是练习 Rocq 基本推理的好题材。读完 [IndProp] 后再看
-    本章，或许会有收获。 *)
+(** 本章简短且可选，介绍 Rocq 中二元关系的一些基本定义与若干定理。
+    关键定义会在实际用到之处重现，即 _Programming Language Foundations_
+    的 [Smallstep] 一章。因此，已经熟悉这些想法的读者尽可略读或
+    跳过本章。不过，关系也是练习 Rocq 基本推理能力的好题材，所以在读完
+    [IndProp] 一章后马上看这些材料或许会有用。 *)
 
 Set Warnings "-notation-overridden".
 From LF Require Export IndProp.
@@ -12,21 +12,20 @@ From LF Require Export IndProp.
 (* ################################################################# *)
 (** * 关系 *)
 
-(** 集合 [X] 上的二元【关系|Relation】是一族由 [X] 的两个元素参数化的
-    命题，也就是关于 [X] 中元素对的命题。  *)
+(** 集合 [X] 上的二元【关系|Relation】是由 [X] 的两个元素参数化的一族
+    命题，也就是关于 [X] 中元素对的命题。 *)
 
 Definition relation (X: Type) := X -> X -> Prop.
 
-(** 有点令人困惑的是，Rocq 标准库把通用术语「relation」挪用给了
-    这一特定实例。为与标准库保持一致，我们也照做。因此从现在起，
-    Rocq 标识符 [relation] 总是指某个集合【上】的二元关系，
-    也就是该集合与自身之间的关系。而在普通数学英语中，
-    「relation」既可指这个特定概念，也可指更一般的关系。
-    后者指任意多个（可能不同的）集合之间的关系。讨论时的语境
-    应当让人清楚指的是哪一种。 *)
+(** 有点令人困惑的是，Rocq 标准库把通用术语「relation」挪用去专指这个
+    概念的一个特例。为与标准库保持一致，我们也照做。因此从今往后，
+    Rocq 标识符 [relation] 总是指某个集合【上】的二元关系（即该集合与
+    自身之间的关系）；而在普通数学英语中，「relation」既可指这个特定
+    概念，也可指更一般的概念，即任意多个（可能彼此不同的）集合之间的
+    关系。讨论时的语境总应让人清楚指的是哪一种。 *)
 
-(** [nat] 上的一个关系示例是 [le]，即小于或等于关系，
-    我们通常写作 [n1 <= n2]。 *)
+(** [nat] 上的一个示例关系是 [le]，即小于或等于关系，我们通常把它
+    写作 [n1 <= n2]。 *)
 
 Print le.
 (* ====> Inductive le (n : nat) : nat -> Prop :=
@@ -34,24 +33,23 @@ Print le.
            | le_S : forall m : nat, n <= m -> n <= S m *)
 Check le : nat -> nat -> Prop.
 Check le : relation nat.
-(** （为什么我们这样写，而非以 [Inductive le : relation nat...]
-    开头呢？因为我们想把第一个 [nat] 放在 [:] 的左侧，这能让 Rocq
-    为关于 [<=] 的推理生成一条更漂亮的归纳法则。） *)
+(** （为什么我们这样写，而没从 [Inductive le : relation nat...] 开始呢？
+    因为我们想把第一个 [nat] 放在 [:] 的左侧，这会让 Rocq 为关于 [<=]
+    的推理生成一条更漂亮的归纳法则。） *)
 
 (* ################################################################# *)
 (** * 基本性质 *)
 
-(** 上过本科离散数学课的人都知道，关于关系可说的很多。比如
-    关系的分类方式（如自反、传递等）；对某类关系普遍成立的
-    定理；从一种关系构造另一种关系的方式；等等。
-    例如…… *)
+(** 上过本科离散数学课的人都知道，关于关系一般可以说上很多，包括
+    给关系分类的方式（如自反、传递等）、能对某类关系普遍证明的定理、
+    由一种关系构造出另一种关系的手法，等等。例如…… *)
 
 (* ----------------------------------------------------------------- *)
 (** *** 偏函数 *)
 
-(** 若对每个 [x]，至多存在一个 [y] 使得 [R x y] 成立，则集合 [X]
-    上的关系 [R] 是一个【偏函数|Partial Function】：[R x y1]
-    与 [R x y2] 一起蕴含 [y1 = y2]。 *)
+(** 若对每个 [x] 至多有一个 [y] 使 [R x y] 成立，则集合 [X] 上的关系
+    [R] 是【偏函数|Partial Function】，也就是说，[R x y1] 与 [R x y2]
+    一起蕴含 [y1 = y2]。 *)
 
 Definition partial_function {X: Type} (R: relation X) :=
   forall x y1 y2 : X, R x y1 -> R x y2 -> y1 = y2.
@@ -70,8 +68,9 @@ Proof.
   inversion H1. inversion H2.
   reflexivity.  Qed.
 
-(** 然而，数上的 [<=] 关系并不是偏函数。（假设 [<=] 是偏函数。
-    由 [0 <= 0] 与 [0 <= 1] 可推出 [0 = 1]，矛盾。） *)
+(** 然而，数上的 [<=] 关系并非偏函数。（为导出矛盾，假定 [<=] 是
+    偏函数。但既然 [0 <= 0] 且 [0 <= 1]，就有 [0 = 1]。这显然荒谬，
+    所以我们的假定自相矛盾。） *)
 
 Theorem le_not_a_partial_function :
   ~ (partial_function le).
@@ -85,11 +84,11 @@ Proof.
 
 (** **** 练习： 2 stars，标准，可选 (total_relation_not_partial_function)
 
-    请表明 [IndProp]（的练习）中定义的 [total_relation]
+    请证明 [IndProp]（的一道练习）中定义的 [total_relation]
     不是偏函数。 *)
 
 (** 请把 [total_relation] 的定义从你的 [IndProp] 复制到这里，
-    以便本文件可以单独评分。  *)
+    好让本文件能单独评分。 *)
 Inductive total_relation : nat -> nat -> Prop :=
   (* 在这里填写 *)
 .
@@ -102,11 +101,11 @@ Proof.
 
 (** **** 练习： 2 stars，标准，可选 (empty_relation_partial_function)
 
-    请表明 [IndProp]（的练习）中定义的 [empty_relation]
+    请证明 [IndProp]（的一道练习）中定义的 [empty_relation]
     是偏函数。 *)
 
 (** 请把 [empty_relation] 的定义从你的 [IndProp] 复制到这里，
-    以便本文件可以单独评分。  *)
+    好让本文件能单独评分。 *)
 Inductive empty_relation : nat -> nat -> Prop :=
   (* 在这里填写 *)
 .
@@ -120,8 +119,8 @@ Proof.
 (* ----------------------------------------------------------------- *)
 (** *** 自反关系 *)
 
-(** 集合 [X] 上的【自反关系|Reflexive Relation】是 [X] 的每个元素
-    都与自身相关的那种关系。 *)
+(** 集合 [X] 上的【自反关系|Reflexive Relation】，就是 [X] 中每个元素
+    都与自身相关的关系。 *)
 
 Definition reflexive {X: Type} (R: relation X) :=
   forall a : X, R a a.
@@ -134,8 +133,8 @@ Proof.
 (* ----------------------------------------------------------------- *)
 (** *** 传递关系 *)
 
-(** 若每当 [R a b] 与 [R b c] 成立时 [R a c] 也成立，
-    则关系 [R] 是【传递关系|Transitive Relation】。 *)
+(** 若 [R a b] 与 [R b c] 成立时 [R a c] 总成立，则关系 [R] 是
+    【传递关系|Transitive Relation】。 *)
 
 Definition transitive {X: Type} (R: relation X) :=
   forall a b c : X, (R a b) -> (R b c) -> (R a c).
@@ -160,7 +159,7 @@ Proof.
 
 (** **** 练习： 2 stars，标准，可选 (le_trans_hard_way)
 
-    我们也可以不用 [le_trans]，通过归纳更费力地证明 [lt_trans]。
+    我们也可以不用 [le_trans]，而通过归纳更费力地证明 [lt_trans]。
     请这样做。 *)
 
 Theorem lt_trans' :
@@ -186,7 +185,7 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** 反过来，[le] 的传递性也可用于证明一些以后会有用的事实
+(** 反过来，[le] 的传递性也可用来证明一些日后有用的事实
     （例如下面反对称性的证明）…… *)
 
 Theorem le_Sn_le : forall n m, S n <= m -> n <= m.
@@ -209,8 +208,8 @@ Proof.
 
     定理：对每个 [n]，[~ (S n <= n)]
 
-    它的形式化证明是下面的可选练习。请先不借助形式化证明，
-    尝试写出非形式化证明。
+    它的形式化证明是下面的一道可选练习；不过请先试着不写形式化证明，
+    直接写出非形式化证明。
 
     证明： *)
     (* 在这里填写
@@ -224,8 +223,8 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** 自反性与传递性是后面章节的主要概念。不过，为了再练练在 Rocq
-    中处理关系，我们再看几个其他常见概念…… *)
+(** 自反性与传递性是后面章节需要的主要概念。不过，为了多练练在 Rocq 中
+    与关系打交道，我们再看几个其他常见的关系…… *)
 
 (* ----------------------------------------------------------------- *)
 (** *** 对称关系与反对称关系 *)
@@ -243,7 +242,7 @@ Proof.
 (** [] *)
 
 (** 若 [R a b] 与 [R b a] 一起蕴含 [a = b]，则关系 [R] 是
-    【反对称关系|Antisymmetric Relation】：[R] 中唯一的
+    【反对称关系|Antisymmetric Relation】，也就是说，[R] 中仅有的
     「环」都是平凡的。 *)
 
 Definition antisymmetric {X: Type} (R: relation X) :=
@@ -268,21 +267,21 @@ Proof.
 (* ----------------------------------------------------------------- *)
 (** *** 等价关系 *)
 
-(** 若一个关系是自反、对称且传递的，则它是【等价关系|Equivalence Relation】。 *)
+(** 若一个关系自反、对称且传递，则它是【等价关系|Equivalence Relation】。 *)
 
 Definition equivalence {X:Type} (R: relation X) :=
   (reflexive R) /\ (symmetric R) /\ (transitive R).
 
 (* ----------------------------------------------------------------- *)
-(** *** 偏序关系与预序关系 *)
+(** *** 偏序关系与预序 *)
 
-(** 若一个关系是自反、【反】对称且传递的，则它是【偏序关系|Partial Order】。
-    在 Rocq 标准库中，它就叫 order。 *)
+(** 若一个关系自反、【反】对称且传递，则它是【偏序关系|Partial Order】。
+    在 Rocq 标准库中，它简称「order」。 *)
 
 Definition order {X:Type} (R: relation X) :=
   (reflexive R) /\ (antisymmetric R) /\ (transitive R).
 
-(** 预序几乎就像偏序，但不必是对称的。 *)
+(** 预序几乎就像偏序，但不必是反对称的。 *)
 
 Definition preorder {X:Type} (R: relation X) :=
   (reflexive R) /\ (transitive R).
@@ -299,9 +298,9 @@ Proof.
 (* ################################################################# *)
 (** * 自反传递闭包 *)
 
-(** 关系 [R] 的【自反传递闭包|Reflexive Transitive Closure】是
-    包含 [R] 且既自反又传递的最小关系。形式化地，它在 Rocq
-    标准库的 Relations 模块中这样定义： *)
+(** 关系 [R] 的【自反传递闭包|Reflexive Transitive Closure】是包含 [R]
+    且既自反又传递的最小关系。形式化地，它在 Rocq 标准库的 Relations
+    模块中是这样定义的： *)
 
 Inductive clos_refl_trans {A: Type} (R: relation A) : relation A :=
   | rt_step x y (H : R x y) : clos_refl_trans R x y
@@ -332,10 +331,10 @@ Proof.
       apply IHclos_refl_trans1.
       apply IHclos_refl_trans2. Qed.
 
-(** 上面的自反传递闭包定义很自然。它明确地说，[R] 的自反传递
-    闭包是包含 [R] 且对自反与传递规则封闭的最小关系。
-    但这个定义做起证明来并不方便。[rt_trans] 规则的
-    「非确定性」有时会导致棘手的归纳。下面这个定义更有用： *)
+(** 上面这个自反传递闭包的定义很自然：它明确地说，[R] 的自反传递闭包
+    是包含 [R] 且在自反与传递规则下封闭的最小关系。但事实证明，这个
+    定义做起证明来并不方便，因为 [rt_trans] 规则的「非确定性」有时会
+    导致棘手的归纳。下面这个定义更有用： *)
 
 Inductive clos_refl_trans_1n {A : Type}
                              (R : relation A) (x : A)
@@ -345,14 +344,14 @@ Inductive clos_refl_trans_1n {A : Type}
       (Hxy : R x y) (Hrest : clos_refl_trans_1n R y z) :
       clos_refl_trans_1n R x z.
 
-(** 我们的新自反传递闭包定义把 [rt_step] 与 [rt_trans] 规则
-    「打包」进单条 step 规则。这条规则的左端前提只用了一次
-    [R]，于是归纳法则简单得多。
+(** 我们新的自反传递闭包定义把 [rt_step] 与 [rt_trans] 两条规则
+    「打包」进了单条步进规则。这条规则左端的前提只用了一次 [R]，
+    因此得到的归纳法则要简单得多。
 
     在继续之前，我们应当检查这两个定义确实定义了同一个关系……
 
-    首先，我们证明两条引理，表明 [clos_refl_trans_1n] 模仿了
-    [clos_refl_trans] 中那两个「缺失」构造子的行为。  *)
+    首先，我们证明两条引理，说明 [clos_refl_trans_1n] 模仿了
+    [clos_refl_trans] 中那两个「缺失」的构造子的行为。 *)
 
 Lemma rsc_R : forall (X:Type) (R:relation X) (x y : X),
   R x y -> clos_refl_trans_1n R x y.
@@ -370,8 +369,8 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** 然后我们用这些事实来证明：自反传递闭包的两个定义确实
-    定义了同一个关系。 *)
+(** 然后用这些事实证明：自反传递闭包的两个定义确实定义了同一个
+    关系。 *)
 
 (** **** 练习： 3 stars，标准，可选 (rtc_rsc_coincide) *)
 Theorem rtc_rsc_coincide :
@@ -381,4 +380,4 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-11-26 15:54 *)
+(* 2026-12-03 20:26 *)

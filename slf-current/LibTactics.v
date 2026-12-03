@@ -5270,4 +5270,4 @@ Ltac autorewrite_in_star_patch cont :=
 
 (* End of experimental features *)
 
-(* 2026-11-26 15:57 *)
+(* 2026-12-03 20:30 *)

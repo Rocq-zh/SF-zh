@@ -449,4 +449,4 @@ idtac "---------- Propositional.curry_howard_converse ---------".
 Print Assumptions Propositional.curry_howard_converse.
 Abort.
 
-(* 2026-11-26 15:54 *)
+(* 2026-12-03 20:26 *)

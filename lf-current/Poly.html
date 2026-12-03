@@ -44,10 +44,10 @@
 
 <div class="paragraph"> </div>
 
- 在本章中，我们会继续发展函数式编程的基本概念。
-    其中最关键的新概念是【多态|Polymorphism】（在所处理的数据类型上抽象出函数）
-    和【高阶函数|Higher-Order Function】（函数作为数据）。
-    我们从多态开始。 
+ 本章继续发展函数式编程的基本概念。
+    其中最关键的新思想是【多态|Polymorphism】（对函数所处理数据的类型进行抽象）
+    和【高阶函数|Higher-Order Function】（把函数当作数据）。
+    我们先从多态谈起。 
 </div>
 
 <div class="doc">
@@ -55,10 +55,10 @@
 
 <div class="paragraph"> </div>
 
- 在上一章中，我们使用了只包含数的列表。
-    但有趣的程序还需要处理其它元素类型的列表，
-    如字符串列表、布尔值列表、列表的列表等等。
-    我们【可以】分别为它们定义新的归纳数据类型，例如... 
+ 上一章中，我们打交道的列表只包含数字。
+    但有趣的程序显然还需要处理元素类型各异的列表，
+    比如布尔值列表、列表的列表等。
+    我们【可以】为其中的每一种都单独定义一个新的归纳数据类型，例如…… 
 </div>
 <div class="code">
 
@@ -68,14 +68,14 @@
 </div>
 
 <div class="doc">
-...不过这样很快就会变得乏味。
-    部分原因在于我们必须为每种数据类型都定义不同的构造子。
-    更主要的原因是，我们必须为每种数据类型重新定义一遍所有的列表处理函数
-    （ <span class="inlinecode"><span class="id" title="var">length</span></span>、<span class="inlinecode"><span class="id" title="var">rev</span></span> 等）以及它们所有的性质（<span class="inlinecode"><span class="id" title="var">rev_length</span></span>、<span class="inlinecode"><span class="id" title="var">app_assoc</span></span> 等）。 
+……不过这样很快就会变得乏味：我们不仅得为每种数据类型
+    分别起不同的构造子名，更糟的是，还要为每个新定义重新实现
+    所有列表处理函数（<span class="inlinecode"><span class="id" title="var">length</span></span>、<span class="inlinecode"><span class="id" title="var">app</span></span>、<span class="inlinecode"><span class="id" title="var">rev</span></span> 等）以及它们的全部性质
+    （<span class="inlinecode"><span class="id" title="var">rev_length</span></span>、<span class="inlinecode"><span class="id" title="var">app_assoc</span></span> 等）。 
 <div class="paragraph"> </div>
 
- 为避免这些重复，Rocq 支持定义【多态|Polymorphism】归纳类型。
-    例如，以下就是【多态列表|Polymorphic List】数据类型。 
+ 为避免这些重复，Rocq 支持定义【多态】归纳类型。
+    例如，下面就是【多态列表|Polymorphic List】数据类型。 
 </div>
 <div class="code">
 
@@ -85,20 +85,18 @@
 </div>
 
 <div class="doc">
-这和上一章中 <span class="inlinecode"><span class="id" title="var">natlist</span></span> 的定义基本一样，只是有几处不同。
-    <span class="inlinecode"><span class="id" title="var">cons</span></span> 构造子的 <span class="inlinecode"><span class="id" title="var">nat</span></span> 参数换成了任意的类型 <span class="inlinecode"><span class="id" title="var">X</span></span>，
-    函数头的第一行添加了 <span class="inlinecode"><span class="id" title="var">X</span></span> 的绑定，
-    而构造子类型中的 <span class="inlinecode"><span class="id" title="var">natlist</span></span> 则换成了 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>。
-    （我们可以重用构造子名 <span class="inlinecode"><span class="id" title="var">nil</span></span> 和 <span class="inlinecode"><span class="id" title="var">cons</span></span>，
-    因为之前定义的 <span class="inlinecode"><span class="id" title="var">natlist</span></span> 在当前作用之外的一个 <span class="inlinecode"><span class="id" title="keyword">Module</span></span> 中。）
+这与上一章中 <span class="inlinecode"><span class="id" title="var">natlist</span></span> 的定义几乎完全相同，区别只在于：
+    <span class="inlinecode"><span class="id" title="var">cons</span></span> 构造子的 <span class="inlinecode"><span class="id" title="var">nat</span></span> 参数换成了任意类型 <span class="inlinecode"><span class="id" title="var">X</span></span>，
+    首行的函数头中添加了 <span class="inlinecode"><span class="id" title="var">X</span></span> 的绑定，
+    而构造子类型中出现的 <span class="inlinecode"><span class="id" title="var">natlist</span></span> 均换成了 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>。
+    现在我们可以写 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 来代替 <span class="inlinecode"><span class="id" title="var">natlist</span></span> 了。
 
 <div class="paragraph"> </div>
 
-    <span class="inlinecode"><span class="id" title="var">list</span></span> 本身又是什么类型？一种不错的思路就是把 <span class="inlinecode"><span class="id" title="var">list</span></span> 当做从 <span class="inlinecode"><span class="id" title="keyword">Type</span></span>
-    类型到 <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> 归纳定义的【函数】；或者换种更简明的思路，即 <span class="inlinecode"><span class="id" title="var">list</span></span>
-    是个从 <span class="inlinecode"><span class="id" title="keyword">Type</span></span> 类型到 <span class="inlinecode"><span class="id" title="keyword">Type</span></span> 类型的函数。
-    对于任何特定的类型 <span class="inlinecode"><span class="id" title="var">X</span></span>，
-    类型 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 是一个 <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> 归纳定义的，元素类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> 的列表的集合。 
+    <span class="inlinecode"><span class="id" title="var">list</span></span> 本身究竟是什么呢？一种不错的理解方式是：把 <span class="inlinecode"><span class="id" title="var">list</span></span> 的定义
+    看作从 <span class="inlinecode"><span class="id" title="keyword">Type</span></span> 到 <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> 定义的【函数】；或者更简洁地说，
+    <span class="inlinecode"><span class="id" title="var">list</span></span> 是从 <span class="inlinecode"><span class="id" title="keyword">Type</span></span> 到 <span class="inlinecode"><span class="id" title="keyword">Type</span></span> 的函数。对任何特定的类型 <span class="inlinecode"><span class="id" title="var">X</span></span>，
+    <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 就是由 <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> 定义的、元素类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> 的列表集合。 
 </div>
 <div class="code">
 
@@ -106,10 +104,10 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">list</span></span> 的定义中的参数 <span class="inlinecode"><span class="id" title="var">X</span></span> 会自动成为构造子 <span class="inlinecode"><span class="id" title="var">nil</span></span> 和 <span class="inlinecode"><span class="id" title="var">cons</span></span> 的参数。
-    因此 <span class="inlinecode"><span class="id" title="var">nil</span></span> 和 <span class="inlinecode"><span class="id" title="var">cons</span></span> 在这里是多态的构造子；
-    现在我们调用它们的时候必须要提供一个参数，就是它们要构造的列表的具体类型。
-    例如，<span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 是类型为 <span class="inlinecode"><span class="id" title="var">nat</span></span> 的空列表。 
+定义 <span class="inlinecode"><span class="id" title="var">list</span></span> 时给出的 <span class="inlinecode"><span class="id" title="var">X</span></span> 会自动成为构造子 <span class="inlinecode"><span class="id" title="var">nil</span></span> 和 <span class="inlinecode"><span class="id" title="var">cons</span></span> 的参数。
+    也就是说，<span class="inlinecode"><span class="id" title="var">nil</span></span> 和 <span class="inlinecode"><span class="id" title="var">cons</span></span> 现在是多态构造子；使用它们时，
+    必须把所构造列表的类型作为第一个参数传入。
+    例如，<span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 就是类型为 <span class="inlinecode"><span class="id" title="var">nat</span></span> 的空列表。 
 </div>
 <div class="code">
 
@@ -117,8 +115,8 @@
 </div>
 
 <div class="doc">
-与此类似，<span class="inlinecode"><span class="id" title="var">cons</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 将类型为 <span class="inlinecode"><span class="id" title="var">nat</span></span> 的元素添加到类型为
-    <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 的列表中。以下示例构造了一个只包含自然数 3 的列表： 
+同样，<span class="inlinecode"><span class="id" title="var">cons</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 把一个类型为 <span class="inlinecode"><span class="id" title="var">nat</span></span> 的元素添加到类型为
+    <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 的列表中。下面这个例子构造了一个只包含自然数 3 的列表： 
 </div>
 <div class="code">
 
@@ -126,10 +124,10 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">nil</span></span> 的类型会是什么呢？也许我们可以根据定义说它是 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>，
-    不过这样它就不是接受 <span class="inlinecode"><span class="id" title="var">X</span></span> 返回 <span class="inlinecode"><span class="id" title="var">list</span></span> 的函数了。再提出一种：<span class="inlinecode"><span class="id" title="keyword">Type</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>
-    并没有解释 <span class="inlinecode"><span class="id" title="var">X</span></span> 是什么，<span class="inlinecode">(<span class="id" title="var">X</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="keyword">Type</span>)</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 则比较接近。
-    Rocq 对这种情况的记法为 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="keyword">Type</span>,</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>： 
+<span class="inlinecode"><span class="id" title="var">nil</span></span> 的类型可能是什么呢？从定义中我们可以读出类型 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>，
+    但这样会漏掉 <span class="inlinecode"><span class="id" title="var">X</span></span> 作为 <span class="inlinecode"><span class="id" title="var">list</span></span> 形参的绑定。<span class="inlinecode"><span class="id" title="keyword">Type</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>
+    并不能说明 <span class="inlinecode"><span class="id" title="var">X</span></span> 的含义，<span class="inlinecode">(<span class="id" title="var">X</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="keyword">Type</span>)</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 则更接近一些。
+    Rocq 对此的记法是 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="keyword">Type</span>,</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>： 
 </div>
 <div class="code">
 
@@ -137,8 +135,8 @@
 </div>
 
 <div class="doc">
-类似地，定义中 <span class="inlinecode"><span class="id" title="var">cons</span></span> 的类型看起来像 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>。
-    然而以上述约定来解释 <span class="inlinecode"><span class="id" title="var">X</span></span> 的含义则可以得到类型
+类似地，<span class="inlinecode"><span class="id" title="var">cons</span></span> 在定义中的类型看起来像 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>；
+    但若用上述约定来解释 <span class="inlinecode"><span class="id" title="var">X</span></span> 的含义，得到的类型就是
     <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">X</span>,</span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>。 
 </div>
 <div class="code">
@@ -147,14 +145,15 @@
 </div>
 
 <div class="doc">
-（关于记法的附注：在 <span class="inlinecode">.<span class="id" title="var">v</span></span> 文件中，量词「forall」会写成字母的形式。
-    而在生成的 HTML 和一些设置了显示控制的 IDE 中，<span class="inlinecode"><span class="id" title="keyword">∀</span></span>
-    通常会渲染成一般的「倒 A」数学符号，虽然你偶尔还是会看到英文拼写的
-    「forall」。这只是排版上的效果，它们的含义没有任何区别。） 
+（关于记法的附注：在 .v 文件中，量词「forall」是逐个字母拼写出来的。
+    而在对应的 HTML 文件里（以及某些 IDE 显示 .v 文件时，具体取决于
+    其显示设置），<span class="inlinecode"><span class="id" title="keyword">∀</span></span> 通常排版成标准的数学符号「倒 A」，
+    不过少数地方仍会看到拼写出来的「forall」。这只是排版习惯，
+    含义并无任何差别。） 
 <div class="paragraph"> </div>
 
- 如果在每次使用列表构造子时，都要为它提供类型参数，那样会很麻烦。
-    不过我们很快就会看到如何省去这种麻烦。 
+ 每使用一次列表构造子都要提供一个类型参数，未免太累赘；
+    我们很快就会看到减轻这种标注负担的办法。 
 </div>
 <div class="code">
 
@@ -164,7 +163,7 @@
 
 <div class="doc">
 现在我们可以回过头来定义之前写下的列表处理函数的多态版本了。
-    例如 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span>：
+    例如 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span>： 
 </div>
 <div class="code">
 
@@ -176,8 +175,8 @@
 </div>
 
 <div class="doc">
-同 <span class="inlinecode"><span class="id" title="var">nil</span></span> 与 <span class="inlinecode"><span class="id" title="var">cons</span></span> 一样，我们可以通过将 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span>
-    应用到一个类型、一个该类型的元素以及一个数字来使用它： 
+与 <span class="inlinecode"><span class="id" title="var">nil</span></span> 和 <span class="inlinecode"><span class="id" title="var">cons</span></span> 一样，使用 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 时先给它一个类型，
+    再给一个该类型的元素（以及一个数字）： 
 </div>
 <div class="code">
 
@@ -190,8 +189,8 @@
 </div>
 
 <div class="doc">
-要用 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 构造其它种类的列表，
-    我们只需通过对应类型的参数将它实例化即可： 
+要用 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 构造其他种类的列表，
+    只需用合适的类型参数将它实例化即可： 
 </div>
 <div class="code">
 
@@ -220,8 +219,8 @@
 </div>
 
 <div class="doc">
-对于某个类型 <span class="inlinecode"><span class="id" title="var">X</span></span>，以下哪些是 <span class="inlinecode"><span class="id" title="var">grumble</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 良定义的元素？
-    （在各选项后填「是」或「否」。）
+对于某个类型 <span class="inlinecode"><span class="id" title="var">X</span></span>，下列各项中哪些是 <span class="inlinecode"><span class="id" title="var">grumble</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 的良型元素？
+    （在每行后填 YES 或 NO。）
 <ul class="doclist">
 <li> <span class="inlinecode"><span class="id" title="var">d</span></span> <span class="inlinecode">(<span class="id" title="var">b</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">5)</span>
 
@@ -259,7 +258,7 @@
 <div class="paragraph"> </div>
 
  我们再写一遍 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 的定义，不过这次不指定任何参数的类型。
-    Rocq 还会接受它么？ 
+    Rocq 还会接受它吗？ 
 </div>
 <div class="code">
 
@@ -282,20 +281,17 @@
 </div>
 
 <div class="doc">
-它与 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 的类型完全一致。Rocq 可以使用【类型推断】
-    基于它们的使用方式来推出 <span class="inlinecode"><span class="id" title="var">X</span></span>、<span class="inlinecode"><span class="id" title="var">x</span></span> 和 <span class="inlinecode"><span class="id" title="var">count</span></span> 一定是什么类型。
-    例如，由于 <span class="inlinecode"><span class="id" title="var">X</span></span> 是作为 <span class="inlinecode"><span class="id" title="var">cons</span></span> 的参数使用的，因此它必定是个 <span class="inlinecode"><span class="id" title="keyword">Type</span></span> 类型，
-    因为 <span class="inlinecode"><span class="id" title="var">cons</span></span> 期望一个 <span class="inlinecode"><span class="id" title="keyword">Type</span></span> 作为其第一个参数；
-    而用 <span class="inlinecode">0</span> 和 <span class="inlinecode"><span class="id" title="var">S</span></span> 来匹配 <span class="inlinecode"><span class="id" title="var">count</span></span> 意味着它必须是个 <span class="inlinecode"><span class="id" title="var">nat</span></span>，诸如此类。
+它与 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 的类型完全一致。Rocq 能够利用【类型推断|Type Inference】
+    根据 <span class="inlinecode"><span class="id" title="var">X</span></span>、<span class="inlinecode"><span class="id" title="var">x</span></span> 和 <span class="inlinecode"><span class="id" title="var">count</span></span> 的使用方式，推断出它们各自的类型。
+    例如，<span class="inlinecode"><span class="id" title="var">X</span></span> 被用作 <span class="inlinecode"><span class="id" title="var">cons</span></span> 的参数，而 <span class="inlinecode"><span class="id" title="var">cons</span></span> 期望第一个参数是 <span class="inlinecode"><span class="id" title="keyword">Type</span></span>，
+    因此 <span class="inlinecode"><span class="id" title="var">X</span></span> 必定是 <span class="inlinecode"><span class="id" title="keyword">Type</span></span>；用 <span class="inlinecode">0</span> 和 <span class="inlinecode"><span class="id" title="var">S</span></span> 来匹配 <span class="inlinecode"><span class="id" title="var">count</span></span>，
+    则说明 <span class="inlinecode"><span class="id" title="var">count</span></span> 必定是 <span class="inlinecode"><span class="id" title="var">nat</span></span>；如此等等。
 
 <div class="paragraph"> </div>
 
-    这种强大的功能意味着：我们不必总是在任何地方
-    都显式地写出类型标注。不过，显式类型标注对于文档
-    和完整性检查来说仍然非常有用，因此我们仍会继续使用它。
-    在代码中使用类型标注时，你应当把握好一个度：
-    太多会导致混乱并分散注意力，
-    太少则会迫使读者为理解你的代码而在大脑中进行类型推断。 
+    有了这种强大的功能，我们就不必处处写出显式的类型标注了；
+    不过显式类型标注作为文档和健全性检查仍然相当有用，
+    因此多数时候我们还是会继续使用它们。 
 </div>
 
 <div class="doc">
@@ -303,24 +299,24 @@
 
 <div class="paragraph"> </div>
 
- 要使用多态函数，我们需要为其参数再额外传入一个或更多类型。
-    例如，前面 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 函数体中的递归调用必须传递类型 <span class="inlinecode"><span class="id" title="var">X</span></span>。
-    不过由于 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 的第二个参数为 <span class="inlinecode"><span class="id" title="var">X</span></span> 类型的元素，第一个参数明显只能是 <span class="inlinecode"><span class="id" title="var">X</span></span>，
-    既然如此，我们何必显式地写出它呢？
+ 要使用多态函数，除了其他参数之外，我们还必须给它传入一个或更多类型。
+    例如，前面 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 函数体中的递归调用就必须传递类型 <span class="inlinecode"><span class="id" title="var">X</span></span>。
+    但 <span class="inlinecode"><span class="id" title="tactic">repeat</span></span> 的第二个参数是 <span class="inlinecode"><span class="id" title="var">X</span></span> 的元素，第一个参数显然只能是 <span class="inlinecode"><span class="id" title="var">X</span></span>，
+    那又何必显式地写出来呢？
 
 <div class="paragraph"> </div>
 
     幸运的是，Rocq 允许我们避免这种冗余。
-    在任何我们可以写类型参数的地方，都可以将类型参数写为「洞」<span class="inlinecode"><span class="id" title="var">_</span></span>。
-    这等于在说：「请 Rocq 自行找出这里应该填什么。」
-    更确切地说，当 Rocq 遇到 <span class="inlinecode"><span class="id" title="var">_</span></span> 时，它会尝试【统一】所有的局部变量信息，
-    包括函数应当应用到的类型，其它参数的类型，以及应用函数的语境中期望的类型，
-    以此来确定 <span class="inlinecode"><span class="id" title="var">_</span></span> 处应当填入的具体类型。
+    在任何类型参数的位置上，我们都可以写一个「洞」<span class="inlinecode"><span class="id" title="var">_</span></span>，
+    意思就是「请自行推断这里该填什么」。
+    更确切地说，当 Rocq 遇到 <span class="inlinecode"><span class="id" title="var">_</span></span> 时，它会尝试【归一|Unification】所有局部可用的信息，
+    包括被应用函数的类型、其他参数的类型，以及应用出现处语境所期望的类型，
+    以此确定 <span class="inlinecode"><span class="id" title="var">_</span></span> 应当替换成哪个具体类型。
 
 <div class="paragraph"> </div>
 
-    这听起来很像类型标注推断。实际上，这两个过程依赖于同样的底层机制。
-    除了简单地忽略函数中某些参数的类型：
+    这听起来很像类型标注推断。实际上，这两个过程确实依赖同样的底层机制。
+    除了像下面这样直接省略函数中某些参数的类型：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">repeat'</span> <span class="id" title="var">X</span> <span class="id" title="var">x</span> <span class="id" title="var">count</span> : <span class="id" title="var">list</span> <span class="id" title="var">X</span> :=
 </span>    我们还可以将类型换成洞：
@@ -342,10 +338,10 @@
 </div>
 
 <div class="doc">
-在此例中，我们写出的 <span class="inlinecode"><span class="id" title="var">_</span></span> 并没有省略多少 <span class="inlinecode"><span class="id" title="var">X</span></span>。
-    然而在很多情况下，这对减少击键次数和提高可读性还是很有效的。
-    例如，假设我们要写下一个包含数字 <span class="inlinecode">1</span>、<span class="inlinecode">2</span> 和 <span class="inlinecode">3</span> 的列表，
-    此时不必写成这样： 
+在此例中，用 <span class="inlinecode"><span class="id" title="var">_</span></span> 代替 <span class="inlinecode"><span class="id" title="var">X</span></span> 并不能省多少事。
+    但在很多情况下，无论击键次数还是可读性，差别都相当可观。
+    例如，假设我们要写下一个包含数字 <span class="inlinecode">1</span>、<span class="inlinecode">2</span> 和 <span class="inlinecode">3</span> 的列表。
+    与其写成这样： 
 </div>
 <div class="code">
 
@@ -354,7 +350,7 @@
 </div>
 
 <div class="doc">
-...we can use holes to write this: 
+……我们可以改用洞写成这样： 
 </div>
 <div class="code">
 
@@ -367,15 +363,13 @@
 
 <div class="paragraph"> </div>
 
- 我们甚至可以通过告诉 Rocq 【总是】推断给定函数的类型参数，
-    来在大多数情况下直接避免写 <span class="inlinecode"><span class="id" title="var">_</span></span>。
+ 事实上还可以更进一步：只要告诉 Rocq 【总是】推断给定函数的类型参数，
+    大多数情况下就连 <span class="inlinecode"><span class="id" title="var">_</span></span> 也不用写了。
 
 <div class="paragraph"> </div>
 
-    <span class="inlinecode"><span class="id" title="var">Arguments</span></span> 指令用于指定函数或构造子的名字并列出其参数名，
-    花括号中的任何参数都会当作隐式参数。
-    （如果定义中的某个参数没有名字，
-    那么它可以用通配模式 <span class="inlinecode"><span class="id" title="var">_</span></span> 来标记。这种情况常见于构造子中。） 
+    <span class="inlinecode"><span class="id" title="var">Arguments</span></span> 指令先指定函数（或构造子）的名字，
+    再列出要当作隐式参数的（前导）参数名，每个名字都用花括号括起来。 
 </div>
 <div class="code">
 
@@ -385,7 +379,7 @@
 </div>
 
 <div class="doc">
-现在我们完全不用提供类型参数了： 
+现在这个例子中，我们完全不必提供任何类型参数了： 
 </div>
 <div class="code">
 
@@ -393,8 +387,8 @@
 </div>
 
 <div class="doc">
-此外，我们还可以在定义函数时就声明隐式参数。
-    只需要将某个参数两边的圆括号换成花括号。例如： 
+另外，我们也可以在定义函数时直接声明某个参数为隐式参数，
+    只需把它两边的圆括号换成花括号。例如： 
 </div>
 <div class="code">
 
@@ -406,14 +400,14 @@
 </div>
 
 <div class="doc">
-（注意我们现在甚至不必在 <span class="inlinecode"><span class="id" title="var">repeat'''</span></span> 的递归调用中提供类型参数了。
-      实际上提供了反而是无效的，因为 Rocq 并不想要它。） 
+（注意，我们甚至不必在 <span class="inlinecode"><span class="id" title="var">repeat'''</span></span> 的递归调用中提供类型参数。
+    实际上，提供类型参数反而是错误的，因为 Rocq 并不期待它。） 
 <div class="paragraph"> </div>
 
- 我们会尽可能使用最后一种风格，不过还会继续在 <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> 构造子中使用显式的
-    <span class="inlinecode"><span class="id" title="var">Argument</span></span> 声明。原因在于如果将归纳类型的形参标为隐式的话，
-    不仅构造子的类型会变成隐式的，类型本身也会变成隐式的。
-    例如，考虑以下 <span class="inlinecode"><span class="id" title="var">list</span></span> 类型的另一种定义： 
+ 我们将尽可能采用后一种风格，但对于 <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> 的构造子，
+    仍会继续使用显式的 <span class="inlinecode"><span class="id" title="var">Argument</span></span> 声明。原因在于：把归纳类型的形参
+    标为隐式，会使该形参对类型本身也成为隐式的，而不只是对其构造子隐式。
+    例如，考虑下面 <span class="inlinecode"><span class="id" title="var">list</span></span> 类型的另一种定义： 
 </div>
 <div class="code">
 
@@ -423,13 +417,13 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">X</span></span> 被声明为对包括 <span class="inlinecode"><span class="id" title="var">list'</span></span> 本身在内的【整个】归纳定义都是隐式的。
-    因此现在无论我们谈论的是数字列表、布尔值列表还是其它任何列表，
-    都只能写 <span class="inlinecode"><span class="id" title="var">list'</span></span>，而非 <span class="inlinecode"><span class="id" title="var">list'</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 或 <span class="inlinecode"><span class="id" title="var">list'</span></span> <span class="inlinecode"><span class="id" title="var">bool</span></span> 等等。
-    这就有点过头了。 
+由于 <span class="inlinecode"><span class="id" title="var">X</span></span> 被声明为对【整个】归纳定义（包括 <span class="inlinecode"><span class="id" title="var">list'</span></span> 本身）都是隐式的，
+    现在无论谈论的是数字列表、布尔值列表还是别的什么列表，
+    我们都只能写 <span class="inlinecode"><span class="id" title="var">list'</span></span>，而不能写 <span class="inlinecode"><span class="id" title="var">list'</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span>、<span class="inlinecode"><span class="id" title="var">list'</span></span> <span class="inlinecode"><span class="id" title="var">bool</span></span> 之类；
+    这就太过了。 
 <div class="paragraph"> </div>
 
- 作为本节的收尾，我们为新的多态列表重新实现几个其它的标准列表函数... 
+ 作为本节的收尾，我们基于新的多态列表重新实现另外几个标准列表函数…… 
 </div>
 <div class="code">
 
@@ -476,10 +470,9 @@
 
 <div class="paragraph"> </div>
 
- 将参数声明为隐式的会有个小问题：
-    Rocq 偶尔会没有足够的局部信息来确定类型参数。
-    此时，我们需要告诉 Rocq 这次我们会显示地给出参数。
-    例如，假设我们写了如下定义： 
+ 把参数声明为隐式有个小问题：Rocq 偶尔没有足够的局部信息
+    来确定某个类型参数；这时，我们就需要告诉 Rocq，
+    这一次想显式地给出该参数。例如，假设我们写下： 
 </div>
 <div class="code">
 
@@ -488,15 +481,14 @@
 
 <div class="doc">
 （<span class="inlinecode"><span class="id" title="keyword">Definition</span></span> 前面的 <span class="inlinecode"><span class="id" title="var">Fail</span></span> 限定符可用于【任何】指令，
-    它的作用是确保该指令在执行时确实会失败。
-    如果该指令失败了，Rocq 就会打印出相应的错误信息，
-    不过之后会继续处理文件中剩下的部分。）
+    它的作用是确保该指令在执行时确实会失败。若指令确实失败，
+    Rocq 会打印出相应的错误信息，但之后仍会继续处理文件余下的部分。）
 
 <div class="paragraph"> </div>
 
-    在这里，Rocq 给出了一条错误信息，因为它不知道应该为 <span class="inlinecode"><span class="id" title="var">nil</span></span> 提供何种类型。
-    我们可以为它提供个显式的类型声明来帮助它，
-    这样 Rocq 在「应用」<span class="inlinecode"><span class="id" title="var">nil</span></span> 时就有更多可用的信息了： 
+    在这里，Rocq 之所以报错，是因为它不知道该给 <span class="inlinecode"><span class="id" title="var">nil</span></span> 提供哪个类型参数。
+    我们可以提供一个显式的类型声明来帮它，这样 Rocq 在「应用」<span class="inlinecode"><span class="id" title="var">nil</span></span>
+    时就有更多信息可用了： 
 </div>
 <div class="code">
 
@@ -504,13 +496,8 @@
 </div>
 
 <div class="doc">
-Alternatively, we can disable the implicit argument to <span class="inlinecode"><span class="id" title="var">nil</span></span> by
-    prefixing the function name with <span class="inlinecode">@</span>. This allows us to apply <span class="inlinecode">@<span class="id" title="var">nil</span></span>
-    <i>explicitly</i> to an appropriate type. 
-<div class="paragraph"> </div>
-
- 此外，我们还可以在 <span class="inlinecode"><span class="id" title="var">nil</span></span> 的函数名前加上前缀 <span class="inlinecode">@</span> 来禁止隐式参数。
-    这能让我们将 <span class="inlinecode">@<span class="id" title="var">nil</span></span> 【显式】应用到对应的类型上。 
+另外，我们还可以通过在函数名前加 <span class="inlinecode">@</span> 来禁用 <span class="inlinecode"><span class="id" title="var">nil</span></span> 的隐式参数。
+    这样就能把 <span class="inlinecode">@<span class="id" title="var">nil</span></span> 【显式】应用到合适的类型上。 
 </div>
 <div class="code">
 
@@ -519,20 +506,19 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-（注意，我们不能在这里省略 <span class="inlinecode">@</span> 而只写 <span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span>。
-    上面的「【隐式参数|Implicit Arguments】」声明意味着
-    <span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 现在会被 Rocq 解释为 <span class="inlinecode">@<span class="id" title="var">nil</span></span> <span class="inlinecode">?<span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span>，
-    其中 <span class="inlinecode">?<span class="id" title="var">X</span></span> 是某个未知类型，应当由
-    「【隐式参数合成|Implicit Argument Synthesis】」来填充。） 
+（注意，这里不能省略 <span class="inlinecode">@</span> 而只写 <span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span>：上面的
+    【隐式参数|Implicit Arguments】声明意味着，Rocq 现在会把 <span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span>
+    解释为 <span class="inlinecode">@<span class="id" title="var">nil</span></span> <span class="inlinecode">?<span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span>，其中 <span class="inlinecode">?<span class="id" title="var">X</span></span> 是某个未知类型，
+    应由【隐式参数合成|Implicit Argument Synthesis】来填充。） 
 </div>
 <div class="code">
 <span class="id" title="var">Fail</span> <span class="id" title="keyword">Check</span> (<a class="idref" href="Poly.html#nil"><span class="id" title="constructor">nil</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>).<br/>
 </div>
 
 <div class="doc">
-使用参数推断和隐式参数，我们可以为列表定义和前面一样的简便记法。
-    由于我们让构造子的类型参数变成了隐式的，
-    因此 Rocq 就知道在我们使用该记法时自动推断它们了。 
+利用参数推断和隐式参数，我们可以像前面那样为列表定义方便的记法。
+    由于已经让构造子的类型参数成为隐式的，Rocq 在使用这些记法时
+    会自动推断它们。 
 </div>
 <div class="code">
 
@@ -558,8 +544,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab126"></a><h4 class="section">练习： 2 stars，标准 (poly_exercises)</h4>
- 下面是一些简单的练习，和 <span class="inlinecode"><span class="id" title="var">Lists</span></span> 一章中的一样。
-    为了实践多态，请完成下面的证明。 
+ 下面是几个简单的练习，与 <span class="inlinecode"><span class="id" title="var">Lists</span></span> 一章中的练习类似，用于练习多态。
+    请完成下面的证明。 
 </div>
 <div class="code">
 
@@ -582,7 +568,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab127"></a><h4 class="section">练习： 2 stars，标准 (more_poly_exercises)</h4>
- 这儿有些更有趣的东西... 
+ 下面这些练习稍微更有趣一些…… 
 </div>
 <div class="code">
 
@@ -603,8 +589,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
- 按照相同的模式，我们在上一章中给出的数值序对的定义可被推广为
-    【多态序对|Polymorphic Pairs】，它通常叫做【积|Products】： 
+ 按照同样的模式，上一章给出的数值序对定义可以推广为
+    【多态序对|Polymorphic Pairs】，它通常称为【积|Products】： 
 </div>
 <div class="code">
 
@@ -614,8 +600,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-和列表一样，我们也可以将类型参数定义成隐式的，
-    并以此定义类似的具体记法： 
+与列表一样，我们把类型参数设为隐式，
+    并定义大家熟悉的具体记法。 
 </div>
 <div class="code">
 
@@ -623,7 +609,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-我们也可以使用 <span class="inlinecode"><span class="id" title="keyword">Notation</span></span> 来定义标准的【积类型|Product Types】
+我们也可以用 <span class="inlinecode"><span class="id" title="keyword">Notation</span></span> 机制来定义标准的【积类型|Product Types】
     （即序对的类型）记法： 
 </div>
 <div class="code">
@@ -632,18 +618,17 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-（标注 <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">type_scope</span></span> 会告诉 Rocq 该缩写只能在解析类型而非表达式时使用。
-      这避免了与乘法符号的冲突。) 
+（标注 <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">type_scope</span></span> 告诉 Rocq，这个缩写只能在解析类型时使用，
+    而不能在解析表达式时使用，从而避免与乘号冲突。） 
 <div class="paragraph"> </div>
 
- 一开始会很容易混淆 <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">y</span>)</span> 和 <span class="inlinecode"><span class="id" title="var">X</span>×<span class="id" title="var">Y</span></span>。不过要记住 <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">y</span>)</span>
-    是一个【值】，它由两个其它的值构造得来；而 <span class="inlinecode"><span class="id" title="var">X</span>×<span class="id" title="var">Y</span></span> 是一个【类型】，
-    它由两个其它的类型构造得来。如果 <span class="inlinecode"><span class="id" title="var">x</span></span> 的类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> 而 <span class="inlinecode"><span class="id" title="var">y</span></span> 的类型为 <span class="inlinecode"><span class="id" title="var">Y</span></span>，
-    那么 <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">y</span>)</span> 的类型就是 <span class="inlinecode"><span class="id" title="var">X</span>×<span class="id" title="var">Y</span></span>。 
+ 初学时很容易把 <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">y</span>)</span> 和 <span class="inlinecode"><span class="id" title="var">X</span>×<span class="id" title="var">Y</span></span> 搞混。请记住，<span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">y</span>)</span>
+    是由另外两个值构造出的【值】，而 <span class="inlinecode"><span class="id" title="var">X</span>×<span class="id" title="var">Y</span></span> 是由另外两个类型构造出的【类型】。
+    若 <span class="inlinecode"><span class="id" title="var">x</span></span> 的类型为 <span class="inlinecode"><span class="id" title="var">X</span></span>、<span class="inlinecode"><span class="id" title="var">y</span></span> 的类型为 <span class="inlinecode"><span class="id" title="var">Y</span></span>，则 <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">y</span>)</span> 的类型为 <span class="inlinecode"><span class="id" title="var">X</span>×<span class="id" title="var">Y</span></span>。 
 <div class="paragraph"> </div>
 
- 【第一元|first】和【第二元|second）】的【投影函数|Projection Functions】
-    现在看起来和其它函数式编程语言中的很像了： 
+ 第一和第二【投影函数|Projection Function】现在看起来
+    和任何函数式编程语言中的都差不多了： 
 </div>
 <div class="code">
 
@@ -658,9 +643,9 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-以下函数接受两个列表，并将它们结合成一个序对的列表。
-    在其它函数式语言中，它通常被称作 <span class="inlinecode"><span class="id" title="var">zip</span></span>。我们为了与 Rocq 的标准库保持一致，
-    将它命名为 <span class="inlinecode"><span class="id" title="var">combine</span></span>。
+下面这个函数接受两个列表，把它们合并成一个序对列表。
+    在其他函数式语言中，它通常称为 <span class="inlinecode"><span class="id" title="var">zip</span></span>；为了与 Rocq 标准库保持一致，
+    我们称它为 <span class="inlinecode"><span class="id" title="var">combine</span></span>。 
 </div>
 <div class="code">
 
@@ -675,7 +660,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="doc">
 <a id="lab129"></a><h4 class="section">练习： 1 star，标准，可选 (combine_checks)</h4>
- 请尝试在纸上回答以下问题并在 Rocq 中检验你的解答：
+ 请试着在纸上回答下列问题，并在 Rocq 中检验你的答案：
 <ul class="doclist">
 <li> <span class="inlinecode"><span class="id" title="var">combine</span></span> 的类型是什么？（即 <span class="inlinecode"><span class="id" title="keyword">Check</span></span> <span class="inlinecode">@<span class="id" title="var">combine</span></span> 会打印出什么？）
 
@@ -690,13 +675,13 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab130"></a><h4 class="section">练习： 2 stars，标准，特别有用 (split)</h4>
- 函数 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 是 <span class="inlinecode"><span class="id" title="var">combine</span></span> 的平【右逆|Right Inverse】：
-    它接受一个序对的列表并返回一个列表的序对。
-    在很多函数式语言中，它被称作 <span class="inlinecode"><span class="id" title="var">unzip</span></span>。
+ 函数 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 是 <span class="inlinecode"><span class="id" title="var">combine</span></span> 的【右逆|Right Inverse】：
+    它接受一个序对列表，返回一个由两个列表组成的序对。
+    在很多函数式语言中，它称为 <span class="inlinecode"><span class="id" title="var">unzip</span></span>。
 
 <div class="paragraph"> </div>
 
-    请在下面完成 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 的定义，确保它能够通过给定的单元测试。 
+    请在下面补全 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 的定义，并确保它能通过给定的单元测试。 
 </div>
 <div class="code">
 
@@ -711,15 +696,14 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 
 <div class="doc">
-<a id="lab131"></a><h2 class="section">多态可选</h2>
+<a id="lab131"></a><h2 class="section">多态选项</h2>
 
 <div class="paragraph"> </div>
 
- 最后一种要介绍的多态类型是【多态可选|Polymorphic Options】,
+ 目前要介绍的最后一种多态类型是【多态选项|Polymorphic Options】，
     它推广了上一章中的 <span class="inlinecode"><span class="id" title="var">natoption</span></span>。
-    （由于我们之后要用标准库中定义的 <span class="inlinecode"><span class="id" title="var">option</span></span> 版本，
-    因此这里的定义我们把它放在模块中。）
-    定义如下： 
+    （标准库已经定义了 <span class="inlinecode"><span class="id" title="var">option</span></span>，而且下面要用的正是标准库中的那个，
+    所以我们把定义放在一个模块里。） 
 </div>
 <div class="code">
 
@@ -733,7 +717,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-现在我们可以重写 <span class="inlinecode"><span class="id" title="var">nth_error</span></span> 函数来让它适用于任何类型的列表了。 
+现在我们可以重写 <span class="inlinecode"><span class="id" title="var">nth_error</span></span>，使它适用于任意元素类型的列表。 
 </div>
 <div class="code">
 
@@ -765,7 +749,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="doc">
 <a id="lab132"></a><h4 class="section">练习： 1 star，标准，可选 (hd_error_poly)</h4>
- 请完成上一章中 <span class="inlinecode"><span class="id" title="var">hd_error</span></span> 的多态定义，确保它能通过下方的单元测试。 
+ 请完成上一章 <span class="inlinecode"><span class="id" title="var">hd_error</span></span> 函数的多态版本，确保它能通过下面的单元测试。 
 </div>
 <div class="code">
 
@@ -774,7 +758,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-再次强调，要强制将隐式参数转为显式参数，我们可以在函数名前使用 <span class="inlinecode">@</span>。 
+再说一次，若要强制把隐式参数变成显式参数，可以在函数名前使用 <span class="inlinecode">@</span>。 
 </div>
 <div class="code">
 
@@ -792,11 +776,10 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
- 和大部分现代编程语言一样，特别是「函数式」的语言，
-    包括 OCaml、Haskell、Racket、Scala、Clojure 等，
-    Rocq 也将函数当作「【一等公民|First-Class Citizens】」。
-    这意味着可以将函数作为参数传入其它函数、作为结果返回，
-    以及存储在数据结构中等等。 
+ 与大多数现代编程语言一样（尤其是 OCaml、Haskell、Racket、
+    Scala、Clojure 等其他「函数式」语言），Rocq 也把函数当作
+    【一等公民|First-Class Citizens】，允许把函数作为参数传给其他函数、
+    作为结果返回、存入数据结构，等等。 
 </div>
 
 <div class="doc">
@@ -804,7 +787,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
- 用于操作其它函数的函数通常叫做【高阶函数|Higher-Order】。以下是简单的示例： 
+ 操作其他函数的函数通常称为【高阶函数】。下面是一个简单的例子： 
 </div>
 <div class="code">
 
@@ -813,8 +796,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-这里的参数 <span class="inlinecode"><span class="id" title="var">f</span></span> 本身也是个（从 <span class="inlinecode"><span class="id" title="var">X</span></span> 到 <span class="inlinecode"><span class="id" title="var">X</span></span> 的）函数，
-    <span class="inlinecode"><span class="id" title="var">doit3times</span></span> 的函数体将 <span class="inlinecode"><span class="id" title="var">f</span></span> 对某个值 <span class="inlinecode"><span class="id" title="var">n</span></span> 应用三次。 
+这里的参数 <span class="inlinecode"><span class="id" title="var">f</span></span> 本身就是一个从 <span class="inlinecode"><span class="id" title="var">X</span></span> 到 <span class="inlinecode"><span class="id" title="var">X</span></span> 的函数；
+    <span class="inlinecode"><span class="id" title="var">doit3times</span></span> 的函数体把 <span class="inlinecode"><span class="id" title="var">f</span></span> 对某个值 <span class="inlinecode"><span class="id" title="var">n</span></span> 应用三次。 
 </div>
 <div class="code">
 
@@ -834,15 +817,13 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-<a id="lab135"></a><h2 class="section">Filter 过滤器</h2>
+<a id="lab135"></a><h2 class="section">过滤器</h2>
 
 <div class="paragraph"> </div>
 
- 下面是个更有用的高阶函数。
-    它接受一个元素类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> 的列表和一个 <span class="inlinecode"><span class="id" title="var">X</span></span> 的谓词
-    （即一个从 <span class="inlinecode"><span class="id" title="var">X</span></span> 到 <span class="inlinecode"><span class="id" title="var">bool</span></span> 的函数）。
-    然后「过滤」此列表并返回一个新列表，
-    其中仅包含对该谓词返回 <span class="inlinecode"><span class="id" title="var">true</span></span> 的元素。 
+ 下面是一个更有用的高阶函数：它接受一个由 <span class="inlinecode"><span class="id" title="var">X</span></span> 组成的列表和
+    一个 <span class="inlinecode"><span class="id" title="var">X</span></span> 上的【谓词|Predicate】（即从 <span class="inlinecode"><span class="id" title="var">X</span></span> 到 <span class="inlinecode"><span class="id" title="var">bool</span></span> 的函数），
+    并「过滤」该列表，得到一个只包含那些使谓词返回 <span class="inlinecode"><span class="id" title="var">true</span></span> 的元素的新列表。 
 </div>
 <div class="code">
 
@@ -856,8 +837,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-例如，如果我们将 <span class="inlinecode"><span class="id" title="var">filter</span></span> 应用到谓词 <span class="inlinecode"><span class="id" title="var">evenb</span></span> 和一个数值列表 <span class="inlinecode"><span class="id" title="var">l</span></span>
-    上，那么它就会返回一个只包含 <span class="inlinecode"><span class="id" title="var">l</span></span> 中偶数的列表。 
+例如，若把 <span class="inlinecode"><span class="id" title="var">filter</span></span> 应用于谓词 <span class="inlinecode"><span class="id" title="var">even</span></span> 和一个数字列表 <span class="inlinecode"><span class="id" title="var">l</span></span>，
+    它就会返回一个只包含 <span class="inlinecode"><span class="id" title="var">l</span></span> 中偶数的列表。 
 </div>
 <div class="code">
 
@@ -881,8 +862,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-我们可以使用 <span class="inlinecode"><span class="id" title="var">filter</span></span> 给出 <a href="Lists.html"><span class="inlineref">Lists</span></a> 中 <span class="inlinecode"><span class="id" title="var">countoddmembers</span></span>
-    函数的简洁的版本。 
+我们可以借助 <span class="inlinecode"><span class="id" title="var">filter</span></span>，给出 <a href="Lists.html"><span class="inlineref">Lists</span></a> 一章中
+    <span class="inlinecode"><span class="id" title="var">countoddmembers</span></span> 函数的简洁版本。 
 </div>
 <div class="code">
 
@@ -910,16 +891,16 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
- 在上面这个示例中，我们不得不定义一个名为 <span class="inlinecode"><span class="id" title="var">length_is_1</span></span> 的函数，
-    以便让它能够作为参数传入到 <span class="inlinecode"><span class="id" title="var">filter</span></span> 中。
-    因为该函数可能再也用不到了，这有点令人沮丧。
-    我们经常需要传入「一次性」的函数作为参数，之后不会再用，
-    而为每个函数取名是十分无聊的。
+ 在上面那个例子中，仅仅为了把 <span class="inlinecode"><span class="id" title="var">length_is_1</span></span> 作为参数传给 <span class="inlinecode"><span class="id" title="var">filter</span></span>，
+    就不得不定义这个函数并给它取个名字，而我们多半再也不会用到它，
+    这多少有点令人遗憾。确实，使用高阶函数时，我们【经常】想传入
+    一些「一次性」、以后再也不会用的函数；若还得给每个这样的函数取名，
+    就太繁琐了。
 
 <div class="paragraph"> </div>
 
-    幸运的是，有一种更好的方法。
-    我们可以按需随时构造函数而不必在顶层中声明它或给它取名。 
+    幸运的是，有更好的办法：我们可以在需要时直接构造一个函数，
+    而不必在顶层声明它，也不必给它取名。 
 </div>
 <div class="code">
 
@@ -932,10 +913,10 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-表达式 <span class="inlinecode">(<span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> 可读作「一个给定 <span class="inlinecode"><span class="id" title="var">n</span></span> 并返回 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">n</span></span> 的函数。」 
+表达式 <span class="inlinecode">(<span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> 可以读作「给定一个数 <span class="inlinecode"><span class="id" title="var">n</span></span>，就返回 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">n</span></span> 的函数」。 
 <div class="paragraph"> </div>
 
- 以下为使用匿名函数重写的 <span class="inlinecode"><span class="id" title="var">filter</span></span> 示例：
+ 下面用匿名函数重写前面的 <span class="inlinecode"><span class="id" title="var">filter</span></span> 示例： 
 </div>
 <div class="code">
 
@@ -951,8 +932,9 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="doc">
 <a id="lab137"></a><h4 class="section">练习： 2 stars，标准 (filter_even_gt<sub>7</sub>)</h4>
- 使用 <span class="inlinecode"><span class="id" title="var">filter</span></span>（而非 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span>）来编写 Rocq 函数 <span class="inlinecode"><span class="id" title="var">filter_even_gt<sub>7</sub></span></span>，
-    它接受一个自然数列表作为输入，返回一个只包含大于 <span class="inlinecode">7</span> 的偶数的列表。 
+ 使用 <span class="inlinecode"><span class="id" title="var">filter</span></span>（而非 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span>）编写 Rocq 函数 <span class="inlinecode"><span class="id" title="var">filter_even_gt<sub>7</sub></span></span>，
+    它接受一个自然数列表作为输入，返回一个仅由其中偶数且大于 7 的元素
+    组成的列表。 
 </div>
 <div class="code">
 
@@ -971,12 +953,11 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab138"></a><h4 class="section">练习： 3 stars，标准 (partition)</h4>
- 使用 <span class="inlinecode"><span class="id" title="var">filter</span></span> 编写一个 Rocq 函数 <span class="inlinecode"><span class="id" title="var">partition</span></span>，
-   给定一个集合 <span class="inlinecode"><span class="id" title="var">X</span></span>、一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span></span> 的断言和一个 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>，
-   <span class="inlinecode"><span class="id" title="var">partition</span></span> 应当返回一个列表的序对。
-   该序对的第一个成员为包含原始列表中满足该测试的子列表，
-   而第二个成员为包含不满足该测试的元素的子列表。
-   两个子列表中元素的顺序应当与它们在原始列表中的顺序相同。 
+ 请使用 <span class="inlinecode"><span class="id" title="var">filter</span></span> 编写 Rocq 函数 <span class="inlinecode"><span class="id" title="var">partition</span></span>：给定一个类型 <span class="inlinecode"><span class="id" title="var">X</span></span>、
+    一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span></span> 的谓词和一个 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span>，它应返回一个
+    由两个列表组成的序对。序对的第一个成员是原列表中满足该测试的元素
+    组成的子列表，第二个成员则是不满足该测试的元素组成的子列表。
+    两个子列表中元素的顺序应与它们在原列表中的顺序相同。 
 </div>
 <div class="code">
 
@@ -994,11 +975,11 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 
 <div class="doc">
-<a id="lab139"></a><h2 class="section">Map 映射</h2>
+<a id="lab139"></a><h2 class="section">映射</h2>
 
 <div class="paragraph"> </div>
 
- 另一个方便的高阶函数叫做 <span class="inlinecode"><span class="id" title="var">map</span></span>。 
+ 另一个方便的高阶函数是 <span class="inlinecode"><span class="id" title="var">map</span></span>。 
 </div>
 <div class="code">
 
@@ -1010,9 +991,9 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-它接受一个函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 和一个列表 <span class="inlinecode"></span> <span class="inlinecode"><span class="id" title="var">l</span></span> <span class="inlinecode">=</span> <span class="inlinecode">[<span class="id" title="var">n<sub>1</sub></span>,</span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>,</span> <span class="inlinecode"><span class="id" title="var">n<sub>3</sub></span>,</span> <span class="inlinecode">...]</span> <span class="inlinecode"></span>
-    并返回列表 <span class="inlinecode"></span> <span class="inlinecode">[<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span>,</span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>,</span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>3</sub></span>,...]</span> <span class="inlinecode"></span>，其中 <span class="inlinecode"><span class="id" title="var">f</span></span> 可分别应用于 <span class="inlinecode"><span class="id" title="var">l</span></span>
-    中的每一个元素。例如： 
+它接受一个函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 和一个列表 <span class="inlinecode"></span> <span class="inlinecode"><span class="id" title="var">l</span></span> <span class="inlinecode">=</span> <span class="inlinecode">[<span class="id" title="var">n<sub>1</sub></span>,</span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>,</span> <span class="inlinecode"><span class="id" title="var">n<sub>3</sub></span>,</span> <span class="inlinecode">...]</span> <span class="inlinecode"></span>，
+    返回列表 <span class="inlinecode"></span> <span class="inlinecode">[<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>1</sub></span>,</span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>2</sub></span>,</span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">n<sub>3</sub></span>,...]</span> <span class="inlinecode"></span>，其中 <span class="inlinecode"><span class="id" title="var">f</span></span> 依次应用于 <span class="inlinecode"><span class="id" title="var">l</span></span>
+    的每个元素。例如： 
 </div>
 <div class="code">
 
@@ -1024,10 +1005,9 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-输入列表和输出列表的元素类型不必相同，
-    因为 <span class="inlinecode"><span class="id" title="var">map</span></span> 会接受【两个】类型参数 <span class="inlinecode"><span class="id" title="var">X</span></span> 和 <span class="inlinecode"><span class="id" title="var">Y</span></span>，
-    因此它可以应用到一个数值的列表和一个从数值到布尔值的函数，
-    并产生一个布尔值列表： 
+输入列表和输出列表的元素类型不必相同。因为 <span class="inlinecode"><span class="id" title="var">map</span></span> 接受
+    【两个】类型参数 <span class="inlinecode"><span class="id" title="var">X</span></span> 和 <span class="inlinecode"><span class="id" title="var">Y</span></span>，所以它可以把一个数字列表和一个
+    从数字到布尔值的函数作为参数，得到一个布尔值列表： 
 </div>
 <div class="code">
 
@@ -1040,8 +1020,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-它甚至可以应用到一个数值的列表，
-    和一个从数值到布尔值【列表】的函数，并产生一个布尔值的【列表的列表】： 
+它甚至可以作用于一个数字列表和一个从数字到布尔值
+    【列表】的函数，得到一个布尔值的【列表的列表】： 
 </div>
 <div class="code">
 
@@ -1060,7 +1040,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab141"></a><h4 class="section">练习： 3 stars，标准 (map_rev)</h4>
- 请证明 <span class="inlinecode"><span class="id" title="var">map</span></span> 和 <span class="inlinecode"><span class="id" title="var">rev</span></span> 可交换。（提示：你可能需要定义一个辅助引理。） 
+ 请证明 <span class="inlinecode"><span class="id" title="var">map</span></span> 与 <span class="inlinecode"><span class="id" title="var">rev</span></span> 可交换。（提示：你可能需要定义一个辅助引理。） 
 </div>
 <div class="code">
 
@@ -1075,10 +1055,10 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab142"></a><h4 class="section">练习： 2 stars，标准，特别有用 (flat_map)</h4>
- 函数 <span class="inlinecode"><span class="id" title="var">map</span></span> 通过一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> 的函数将 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 映射到 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">Y</span></span>。
-    我们可以定义一个类似的函数 <span class="inlinecode"><span class="id" title="var">flat_map</span></span>，它通过一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">Y</span></span>
-    的函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 将 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 映射到 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">Y</span></span>。你的定义应当可以「压扁」<span class="inlinecode"><span class="id" title="var">f</span></span>
-    的结果，就像这样：
+ 函数 <span class="inlinecode"><span class="id" title="var">map</span></span> 用一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> 的函数把 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 映射为 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">Y</span></span>。
+    我们可以定义类似的函数 <span class="inlinecode"><span class="id" title="var">flat_map</span></span>，它用一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">Y</span></span>
+    的函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 把 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 映射为 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">Y</span></span>。你的定义应当通过「压平」<span class="inlinecode"><span class="id" title="var">f</span></span>
+    的结果来工作，就像这样：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">flat_map</span> (<span class="id" title="keyword">fun</span> <span class="id" title="var">n</span> ⇒ [<span class="id" title="var">n</span>;<span class="id" title="var">n</span>+1;<span class="id" title="var">n</span>+2]) [1;5;10]<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= [1; 2; 3; 5; 6; 7; 10; 11; 12].
@@ -1099,7 +1079,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- <span class="inlinecode"><span class="id" title="var">map</span></span> 这个函数不止对列表有意义，以下是一个在 <span class="inlinecode"><span class="id" title="var">option</span></span> 上的 <span class="inlinecode"><span class="id" title="var">map</span></span>：
+ 列表并非唯一能让 <span class="inlinecode"><span class="id" title="var">map</span></span> 有意义的归纳类型。下面是针对 <span class="inlinecode"><span class="id" title="var">option</span></span> 类型的一个 <span class="inlinecode"><span class="id" title="var">map</span></span>： 
 </div>
 <div class="code">
 
@@ -1113,20 +1093,20 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="doc">
 <a id="lab143"></a><h4 class="section">练习： 2 stars，标准，可选 (implicit_args)</h4>
- <span class="inlinecode"><span class="id" title="var">filter</span></span> 和 <span class="inlinecode"><span class="id" title="var">map</span></span> 的定义和应用在很多地方使用了隐式参数。
-    请将隐式参数外层的花括号替换为圆括号，
-    然后在必要的地方补充显式类型形参，并用 Rocq 检查你做的是否正确。
-    （本练习并不会打分，你可以在本文件的【副本】中做它，之后丢掉即可。）
+ <span class="inlinecode"><span class="id" title="var">filter</span></span> 和 <span class="inlinecode"><span class="id" title="var">map</span></span> 的定义与使用在很多地方用了隐式参数。
+    请把隐式参数外面的花括号换成圆括号，再在必要处补上显式的类型参数，
+    并用 Rocq 检查你是否改对了。
+    （本练习不用提交；做它时最好复制一份本文件，用完就可以丢掉。）
  <font size=-2>&#9744;</font> 
 </div>
 
 <div class="doc">
-<a id="lab144"></a><h2 class="section">Fold 折叠</h2>
+<a id="lab144"></a><h2 class="section">折叠</h2>
 
 <div class="paragraph"> </div>
 
- 一个更加强大的高阶函数叫做 <span class="inlinecode"><span class="id" title="tactic">fold</span></span>。本函数启发自「<span class="inlinecode"><span class="id" title="var">reduce</span></span> 归约」
-    操作，它是 Google 的 map/reduce 分布式编程框架的核心。 
+ 还有一个更强大的高阶函数，叫做 <span class="inlinecode"><span class="id" title="tactic">fold</span></span>。Google 的 map/reduce
+    分布式编程框架，其核心的 <span class="inlinecode"><span class="id" title="var">reduce</span></span> 操作正是受这个函数启发而来。 
 </div>
 <div class="code">
 
@@ -1139,10 +1119,10 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-直观上来说，<span class="inlinecode"><span class="id" title="tactic">fold</span></span> 操作的行为就是将给定的二元操作符 <span class="inlinecode"><span class="id" title="var">f</span></span>
-    插入到给定列表的每一对元素之间。例如，<span class="inlinecode"></span> <span class="inlinecode"><span class="id" title="tactic">fold</span></span> <span class="inlinecode"><span class="id" title="var">plus</span></span> <span class="inlinecode">[1;2;3;4]</span> <span class="inlinecode"></span>
-    直观上的意思是 <span class="inlinecode">1+2+3+4</span>。为了让它更精确，我们还需要一个「起始元素」
-    作为 <span class="inlinecode"><span class="id" title="var">f</span></span> 初始的第二个输入。因此，例如
+直观地说，<span class="inlinecode"><span class="id" title="tactic">fold</span></span> 的作用就是把给定的二元运算符 <span class="inlinecode"><span class="id" title="var">f</span></span>
+    插入给定列表的每对相邻元素之间。例如，<span class="inlinecode"></span> <span class="inlinecode"><span class="id" title="tactic">fold</span></span> <span class="inlinecode"><span class="id" title="var">plus</span></span> <span class="inlinecode">[1;2;3;4]</span> <span class="inlinecode"></span>
+    直观上表示 <span class="inlinecode">1+2+3+4</span>。为了精确起见，还需要一个「起始元素」，
+    作为 <span class="inlinecode"><span class="id" title="var">f</span></span> 最初的第二个输入。因此，例如
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">fold</span> <span class="id" title="var">plus</span> [1;2;3;4] 0
 </span>    会产生
@@ -1183,10 +1163,10 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="doc">
 <a id="lab145"></a><h4 class="section">练习： 1 star，标准，可选 (fold_types_different)</h4>
- 我们观察到 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> 由 <span class="inlinecode"><span class="id" title="var">X</span></span> 和 <span class="inlinecode"><span class="id" title="var">Y</span></span> 这【两个】类型变量参数化，形参 <span class="inlinecode"><span class="id" title="var">f</span></span>
-    则是个接受 <span class="inlinecode"><span class="id" title="var">X</span></span> 和 <span class="inlinecode"><span class="id" title="var">Y</span></span> 并返回 <span class="inlinecode"><span class="id" title="var">Y</span></span> 的二元操作符。上面的 <span class="inlinecode"><span class="id" title="var">foldexample4</span></span>
-    示例展示了一个有用的 <span class="inlinecode"><span class="id" title="var">X</span></span> 和 <span class="inlinecode"><span class="id" title="var">Y</span></span> 不同的实例。你能想出一种 <span class="inlinecode"><span class="id" title="var">X</span></span> 和
-    <span class="inlinecode"><span class="id" title="var">Y</span></span> 不同时的应用情景吗？ 
+ 注意，<span class="inlinecode"><span class="id" title="tactic">fold</span></span> 的类型由 <span class="inlinecode"><span class="id" title="var">X</span></span> 和 <span class="inlinecode"><span class="id" title="var">Y</span></span> 这【两个】类型变量参数化，
+    而参数 <span class="inlinecode"><span class="id" title="var">f</span></span> 是一个接受 <span class="inlinecode"><span class="id" title="var">X</span></span> 和 <span class="inlinecode"><span class="id" title="var">Y</span></span> 并返回 <span class="inlinecode"><span class="id" title="var">Y</span></span> 的二元运算符。
+    上面的 <span class="inlinecode"><span class="id" title="var">foldexample4</span></span> 就是一个 <span class="inlinecode"><span class="id" title="var">X</span></span> 与 <span class="inlinecode"><span class="id" title="var">Y</span></span> 不同且有用的例子。
+    你还能想到其他例子吗？ 
 </div>
 <div class="code">
 
@@ -1196,15 +1176,14 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 
 <div class="doc">
-<a id="lab146"></a><h2 class="section">用函数构造函数</h2>
+<a id="lab146"></a><h2 class="section">返回函数的函数</h2>
 
 <div class="paragraph"> </div>
 
- 目前我们讨论过的大部分高阶函数都是接受函数作为参数的。
-    现在我们来看一些将函数作为其它函数的结果【返回】的示例。
-    首先，下面是一个接受值 <span class="inlinecode"><span class="id" title="var">x</span></span>（由某个类型 <span class="inlinecode"><span class="id" title="var">X</span></span> 刻画）的函数，
-    它返回一个从 <span class="inlinecode"><span class="id" title="var">nat</span></span> 到 <span class="inlinecode"><span class="id" title="var">X</span></span> 的函数；
-    这个函数被调用时总是产生 <span class="inlinecode"><span class="id" title="var">x</span></span> 并忽略其 <span class="inlinecode"><span class="id" title="var">nat</span></span> 参数。 
+ 目前讨论过的大部分高阶函数都以函数为参数。
+    下面来看几个以【返回】函数为结果的例子。首先是一个接受值 <span class="inlinecode"><span class="id" title="var">x</span></span>
+    （取自某个类型 <span class="inlinecode"><span class="id" title="var">X</span></span>）的函数，它返回一个从 <span class="inlinecode"><span class="id" title="var">nat</span></span> 到 <span class="inlinecode"><span class="id" title="var">X</span></span> 的函数；
+    后者无论何时被调用，都会忽略自己的 <span class="inlinecode"><span class="id" title="var">nat</span></span> 参数而返回 <span class="inlinecode"><span class="id" title="var">x</span></span>。 
 </div>
 <div class="code">
 
@@ -1226,8 +1205,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-实际上，我们已经见过的多参函数也是将函数作为数据传入的示例。
-    为了理解为什么，请回想 <span class="inlinecode"><span class="id" title="var">plus</span></span> 的类型。 
+事实上，前面见过的多参数函数同样是「把函数作为数据传递」的例子。
+    要理解这一点，请回想 <span class="inlinecode"><span class="id" title="var">plus</span></span> 的类型。 
 </div>
 <div class="code">
 
@@ -1262,9 +1241,9 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="doc">
 这里发生的事情称为【部分应用|Partial Application】。
-    在 Rocq 中，类型构造子 <span class="inlinecode">→</span> 是「【右结合|Right-Associative】」的，
-    这意味着像 <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">B</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">C</span></span> 这样的函数类型会被解析为 <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">→</span> <span class="inlinecode">(<span class="id" title="var">B</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">C</span>)</span>，
-    也就是「从 A 到从 B 到 C 的函数」。
+    在 Rocq 中，类型构造子 <span class="inlinecode">→</span> 是【右结合|Right-Associative】的，
+    因此像 <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">B</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">C</span></span> 这样的函数类型会被解析为 <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">→</span> <span class="inlinecode">(<span class="id" title="var">B</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">C</span>)</span>，
+    即「从 A 到（从 B 到 C 的函数）的函数」。
 
 <div class="paragraph"> </div>
 
@@ -1277,8 +1256,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
-    当我们写 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> <span class="inlinecode"><span class="id" title="var">plus</span></span> 时，我们是在将 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> 的第一个参数 <span class="inlinecode"><span class="id" title="var">plus</span></span> 传给它，
-    并得到一个特化的函数，该函数可以对任意数字列表的元素求和。
+    当我们写 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> <span class="inlinecode"><span class="id" title="var">plus</span></span> 时，我们把 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> 的第一个参数 <span class="inlinecode"><span class="id" title="var">plus</span></span> 交给它，
+    得到的是一个特化的函数，它可以对任意数字列表的元素求和。
     这个新函数仍然期待另外两个参数：一个列表和一个起始值。 
 </div>
 
@@ -1293,8 +1272,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="doc">
 <a id="lab148"></a><h4 class="section">练习： 2 stars，标准 (fold_length)</h4>
- 列表的很多通用函数都可以通过 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> 来实现。例如，下面是
-    <span class="inlinecode"><span class="id" title="var">length</span></span> 的另一种实现： 
+ 列表上许多常见的函数都可以用 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> 实现。例如，下面是
+    <span class="inlinecode"><span class="id" title="var">length</span></span> 的另一种定义： 
 </div>
 <div class="code">
 
@@ -1312,9 +1291,9 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
-    提示：你最终可能会遇到这样的情况：你觉得 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 应该能够简化 <span class="inlinecode"><span class="id" title="var">fold_length</span></span>，
-    但它什么也不做。在这种情况下，你可以使用 <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> 策略，在化简之前内联函数的
-    定义，例如 <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> <span class="inlinecode"><span class="id" title="var">fold_length</span>.</span> <span class="inlinecode"><span class="id" title="tactic">simpl</span>.</span>。这个策略会在下一章中进一步讨论。 
+    提示：你可能会遇到这种情况：<span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 看上去应当能化简 <span class="inlinecode"><span class="id" title="var">fold_length</span></span>，
+    却什么也不做。这时可以用 <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> 策略在化简之前内联函数定义，
+    例如 <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> <span class="inlinecode"><span class="id" title="var">fold_length</span>.</span> <span class="inlinecode"><span class="id" title="tactic">simpl</span>.</span>。下一章会进一步讨论这个策略。 
 </div>
 <div class="code">
 
@@ -1329,7 +1308,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab149"></a><h4 class="section">练习： 3 stars，标准 (fold_map)</h4>
- 我们也可以用 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> 来定义 <span class="inlinecode"><span class="id" title="var">map</span></span>。请完成下面的 <span class="inlinecode"><span class="id" title="var">fold_map</span></span>。 
+ 我们也可以用 <span class="inlinecode"><span class="id" title="tactic">fold</span></span> 来定义 <span class="inlinecode"><span class="id" title="var">map</span></span>。请补全下面的 <span class="inlinecode"><span class="id" title="var">fold_map</span></span>。 
 </div>
 <div class="code">
 
@@ -1338,8 +1317,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-在 Rocq 中写出 <span class="inlinecode"><span class="id" title="var">fold_map_correct</span></span> 来陈述 <span class="inlinecode"><span class="id" title="var">fold_map</span></span> 是正确的，然后证明它。
-    （提示：再次提醒，在用 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 化简前记得先用 <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> 展开。） 
+写出定理 <span class="inlinecode"><span class="id" title="var">fold_map_correct</span></span>，说明 <span class="inlinecode"><span class="id" title="var">fold_map</span></span> 是正确的，并在 Rocq 中证明它。
+    （提示：同样要记住，先 <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> 再 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 可能会有帮助。） 
 </div>
 <div class="code">
 
@@ -1354,25 +1333,24 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <a id="lab150"></a><h4 class="section">练习： 2 stars，高级 (currying)</h4>
  类型 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 可以理解为描述这样的函数：它接受两个参数，
-    一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span>，另一个类型为 <span class="inlinecode"><span class="id" title="var">Y</span></span>，并返回一个类型为 <span class="inlinecode"><span class="id" title="var">Z</span></span> 的输出。
-    回想我们关于部分应用的讨论，这个类型在加上完整括号时会写作 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode">(<span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span>)</span>。
-    换句话说，如果我们有 <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span>，并给 <span class="inlinecode"><span class="id" title="var">f</span></span> 一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> 的输入，
-    它就会给我们一个类型为 <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 的函数作为输出。
-    如果我们再给那个函数一个类型为 <span class="inlinecode"><span class="id" title="var">Y</span></span> 的输入，它就会返回一个类型为 <span class="inlinecode"><span class="id" title="var">Z</span></span> 的输出。
-    换句话说，Rocq 中的每个函数都只接受一个输入，
-    但有些函数会返回一个函数作为输出。
-    这正是部分应用得以成立的原因，正如我们上面在 <span class="inlinecode"><span class="id" title="var">plus3</span></span> 中看到的那样。
+    一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span>，另一个类型为 <span class="inlinecode"><span class="id" title="var">Y</span></span>，并返回类型为 <span class="inlinecode"><span class="id" title="var">Z</span></span> 的结果。
+    回想关于部分应用的讨论：这个类型加上完整括号后写作 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode">(<span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span>)</span>。
+    也就是说，若有 <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span>，并给 <span class="inlinecode"><span class="id" title="var">f</span></span> 一个类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> 的输入，
+    它就会输出一个类型为 <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 的函数；再给这个函数一个类型为 <span class="inlinecode"><span class="id" title="var">Y</span></span> 的输入，
+    它就会返回类型为 <span class="inlinecode"><span class="id" title="var">Z</span></span> 的结果。换言之，Rocq 中的每个函数都只接受一个输入，
+    只是有些函数会返回一个函数作为输出。这正是部分应用得以成立的原因，
+    正如上面 <span class="inlinecode"><span class="id" title="var">plus3</span></span> 的例子所示。
 
 <div class="paragraph"> </div>
 
-    相比之下，类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 的函数，在加上完整括号时写作 <span class="inlinecode">(<span class="id" title="var">X</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Y</span>)</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span>，
-    它要求其唯一输入是一个序对。两个参数必须一次性给出；不存在部分应用的可能。
+    相比之下，类型为 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 的函数（加上完整括号后写作 <span class="inlinecode">(<span class="id" title="var">X</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Y</span>)</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span>）
+    要求其唯一的输入是一个序对。两个参数必须一次性给出，不存在部分应用的可能。
 
 <div class="paragraph"> </div>
 
-    可以在这两种类型之间转换函数。从 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 转换到 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span>
-    称为【柯里化|Currying】，这是为了纪念逻辑学家 Haskell Curry。
-    从 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 转换到 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 称为【反柯里化|Uncurrying】。  
+    可以在两种类型之间转换函数。从 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 到 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 的转换
+    称为【柯里化|Currying】，以纪念逻辑学家 Haskell Curry。
+    从 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 到 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> 的转换称为【反柯里化|Uncurrying】。  
 <div class="paragraph"> </div>
 
  我们可以如下定义柯里化： 
@@ -1384,8 +1362,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-作为练习，请定义它的反函数 <span class="inlinecode"><span class="id" title="var">prod_uncurry</span></span>，
-    然后在下面证明它们确实互为反函数的定理。 
+作为练习，请定义它的逆 <span class="inlinecode"><span class="id" title="var">prod_uncurry</span></span>，
+    然后证明下面的定理，以说明二者确实互为逆。 
 </div>
 <div class="code">
 
@@ -1395,7 +1373,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-举一个柯里化用途的（平凡的）示例，我们可以用它来缩短之前看到的一个示例： 
+作为柯里化用途的一个（平凡）例子，我们可以用它来缩短上面见过的一个例子： 
 </div>
 <div class="code">
 
@@ -1432,7 +1410,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab151"></a><h4 class="section">练习： 2 stars，高级，可选 (nth_error_informal)</h4>
- 回想 <span class="inlinecode"><span class="id" title="var">nth_error</span></span> 函数的定义：
+ 回想一下 <span class="inlinecode"><span class="id" title="var">nth_error</span></span> 函数的定义：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Fixpoint</span> <span class="id" title="var">nth_error</span> {<span class="id" title="var">X</span> : <span class="id" title="keyword">Type</span>} (<span class="id" title="var">l</span> : <span class="id" title="var">list</span> <span class="id" title="var">X</span>) (<span class="id" title="var">n</span> : <span class="id" title="var">nat</span>) : <span class="id" title="var">option</span> <span class="id" title="var">X</span> :=<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <span class="id" title="var">l</span> <span class="id" title="keyword">with</span><br/>
@@ -1455,14 +1433,14 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab152"></a><h2 class="section">丘奇数（进阶）</h2>
+<a id="lab152"></a><h2 class="section">邱奇数（进阶）</h2>
 
 <div class="paragraph"> </div>
 
- 以下练习使用【邱奇数|Church Numerals】探讨了另一种定义自然数的方式，
-    它以数学家 Alonzo Church 命名。
-    我们可以将自然数 <span class="inlinecode"><span class="id" title="var">n</span></span> 表示为一个函数，
-    它接受一个函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 作为参数并返回迭代了 <span class="inlinecode"><span class="id" title="var">n</span></span> 次的 <span class="inlinecode"><span class="id" title="var">f</span></span>。 
+ 以下练习借助【邱奇数|Church Numerals】探讨另一种定义自然数的方式。
+    邱奇数以其发明者、数学家 Alonzo Church 命名。
+    我们可以把自然数 <span class="inlinecode"><span class="id" title="var">n</span></span> 表示为一个函数：
+    它接受一个函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 作为参数，并返回 <span class="inlinecode"><span class="id" title="var">f</span></span> 迭代 <span class="inlinecode"><span class="id" title="var">n</span></span> 次的结果。 
 </div>
 <div class="code">
 
@@ -1471,7 +1449,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-我们来看看如何用这种记法来写数。将函数迭代一次应当与将它应用一次相同。
+我们来看看如何用这种记法写出一些数。把函数迭代一次，应当与直接应用它一次相同。
     因此： 
 </div>
 <div class="code">
@@ -1490,8 +1468,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-定义 <span class="inlinecode"><span class="id" title="var">zero</span></span> 有点刁钻：我们如何「将函数应用零次」？答案很简单：
-    把参数原样返回就好。 
+定义 <span class="inlinecode"><span class="id" title="var">zero</span></span> 要稍微棘手一些：怎样才能「把一个函数应用零次」？
+    答案其实很简单：把参数原封不动地返回即可。 
 </div>
 <div class="code">
 
@@ -1501,9 +1479,9 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="doc">
 更一般地说，数 <span class="inlinecode"><span class="id" title="var">n</span></span> 可以写作 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode">...</span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span>)</span> <span class="inlinecode">...)</span>，
-    其中 <span class="inlinecode"><span class="id" title="var">f</span></span> 出现了 <span class="inlinecode"><span class="id" title="var">n</span></span> 次。我们非形式化地将其记作 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^<span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>，
-    并约定 <span class="inlinecode"><span class="id" title="var">f</span>^0</span> <span class="inlinecode"><span class="id" title="var">x</span></span> 为 <span class="inlinecode"><span class="id" title="var">x</span></span>。要特别注意我们之前定义 <span class="inlinecode"><span class="id" title="var">doit3times</span></span>
-    函数的方式就是 <span class="inlinecode">3</span> 的邱奇数表示。 
+    其中 <span class="inlinecode"><span class="id" title="var">f</span></span> 出现了 <span class="inlinecode"><span class="id" title="var">n</span></span> 次。我们把它非形式化地记作 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^<span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>，
+    并约定 <span class="inlinecode"><span class="id" title="var">f</span>^0</span> <span class="inlinecode"><span class="id" title="var">x</span></span> 为 <span class="inlinecode"><span class="id" title="var">x</span></span>。注意，我们前面定义的 <span class="inlinecode"><span class="id" title="var">doit3times</span></span>
+    函数其实就是 <span class="inlinecode">3</span> 的邱奇表示。 
 </div>
 <div class="code">
 
@@ -1511,14 +1489,14 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-因此，<span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 表示「做 <span class="inlinecode"><span class="id" title="var">n</span></span> 次」，其中 <span class="inlinecode"><span class="id" title="var">n</span></span> 是一个
-    「【邱奇数|Church Numeral】」，而「它」表示从 <span class="inlinecode"><span class="id" title="var">x</span></span> 开始应用 <span class="inlinecode"><span class="id" title="var">f</span></span>。
+所以，<span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 表示「做 <span class="inlinecode"><span class="id" title="var">n</span></span> 次」，其中 <span class="inlinecode"><span class="id" title="var">n</span></span> 是邱奇数，
+    「它」则指从 <span class="inlinecode"><span class="id" title="var">x</span></span> 开始应用 <span class="inlinecode"><span class="id" title="var">f</span></span>。
 
 <div class="paragraph"> </div>
 
-    另一种理解「【邱奇表示|Church Representation】」的方式是：
-    函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 表示 <span class="inlinecode"><span class="id" title="var">X</span></span> 上的「【后继|Successor】」操作，而值 <span class="inlinecode"><span class="id" title="var">x</span></span>
-    表示 <span class="inlinecode"><span class="id" title="var">X</span></span> 的零元素。我们甚至可以用这些名称改写，使其更清楚： 
+    另一种理解【邱奇表示|Church Representation】的方式是：
+    函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 表示 <span class="inlinecode"><span class="id" title="var">X</span></span> 上的【后继|Successor】操作，而值 <span class="inlinecode"><span class="id" title="var">x</span></span>
+    表示 <span class="inlinecode"><span class="id" title="var">X</span></span> 的零元素。我们甚至可以用这些名字改写，让它更清楚： 
 </div>
 <div class="code">
 
@@ -1531,8 +1509,8 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-如果我们传入 <span class="inlinecode"><span class="id" title="var">S</span></span> 作为 <span class="inlinecode"><span class="id" title="var">succ</span></span>，并传入 <span class="inlinecode"><span class="id" title="var">O</span></span> 作为 <span class="inlinecode"><span class="id" title="var">zero</span></span>，
-    甚至会得到「【皮亚诺自然数|Peano Naturals】」作为结果： 
+若把 <span class="inlinecode"><span class="id" title="var">S</span></span> 作为 <span class="inlinecode"><span class="id" title="var">succ</span></span>、<span class="inlinecode"><span class="id" title="var">O</span></span> 作为 <span class="inlinecode"><span class="id" title="var">zero</span></span> 传入，
+    甚至可以得到【皮亚诺自然数|Peano Naturals】： 
 </div>
 <div class="code">
 
@@ -1545,26 +1523,25 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 </div>
 
 <div class="doc">
-邱奇数一个非常有趣的含意是：严格来说，
-    我们并不需要将自然数内建到函数式编程语言中，
-    甚至也不需要能用归纳数据类型来定义它们。
-    可以纯粹用函数来表示它们（尽管效率不高）。
+邱奇数的一个非常有趣的推论是：严格来说，函数式编程语言
+    并不需要把自然数作为内建类型，甚至不需要能用归纳数据类型来定义自然数；
+    完全可以（尽管效率不高）只用函数来表示它们。
 
 <div class="paragraph"> </div>
 
-    当然，仅仅「表示」数字是不够的；我们还需要能够用这种表示进行算术运算。
-    请补全以下函数的定义来展示我们可以做到这一点。请使用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>
-    证明对应的单元测试，以确保它们通过。 
+    当然，仅仅「表示」数字还不够，我们还需要能对这种表示做算术运算。
+    请补全下面这些函数的定义，以说明我们确实可以做到。
+    请用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 证明相应的单元测试，确保它们通过。 
 <div class="paragraph"> </div>
 
 <a id="lab153"></a><h4 class="section">练习： 2 stars，高级 (church_scc)</h4>
 
 <div class="paragraph"> </div>
 
- 定义一个函数，用于计算邱奇数的后继。给定邱奇数 <span class="inlinecode"><span class="id" title="var">n</span></span>，
-    它的后继 <span class="inlinecode"><span class="id" title="var">scc</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 应当比 <span class="inlinecode"><span class="id" title="var">n</span></span> 多迭代一次其函数参数。也就是说，
-    给定 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^<span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 作为输入，<span class="inlinecode"><span class="id" title="var">scc</span></span> 应当产生
-    <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^(<span class="id" title="var">n</span>+1)</span> <span class="inlinecode"><span class="id" title="var">x</span></span> 作为输出。换言之，先做 <span class="inlinecode"><span class="id" title="var">n</span></span> 次，然后再做一次。 
+ 定义一个计算邱奇数后继的函数。给定邱奇数 <span class="inlinecode"><span class="id" title="var">n</span></span>，
+    其后继 <span class="inlinecode"><span class="id" title="var">scc</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 对其函数参数的迭代次数应比 <span class="inlinecode"><span class="id" title="var">n</span></span> 多一次。也就是说，
+    若输入为 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^<span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>，则 <span class="inlinecode"><span class="id" title="var">scc</span></span> 应输出
+    <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^(<span class="id" title="var">n</span>+1)</span> <span class="inlinecode"><span class="id" title="var">x</span></span>。换言之，先做 <span class="inlinecode"><span class="id" title="var">n</span></span> 次，再做一次。 
 </div>
 <div class="code">
 
@@ -1586,10 +1563,10 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
- 定义一个函数，用于计算两个邱奇数的加法。给定
-    <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^<span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 和 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^<span class="id" title="var">m</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 作为输入，
-    <span class="inlinecode"><span class="id" title="var">plus</span></span> 应当产生 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^(<span class="id" title="var">n</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">m</span>)</span> <span class="inlinecode"><span class="id" title="var">x</span></span> 作为输出。
-    换言之，先做 <span class="inlinecode"><span class="id" title="var">n</span></span> 次，然后再多做 <span class="inlinecode"><span class="id" title="var">m</span></span> 次。
+ 定义一个计算两个邱奇数之和的函数。若输入为
+    <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^<span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 和 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^<span class="id" title="var">m</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>，
+    则 <span class="inlinecode"><span class="id" title="var">plus</span></span> 应输出 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">f</span>^(<span class="id" title="var">n</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">m</span>)</span> <span class="inlinecode"><span class="id" title="var">x</span></span>。
+    换言之，先做 <span class="inlinecode"><span class="id" title="var">n</span></span> 次，再做 <span class="inlinecode"><span class="id" title="var">m</span></span> 次。
 
 <div class="paragraph"> </div>
 
@@ -1616,7 +1593,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
- 定义一个函数，用于计算两个邱奇数的乘法。
+ 定义一个计算两个邱奇数之积的函数。
 
 <div class="paragraph"> </div>
 
@@ -1624,9 +1601,10 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <div class="paragraph"> </div>
 
-    警告：Rocq 不会允许你将 <span class="inlinecode"><span class="id" title="var">cnat</span></span> 本身作为邱奇数的类型 <span class="inlinecode"><span class="id" title="var">X</span></span> 参数传入；
-    你会得到一个「【宇宙不一致|Universe Inconsistency】」错误。这是 Rocq
-    防止某个类型包含自身这种「【悖论|Paradox】」的方式。因此，请保持类型参数不变。 
+    警告：Rocq 不允许把 <span class="inlinecode"><span class="id" title="var">cnat</span></span> 本身作为邱奇数的类型参数 <span class="inlinecode"><span class="id" title="var">X</span></span> 传入；
+    否则会得到【宇宙不一致|Universe Inconsistency】错误。
+    这是 Rocq 防止出现「类型包含自身」这种【悖论|Paradox】的方式。
+    因此，请让类型参数保持不变。 
 </div>
 <div class="code">
 
@@ -1651,11 +1629,11 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
  幂运算： 
 <div class="paragraph"> </div>
 
- 定义一个函数，用于计算两个邱奇数的「【幂运算|Exponentiation】」。
+ 定义一个对两个邱奇数做【幂运算|Exponentiation】的函数。
 
 <div class="paragraph"> </div>
 
-    提示：邱奇数的类型参数不必只是 <span class="inlinecode"><span class="id" title="var">X</span></span>。但同样地，你不能将 <span class="inlinecode"><span class="id" title="var">cnat</span></span>
+    提示：邱奇数的类型参数不必只是 <span class="inlinecode"><span class="id" title="var">X</span></span>。但同样地，不能把 <span class="inlinecode"><span class="id" title="var">cnat</span></span>
     本身作为类型参数传入。找到正确的类型可能有些棘手。 
 </div>
 <div class="code">
@@ -1675,7 +1653,7 @@ Alternatively, we can disable the implicit argument to <span class="inlinecode">
 
 <span class="id" title="keyword">End</span> <a class="idref" href="Poly.html#Exercises.Church"><span class="id" title="module">Church</span></a>.<br/>
 <span class="id" title="keyword">End</span> <a class="idref" href="Poly.html#Exercises"><span class="id" title="module">Exercises</span></a>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;2026-11-26&nbsp;15:54&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-03&nbsp;20:26&nbsp;*)</span><br/>
 </div>
 </div>
 

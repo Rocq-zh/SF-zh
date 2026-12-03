@@ -278,4 +278,4 @@ idtac "---------- Himp.p3_p4_inequiv ---------".
 Print Assumptions Himp.p3_p4_inequiv.
 Abort.
 
-(* 2026-11-26 16:00 *)
+(* 2026-12-03 20:33 *)
