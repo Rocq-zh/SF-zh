@@ -2,39 +2,39 @@
 
 (* 本章由 Arthur Charguéraud 维护 *)
 
-(** 本文件包含一组【策略|Tactic】，用以扩展 Rocq 标准发行版自带的内建策略。
-    它意在克服标准策略集的若干局限，
-    从而帮助用户写出更短、更稳健的脚本。
+(** 本文件包含一组【策略|Tactic】，用以扩展 Rocq 标准发行版自带的内置策略。
+    它旨在克服标准策略集的若干局限，
+    从而帮助用户写出更简短、更稳健的证明脚本。
 
-    希望随时间推移，Rocq 策略会得到改进，
-    本文件终将变得无用。与此同时，
-    认真的 Rocq 用户大概会发现它非常有用。
+    希望随着时间推移，Rocq 的策略逐步完善，
+    本文件终将不再需要。在此之前，
+    深入使用 Rocq 的用户应当会发现它大有裨益。
 
     本文件给出这些策略的实现与详细文档。
     《软件基础》的读者无需阅读本文件；
-    建议改读名为 UseTactics.v 的章节，
-    它是 LibTactic 库中最实用策略的轻松入门。
+    建议改读 UseTactics.v 一章，
+    该章轻松介绍了 LibTactic 库中最实用的策略。
 *)
 
 (** 所提供的主要特性有：
        - 更方便的【假设|Hypothesis】命名语法：引入与【反演|Inversion】
-         策略的输入只需类型为 [Prop] 的假设名，而非所有【变量|Variable】名。
+         策略只需输入类型为 [Prop] 的假设名，而非所有【变量|Variable】名。
        - 真正支持操作 n 元【合取|Conjunction】、【析取|Disjunction】
          与【存在量化|Existential Quantification】的策略，
-         隐蔽了底层实现基于二元命题这一事实。
+         屏蔽了底层基于二元命题的实现细节。
        - 便利的【自动化|Automation】支持：策略后跟符号 "~" 或 "*"
          会对所产生的【子目标|Subgoal】调用自动化。
          符号 "~" 表示 [auto]，"*" 表示 [intuition eauto]。
-         这些绑定可以定制。
+         这些绑定均可定制。
        - 提供正向链推策略，用变量或假设（或两者的混合）
          来【实例化|Instantiation】【引理|Lemma】。
-       - 提供了更强大的 [apply] 实现
-         （它基于 [refine]，因而在转换方面表现更好）。
-       - 改进的反演策略，会替换标准反演机制产生的
-         变量上的等式。此外它支持消去依值类型的等式
+       - 提供更强大的 [apply] 实现
+         （基于 [refine]，因而在类型转换方面表现更好）。
+       - 改进的反演策略，会自动替换标准反演机制产生的
+         变量等式。此外它还支持消去依值类型的等式
          （需要公理 [K]，即【证明无关性|Proof Irrelevance】的弱形式）。
-       - 节省写证明时间的策略：断言假设或子目标的策略，
-         以及改进的清除、重命名与排序假设的策略。 *)
+       - 节省证明编写时间的策略：包括断言假设或子目标的策略，
+         以及改进后的假设清除、重命名与排序策略。 *)
 
 (** 外部致谢：
   - 感谢 Xavier Leroy 提出策略 [forward] 的想法
@@ -119,8 +119,8 @@ Open Scope ltac_scope.
 Inductive ltac_Mark : Type :=
   | ltac_mark : ltac_Mark.
 
-(** [gen_until_mark] 对语境中的假设从底部开始
-    反复执行 [generalize]，一到达类型为 [Mark] 的假设即停止。
+(** [gen_until_mark] 从语境底部开始对假设
+    反复执行 [generalize]，遇到类型为 [Mark] 的假设即停止。
     若 [Mark] 不出现在语境中则失败。 *)
 
 Ltac gen_until_mark :=
@@ -131,8 +131,8 @@ Ltac gen_until_mark :=
   end end.
 
 (** [gen_until_mark_with_processing F] 与 [gen_until_mark] 类似，
-    不同之处是在【泛化|Generalization】每条假设之前立即对其调用 [F]。
-    这对处理假设很有用。 *)
+    不同之处在于【泛化|Generalization】每条假设前会先对其调用 [F]。
+    这在批量处理假设时很有用。 *)
 
 Ltac gen_until_mark_with_processing cont :=
   match goal with H: ?T |- _ =>
@@ -142,9 +142,8 @@ Ltac gen_until_mark_with_processing cont :=
          gen_until_mark_with_processing cont
   end end.
 
-(** [intro_until_mark] 反复执行 [intro] 直到到达类型为 [Mark] 的假设。
-    它丢弃假设 [Mark]。
-    若 [Mark] 不作为假设出现在目标中则失败。 *)
+(** [intro_until_mark] 反复执行 [intro]，直到遇到类型为 [Mark] 的假设
+    并将其丢弃。若 [Mark] 未作为假设出现在目标中则失败。 *)
 
 Ltac intro_until_mark :=
   match goal with
@@ -259,14 +258,14 @@ Ltac list_boxer_of E :=
 (* ================================================================= *)
 (** ** 引理数据库 *)
 
-(** 利用【提示|Hint】机制实现一个把项映射到项的数据库。
-    要声明新数据库，用一个定义：
+(** 利用【提示|Hint】机制实现一个项到项的映射数据库。
+    要声明新数据库，只需定义一个常量：
     [Definition mydatabase := True.]
 
-    然后，要把 [mykey] 映射到 [myvalue]，写出提示：
+    然后，要将 [mykey] 映射到 [myvalue]，可添加提示：
     [Hint Extern 1 (Register mydatabase mykey) => Provide myvalue.]
 
-    最后，要查询与某个键相关联的值，
+    最后，要查询与某个键关联的值，
     运行策略 [ltac_database_get mydatabase mykey]。
     它会把项 [myvalue] 留在目标的头部，
     随后可用 [intro] 为其命名并利用。 *)
@@ -351,12 +350,12 @@ Ltac fast_rm_inside E :=
 (* ================================================================= *)
 (** ** 数字作为实参 *)
 
-(** 当策略以自然数为实参时，它可能被解析为自然数
-    或相对数。为了让策略能把实参转换为自然数，
+(** 当策略以自然数为实参时，该实参可能被解析为自然数
+    或整数（[Z]）。为了让策略能将其转为自然数，
     我们提供一个转换策略。
 
-    注：策略 [number_to_nat] 在 [LibInt] 中被扩展
-    以考虑 [Z] 类型。 *)
+    注：策略 [number_to_nat] 在 [LibInt] 中进一步扩展
+    以支持 [Z] 类型。 *)
 
 From Stdlib Require Import BinNums BinInt.
 
@@ -427,13 +426,13 @@ Tactic Notation "ltac_set" "(" ident(X) ":=" constr(E) ")" "at" constr(K) :=
 (* ================================================================= *)
 (** ** 测试策略 *)
 
-(** [show tac] 执行产生结果的策略 [tac]，然后显示其结果。 *)
+(** [show tac] 执行返回结果的策略 [tac] 并显示其结果。 *)
 
 Tactic Notation "show" tactic(tac) :=
   let R := tac in pose R.
 
-(** [dup N] 产生当前目标的 [N] 份拷贝。
-    它便于构造演示策略行为的示例。
+(** [dup N] 生成当前目标的 [N] 个副本，
+    便于构造演示策略效果的示例。
     [dup] 是 [dup 2] 的简写。 *)
 
 Lemma dup_lemma : forall P, P -> P -> P.
@@ -454,8 +453,8 @@ Tactic Notation "dup" :=
 (* ================================================================= *)
 (** ** 测试 evar 与非 evar *)
 
-(** [is_not_evar E] 仅当 [E] 不是 evar 时成功，否则失败。
-    它因而实现了 [is_evar] 的否定 *)
+(** [is_not_evar E] 仅当 [E] 不是 evar 时成功，否则失败，
+    从而实现了 [is_evar] 的否定。 *)
 
 Ltac is_not_evar E :=
   first [ is_evar E; fail 1
@@ -501,8 +500,8 @@ Tactic Notation "with_evar" constr(T) tactic(cont) :=
 (* ================================================================= *)
 (** ** 假设的标记 *)
 
-(** [get_last_hyp tt] 是返回语境底部最后一条假设的函数。
-    它便于取得与该假设相关联的默认名字，例如
+(** [get_last_hyp tt] 返回语境底部的最后一条假设，
+    便于获取该假设的默认名称，例如
     [intro; let H := get_last_hyp tt in let H' := fresh "P" H in ...] *)
 
 Ltac get_last_hyp tt :=
@@ -531,11 +530,10 @@ Ltac mark_to_generalize H :=
 (* ================================================================= *)
 (** ** 解构项 *)
 
-(** [get_head E] 是返回项 [E] 的头部常量的策略，
-    即作用于形如 [P x1 ... xN] 的项时返回 [P]。
-    若 [E] 不是应用则返回 [E]。
-    警告：当目标是乘积类型且使用本函数的结果时，
-    该策略在某些情况下似乎会陷入循环。 *)
+(** [get_head E] 返回项 [E] 的头部常量：
+    若 [E] 形如 [P x1 ... xN] 则返回 [P]，若非应用项则返回 [E]。
+    警告：当目标是乘积类型且使用了本策略的返回值时，
+    某些情况下可能会陷入死循环。 *)
 
 Ltac get_head E :=
   match E with
@@ -543,9 +541,9 @@ Ltac get_head E :=
   | _ => constr:(E)
   end.
 
-(** [get_fun_arg E] 是分解应用项 [E] 的策略，
-  即作用于形如 [X1 ... XN] 的项时，
-  返回由 [X1 .. X(N-1)] 与 [XN] 构成的偶对。 *)
+(** [get_fun_arg E] 用于分解应用项 [E]：
+    对形如 [X1 ... XN] 的项，
+    返回由 [X1 .. X(N-1)] 与 [XN] 构成的偶对。 *)
 
 Ltac get_fun_arg E :=
   match E with
@@ -559,11 +557,11 @@ Ltac get_fun_arg E :=
   end.
 
 (* ================================================================= *)
-(** ** 在出现处施加动作与不在出现处施加动作 *)
+(** ** 针对指定出现处与避开指定出现处的操作 *)
 
-(** [ltac_action_at K of E do Tac] 把目标中 [E] 的第 [K] 次出现
-    隔离成某个命名模式 [P] 的形式 [P E]，
-    然后调用策略 [Tac]，最后展开 [P]。
+(** [ltac_action_at K of E do Tac] 将目标中 [E] 的第 [K] 次出现
+    隔离出来，写成 [P E] 的形式（其中 [P] 为命名模式），
+    随后调用策略 [Tac]，最后展开 [P]。
     语法 [ltac_action_at K of E in H do Tac] 也可用。 *)
 
 Tactic Notation "ltac_action_at" constr(K) "of" constr(E) "do" tactic(Tac) :=
@@ -655,11 +653,11 @@ Ltac jauto_set :=
 Ltac old_refine f :=
   refine f. (* ; shelve_unifiable. *)
 
-(** [rapply] 是与 [eapply] 类似的策略，
-    不同之处是它基于 [refine] 策略，
-    因而严格更强（至少理论上如此）。
-    简言之，为让实参匹配它能即时做转换，
-    并且需要时能实例化存在量化。 *)
+(** [rapply] 类似 [eapply]，
+    但基于 [refine] 策略实现，
+    因此严格更强（至少在理论上如此）。
+    简言之，它能在匹配实参时即时执行类型转换，
+    并在需要时实例化存在量化。 *)
 
 Tactic Notation "rapply" constr(t) :=
   first  (* --注：这里的 @ 并无用处 *)
@@ -703,9 +701,9 @@ Ltac nrapply H :=
   | notypeclasses refine (H _ _ _ _ _ _ _ _ _ _ _ _ _ _) ].
 
 (** 策略 [applys_N T]（[N] 为自然数）
-    提供了更高效的使用 [applys T] 的方式。
-    它通过显式指定函数 [T] 的元数，
-    避免尝试所有可能的元数。 *)
+    是 [applys T] 的更高效版本：
+    通过显式指定函数 [T] 的元数，
+    省去了逐一尝试所有可能元数的开销。 *)
 
 Tactic Notation "rapply_0" constr(t) :=
   old_refine (@t).
@@ -850,21 +848,19 @@ Tactic Notation "cuts" simple_intropattern(I1)
     全称量化构成，例如
     [forall x, P x -> forall y z, Q x y z -> R z]。
 
-    第一种可能是按顺序提供实参：先 [x]，
-    再 [P x] 的证明，再 [y]，依此类推。
-    在叫「Args」的这种模式下，所有实参都要提供。
+    第一种方式是按顺序提供实参：依次给出 [x]、
+    [P x] 的证明、[y] 等。
+    在这种称为「Args」的模式下，必须提供所有实参。
     若提供的是通配符（写作 [__]），
     则会引入一个存在性变量来代替该实参。
 
-    一种很方便的做法是只给出部分实参，
-    即引理应被实例化到的那些实参。
-    策略会自动弄清该在何处插入下划线。
-    下划线实参 [__] 的解释如下。
-    下划线表示：我们想跳过这样一个实参，
-    它与所提供的下一个真实实参类型相同。
-    这里的「真实」指非下划线。
-    若下划线之后没有真实实参，
-    则该下划线用于第一个可能的实参。
+    更方便的做法是只给出希望用于实例化引理的部分实参，
+    让策略自动判断应在何处插入下划线。
+    下划线实参 [__] 的含义如下：
+    它表示跳过一个与下一个实参（指非下划线的真实实参）
+    类型相同的参数。
+    若下划线之后不再有真实实参，
+    则该下划线匹配第一个可能的参数。
 
     一般语法是 [tactic (>> E1 .. EN)]，
     其中 [tactic] 是策略名（可带若干实参），
@@ -872,10 +868,10 @@ Tactic Notation "cuts" simple_intropattern(I1)
     接受 [tactic E1 .. EN] 作为 [tactic (>> E1 .. EN)]
     的简写。
 
-    最后，若所给实参 [EN] 是三下划线 [___]，
-    则等价于提供数量恰当的一列通配符。
-    这意味着引理的所有其余实参都将被实例化。
-    此情形下结论中的定义不会被展开。 *)
+    最后，若末尾实参 [EN] 为三下划线 [___]，
+    则等价于补足恰当数量的通配符，
+    从而实例化引理剩余的所有参数。
+    此情形下不会展开结论中的定义。 *)
 
 (* 底层实现 *)
 
@@ -1242,8 +1238,8 @@ Tactic Notation "forwards_nounfold" simple_intropattern(I) ":" constr(Ei) :=
   build_app args ltac:(fun R => lets_base I R).
 
 (** [forwards_nounfold_then E ltac:(fun K => ..)]
-    类似 [forwards: E]，但它以名字 [K]
-    把所得项提供给一个续延。 *)
+    类似 [forwards: E]，但它将所得项命名为 [K]
+    并传递给续延。 *)
 
 Ltac forwards_nounfold_then Ei cont :=
   let args := list_boxer_of Ei in
@@ -1339,11 +1335,11 @@ Tactic Notation "specializes" hyp(H) constr(A1) constr(A2) constr(A3) constr(A4)
   specializes H (>> A1 A2 A3 A4 A5).
 
 (** [specializes_vars H] 等价于 [specializes H __ .. __]，
-    其中双下划线的个数等于从 [H] 的类型可见的
-    依值实参个数。注意目前不做任何展开
-    （这一行为将来可能改变）。
-    当前实现仅限于 [H] 是已有假设的情形
-    -- 注：这一点可以推广。 *)
+    其中双下划线的数量等于 [H] 的类型中可见的
+    依值参数个数。注意目前不做任何展开
+    （将来可能改变）。
+    当前实现仅支持 [H] 为已有假设的情形
+    （注：这一点可以推广）。 *)
 
 Ltac specializes_var_base H :=
   match type of H with
@@ -1373,7 +1369,7 @@ Tactic Notation "fapply" constr(E) :=
 
 (** [sapply] 意为「超级 apply」。
     它依次尝试 [apply]、[eapply]、[applys] 与 [fapply]，
-    并且还会先尝试把目标头范式化。 *)
+    并且还会先尝试将目标归约为头范式。 *)
 
 Tactic Notation "sapply" constr(H) :=
   first [ apply H | eapply H | rapply H | applys H
@@ -1414,11 +1410,11 @@ Tactic Notation "puts" ":" constr(E) :=
 (* ================================================================= *)
 (** ** 重言式的应用 *)
 
-(** [logic E]（[E] 是一条事实）等价于
+(** [logic E]（其中 [E] 为一条逻辑事实）等价于
     [assert H:E; [tauto | eapply H; clear H]]。
-    例如，它可用于先展示 [A] 再展示 [A -> B]
-    来证明合取 [A /\ B]，所用命令为
-    [logic (foral A B, A -> (A -> B) -> A /\ B)] *)
+    例如，若要通过先证明 [A] 再证明 [A -> B]
+    来证得合取 [A /\ B]，可执行
+    [logic (foral A B, A -> (A -> B) -> A /\ B)]。 *)
 
 Ltac logic_base E cont :=
   assert (H:E); [ cont tt | eapply H; clear H ].
@@ -1432,10 +1428,9 @@ Tactic Notation "logic" constr(E) :=
 (** 策略 [equates] 把形如 [P x y z] 的目标
     替换为形如 [P x ?a z] 的目标
     以及子目标 [?a = y]。
-    引入 evar [?a] 使我们能够应用那些
-    无法应用于原目标的引理，
-    例如形如 [forall n m, P n n m] 的引理，
-    因为 [x] 与 [y] 可能相等却不可转换。
+    引入 evar [?a] 后，即便 [x] 与 [y] 虽相等却不可转换，
+    我们仍能应用原本无法直接作用于原目标的引理
+    （例如形如 [forall n m, P n n m] 的引理）。
 
     用法是 [equates i1 ... ik]，
     其中下标是待替换为 evar 的实参位置，
@@ -1539,14 +1534,14 @@ Tactic Notation "applys_eq" constr(H) constr(n1) constr(n2) constr(n3) :=
 Tactic Notation "applys_eq" constr(H) constr(n1) constr(n2) constr(n3) constr(n4) :=
   applys_eq H (>> n1 n2 n3 n4).
 
-(** [applys_eq H] 助力从结论为 [P y1 .. yN] 的假设 [H]
+(** [applys_eq H] 用于借由结论为 [P y1 .. yN] 的假设 [H]
     证明形如 [P x1 .. xN] 的目标，
-    其中实参 [xi] 与 [yi] 可能可转换也可能不可。
-    对所有无法归一的实参都会产生等式。
+    无论实参 [xi] 与 [yi] 是否可转换。
+    所有无法归一的实参都会生成对应的等式子目标。
 
     该策略对所有实参调用 [equates]，
-    然后调用 [applys K]，
-    并对旁支等式尝试 [reflexivity]。 *)
+    再调用 [applys K]，
+    并对附带等式尝试 [reflexivity]。 *)
 
 Lemma applys_eq_init : forall (P Q:Prop),
   P = Q ->
@@ -1585,7 +1580,7 @@ Tactic Notation "applys_eq" constr(H) :=
 (** ** 荒谬目标 *)
 
 (** [false_goal] 把任意目标替换为目标 [False]。
-    与下面的策略 [false] 不同，它不尝试做任何别的事 *)
+    与下面的策略 [false] 不同，它不会尝试其他操作。 *)
 
 Tactic Notation "false_goal" :=
   exfalso.
@@ -1636,8 +1631,8 @@ Tactic Notation "false" constr(E) constr(E1) constr(E2) constr(E3) :=
 Tactic Notation "false" constr(E) constr(E1) constr(E2) constr(E3) constr(E4) :=
   false (>> E E1 E2 E3 E4).
 
-(** 若调用 [inversion H] 与 [false] 之后
-    目标变得荒谬，则 [false_invert H] 证明该目标 *)
+(** 若调用 [inversion H] 与 [false] 后
+    目标可推出矛盾，则 [false_invert H] 证明该目标。 *)
 
 Ltac false_invert_for H :=
   let M := fresh "TEMP" in pose (M := H); inversion H; false.
@@ -1645,10 +1640,10 @@ Ltac false_invert_for H :=
 Tactic Notation "false_invert" constr(H) :=
   try solve [ false_invert_for H | false ].
 
-(** 只要语境中（或作为全称量化假设出现在目标头部的）
-    至少有一条假设 [H]，
-    调用 [inversion H] 能把它证为荒谬，
-    [false_invert] 就能证明任何目标。 *)
+(** 只要语境中（或目标头部的全称量化假设中）
+    存在至少一条假设 [H]，
+    对其调用 [inversion H] 能推出矛盾，
+    [false_invert] 就能证明当前目标。 *)
 
 Ltac false_invert_iter :=
   match goal with H:_ |- _ =>
@@ -1684,16 +1679,13 @@ Ltac false_neq_self_hyp :=
 (* ================================================================= *)
 (** ** 引入 *)
 
-(** [introv] 只用于为非依值假设命名。
+(** [introv] 专门用于为非依值假设命名。
  - 若对形如 [forall x, H] 的目标调用 [introv]，
-   它应引入目标头部所有用 [forall] 量化的变量，
-   但不引入位于箭头构造子之前的假设，
-   如 [P -> Q] 中那样。
- - 若对既非 [forall x, H] 也非 [P -> Q]
-   的目标调用 [introv]，该策略会展开定义，
-   直到目标形如 [forall x, H] 或 [P -> Q]。
-   若展开定义并不产生这种形式的目标，
-   则策略 [introv] 什么也不做。 *)
+   它会引入目标头部所有经 [forall] 量化的变量，
+   但不会引入箭头前的假设（如 [P -> Q] 中的 [P]）。
+ - 若目标既非 [forall x, H] 也非 [P -> Q]，
+   该策略会展开定义，直到目标化为此类形式；
+   若展开后仍非此类形式，[introv] 什么也不做。 *)
 
 (* [introv_rec] 引入所有可见变量。
    它不尝试展开任何定义。 *)
@@ -1777,8 +1769,8 @@ Tactic Notation "introv" simple_intropattern(I1) simple_intropattern(I2)
  simple_intropattern(I9) simple_intropattern(I10) :=
   introv I1; introv I2 I3 I4 I5 I6 I7 I8 I9 I10.
 
-(** [intros_all] 尽可能久地重复 [intro]。
-    与 [intros] 不同，它沿途展开任何定义。
+(** [intros_all] 尽可能多地重复执行 [intro]。
+    与 [intros] 不同，它会沿途展开所有定义。
     注意它还会展开否定的定义，
     所以对形如 [forall x, P x -> ~Q] 的目标
     应用 [intros_all] 会引入 [x]、[P x] 与 [Q]，
@@ -1837,10 +1829,10 @@ Tactic Notation "=>" simple_intropattern(I1) simple_intropattern(I2)
  simple_intropattern(I9) simple_intropattern(I10) :=
   intros I1 I2 I3 I4 I5 I6 I7 I8 I9 I10.
 
-(* [=>>] 先引入所有非依值变量，然后表现得如同 [intros]。
-   若头部没有可见量词，它用 [hnf] 展开目标的头部。
+(* [=>>] 先引入所有非依值变量，随后的行为与 [intros] 相同。
+   若头部没有可见量词，它会用 [hnf] 展开目标头部。
 
-   注：[Inhab] 的实例被视为非依值的并被自动引入。 *)
+   注：[Inhab] 的实例会被视为非依值假设并自动引入。 *)
 
 (* 注：本策略后面会为支持 Inhab 而重新定义 *)
 Ltac intro_nondeps_aux_special_intro G :=
@@ -1974,9 +1966,9 @@ Ltac def_to_eq_sym X HX E :=
     类似地，[set_eq <- X H: E] 产生等式 [H: E = X]。
 
     [sets_eq X HX: E] 作用相同，
-    但在目标中各处用 [X] 替换 [E]。
-    [sets_eq X HX: E in H] 在 [H] 中替换。
-    [set_eq X HX: E in |-] 完全不做替换。 *)
+    但会在语境和目标各处用 [X] 替换 [E]。
+    [sets_eq X HX: E in H] 仅在 [H] 中替换，
+    而 [set_eq X HX: E in |-] 完全不做替换。 *)
 
 Tactic Notation "set_eq" ident(X) ident(HX) ":" constr(E) :=
   set (X := E); def_to_eq X HX E.
@@ -2055,14 +2047,14 @@ Tactic Notation "gen_eq" ident(X1) ":" constr(E1) ","
   gen_eq X3: E3; gen_eq X2: E2; gen_eq X1: E1.
 
 (** [sets_let X] 找到目标中第一个 let 表达式，
-    并把它的函数体命名为 [X]。[sets_eq_let X] 类似，
+    并将其绑定体命名为 [X]。[sets_eq_let X] 类似，
     只是它产生一条显式等式。
     策略 [sets_let X in H] 与 [sets_eq_let X in H]
     允许指定特定的假设
     （默认考虑第一个含 [let] 的假设）。
 
-    已知局限：从 ltac 似乎无法支持
-    为项内多个 let-in 构造命名。 *)
+    已知局限：在 Ltac 中似乎无法支持
+    为项内的多个 let-in 结构同时命名。 *)
 
 Ltac sets_let_base tac :=
   match goal with
@@ -2130,10 +2122,10 @@ Tactic Notation "erewrites" "<-" constr(E) "in" "*" :=
 
 (* --注：是否应扩展下面的策略以使用 [rewrites]？*)
 
-(** [rewrite_all E] 是尽可能反复执行 [rewrite E] 的版本。
+(** [rewrite_all E] 会尽可能多次地反复执行 [rewrite E]。
     警告：该策略很容易陷入无限循环。
     从右往左【改写|Rewrite】和/或在假设中改写的语法
-    与 [rewrite] 的类似。 *)
+    与 [rewrite] 类似。 *)
 
 Tactic Notation "rewrite_all" constr(E) :=
   repeat rewrite E.
@@ -2152,7 +2144,7 @@ Tactic Notation "rewrite_all" "<-" constr(E) "in" "*" :=
     （产生相应子目标），并立刻在当前目标中改写它。
     这样就免去了给等式命名再清除它的麻烦。
     从右往左改写和/或在假设中改写的语法
-    与 [rewrite] 的类似。
+    与 [rewrite] 类似。
     注：策略 [replaces] 起类似作用。 *)
 
 Ltac asserts_rewrite_tactic E action :=
@@ -2244,10 +2236,10 @@ Tactic Notation "replaces" constr(E) "at" constr(K) "with" constr(F) "in" hyp(H)
 (* ================================================================= *)
 (** ** 变换 *)
 
-(** [changes] 类似 [change]，但它不会
-   静默地未能完成任务。（注意 [changes] 用 [rewrite] 实现，
-   这意味着与原 [change] 策略相比
-   它可能做额外的 beta 归约。 *)
+(** [changes] 类似 [change]，但不会在无法替换时
+    静默成功。（注意 [changes] 基于 [rewrite] 实现，
+    因此与原 [change] 策略相比，
+    它可能会执行额外的 beta 归约。） *)
 (* --注：是否应支持 "changes (E1 = E2)" *)
 
 Tactic Notation "changes" constr(E1) "with" constr(E2) "in" hyp(H) :=
@@ -2456,8 +2448,8 @@ Ltac substs_below limit :=
           | generalizes H; substs_below limit; intro ]
   end end.
 
-(** [substs below body E] 对语境中第一条函数体为 [E]
-    的假设之后出现的所有等式应用 [subst]。
+(** [substs below body E] 对语境中首条内容为 [E]
+    的假设之后的所有等式应用 [subst]。
     若语境中没有这样的假设，则等价于 [subst]。
     例如，若 [H] 是假设，
     则 [substs below H] 会替换假设 [H] 之后的等式。 *)
@@ -2465,10 +2457,10 @@ Ltac substs_below limit :=
 Tactic Notation "substs" "below" "body" constr(M) :=
   substs_below M.
 
-(** [substs below H] 对语境中名字为 [H] 的假设之后
-    出现的所有等式应用 [subst]。
-    注意当前实现在技术上并不正确，
-    因为它会混淆函数体相同的不同假设。 *)
+(** [substs below H] 对语境中名为 [H] 的假设之后的
+    所有等式应用 [subst]。
+    注意当前实现严格来说并不准确，
+    因为它无法区分内容相同的不同假设。 *)
 
 Tactic Notation "substs" "below" hyp(H) :=
   match type of H with ?M => substs below body M end.
@@ -2505,8 +2497,8 @@ Tactic Notation "intro_subst" :=
 Ltac subst_local :=
   repeat match goal with H:=_ |- _ => subst H end.
 
-(** [subst_eq E] 取等式 [x = t]，并在目标各处
-    用 [t] 替换 [x] *)
+(** [subst_eq E] 接受等式 [x = t]，并在目标各处
+    用 [t] 替换 [x]。 *)
 
 Ltac subst_eq_base E :=
   let H := fresh "TEMP" in lets H: E; subst_hyp H.
@@ -2603,7 +2595,7 @@ Ltac fequal_support_for_exist tt :=
   fail.
 
 (** 对 n 元组而言，[fequal] 与 [f_equal] 不同，
-    它强制对与右分量相关联的 (n-1) 元组递归调用。 *)
+    它会强制对右分量对应的 (n-1) 元组进行递归调用。 *)
 
 Ltac fequal_base :=
   match goal with
@@ -2656,9 +2648,9 @@ Tactic Notation "fequals_rec" :=
 Tactic Notation "invert" "keep" hyp(H) :=
   pose ltac_mark; inversion H; gen_until_mark.
 
-(** [invert keep H as X1 .. XN] 与 [inversion H as ...] 相同，
-    只有非变量的假设才需要显式命名，
-    其方式与 [introv] 只为假设命名相仿。 *)
+(** [invert keep H as X1 .. XN] 类似 [inversion H as ...]，
+    但只需为非变量假设显式命名，
+    这一点与 [introv] 类似。 *)
 
 Tactic Notation "invert" "keep" hyp(H) "as" simple_intropattern(I1) :=
   invert keep H; introv I1.
@@ -2730,7 +2722,7 @@ Tactic Notation "inverts" "keep" hyp(H) :=
 
 (** [inverts keep H as X1 .. XN] 与
     [invert keep H as X1 .. XN] 相同，
-    只是它对反演产生的所有等式应用 [subst] *)
+    只是它对反演产生的所有等式应用 [subst]。 *)
 
 Tactic Notation "inverts" "keep" hyp(H) "as" simple_intropattern(I1) :=
   inverts_tactic H ltac:(intros I1)
@@ -2904,7 +2896,7 @@ Tactic Notation "inject" hyp(H) "as" ident(X1) ident(X2) ident(X3)
 (** 本节提供的策略 [inversions] 与 [injections]
     类似 [inverts] 与 [injects]，
     不同之处是它们对语境中所有等式做替换，
-    而不只是新产生的那些。代价是它们的实现更简单。
+    而不只是新产生的那些。相应地，它们的实现也更为简单。
 
     已废弃：这些策略不应再使用。 *)
 
@@ -2968,7 +2960,7 @@ Ltac case_if_post H :=
 
 (** [case_if] 在目标中寻找形如 [if ?B then ?E1 else ?E2]
     的模式，并通过调用 [destruct B] 对 [B] 做【分类讨论|Case Analysis】。
-    含矛盾的子目标被丢弃。
+    含矛盾的子目标会被自动消除。
     [case_if] 先在目标中寻找，
     否则在第一条含 [if] 语句的假设中寻找。
     [case_if in H] 可用来指定考虑哪条假设。
@@ -3007,7 +2999,7 @@ Tactic Notation "case_if" "in" hyp(H) :=
 
 (** [cases_if] 类似 [case_if]，有两点主要区别：
     它会产生形如 [x = y] 的等式，
-    并随后在目标中替换它 *)
+    并随后在目标中替换它。 *)
 
 Ltac cases_if_on_tactic_core E Eq :=
   match type of E with
@@ -3227,7 +3219,7 @@ Ltac induct_height := induct_height_step O.
     不同之处是【余归纳假设|Coinduction Hypothesis】
     被标记为 [IH: COIND P] 而非仅仅是 [IH: P]。
     这便于其他策略用 [clear_coind]
-    清除余归纳假设 *)
+    清除余归纳假设。 *)
 
 Definition COIND (P:Prop) := P.
 
@@ -3236,17 +3228,15 @@ Tactic Notation "cofixs" ident(IH) :=
   match type of IH with ?P => change P with (COIND P) in IH end.
 
 (** 策略 [clear_coind] 清除所有余归纳假设，
-    前提是它们已被标记 *)
+    前提是它们已被标记。 *)
 
 Ltac clear_coind :=
   repeat match goal with H: COIND _ |- _ => clear H end.
 
 (** 策略 [abstracts tac] 类似 [abstract tac]，
-    不同之处是它清除余归纳假设，
-    使生产性检查得以通过。
-    例如，可用 [abstracts lia]
-    获得与 [lia] 相同的行为，
-    同时生成一条辅助引理。 *)
+    但会先清除余归纳假设以通过生产性检查。
+    例如，[abstracts lia] 的效果与 [lia] 相同，
+    但会额外生成一条辅助引理。 *)
 
 Tactic Notation "abstracts" tactic(tac) :=
   clear_coind; tac.
@@ -3344,8 +3334,8 @@ Tactic Notation "splits" :=
   splits_tactic N.
 
 (** [splits N] 类似 [splits]，
-    只是它会为得到 n 元合取
-    展开尽可能多的必要定义。 *)
+    但它会按需展开足够多的定义，
+    以显露出 n 元合取。 *)
 
 Tactic Notation "splits" constr(N) :=
   let N := number_to_nat N in
@@ -3435,8 +3425,8 @@ Tactic Notation "branch" constr(K) :=
   branch_tactic K N.
 
 (** [branch K of N] 类似 [branch K]，
-    只是析取的元数 [N] 由手动给出，
-    因此该版本的策略能够展开定义。
+    但由用户手动指定析取的元数 [N]，
+    因此能够按需展开定义。
     换言之，它作用于形如
     [P1 \/ ... \/ PK \/ ... \/ PN] 的目标，
     留下目标 [PK]。 *)
@@ -3551,8 +3541,8 @@ Definition def_with_exists (n:nat) : Prop :=
   exists x, x = n.
 
 (** 策略 [exists_nounfold] 类似 [exists]，
-    只是若目标中没有可见的存在量化则什么也不做。
-    该策略对以稳健方式编写其他策略可能有用。 *)
+    但若目标中没有可见的存在量化则什么也不做。
+    它有助于编写更稳健的其他策略。 *)
 
 Tactic Notation "exists_nounfold" :=
   try exists_noarg_positive tt.
@@ -3650,7 +3640,7 @@ Tactic Notation "hint" constr(E1) "," constr(E2) "," constr(E3) "," constr(E4) :
     因为它能从语境中打开存在量化。
     同时 [jauto] 可能比 [intuition eauto] 更快，
     因为它不解构语境中的析取。
-    [jauto] 的策略可概括如下：
+    [jauto] 的执行步骤如下：
     - 打开语境中所有存在量化与合取
     - 对目标中的存在量化与合取调用 esplit 与 split
     - 调用 eauto。 *)
@@ -3672,14 +3662,12 @@ Tactic Notation "iauto" := try solve [intuition eauto].
     的默认行为。这些策略可用语法 [Ltac .. ::= ..]
     随时重新定义。 *)
 
-(** [auto_tilde] 是每当策略后使用符号 [~]
-    时被调用的策略。 *)
+(** 每当策略后带有符号 [~] 时，都会调用 [auto_tilde]。 *)
 
 Ltac auto_tilde_default := auto.
 Ltac auto_tilde := auto_tilde_default.
 
-(** [auto_star] 是每当策略后使用符号 [*]
-    时被调用的策略。 *)
+(** 每当策略后带有符号 [*] 时，都会调用 [auto_star]。 *)
 
 Ltac auto_star_default := try solve [ auto | eauto | intuition eauto ].
   (* --待办：应为 jauto *)
@@ -3787,9 +3775,9 @@ Tactic Notation "dauto" :=
     - [apply~] 依赖 [sapply] 而非 [apply]，
     - [tryfalse~] 被定义为 [tryfalse by auto_tilde]。
 
-   某些内建策略不是用策略记法定义的，
-   因而无法扩展，例如 [simpl] 与 [unfold]。
-   对它们而言，[simpl~] 这样的记法不可用。 *)
+   某些内置策略并非通过策略记法定义，
+   因而无法扩展（例如 [simpl] 与 [unfold]）。
+   对这些策略而言，[simpl~] 之类的记法不可用。 *)
 
 Tactic Notation "equates" "~" constr(E) :=
    equates E; auto_tilde.
@@ -4591,7 +4579,7 @@ Lemma ltac_something_show : forall (e:Type),
 Proof using. auto. Qed.
 
 (** [hide_def x] 与 [show_def x] 可用于
-    隐藏/显示定义 [x] 的函数体。 *)
+    隐藏或显示定义 [x] 的主体。 *)
 
 Tactic Notation "hide_def" hyp(x) :=
   let x' := constr:(x) in
@@ -4628,8 +4616,8 @@ Tactic Notation "show_defs" :=
     change (@ltac_something _ T) with T in H end.
 
 (** [hide_hyp H] 用记法 [Something] 替换 [H] 的类型，
-    而 [show_hyp H] 揭示该假设的类型。
-    注意 [H] 被隐藏的类型仍与 [H] 的真实类型可转换。 *)
+    而 [show_hyp H] 则恢复显示该假设的类型。
+    注意，隐藏后的类型仍与 [H] 的真实类型可转换。 *)
 
 Tactic Notation "show_hyp" hyp(H) :=
   apply ltac_something_show in H.
@@ -4638,7 +4626,7 @@ Tactic Notation "hide_hyp" hyp(H) :=
   apply ltac_something_hide in H.
 
 (** [hide_hyps] 与 [show_hyps] 可用于
-    隐藏/显示所有类型为 [Prop] 的假设。 *)
+    隐藏或显示所有类型为 [Prop] 的假设。 *)
 
 Tactic Notation "show_hyps" :=
   repeat match goal with
@@ -4674,7 +4662,7 @@ Tactic Notation "show_all" :=
   unfold ltac_something in *.
 
 (** [hide_term E] 可用于从目标中隐藏一个项。
-    [show_term] 或 [show_term E] 可用于揭示它。
+    [show_term] 或 [show_term E] 可用于恢复显示。
     [hide_term E in H] 可用于指定假设。 *)
 
 Tactic Notation "hide_term" constr(E) :=
@@ -4692,8 +4680,7 @@ Tactic Notation "show_term" "in" hyp(H) :=
   unfold ltac_something in H.
 
 (** [show_unfold R] 展开 [R] 的定义
-    并揭示被隐藏的 R 定义。--待办：测试，
-    并用简单的 unfold 实现 *)
+    并恢复显示被隐藏的定义（待办：测试并用简单的 unfold 实现）。 *)
     (* --待办：改成 "unfolds" *)
 
 Tactic Notation "show_unfold" constr(R1) :=
@@ -4832,20 +4819,19 @@ Tactic Notation "clears_last" constr(N) :=
 (** 《软件基础》不需要 [skip] 策略的替代实现。 *)
 
 (** [skip] 策略可随时用来承认当前目标。
-    与 [admit] 不同，它不要求把证明
-    以 [Admitted] 而非 [Qed] 结束，
-    从而免去了总把 [Qed] 改名成 [Admitted]
-    或反过来的麻烦。
+    与 [admit] 不同，它不要求将证明以 [Admitted] 结尾，
+    仍可使用 [Qed]，从而省去了在 [Qed] 与 [Admitted]
+    之间反复切换的麻烦。
 
     [skip] 的实现依赖公理 [False]。
-    要得到安全的开发，
-    只需把该公理陈述中的 [False] 换成 [True]。
+    若要确保开发安全，
+    只需将该公理陈述中的 [False] 改为 [True]。
 
     注意，为了让 [Qed] 被接受，
     仍须实例化其他策略引入的所有存在性变量。
 *)
 
-(** 要得到安全的开发，请改成 [skip_axiom : True] *)
+(** 若要确保开发安全，请改成 [skip_axiom : True]。 *)
 Axiom skip_axiom : False.
 
 Ltac skip_with_axiom :=
@@ -4861,13 +4847,13 @@ Tactic Notation "skip" :=
   admit.
 *)
 
-(** [demo] 类似 [admit]，但它表明承认是有意为之 *)
+(** [demo] 类似 [admit]，但用于明确标示此处是有意承认目标。 *)
 
 Tactic Notation "demo" :=
   skip.
 
-(** [admits H: T] 把名为 [H]、类型为 [T] 的假设
-    加入当前语境，盲目假定它为真。
+(** [admits H: T] 向当前语境添加名为 [H]、类型为 [T] 的假设，
+    直接假定其成立。
     [admit: T] 是另一种可用语法。
     注意 H 可以是引入模式。 *)
 
@@ -4885,11 +4871,10 @@ Tactic Notation "admits" "*" ":" constr(T) :=
 Tactic Notation "admit_cuts" constr(T) :=
   cuts: T; [ skip | ].
 
-(** [admit_goal H] 适用于任何目标。
-    它只是假定当前目标为真，
-    该假设命名为「H」。
-    它便于搭建归纳或余归纳证明。
-    语法 [admit_goal] 也被接受。*)
+(** [admit_goal H] 适用于任何目标，
+    直接假定当前目标成立并将该假设命名为 [H]，
+    便于搭建归纳或余归纳证明。
+    语法 [admit_goal] 也被接受。 *)
 
 Tactic Notation "admit_goal" ident(H) :=
   match goal with |- ?G => admits H: G end.
@@ -4897,9 +4882,8 @@ Tactic Notation "admit_goal" ident(H) :=
 Tactic Notation "admit_goal" :=
   let IH := fresh "IH" in admit_goal IH.
 
-(** 当 [T] 是等式时可应用 [admit_rewrite T]。
-    它盲目假定该等式为真，
-    并在目标中改写它。 *)
+(** 当 [T] 为等式时可调用 [admit_rewrite T]，
+    它会直接假定该等式成立并在目标中改写。 *)
 
 Tactic Notation "admit_rewrite" constr(T) :=
   let M := fresh "TEMP" in admits M: T; rewrite M; clear M.
@@ -4917,10 +4901,9 @@ Tactic Notation "admit_rewrite_all" constr(T) :=
   let M := fresh "TEMP" in admits M: T; rewrite_all M; clear M.
 
 (** [forwards_nounfold_admit_sides_then E ltac:(fun K => ..)]
-    类似 [forwards: E]，但它以名字 [K]
-    把所得项提供给续延，
-    并用 [skip] 策略承认 [E] 的实例化
-    所产生的任何边条件。 *)
+    类似 [forwards: E]，但它将所得项命名为 [K]
+    并传递给续延，同时用 [skip] 策略承认
+    实例化 [E] 时产生的所有附带条件。 *)
 
 Inductive ltac_goal_to_discard := ltac_goal_to_discard_intro.
 
@@ -4955,4 +4938,4 @@ End LibTacticsCompatibility.
 Open Scope nat_scope.
 
 
-(* 2026-12-03 20:27 *)
+(* 2026-12-05 18:50 *)

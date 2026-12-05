@@ -217,4 +217,4 @@ Proof.
   apply t_update_permute.
 Qed.
 
-(* 2026-12-03 20:32 *)
+(* 2026-12-05 18:55 *)

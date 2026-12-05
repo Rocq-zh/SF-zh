@@ -1,17 +1,15 @@
 (** * Typechecking: STLC 的类型检查器 *)
 
-(** STLC 的 [has_type] 关系定义了一个项（在某个语境下）属于某个类型
-    是什么意思。但它本身并没有给出一个【算法|Algorithm】来
-    【检查】 一个项是否【良型|Well-Typed】。
+(** STLC 的 [has_type] 关系定义了一个项（在某个语境下）属于某个类型的含义，
+    但它本身并没有给出一个【算法|Algorithm】来【检查】一个项是否
+    【良型|Well-Typed】。
 
     幸运的是，定义 [has_type] 的规则是【语法导向|Syntax Directed】的：
     对语言的每一种语法形式，恰有一条规则可用于为该形式的项赋予类型。
-    这使得把定型规则翻译成类型检查【函数|Function】的子句
-    变得直接了当。该函数接受一个项和一个语境：
-    要么返回该项的类型，
-    要么发出该项不可定型的信号。 *)
+    因此，我们可以直截了当地把定型规则翻译为类型检查【函数|Function】的子句。
+    该函数接受一个项与一个语境，要么返回该项的类型，要么报告该项不可定型。 *)
 
-(** 本短章构造这样一个函数，并证明它是正确的。 *)
+(** 本章篇幅简短，将构造这样一个函数并证明其正确性。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 Set Warnings "-non-recursive".
@@ -39,8 +37,8 @@ Fixpoint eqb_ty (T1 T2:ty) : bool :=
       false
   end.
 
-(** ……并且我们需要建立 [eqb_ty] 返回的布尔结果与其输入相等这一
-    逻辑命题之间惯常的双向联系。 *)
+(** ……同时照例建立双向联系，把 [eqb_ty] 返回的布尔结果与两输入相等的
+    逻辑命题对应起来。 *)
 
 Lemma eqb_ty_refl : forall T,
   eqb_ty T T = true.
@@ -63,11 +61,11 @@ End STLCTypes.
 (* ################################################################# *)
 (** * 类型检查器 *)
 
-(** 类型检查器通过遍历给定项的结构来工作，返回 [Some T] 或 [None]。
-    每次我们递归调用以求出子项的类型时，都需要对结果做模式匹配，
-    以确保它们不是 [None]。此外，在 [app] 情况中，我们使用模式匹配
-    来抽取函数箭头类型的左右两部分（若函数的类型不是某个
-    [T11] 与 [T12] 的 [T11->T12]，则失败）。 *)
+(** 类型检查器遍历给定项的结构，返回 [Some T] 或 [None]。
+    每次递归调用以求出子项类型时，都需要对结果做模式匹配，
+    以确保其不为 [None]。此外，在 [app] 情况中，我们用模式匹配
+    提取函数箭头类型的左右两部分（若函数类型并非形如 [T11->T12]
+    的箭头类型，则失败）。 *)
 
 Module FirstTry.
 Import STLCTypes.
@@ -108,9 +106,9 @@ End FirstTry.
 (* ################################################################# *)
 (** * 题外话：改进记法 *)
 
-(** 在考虑该算法的性质之前，让我们用 Haskell 风格的【单子式|Monadic】
-    记法把它以更干净的方式再写一遍，以简化 option 的管道处理。
-    首先，我们为组合两个可能失败（即返回 option）的计算定义一个记法： *)
+(** 在讨论该算法的性质之前，我们用 Haskell 风格的【单子式|Monadic】
+    记法更简洁地重写一遍，以简化 option 值的传递处理。
+    首先，定义一个记法来组合两个可能失败（即返回 option）的计算： *)
 
 Notation " x <- e1 ;; e2" := (match e1 with
                               | Some x => e2
@@ -129,7 +127,7 @@ Notation " 'fail' "
 Module STLCChecker.
 Import STLCTypes.
 
-(** 现在我们可以用这些记法，以更像命令式的风格写出同一个类型检查函数。 *)
+(** 现在我们可以借助这些记法，用更接近指令式的风格写出同一个类型检查函数。 *)
 
 Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
   match t with
@@ -167,9 +165,9 @@ Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
 (* ################################################################# *)
 (** * 性质 *)
 
-(** 为验证类型检查算法是正确的，
-    我们证明它对原来的 [has_type] 关系是
-    【可靠|Sound】且【完备|Complete】的。
+(** 为验证类型检查算法的正确性，
+    我们证明它相对于原有的 [has_type] 关系
+    【可靠|Sound】且【完备|Complete】。
     也就是说，[type_check] 与 [has_type] 定义了同一个
     【偏函数|Partial Function】。 *)
 
@@ -233,8 +231,8 @@ End STLCChecker.
 (* ################################################################# *)
 (** * 练习 *)
 
-(** 在本练习中，我们将扩展类型检查器以处理 [MoreStlc] 一章
-    讨论的扩展特性。你的任务是补全下面各处省略的情况。 *)
+(** 在本练习中，我们将扩展类型检查器，以支持 [MoreStlc] 一章
+    讨论的各项特性。你的任务是补全下面各处省略的情况。 *)
 
 Module TypecheckerExtensions.
 Import MoreStlc.
@@ -354,8 +352,8 @@ Fixpoint type_check (Gamma : context) (t : tm) : option ty :=
 Definition manual_grade_for_type_check_defn : option (nat*string) := None.
 (** [] *)
 
-(** 为了好玩，我们将用下面这些「巨型策略」做可靠性证明，
-    比上面多用一点自动化： *)
+(** 为添点乐趣，我们将借助下面这些「巨型策略」，
+    以比上面稍高一点的自动化程度来完成可靠性证明： *)
 
 Ltac invert_typecheck Gamma t T :=
   remember (type_check Gamma t) as TO;
@@ -458,10 +456,10 @@ Proof.
 
 End TypecheckerExtensions.
 
-(** 上面我们展示了如何编写类型检查函数，并证明它对定型关系
-    可靠且完备。请对操作语义做同样的事：写出类型为
+(** 上面我们展示了如何编写类型检查函数，并证明它相对于定型关系
+    可靠且完备。请对操作语义做同样的工作：编写一个类型为
     [tm -> option tm] 的【函数|Function】[stepf]，
-    并证明它对 [MoreStlc] 一章中的 [step] 可靠且完备。 *)
+    并证明它相对于 [MoreStlc] 一章中的 [step] 可靠且完备。 *)
 
 Module StepFunction.
 Import MoreStlc.
@@ -485,8 +483,8 @@ Fixpoint valuef (t : tm) : bool :=
 Definition manual_grade_for_valuef_defn : option (nat*string) := None.
 (** [] *)
 
-(* 一个小助手，用于简洁地检查某些布尔性质
-   （此处是用 [valuef] 检查某项是否为值）。 *)
+(* 一个辅助函数，用于简洁地检查某些布尔性质
+   （此处用 [valuef] 检查某项是否为值）。 *)
 Definition assert (b : bool) (a : option tm) : option tm :=
   if b then a else None.
 
@@ -571,10 +569,10 @@ Definition manual_grade_for_stepf_defn : option (nat*string) := None.
 
 (* 为证明 [stepf] 等价于 [step]，我们先从若干中间引理开始。 *)
 
-(* 我们表明 [valuef] 对 [value] 可靠且完备。 *)
+(* 我们先证明 [valuef] 相对于 [value] 可靠且完备。 *)
 
 (** **** 练习： 2 stars，标准，可选 (sound_valuef) *)
-(* [valuef] 对 [value] 可靠 *)
+(* [valuef] 相对于 [value] 可靠 *)
 Lemma sound_valuef : forall t,
     valuef t = true -> value t.
 Proof.
@@ -582,8 +580,8 @@ Proof.
 (** [] *)
 
 (** **** 练习： 2 stars，标准，可选 (complete_valuef) *)
-(* [valuef] 对 [value] 完备。
-   This proof by induction is quite easily done by simplification. *)
+(* [valuef] 相对于 [value] 完备。
+   这个归纳证明只需通过化简就能轻松完成。 *)
 Lemma complete_valuef : forall t,
     value t -> valuef t = true.
 Proof.
@@ -600,27 +598,26 @@ Proof.
 
 Tactic Notation "auto_stepf" ident(H) :=
   (* 第 1 步：在每种情况中，假设 [H : stepf t = Some t'] 的
-     左边都会化简为 [match u with ... end]、[assert u (...)]
-     （对某个 [u]）的某种组合。策略 [auto_stepf] 随后按需
-     对 [u] 做解构。只要可能我们就重复这一步。 *)
+     左侧都会化简为形如 [match u with ... end] 与 [assert u (...)]
+     （针对某个 [u]）的某种组合。策略 [auto_stepf] 随后按需解构 [u]，
+     并尽可能重复这一步。 *)
   repeat
     match type of H with
     | (match ?u with _ => _ end = _) =>
       let e := fresh "e" in
       destruct u eqn:e
     | (assert ?u _ = _) =>
-      (* 在这种情况中，[u] 总是某个项 [t0] 的 [valuef t0] 形式。
-         若 [valuef t0 = true]，我们经 [sound_valuef] 立即推出
-         [value t0]。若 [valuef t0 = false]，则该方程化简为
-         [None = Some t']，它是矛盾的，可用 [discriminate] 消去。 *)
+      (* 在这种情况中，[u] 总是形如 [valuef t0]（其中 [t0] 为某个项）。
+         若 [valuef t0 = true]，则通过 [sound_valuef] 可立即推出
+         [value t0]。若 [valuef t0 = false]，则该等式化简为矛盾的
+         [None = Some t']，可用 [discriminate] 消去。 *)
       let e := fresh "e" in
       destruct u eqn:e;
       simpl in H; (* [assert true (...)] 必须显式化简。 *)
       [apply sound_valuef in e | discriminate]
     end;
-  (* 第 2 步：现在剩下 [H : None = Some t'] 或
-     [Some (...) = Some t']，证明其余部分是归纳假设的
-     直接组合。 *)
+  (* 第 2 步：现在只剩下 [H : None = Some t'] 或
+     [Some (...) = Some t']，其余部分只需直接组合归纳假设即可完成。 *)
   (discriminate + (inversion H; subst; auto)).
 
 (** **** 练习： 2 stars，标准，可选 (sound_stepf) *)
@@ -636,7 +633,7 @@ Proof.
 (** [] *)
 
 (** **** 练习： 2 stars，标准，可选 (value_stepf_nf) *)
-(* 现在为完备性，另一个引理会很有用：
+(* 接下来为了证明完备性，另一个引理会很有用：
    每个值都是 [stepf] 的正规式。 *)
 Lemma value_stepf_nf : forall t,
     value t -> stepf t = None.
@@ -658,8 +655,8 @@ End StepFunction.
 
     以【《逻辑基础》】[ImpParser] 一章中描述的 Imp
     解析器为指南，为扩展 STLC 程序构建一个解析器。
-    把它与上面练习中的类型检查和步进函数结合起来，
-    为该语言得到一个完整的类型检查器与解释器。 *)
+    再将其与上面练习中的类型检查函数和步进函数结合起来，
+    从而为该语言构建完整的类型检查器与解释器。 *)
 
 Module StlcImpl.
 Import StepFunction.
@@ -668,4 +665,4 @@ Import StepFunction.
 End StlcImpl.
 (** [] *)
 
-(* 2026-12-03 20:27 *)
+(* 2026-12-05 18:50 *)

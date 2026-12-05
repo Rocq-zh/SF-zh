@@ -1737,4 +1737,4 @@ Definition manual_grade_for_nor_intuition : option (nat*string) := None.
 
     - Ltac 函数与 [match goal] *)
 
-(* 2026-12-03 20:26 *)
+(* 2026-12-05 18:49 *)

@@ -297,4 +297,4 @@ idtac "---------- contents_perm ---------".
 Print Assumptions contents_perm.
 Abort.
 
-(* 2026-12-03 20:32 *)
+(* 2026-12-05 18:55 *)

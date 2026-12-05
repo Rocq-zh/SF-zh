@@ -328,4 +328,4 @@ Proof using. extens. intros a b l. induction l; simpl; rew_listx; fequals. Qed.
 #[global] Hint Rewrite fold_right_eq : rew_list_exec.
 
 
-(* 2026-12-03 20:30 *)
+(* 2026-12-05 18:53 *)

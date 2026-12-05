@@ -457,4 +457,4 @@ Example eg2 : parse "
       "x" := "z" }>.
 Proof. cbv. reflexivity. Qed.
 
-(* 2026-12-03 20:26 *)
+(* 2026-12-05 18:49 *)

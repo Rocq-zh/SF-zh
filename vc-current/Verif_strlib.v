@@ -627,4 +627,4 @@ Lemma body_strcmp: semax_body Vprog Gprog f_strcmp strcmp_spec.
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-12-03 20:35 *)
+(* 2026-12-05 18:57 *)

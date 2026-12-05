@@ -49,4 +49,4 @@ Proof using. intros. destruct tt1. destruct~ tt2. Qed.
 
 
 
-(* 2026-12-03 20:30 *)
+(* 2026-12-05 18:53 *)

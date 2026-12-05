@@ -2,9 +2,9 @@
 
 (* 本章由 Arthur Chargueraud 编写并维护 *)
 
-(** Rocq 自带一批内建【策略|Tactic】，如 [reflexivity]、[intros]、
-    [inversion] 等。虽然仅用这些策略也能完成证明，但使用一套更强大的
-    策略可以显著提升效率。本章介绍若干此类实用策略，它们由于种种原因
+(** Rocq 自带一批内置【策略|Tactic】，如 [reflexivity]、[intros]、
+    [inversion] 等。虽然仅用这些策略也能完成证明，但借助一套更强大的
+    策略可以显著提升效率。本章介绍若干此类实用策略，因种种原因，它们
     尚未在 Rocq 中默认提供。这些策略定义于 [LibTactics.v] 文件中。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
@@ -26,20 +26,20 @@ Import LibTactics.
 (** 备注：SSReflect 是另一个提供强大策略的软件包。
     「LibTactics」与「SSReflect」有两点不同：
         - 「SSReflect」主要为证明数学定理而开发，而「LibTactics」
-          主要为证明编程语言相关的定理而开发。特别是，「LibTactics」
-          提供了一批「SSReflect」中没有对应物的实用策略。
-        - 「SSReflect」彻底重新设计了策略的呈现方式，而「LibTactics」
-          大体沿用 Rocq 策略的传统呈现，只是额外提供了一批策略。
+          主要为证明编程语言相关定理而开发。特别是，「LibTactics」
+          提供了一批在「SSReflect」中并无对应功能的实用策略。
+        - 「SSReflect」彻底重新设计了策略的呈现风格，而「LibTactics」
+          大体沿用 Rocq 策略的传统风格，只是额外提供了一批策略。
           因此，「LibTactics」大概比「SSReflect」更容易上手。 *)
 
 (** 本章是一篇教程，聚焦「LibTactics」库中最实用的功能，
-    并不打算介绍其全部功能。策略的详细规格见源文件 [LibTactics.v]。
+    并不打算介绍其全部功能。策略的详细规约见源文件 [LibTactics.v]。
     更多文档与演示见 {https://www.chargueraud.org/softs/tlc/}。 *)
 
-(** 本教程中的策略均取材于《软件基础》核心章节的示例。
+(** 本教程借助取材自《软件基础》核心章节的示例来介绍各个策略。
     为了说明同一策略的各种用法，我们用一个能复制当前目标的策略作演示。
-    更准确地说，[dup] 产生当前【目标|Goal】的两份拷贝，
-    而 [dup n] 产生 [n] 份拷贝。 *)
+    更准确地说，[dup] 产生当前【目标|Goal】的两份副本，
+    而 [dup n] 产生 [n] 份副本。 *)
 
 (* ################################################################# *)
 (** * 用于命名与执行反演的策略 *)
@@ -59,10 +59,10 @@ Import Equiv.
 Import Stlc.
 (** 策略 [introv] 能自动引入定理的【变量|Variable】，
     并显式地为涉及的【假设|Hypothesis】命名。在接下来的示例中，
-    确定性定理陈述里涉及的变量 [c]、[st]、[st1] 与 [st2]
+    确定性定理中涉及的变量 [c]、[st]、[st1] 与 [st2]
     无需显式命名，因为它们的名字已在【引理|Lemma】陈述中给出。
-    相反，为两个假设提供名字是很有用的，
-    我们分别称它们为 [E1] 与 [E2]。 *)
+    反之，为两条假设命名则很有帮助，
+    我们分别将其命名为 [E1] 与 [E2]。 *)
 
 Theorem ceval_deterministic: forall c st st1 st2,
   st =[ c ]=> st1 ->
@@ -80,7 +80,7 @@ Proof.
   introv. (* 原为 [intros X P Q] *)
 Abort.
 
-(** 策略 [introv] 也适用于 [forall] 与 [->] 交叠的陈述。 *)
+(** 策略 [introv] 也适用于 [forall] 与 [->] 交替出现的陈述。 *)
 
 Theorem ceval_deterministic': forall c st st1,
   (st =[ c ]=> st1) ->
@@ -103,7 +103,7 @@ Proof.
      [intros X P Q R H1 H2. destruct H2 as [x H2].] 的简写 *)
 Qed.
 
-(** 备注：即使需要展开定义才能显出假设，策略 [introv] 也有效。 *)
+(** 备注：即使需要展开定义才能显露出假设，策略 [introv] 也有效。 *)
 
 End IntrovExamples.
 
@@ -116,16 +116,15 @@ Import Imp.
 Import Equiv.
 
 (** Rocq 的【反演|Inversion】策略有三点不尽人意。
-    首先，它产生一堆等式，而人们通常想用 [subst] 把它们替换掉。
+    首先，它会产生一堆等式，而人们通常想用 [subst] 把它们替换掉。
     其次，它为假设引入无意义的名字。
     第三，调用 [inversion H] 不会把 [H] 从【语境|Context】中移除，
     尽管大多数情况下假设被反演之后就不再需要了。
-    策略 [inverts] 解决了这三个问题，
-    它意在代替 [inversion] 策略使用。 *)
+    策略 [inverts] 解决了这三个问题，旨在取代 [inversion] 策略。 *)
 
-(** 下面的示例说明策略 [inverts H] 的行为大体如同 [inversion H]，
-    不同之处是它会做若干替换，
-    以消去 [inversion] 所产生的那些平凡等式。 *)
+(** 下面的示例说明，策略 [inverts H] 的效果与 [inversion H] 大体相同，
+    区别在于它会自动执行若干替换，
+    以消去 [inversion] 产生的平凡等式。 *)
 
 Theorem skip_left: forall c,
   cequiv <{skip; c}> c.
@@ -138,7 +137,7 @@ Proof.
   - inverts H. inverts H2. assumption.
 Abort.
 
-(** 接下来是一个稍更有趣的示例。 *)
+(** 接下来看一个稍有趣些的示例。 *)
 
 Theorem ceval_deterministic: forall c st st1 st2,
   st =[ c ]=> st1  ->
@@ -156,9 +155,9 @@ Proof.
 Abort.
 
 (** 策略 [inverts H as.] 与 [inverts H] 类似，
-    不同之处是所产生的变量与假设被放进目标而非语境中。
-    这一策略允许用 [intros] 或 [introv]
-    显式地为这些新变量与假设命名。 *)
+    区别在于新产生的变量与假设会放入目标而非语境中。
+    借助这一方式，便可用 [intros] 或 [introv]
+    显式命名这些新变量与假设。 *)
 
 Theorem ceval_deterministic': forall c st st1 st2,
   st =[ c ]=> st1  ->
@@ -210,7 +209,7 @@ Abort.
 End InvertsExamples.
 
 (** 下面是一个更复杂的示例。特别是，
-    这个示例说明被反演的假设的名字可以重复使用。 *)
+    这个示例说明被反演假设的名称可以复用。 *)
 
 Module InvertsExamples1.
 Import Types.
@@ -255,7 +254,7 @@ Qed.
 
 End InvertsExamples1.
 
-(** 注：在极少数需要对假设 [H] 做反演却不把 [H] 清出语境的情形，
+(** 注：在极少数需要对假设 [H] 反演却不将其清出语境的情况下，
     可以使用策略 [inverts keep H]，
     其中关键字 [keep] 表示该假设应当保留在语境中。 *)
 
@@ -265,8 +264,8 @@ End InvertsExamples1.
 (** 由于 Rocq 用二元构造子 [/\] 与 [\/] 编码【合取|Conjunction】与
     【析取|Disjunction】，处理 [N] 个事实的合取或析取
     有时会相当繁琐。为此，「LibTactics」提供了
-    直接支持 n 元合取与析取的策略，
-    也直接支持 n 元【存在量化|Existential Quantification】。 *)
+    直接支持 n 元合取、n 元析取以及
+    n 元【存在量化|Existential Quantification】的策略。 *)
 
 (** 本节介绍下列策略：
     - [splits]，分解 n 元合取；
@@ -300,7 +299,7 @@ Abort.
 (** 策略 [branch k] 可用于证明 n 元析取。
     例如，若目标形如 [G1 \/ G2 \/ G3]，
     策略 [branch 2] 只留下 [G2] 作为子目标。
-    下面的示例演示 [branch] 策略的行为。 *)
+    下面的示例演示 [branch] 策略的用法。 *)
 
 Lemma demo_branch : forall n m,
   n < m \/ n = m \/ m < n.
@@ -317,9 +316,9 @@ End NaryExamples.
 (* ################################################################# *)
 (** * 处理等式的策略 *)
 
-(** 与其他交互式证明助理相比，Rocq 的一大弱点是
-    对等式推理的支持相对薄弱。接下来描述的策略
-    旨在简化操作等式的【证明脚本|Proof Script】片段。 *)
+(** 与其他交互式证明助手相比，Rocq 的一大弱点是
+    对等式推理的支持相对薄弱。接下来介绍的策略
+    旨在简化处理等式的【证明脚本|Proof Script】。 *)
 
 (** 本节介绍下列策略：
     - [asserts_rewrite]，引入一条用于【改写|Rewrite】的等式；
@@ -355,8 +354,8 @@ Qed.
 (** 与 [replace] 不同，策略 [asserts_rewrite]
     可以接受一条引理陈述作为参数。
     例如，可以写 [asserts_rewrite (forall a b, a*(S b) = a*b+a)]。
-    当 [a] 与 [b] 是大项时这种表述很有用，
-    因为无需重复写出它们的陈述。 *)
+    当 [a] 与 [b] 是较复杂的项时，这种写法非常实用，
+    无需重复抄写它们。 *)
 
 Theorem mult_0_plus'' : forall u v w x y z: nat,
   (u + v) * (S (w * x + y)) = z.
@@ -366,16 +365,16 @@ Proof.
     (* 第二个子目标：[(u + v) * (w * x + y) + (u + v) = z] *)
 Abort.
 
-(** 语法 [asserts_rewrite (E1 = E2) in H] 允许在假设 [H] 中
-    而非在目标中改写。策略 [cuts_rewrite] 与 [asserts_write] 类似，
+(** 语法 [asserts_rewrite (E1 = E2) in H] 可在假设 [H] 中
+    而非目标中进行改写。策略 [cuts_rewrite] 与 [asserts_write] 类似，
     只是所产生的两个子目标顺序相反。 *)
 
 (* ================================================================= *)
 (** ** 策略 [fequals] *)
 
 (** 策略 [fequals] 与 [f_equal] 类似，
-    不同之处是它会直接消除所产生的所有平凡子目标。
-    此外，[fequals] 对元组之间的等式有更好的处理。 *)
+    区别在于它会自动消除产生的所有平凡子目标。
+    此外，[fequals] 对元组间的等式处理得更好。 *)
 
 Lemma demo_fequals : forall (a b c d e : nat) (f : nat->nat->nat->nat->nat),
   a = 1 ->
@@ -393,12 +392,12 @@ Abort.
 (** 策略 [applys_eq] 是 [eapply] 的一个变体，
     它会为无法归一的子项引入等式。
     例如，假设目标是命题 [P x y]，
-    并且我们有断言 [P x z] 成立的假设 [H]。
-    我们已知可以证明 [y] 等于 [z]。
+    且已有假设 [H] 断言 [P x z] 成立。
+    假定我们能够证明 [y] 等于 [z]。
     于是可以调用策略 [assert_rewrite (y = z)]
     把目标改为 [P x z]，但这需要复制粘贴 [y] 与 [z] 的值。
-    而用策略 [applys_eq]，我们可以调用 [applys_eq H]，
-    它证明目标并只留下子目标 [y = z]。 *)
+    而用策略 [applys_eq]，只需调用 [applys_eq H]，
+    即可直接证出目标，只留下子目标 [y = z]。 *)
 
 Axiom big_expression_using : nat->nat. (* 示例中用到 *)
 
@@ -419,7 +418,7 @@ Proof.
 Abort.
 
 (** 当两个参数不匹配时，策略 [applys_eq] 会产生两条等式。
-    看下面的示例。 *)
+    见下面的示例。 *)
 
 Lemma demo_applys_eq_2 : forall (P:nat->nat->Prop) x1 x2 y1 y2,
   P (big_expression_using x2) (big_expression_using y2) ->
@@ -442,7 +441,7 @@ End EqualityExamples.
     - [gen]，作为 [generalize dependent] 的简写；
     - [admits]，为一条已承认的事实命名；
     - [admit_rewrite]，用一条已承认的等式进行改写；
-    - [admit_goal]，跳过「某序数递减」的论证，
+    - [admit_goal]，跳过「某序关系递减」的论证，
       以便搭建归纳证明；
     - [sort]，把所有命题移到底部，从而重排证明语境。 *)
 
@@ -551,7 +550,7 @@ End GenExample.
 (** ** 策略 [admits]、[admit_rewrite] 与 [admit_goal] *)
 
 (** 临时承认某个子目标在构造证明时非常有用。
-    这里提供若干策略，作为内建 [admit] 策略的实用包装。 *)
+    这里提供若干策略，作为内置 [admit] 策略的实用封装。 *)
 
 Module SkipExample.
 
@@ -592,10 +591,10 @@ Admitted.
 
 (** 策略 [admit_goal] 把当前目标作为假设加入。
     这种作弊手法便于搭建归纳证明的结构，
-    而无需担心归纳假设只施用于更小的实参。
-    用 [skip_goal]，可以分两步构造证明：
-    先检查主要论证能否走通，而不必花费时间修正归纳假设的细节；
-    然后再专注于修正归纳假设的各个调用。 *)
+    而不必顾虑归纳假设只能用于更小的实参。
+    借助 [skip_goal]，可以分两步构造证明：
+    先检查主干论证能否走通，不必费时处理归纳假设的细节；
+    然后再集中修正对归纳假设的各处调用。 *)
 
 Import Imp.
 Theorem ceval_deterministic: forall c st st1 st2,
@@ -655,12 +654,12 @@ End SortExamples.
 (* ################################################################# *)
 (** * 高级引理实例化的策略 *)
 
-(** 最后一节描述一种【实例化|Instantiation】引理的机制：
-    提供它的部分实参，其余实参保持隐式。
-    未提供实例化的变量会变成【存在性变量|Existential Variable】，
-    未提供实例化的事实会变成子目标。
+(** 最后一节介绍一种【实例化|Instantiation】引理的机制：
+    提供部分实参，其余实参保持隐式。
+    未指定实例的变量会变成【存在性变量|Existential Variable】，
+    未指定实例的事实则会变成子目标。
 
-    注：这一实例化机制远超「隐式参数」机制的能力。
+    注：这一机制的能力远超「隐式参数」机制。
     本节所述实例化机制的意义在于，
     你不再需要花时间琢磨该写多少个下划线符号。 *)
 
@@ -670,7 +669,7 @@ End SortExamples.
     它是 [ [H1 [H2 [H3 [H4 H5] ] ] ] ] 的简写。
     例如，[destruct (H _ _ _ Htypt) as [T [Hctx Hsub]].]
     可以改写为 [destruct (H _ _ _ Htypt) as (T & Hctx & Hsub).]
-    这种形式。 *)
+    的形式。 *)
 
 (* ================================================================= *)
 (** ** [lets] 的工作原理 *)
@@ -678,19 +677,19 @@ End SortExamples.
 (** 当我们有一条想利用的引理（或假设）时，
     常常需要显式地给它提供实参。例如：
     [destruct (typing_inversion_var _ _ _ Htypt) as (T & Hctx & Hsub).]
-    反复写出「下划线」符号很麻烦。
+    反复手写「下划线」十分繁琐。
     我们不仅要弄清该写几个下划线，
     写出来的证明脚本还相当难看。用策略 [lets]，只需写：
     [lets (T & Hctx & Hsub): typing_inversion_var Htypt.]
 
-    简言之，策略 [lets] 允许把引理特化到一堆变量与假设上。
+    简言之，策略 [lets] 允许将引理特化到一组变量与假设上。
     语法是 [lets I: E0 E1 .. EN]，
     即通过把事实 [E0] 应用到实参 [E1] 至 [EN]，
     构建名为 [I] 的假设。
     并非所有实参都需要提供，
     不过所提供的实参必须按正确顺序给出。
-    该策略依赖基于类型的首匹配算法，
-    以弄清如何用所给实参实例化该引理。 *)
+    该策略依赖基于类型的首次匹配算法，
+    自动确定如何用所给实参实例化引理。 *)
 
 Module ExamplesLets.
 
@@ -705,7 +704,7 @@ Axiom typing_inversion_var : forall Gamma (x:string) T,
   exists S,
     Gamma x = Some S /\ S <: T.
 
-(** 首先，假设我们有类型形如 [has_type G (var x) T] 的假设 [H]。
+(** 首先，假定我们有一条类型形如 [has_type G (var x) T] 的假设 [H]。
     我们可以通过调用策略 [lets K: typing_inversion_var H]
     获得引理 [typing_inversion_var] 的结论，如下所示。 *)
 
@@ -726,10 +725,10 @@ Proof.
 Abort.
 
 (** 假定现在我们知道 [G]、[x] 与 [T] 的值，想获得 [S]，
-    并让 [has_type G (var x) T] 作为子目标产生。
-    为了指明我们希望 [typing_inversion_var] 的所有其余实参
-    都作为子目标产生，我们使用三下划线符号 [___]。
-    （后面我们会引入一个叫 [forwards] 的简写策略，
+    并生成 [has_type G (var x) T] 作为子目标。
+    若希望 [typing_inversion_var] 其余所有实参
+    都生成为子目标，可使用三下划线符号 [___]。
+    （后面我们会引入名为 [forwards] 的简写策略，
     以避免写三个下划线。） *)
 
 Lemma demo_lets_2 : forall (G:context) (x:string) (T:ty), True.
@@ -742,7 +741,7 @@ Abort.
     语境 [G] 与类型 [T] 各只有一个。
     所以不必显式给出 [G] 与 [T]。
     只需调用 [lets (S & Eq & Sub): typing_inversion_var x] 即可。
-    变量 [G] 与 [T] 随后用存在性变量来实例化。 *)
+    变量 [G] 与 [T] 会随即用存在性变量实例化。 *)
 
 Lemma demo_lets_3 : forall (x:string), True.
 Proof.
@@ -769,8 +768,8 @@ Abort.
 (** [lets] 最后一个有用特性是双下划线符号，
     它允许在多个实参类型相同时跳过某个实参。
     在下面的示例中，我们的假设对两个变量 [n] 与 [m] 量化，
-    它们的类型都是 [nat]。我们想把 [m] 实例化为值 [3]，
-    却不指定 [n] 的值。这可以通过写 [lets K: H __ 3] 来实现。 *)
+    它们的类型都是 [nat]。若想将 [m] 实例化为 [3]
+    而不指定 [n] 的值，可以写作 [lets K: H __ 3]。 *)
 
 Lemma demo_lets_underscore :
   (forall n m, n <= m -> n < m+1) ->
@@ -792,8 +791,8 @@ Abort.
     此时名字 [H] 是任意选取的。
 
     注：策略 [lets] 最多接受五个实参。
-    若要提供超过五个，可用另一种语法：
-    特殊符号 [>>] 引入的列表，
+    若需提供超过五个实参，可用另一种语法，
+    即以特殊符号 [>>] 引入列表，
     例如 [lets H: (>> E0 E1 E2 E3 E4 E5 E6 E7 E8 E9 10)]。 *)
 
 End ExamplesLets.
@@ -801,8 +800,8 @@ End ExamplesLets.
 (* ================================================================= *)
 (** ** [applys]、[forwards] 与 [specializes] 的工作原理 *)
 
-(** 策略 [applys]、[forwards] 与 [specializes] 是简写，
-    可以代替 [lets] 执行特定任务。
+(** 策略 [applys]、[forwards] 与 [specializes] 均为 [lets] 的简写，
+    各自适用于特定场景。
 
     - [forwards] 是实例化引理全部实参的简写。
       更准确地说，[forwards H: E0 E1 E2 E3]
@@ -824,11 +823,11 @@ End ExamplesLets.
 (** * 小结 *)
 
 (** 本章介绍了一批策略，它们让证明脚本更简洁，
-    在改动之下也更稳健。
+    面对改动时也更稳健。
 
     - [introv] 与 [inverts] 改进了命名与反演。
 
-    - [false] 与 [tryfalse] 有助于丢弃荒谬的目标。
+    - [false] 与 [tryfalse] 有助于消除荒谬的目标。
 
     - [unfolds] 自动对头部定义调用 [unfold]。
 
@@ -851,6 +850,6 @@ End ExamplesLets.
 
     若你想在自己的开发中使用 [LibTactics.v]，
     请务必从下列地址获取最新版本：
-    {https://www.chargueraud.org/softs/tlc/}. *)
+    {https://www.chargueraud.org/softs/tlc/}。 *)
 
-(* 2026-12-03 20:27 *)
+(* 2026-12-05 18:50 *)

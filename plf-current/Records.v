@@ -1,4 +1,4 @@
-(** * Records: 记录体：为 STLC 添加记录体 *)
+(** * Records: 为 STLC 添加记录体 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From Stdlib Require Import Strings.String.
@@ -9,16 +9,14 @@ From PLF Require Import Stlc.
 (* ################################################################# *)
 (** * 添加记录体 *)
 
-(** 在 [MoreStlc] 一章中，我们看到【记录体|Record】如何可以仅仅
-    视为积类型嵌套使用的语法糖。对简单的示例来说这没问题。
-    但这种编码并非形式化的。实际上，如果我们真的以这种方式对待
-    记录体，这种转换会在解析器中进行，而这里我们将其略去。
-    这种编码也不太高效，对于被类型检查器拒绝的程序
-    也给不出好的错误消息。
-    因此，看看如何把记录体作为语言的一等公民来对待也很有趣。
-    本章展示了这一点。
+(** 在 [MoreStlc] 一章中，我们看到【记录体|Record】可以仅视为
+    嵌套积类型的语法糖。对简单示例而言这没问题，但这种编码是非形式化的
+    （实际上，若真按此方式处理记录体，转换会在解析器中进行，而我们在此略去了
+    解析器），而且效率不高，对于被类型检查器拒绝的程序也难以给出良好的错误消息。
+    因此，了解如何将记录体作为语言的一等公民来处理同样很有意思。
+    本章将展示其具体做法。
 
-    请回忆我们之前给出的非形式化定义： *)
+    请回忆我们此前给出的非形式化定义： *)
 
 (**
     语法：
@@ -68,7 +66,7 @@ Module STLCExtendedRecords.
 (* ----------------------------------------------------------------- *)
 (** *** 语法与操作语义 *)
 
-(** 要将记录类型的语法形式化，最显然的方式是这样的： *)
+(** 要形式化记录类型的语法，最显然的方式如下： *)
 
 Module FirstTry.
 
@@ -79,10 +77,10 @@ Inductive ty : Type :=
   | Arrow    : ty -> ty -> ty
   | TRcd     : (alist ty) -> ty.
 
-(** 不幸的是，我们在这里遇到了 Rocq 的一个局限。
-    这个类型并未自动给出我们期望的【归纳法则|Induction Principle】。
-    [TRcd] 情形中的【归纳假设|Induction Hypothesis】没有给出列表中
-    [ty] 元素的任何信息，因此它对我们想做的证明毫无用处。 *)
+(** 不幸的是，我们在这里遇到了 Rocq 的一个局限：
+    这个类型并未自动生成我们期望的【归纳法则|Induction Principle】，
+    [TRcd] 情形中的【归纳假设|Induction Hypothesis】没有提供列表中
+    [ty] 元素的任何信息，因此对我们要做的证明毫无用处。 *)
 
 (* Check ty_ind.
    ====>
@@ -97,14 +95,12 @@ Inductive ty : Type :=
 
 End FirstTry.
 
-(** 有可能从 Rocq 得到更好的归纳法则，但这样做的细节并不十分漂亮。
-    我们得到的法则，也不如 Rocq 为简单的 [Inductive] 定义
-    自动生成的那些法则那样直观易用。
+(** 在 Rocq 中确实可以得到更好的归纳法则，但具体做法不够优雅，
+    所得法则也不如 Rocq 为简单 [Inductive] 定义自动生成的法则直观易用。
 
-    幸运的是，还有另一种形式化记录体的方式，在某种意义上
-    甚至更简单、更自然。我们不使用标准的 Rocq [list] 类型，
-    而是基本上把它的构造子（「nil」和「cons」）
-    纳入我们类型的语法之中。 *)
+    幸运的是，还有另一种形式化记录体的方式，在某种意义上甚至更简单、更自然：
+    我们不使用 Rocq 标准的 [list] 类型，而是直接将其构造子（「nil」和「cons」）
+    融入类型语法中。 *)
 
 Inductive ty : Type :=
   | Ty_Base : string -> ty
@@ -112,8 +108,8 @@ Inductive ty : Type :=
   | Ty_RNil : ty
   | Ty_RCons : string -> ty -> ty -> ty.
 
-(** 类似地，在项这一层，我们有空记录体的构造子 [trnil]，以及把单个
-    字段加到字段列表前端的构造子 [rcons]。 *)
+(** 类似地，在项的层面上，我们有表示空记录体的构造子 [trnil]，
+    以及将单个字段添加到字段列表前端的构造子 [rcons]。 *)
 
 Inductive tm : Type :=
   | tm_var : string -> tm
@@ -182,20 +178,20 @@ Notation i2 := "i2".
 (** *** 良构性 *)
 Check <{{ nil -> nil }}>.
 
-(** 将记录体的抽象语法从列表推广到 nil/cons 表示所带来的一个问题是，
-    它引入了写出如下这种奇怪类型的可能性…… *)
+(** 将记录体的抽象语法从列表推广为 nil/cons 表示会带来一个问题：
+    我们可能会写出如下奇怪的类型…… *)
 
 Definition weird_type := <{{  a : A  :: B }}>.
 
-(** 其中记录类型的「尾部」实际上并不是一个记录类型！ *)
+(** 其中记录类型的「尾部」实际上并非记录类型！ *)
 
-(** 我们将组织定型判断，使得诸如 [weird_type] 这样的非良构类型永远
-    不会被赋予项。为此，我们定义谓词 [record_ty] 和 [record_tm]，
-    它们识别记录类型与记录项，以及 [well_formed_ty]，
-    它排除非良构的类型。 *)
+(** 我们将这样组织定型判断，确保诸如 [weird_type] 这类非良构类型
+    永远不会被赋予任何项。为此，我们定义用于识别记录类型与记录项的谓词
+    [record_ty] 和 [record_tm]，以及用于排除非良构类型的谓词
+    [well_formed_ty]。 *)
 
-(** 首先，一个类型是记录类型，当它在最外层只由 [RNil] 和 [RCons]
-    构造。 *)
+(** 首先，若一个类型在最外层仅由 [RNil] 和 [RCons] 构造，
+    则它是记录类型。 *)
 
 Inductive record_ty : ty -> Prop :=
   | RTnil :
@@ -222,14 +218,14 @@ Inductive well_formed_ty : ty -> Prop :=
 
 Hint Constructors record_ty well_formed_ty : core.
 
-(** 注意 [record_ty] 不是递归的：它只检查最外层的构造子。另一方面，
-    [well_formed_ty] 性质则验证整个类型是良构的，其意义是每个记录体
+(** 注意 [record_ty] 并非递归定义：它只检查最外层的构造子。另一方面，
+    [well_formed_ty] 性质则验证整个类型是良构的，也就是说每个记录体
     的尾部（[RCons] 的第二个参数）都是记录体。
 
-    当然，我们还应关注非良构的项，而不仅是类型；但类型检查无需额外的
-    [well_formed_tm] 定义就能排除它们，因为它已经检查了项的结构。
-    我们需要的只是 [record_ty] 的类似物：一个项由 [trnil] 和 [rcons]
-    构造时，它就是记录项。 *)
+    当然，除类型外，我们还应关注非良构的项；但类型检查本身已经考察了
+    项的结构，无需额外的 [well_formed_tm] 定义就能排除它们。
+    我们只需定义与 [record_ty] 对应的谓词：若一个项由 [trnil] 和
+    [rcons] 构造，则它是记录项。 *)
 Lemma wf_ty_example: well_formed_ty <{{  i1 : (A -> A) ::  i2 : (B -> B) :: nil }}>.
 Proof.
   auto.
@@ -272,7 +268,7 @@ where "'[' x ':=' s ']' t" := (subst x s t) (in custom stlc_tm).
 (* ----------------------------------------------------------------- *)
 (** *** 归约 *)
 
-(** 一个记录体是值，当它的所有字段都是值。 *)
+(** 若一个记录体的所有字段都是值，则该记录体也是值。 *)
 
 Inductive value : tm -> Prop :=
   | v_abs : forall x T2 t1,
@@ -293,7 +289,7 @@ Fixpoint tlookup (i:string) (tr:tm) : option tm :=
   | _ => None
   end.
 
-(** [step] 函数在投影规则中使用这项一级查找函数。 *)
+(** [step] 函数在投影规则中使用这个项层面的查找函数。 *)
 
 Reserved Notation "t '-->' t'" (at level 40).
 
@@ -333,22 +329,19 @@ Hint Constructors step : core.
 (* ----------------------------------------------------------------- *)
 (** *** 定型 *)
 
-(** 接下来我们定义定型规则。这些规则几乎是上面所展示推理规则的直接
-    转写。唯一显著的差别是使用了 [well_formed_ty]。
-    在非形式化的表述中，我们使用的语法只允许良构的记录类型，
-    因此不必添加单独的检查。
+(** 接下来我们定义定型规则。这些规则几乎直接转写自上文展示的推理规则，
+    唯一显著的差别在于引入了 [well_formed_ty]。在非形式化的表述中，
+    我们使用的语法只允许良构的记录类型，因此不必添加单独的检查。
 
-    我们希望维持的一个健全条件是：
-    每当 [has_type Gamma t T] 成立时，[well_formed_ty T] 也成立。
-    这样 [has_type] 从不把非良构类型赋予项。
-    事实上，我们将在下面证明此定理。不过，我们不想让不必要的
-    [well_formed_ty] 使用弄乱 [has_type] 的定义。
-    相反，我们只把 [well_formed_ty] 检查放在需要的地方：
-    即对 [has_type] 的归纳调用并不会检查类型良构性的地方。
-    例如，我们在 [T_Var] 情形中检查 [well_formed_ty T]，
-    因为这里没有会强制这一点的归纳 [has_type] 调用。
-    类似地，在 [T_Abs] 情形中，我们要求 [well_formed_ty T11]
-    的证明，因为对 [has_type] 的归纳调用只保证 [T12] 是良构的。 *)
+    我们希望维持一项健全性条件：每当 [has_type Gamma t T] 成立时，
+    [well_formed_ty T] 也成立，从而 [has_type] 绝不会将非良构类型赋予项。
+    事实上，我们将在下面证明此定理。不过，我们不希望用不必要的
+    [well_formed_ty] 使 [has_type] 的定义显得杂乱。相反，我们只在确有必要
+    之处添加 [well_formed_ty] 检查，即 [has_type] 的归纳调用尚未检查类型
+    良构性的地方。例如，我们在 [T_Var] 情形中检查 [well_formed_ty T]，
+    因为此处没有能够保证这一点的 [has_type] 归纳调用。类似地，在 [T_Abs]
+    情形中，我们要求提供 [well_formed_ty T11] 的证明，因为对 [has_type]
+    的归纳调用只能保证 [T12] 是良构的。 *)
 
 Fixpoint Tlookup (i:string) (Tr:ty) : option ty :=
   match Tr with
@@ -407,12 +400,11 @@ Hint Constructors has_type : core.
 (** **** 练习： 2 stars，标准 (examples)
 
     完成下面的证明。你可以随意使用 Rocq 的自动化功能。
-    不过，如果你对类型系统的工作方式还没有把握，
-    也许应该先用基本功能完成证明
-    （特别是用 [apply] 而非 [eapply]）。
-    然后再考虑用自动化压缩它。
+    不过，若你对类型系统的工作方式还不够有把握，
+    不妨先用基本策略完成证明（尤其是用 [apply] 而非 [eapply]），
+    之后再考虑用自动化加以精简。
 
-    在开始证明【任何东西】之前，先确保你理解它在说什么。 :-) *)
+    在开始证明【任何东西】之前，先确保你理解它的含义。 :-) *)
 
 Lemma typing_example_2 :
   <{ empty |-- (\a : ( i1 : (A -> A) :: i2 : (B -> B) :: nil), a --> i2)
@@ -482,19 +474,19 @@ Qed.
 (** *** 字段查找 *)
 
 (** 引理：若 [empty |-- v : T] 且 [Tlookup i T] 返回 [Some Ti]，
-      则 [tlookup i v] 对某个满足 [empty |-- ti \in Ti] 的项 [ti]
-      返回 [Some ti]。
+      则存在某个满足 [empty |-- ti \in Ti] 的项 [ti]，使得
+      [tlookup i v] 返回 [Some ti]。
 
     证明：对定型导出式 [Htyp] 归纳。
     由于 [Tlookup i T = Some Ti]，[T] 必为记录类型。
-    这一点连同 [v] 是值的事实，通过观察即可排除大多数情形，
-    只留下 [T_RCons]。
+    再加上 [v] 是值，直接观察即可排除大多数情形，
+    仅剩 [T_RCons]。
 
-      若定型导出式的最后一步由 [T_RCons] 得出，则对某个 [i0]、[t]、
-      [tr]、[T] 和 [Tr]，有 [t = rcons i0 t tr] 且
+      若定型导出式的最后一步由 [T_RCons] 得出，则存在某些 [i0]、[t]、
+      [tr]、[T] 和 [Tr]，使得 [t = rcons i0 t tr] 且
       [T = RCons i0 T Tr]。
 
-      这留下两种可能需要考虑：[i0 = i] 或否。
+      由此只需考虑两种可能：[i0 = i] 或否。
 
       - 若 [i = i0]，则由 [Tlookup i (RCons i0 T Tr) = Some Ti]
         得 [T = Ti]。于是 [t] 本身即满足定理。
@@ -564,9 +556,9 @@ Proof with eauto.
     + (* t1 为值 *)
       destruct IHHt2; subst...
       * (* t2 为值 *)
-      (* 若 [t1] 和 [t2] 都是值，那么 [t1 = abs x T11 t12]，
-         因为抽象是唯一可能具有箭头类型的值。而
-         [(abs x T11 t12) t2 --> [x:=t2]t12] 由 [ST_AppAbs] 得出。 *)
+      (* 若 [t1] 和 [t2] 都是值，则 [t1 = abs x T11 t12]，
+         因为抽象是唯一可能具有箭头类型的值。而由 [ST_AppAbs] 可得
+         [(abs x T11 t12) t2 --> [x:=t2]t12]。 *)
         inversion H; subst; try solve_by_invert.
         exists <{ [x:=t2]t0 }>...
       * (* t2 走一步 *)
@@ -623,7 +615,7 @@ Proof with eauto.
 (* ================================================================= *)
 (** ** 弱化 *)
 
-(** 弱化引理与纯 STLC 中的证明方式相同。 *)
+(** 弱化引理的证明方式与纯 STLC 中相同。 *)
 
 Lemma weakening : forall Gamma Gamma' t T,
      includedin Gamma Gamma' ->
@@ -649,7 +641,7 @@ Qed.
 
 (** 如前所述，我们通过对项 t 归纳来证明【替换引理|Substitution Lemma】。
     与 StlcProp.v 中的证明相比，唯一的新情形是 rcons。
-    对于此情形，我们必须多做一点工作，来表明对一个项做替换不改变
+    在此情形下，我们需要多做一点工作，以证明对项做替换不会改变
     它是否为记录项。 *)
 
 Lemma substitution_preserves_typing : forall Gamma x U t v T,
@@ -704,20 +696,20 @@ Proof with eauto.
        [T_ProjRcd]。前一种情形下 [t'] 的定型由归纳假设得出，
        因此我们只需考虑 [T_ProjRcd]。
 
-       这里 [t] 是记录体值。由于使用了规则 [T_Proj]，我们知道
+       此处 [t] 是记录体值。由于使用了规则 [T_Proj]，我们知道
        对某个 [i] 和 [Tr]，有 [empty |-- t \in Tr] 且
        [Tlookup i Tr = Some Ti]。于是我们可以应用引理
-       [lookup_field_in_value] 来找到该投影步进到的记录元素。 *)
+       [lookup_field_in_value] 来找到该投影所归约到的记录元素。 *)
     inversion HE; subst...
     destruct (lookup_field_in_value _ _ _ _ H2 HT H)
       as [vi [Hget Htyp] ].
     rewrite H4 in Hget. injection Hget as Hget. subst...
   - (* T_RCons *) (* <=== 与纯 STLC 相比的新情形 *)
     (* 若最后一条规则是 [T_RCons]，则对某个 [i]、[t] 和满足
-       [record_tm tr] 的 [tr]，有 [t = rcons i t tr]。若该步进
-       由 [ST_Rcd_Head] 得出，则结论由归纳假设直接得出。若该步进
-       由 [ST_Rcd_Tail] 得出，则对某个 [tr2'] 有 [tr --> tr2']，
-       我们还必须使用引理 [step_preserves_record_tm] 来表明
+       [record_tm tr] 的 [tr]，有 [t = rcons i t tr]。若这一步
+       由 [ST_Rcd_Head] 导出，则由归纳假设直接得证。若由
+       [ST_Rcd_Tail] 导出，则对某个 [tr2'] 有 [tr --> tr2']，
+       此时还须使用引理 [step_preserves_record_tm] 来证明
        [record_tm tr2']。 *)
     inversion HE; subst...
     apply T_RCons... eapply step_preserves_record_tm...
@@ -725,4 +717,4 @@ Qed.
 
 End STLCExtendedRecords.
 
-(* 2026-12-03 20:27 *)
+(* 2026-12-05 18:50 *)

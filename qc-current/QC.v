@@ -1709,4 +1709,4 @@ Definition insertBST_spec' (low high : nat) (x : nat) (t : Tree nat) :=
 
     [] *)
 
-(* 2026-12-03 20:37 *)
+(* 2026-12-05 18:59 *)

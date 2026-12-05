@@ -2,8 +2,8 @@
 
 (* 本章由單中杰（Chung-chieh Shan）撰写并维护。 *)
 
-(** [Equiv] 一章介绍了【常量折叠|Constant Folding】作为
-    程序变换的一个示例，并证明了它保持程序的含义。
+(** [Equiv] 一章以【常量折叠|Constant Folding】作为
+    程序变换的示例，并证明了它保持程序含义。
     常量折叠作用于显式常量，例如 [ANum] 表达式。
     比如，它把命令 [Y := 3 + 1] 化简为 [Y := 4]。
     然而，它不会顺着数据流传播已知常量。
@@ -19,18 +19,16 @@
 
     我们自然想改进常量折叠，让它传播已知常量并用它们化简程序。
     这样做就构成了【部分求值|Partial Evaluation】的一种初级形式。
-    部分求值之所以得名，是因为它就像在运行程序。
-    只是程序只有一部分可被求值，
-    因为只有一部分输入是已知的。
-    例如，在不知道 [Y] 初始值的情况下，我们只能把程序
+    正如我们将看到的，部分求值之所以得名，是因为它类似运行程序，
+    只是由于仅知晓部分输入，只能对程序的一部分求值。
+    例如，若不知道 [Y] 的初始值，我们只能把下面程序
 
       X := 3; Y := (X + 1) - Y
 
-    化简为
+    化简为如下形式：
 
       X := 3; Y := 4 - Y
-
-    。 *)
+*)
 
 From PLF Require Import Maps.
 From Stdlib Require Import Bool.
@@ -54,25 +52,23 @@ From PLF Require Import Imp.
     而对其他变量一无所知。 *)
 
 (* ================================================================= *)
-(** ** 【部分状态|Partial State】 *)
+(** ** 部分状态 *)
 
-(** 从概念上讲，我们可以把这样的部分状态看作类型
-    [string -> option nat]（相对于具体全状态的类型 [string -> nat]）。
-    除了查找与更新部分状态中各变量的值，
-    还想比较两个部分状态。
-    看它们是否以及在何处不同，
-    以处理条件控制流。
-    无法以这种方式比较两个任意函数。
-    因此用更具体的格式表示部分状态：
-    作为 [string * nat] 序对的列表。 *)
+(** 从概念上讲，我们可以把这样的部分状态看作类型为
+    [string -> option nat] 的函数（相对于具体全状态的类型 [string -> nat]）。
+    然而，除了查找与更新部分状态中各变量的值，为了处理条件控制流，
+    我们还需要比较两个部分状态，看它们是否存在差异以及差异何在。
+    任意两个函数无法以这种方式比较，
+    因此我们改用更具体的格式来表示部分状态，
+    即 [string * nat] 二元组的列表。 *)
 
 Definition pe_state := list (string * nat).
 
 (** 其思想是：一个（类型为 [string] 的）变量出现在列表中，
     当且仅当我们知道它当前的 [nat] 值。
     [pe_lookup] 函数由此解释这一具体表示。
-    （若同一变量在列表中出现多次，以第一次出现为准；
-    但我们会把部分求值器定义为永不构造这样的 [pe_state]。） *)
+    （若同一变量在列表中出现多次，以首次出现为准；
+    不过我们定义的部分求值器永不会构造出这样的 [pe_state]。） *)
 
 Fixpoint pe_lookup (pe_st : pe_state) (V:string) : option nat :=
   match pe_st with
@@ -81,14 +77,14 @@ Fixpoint pe_lookup (pe_st : pe_state) (V:string) : option nat :=
                       else pe_lookup pe_st V
   end.
 
-(** 例如，[empty_pe_state] 表示对每个变量完全无知，
+(** 例如，[empty_pe_state] 表示对所有变量一无所知，
     即把每个标识符都映射到 [None] 的函数。 *)
 
 Definition empty_pe_state : pe_state := [].
 
 (** 更一般地，若表示 [pe_state] 的 [list] 不含某个标识符，
-    则该 [pe_state] 必须把该标识符映射到 [None]。
-    在证明这一事实之前，我们先定义一个对 [string] 等式推理的有用策略。
+    则该 [pe_state] 必然把该标识符映射到 [None]。
+    在证明这一点之前，我们先定义一个便于推理 [string] 相等性的策略。
     策略
 
       compare V V'
@@ -119,8 +115,8 @@ Print In.
             end
         : forall A : Type, A -> list A -> Prop *)
 
-(** 除了我们已见过的关于 [In] 的各种引理之外，
-    下面这条（取自标准库）也会有用： *)
+(** 除了已见过的关于 [In] 的各种引理外，
+    下面这条来自标准库的引理也很有用： *)
 
 Check filter_In.
 (* ===> filter_In : forall (A : Type) (f : A -> bool) (x : A) (l : list A),
@@ -135,7 +131,7 @@ Fixpoint inb {A : Type} (eqb : A -> A -> bool) (a : A) (l : list A) :=
   | a'::l' => eqb a a' || inb eqb a l'
   end.
 
-(** 用 [reflect] 性质容易把 [inb] 与 [In] 联系起来： *)
+(** 利用 [reflect] 性质可以很方便地把 [inb] 与 [In] 联系起来： *)
 
 Lemma inbP : forall A : Type, forall eqb : A->A->bool,
   (forall a1 a2, reflect (a1 = a2) (eqb a1 a2)) ->
@@ -152,12 +148,11 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** 【算术表达式|Arithmetic Expression】 *)
+(** ** 算术表达式 *)
 
-(** 对 [aexp] 的部分求值很直接。
-    它基本与常量折叠 [fold_constants_aexp] 相同。
-    只是有时部分状态会告诉我们某变量的当前值，
-    于是可用常量表达式替换它。 *)
+(** 对 [aexp] 做部分求值很直接：它基本与常量折叠 [fold_constants_aexp] 相同，
+    只是当部分状态给出了某变量的当前值时，
+    我们可以用常量表达式将其替换。 *)
 
 Fixpoint pe_aexp (pe_st : pe_state) (a : aexp) : aexp :=
   match a with
@@ -183,7 +178,7 @@ Fixpoint pe_aexp (pe_st : pe_state) (a : aexp) : aexp :=
       end
   end.
 
-(** 这个部分求值器折叠常量，但不运用加法的结合律。 *)
+(** 这个部分求值器会折叠常量，但不会利用加法结合律。 *)
 
 Example test_pe_aexp1:
   pe_aexp [(X,3)] <{X + 1 + Y}>
@@ -196,13 +191,11 @@ Example text_pe_aexp2:
 Proof. reflexivity. Qed.
 
 (** 现在，[pe_aexp] 在何种意义上是正确的？
-    把 [pe_aexp] 的正确性定义如下是合理的：
-    只要全状态 [st:state]
-    与部分状态 [pe_st:pe_state] 相容，
-    在 [st] 中对 [a] 求值
-    与对 [pe_aexp pe_st a] 求值结果相同。
-    这里相容是指：[pe_st] 赋了值的每个变量，
-    在 [st] 中都被赋了相同的值。
+    我们可以自然地将 [pe_aexp] 的正确性定义如下：
+    只要全状态 [st:state] 与部分状态 [pe_st:pe_state] 相容，
+    在 [st] 中对 [a] 和 [pe_aexp pe_st a] 求值就会得到相同结果。
+    所谓「相容」，是指 [pe_st] 赋予了值的每个变量，
+    在 [st] 中也都取相同的值。
     这一陈述确实成立。 *)
 
 Definition pe_consistent (st:state) (pe_st:pe_state) :=
@@ -247,20 +240,17 @@ Qed.
 
     Y := X - Y; X := 4
 
-    会是不正确的，而不只是低效。
-    输出表达式 [3 - Y] 与 [X - Y]
-    都满足我们刚证明的正确性标准。
+    不仅低效，而且根本不正确，尽管输出表达式 [3 - Y] 与 [X - Y]
+    都满足我们刚才证明的正确性标准。
     确实，若我们只是定义 [pe_aexp pe_st a = a]，
     定理 [pe_aexp_correct_weak] 本已平凡地成立。
 
-    取而代之，想在更强的意义上证明 [pe_aexp] 正确。
-    对部分求值产生的表达式求值
-    （[aeval st (pe_aexp pe_st a)]），
-    不得依赖全状态 [st] 中
-    已被部分状态 [pe_st] 指定的那些部分。
-    更精确地说，我们定义函数 [pe_override]，它用 [pe_st] 的内容
-    更新 [st]。换言之，[pe_override] 把 [pe_st] 中列出的赋值
-    施加到 [st] 之上。 *)
+    因此，我们需要在更强的意义上证明 [pe_aexp] 的正确性：
+    对部分求值所得表达式求值（[aeval st (pe_aexp pe_st a)]）时，
+    结果不得依赖全状态 [st] 中已由部分状态 [pe_st] 指定的部分。
+    更精确地说，我们定义函数 [pe_override]，用 [pe_st] 的内容
+    更新 [st]。换言之，[pe_override] 在 [st] 之上执行 [pe_st] 中
+    列出的赋值。 *)
 
 Fixpoint pe_update (st:state) (pe_st:pe_state) : state :=
   match pe_st with
@@ -274,7 +264,7 @@ Example test_pe_update:
 Proof. reflexivity. Qed.
 
 (** 尽管 [pe_update] 操作的是表示 [pe_state] 的具体 [list]，
-    其行为完全由 [pe_lookup] 对 [pe_state] 的解释决定。 *)
+    但其行为完全由 [pe_lookup] 对 [pe_state] 的解释决定。 *)
 
 (* [eqb_neq] 的一个方便推论 *)
 Theorem false_eqb_string : forall x y : string,
@@ -308,16 +298,16 @@ Theorem pe_consistent_update: forall st pe_st,
 Proof. intros st pe_st H V. rewrite pe_update_correct.
   remember (pe_lookup pe_st V) as l. destruct l; auto. Qed.
 
-(** 现在我们可以陈述并证明 [pe_aexp] 在更强意义下正确，
+(** 现在我们可以在更强的意义上陈述并证明 [pe_aexp] 的正确性，
     这将帮助我们定义部分求值器的其余部分。
 
-    直观上，用部分求值运行程序是两阶段过程。
-    第一阶段（【静态】阶段）针对某部分状态
-    对给定程序做部分求值，得到【剩余】程序。
-    第二阶段（【动态】阶段）
-    针对状态的其余部分对剩余程序求值。
-    动态状态为静态（部分）状态中未知的变量提供值。
-    因此，剩余程序应等价于把部分状态中列出的赋值
+    直观上，用部分求值运行程序分为两个阶段。
+    在第一阶段（【静态】阶段），我们针对给定部分状态
+    对程序做部分求值，得到【剩余】程序。
+    在第二阶段（【动态】阶段），我们针对状态的其余部分
+    对剩余程序求值。
+    动态状态为静态（部分）状态中未知的变量提供取值。
+    因此，剩余程序应等价于将部分状态中列出的赋值
     【前置】到原程序之前。 *)
 
 Theorem pe_aexp_correct: forall (pe_st:pe_state) (a:aexp) (st:state),
@@ -335,7 +325,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** 【布尔表达式|Boolean Expression】 *)
+(** ** 布尔表达式 *)
 
 (** 对布尔表达式的部分求值与之相似。（事实上，它与布尔表达式的
     常量折叠完全类似，因为我们的语言没有布尔变量。） *)
@@ -390,7 +380,7 @@ Example test_pe_bexp2: forall b:bexp,
   pe_bexp [] b = b.
 Proof. intros b H. rewrite -> H. reflexivity. Qed.
 
-(** [pe_bexp] 的正确性与上面 [pe_aexp] 的正确性类似。 *)
+(** [pe_bexp] 的正确性与上面 [pe_aexp] 类似。 *)
 
 Theorem pe_bexp_correct: forall (pe_st:pe_state) (b:bexp) (st:state),
   beval (pe_update st pe_st) b = beval st (pe_bexp pe_st b).
@@ -419,8 +409,8 @@ Qed.
     部分求值与完全求值的类比继续成立。
     完全求值把初始状态变成最终状态；
     部分求值把初始部分状态变成最终部分状态。
-    区别在于状态是部分的，
-    命令的某些部分在静态阶段可能无法执行。
+    区别在于，由于状态是部分的，
+    命令中的某些部分在静态阶段可能无法执行。
     正如 [pe_aexp] 返回剩余 [aexp]、
     [pe_bexp] 返回剩余 [bexp]，
     对命令做部分求值会产生剩余命令。
@@ -430,16 +420,16 @@ Qed.
     构造一个对所有命令都停机的部分求值器并不难。
     难的是构造一个既对所有命令都停机、
     又自动执行所需优化（如循环展开）的求值器。
-    通常，换一种方式书写源程序，
-    让静态与动态信息的分界更明显，
-    就能诱使求值器更常停机并做更多优化。
-    这种诱导就是【绑定时间改进|Binding-Time Improvement】的艺术。
-    变量的绑定时间说明它的值何时已知，即「静态」还是「动态」。
+    通常，若换一种方式编写源程序，
+    使静态与动态信息的界限更加清晰，
+    就能引导求值器更常停机并完成更多优化。
+    这种技巧便是【绑定时间改进|Binding-Time Improvement】的艺术。
+    变量的绑定时间指明其值何时可知，即属于「静态」还是「动态」。
 
-    目前先接受这一事实：
+    总之，我们目前暂且接受：
     部分求值器并非从源命令与初始部分状态
     到剩余命令与最终部分状态的全函数。
-    为对这种非终止建模，与命令的完全求值一样，
+    为了对这种非终止行为建模，与命令的完全求值一样，
     我们使用归纳定义的关系。我们写
 
       c1 / st ==> c1' / st'
@@ -454,26 +444,26 @@ Qed.
     而非剩余命令中。
 
     （写成 [st =[ c1 ]=> c1' / st'] 之类会更接近
-    [Imp] 中使用的记法；也许该改一改！）
+    [Imp] 中使用的记号；也许该改一改！）
 *)
 
 (* ================================================================= *)
-(** ** 【赋值|Assignment】 *)
+(** ** 赋值 *)
 
 (** 首先考虑如何对赋值做部分求值。
     上面源程序中的两个赋值需要区别对待。
-    第一个赋值 [X := 3] 是【静态】的。
-    其右部是常量（更一般地，可化简为常量）。
-    因此应把部分状态中 [X] 更新为 [3]，
+    第一个赋值 [X := 3] 是【静态】的：
+    其右侧是常量（更一般地，可化简为常量），
+    因此应把部分状态中的 [X] 更新为 [3]，
     且不产生剩余代码。（实际上会产生剩余 [skip]。）
-    第二个赋值 [Y := Z * (X + X)] 是【动态】的。
-    其右部不能化简为常量。
-    因此应把它留在剩余代码中，
-    并从部分状态中移除 [Y]（若在其中）。
+    第二个赋值 [Y := Z * (X + X)] 是【动态】的：
+    其右侧不能化简为常量，
+    因此应把它留在剩余代码中；
+    若部分状态中包含 [Y]，则将其移除。
     为实现这两种情形，我们定义函数 [pe_add] 与 [pe_remove]。
     与上面的 [pe_update] 一样，这些函数操作表示 [pe_state] 的
     具体 [list]，但定理 [pe_add_correct] 与 [pe_remove_correct]
-    通过 [pe_lookup] 对 [pe_state] 的解释来指定它们的行为。 *)
+    通过 [pe_lookup] 对 [pe_state] 的解释来刻画它们的行为。 *)
 
 Fixpoint pe_remove (pe_st:pe_state) (V:string) : pe_state :=
   match pe_st with
@@ -528,14 +518,14 @@ Proof. intros st pe_st V n. apply functional_extensionality. intros V0.
   destruct (String.eqb V V0); reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** 【条件|Conditional】 *)
+(** ** 条件 *)
 
-(** 比赋值更难做部分求值的是条件
+(** 比赋值更难做部分求值的是条件语句
     [if b1 then c1 else c2 end]。
     若 [b1] 化简为 [BTrue] 或 [BFalse]，那就容易：
     我们知道会走哪个分支，直接走该分支即可。
     若 [b1] 不能化简为常量，
-    就需要对两个分支都做部分求值。
+    就需要对两个分支都做部分求值，
     而两个分支的最终部分状态可能不同！
 
     下面的程序说明了这一困难：
@@ -546,7 +536,7 @@ Proof. intros st pe_st V n. apply functional_extensionality. intros V0.
           if X <= Y then Y := 999 else skip end
       else skip end
 
-    设初始部分状态为空。我们静态地不知道 [Y] 与 [4] 的比较结果，
+    设初始部分状态为空。我们在静态阶段无法得知 [Y] 与 [4] 的比较结果，
     因此必须对（外层）条件的两个分支都做部分求值。
     在 [then] 分支上，我们知道 [Y] 被置为 [4]，
     甚至可以利用这一知识稍微化简代码。
@@ -556,7 +546,7 @@ Proof. intros st pe_st V n. apply functional_extensionality. intros V0.
     处理这种动态条件的一种方法是取两个分支最终部分状态的交。
     在本例中，我们取 [(Y,4),(X,3)] 与 [(X,3)] 的交，
     因此整体最终部分状态是 [(X,3)]。
-    为补偿忘记 [Y] 是 [4]，我们需要在 [then] 分支末尾
+    为了弥补忘记 [Y] 为 [4] 带来的信息损失，我们需要在 [then] 分支末尾
     添加赋值 [Y := 4]。于是，剩余程序会类似
 
       skip;
@@ -566,13 +556,13 @@ Proof. intros st pe_st V n. apply functional_extensionality. intros V0.
           Y := 4
       else skip end
 
-    在 Rocq 中为这种情形编程需要若干辅助函数。
+    在 Rocq 中为这种情形编程需要若干辅助函数：
     我们需要计算两个 [pe_state] 的交，
     并把它们的差变成赋值序列。
 
     首先，我们说明如何计算两个 [pe_state] 是否在给定变量上不一致。
     在定理 [pe_disagree_domain] 中，我们证明两个 [pe_state]
-    只能在至少其中一个出现过的变量上不一致。 *)
+    只可能在至少其中一个部分状态包含的变量上不一致。 *)
 
 Definition pe_disagree_at (pe_st1 pe_st2 : pe_state) (V:string) : bool :=
   match pe_lookup pe_st1 V, pe_lookup pe_st2 V with
@@ -597,7 +587,7 @@ Proof. unfold pe_disagree_at. intros pe_st1 pe_st2 V H.
     定理 [pe_compare_correct] 表明这个列表是精确的：
     一个变量出现在列表中，
     当且仅当两个 [pe_state] 在该变量上不一致。
-    此外，用 [pe_unique] 函数消除列表中的重复。 *)
+    此外，我们用 [pe_unique] 函数去除列表中的重复元素。 *)
 
 Fixpoint pe_unique (l : list string) : list string :=
   match l with
@@ -655,13 +645,13 @@ Proof. intros pe_st1 pe_st2 V.
 
 (** 两个部分状态的交，是从其中一个移除二者不一致的全部变量后的结果。
     我们用上面的 [pe_remove] 定义函数 [pe_removes]，
-    以便一次移除一整列变量。
+    以便一次移除一组变量。
 
     定理 [pe_compare_removes] 表明：无论我们从两个部分状态中的
     哪一个移除变量，该交运算结果的 [pe_lookup] 解释都相同。
     由于 [pe_update] 只依赖部分状态的 [pe_lookup] 解释，
-    它也不在乎从哪一个移除变量；定理 [pe_compare_update]
-    随后会用在正确性证明中。 *)
+    因此无论从哪一个部分状态中移除变量，结果都相同；
+    随后的正确性证明将会用到定理 [pe_compare_update]。 *)
 
 Fixpoint pe_removes (pe_st:pe_state) (ids : list string) : pe_state :=
   match ids with
@@ -709,7 +699,7 @@ Fixpoint assign (pe_st : pe_state) (ids : list string) : com :=
   end.
 
 (** [assign] 生成的命令总是终止，因为它只是一串赋值。
-    下面的（全）函数 [assigned] 计算该命令对（动态状态）的作用。
+    下面的（全）函数 [assigned] 计算该命令对（动态）状态的作用。
     定理 [assign_removes] 随后确认：生成的赋值恰好补偿了
     从部分状态中移除的变量。 *)
 
@@ -754,10 +744,10 @@ Proof. intros pe_st ids st. induction ids as [| V ids]; simpl.
 Qed.
 
 (* ================================================================= *)
-(** ** 【部分求值关系|Partial Evaluation Relation】 *)
+(** ** 部分求值关系 *)
 
 (** 终于，我们可以把无循环命令的部分求值器定义为归纳关系了！
-    [PE_AsgnDynamic] 与 [PE_If] 中的不等式条件只是为了
+    [PE_AsgnDynamic] 与 [PE_If] 中的不等条件只是为了
     保持部分求值器的确定性；正确性并不需要它们。 *)
 
 Reserved Notation "c1 '/' st '==>' c1' '/' st'"
@@ -802,12 +792,12 @@ Local Hint Constructors pe_com : core.
 Local Hint Constructors ceval : core.
 
 (* ================================================================= *)
-(** ** 【示例|Example】 *)
+(** ** 示例 *)
 
 (** 下面是一些使用部分求值器的示例。
     要让 [pe_com] 关系真正可用于自动部分求值，
     我们需要在 Rocq 中定义更多自动化策略。
-    这不难做，但这里不需要。 *)
+    这并不难，但此处不需要。 *)
 
 Example pe_example1:
   <{X := 3 ; Y := Z * (X + X)}>
@@ -944,9 +934,9 @@ Qed.
           X := X - 1
       end
 
-    若静态地既不知道 [X] 也不知道 [Y]，
-    则整个循环是动态的，剩余命令应与之相同。
-    若知道 [X] 但不知道 [Y]，循环可以一路展开。
+    若在静态阶段对 [X] 和 [Y] 都一无所知，
+    则整个循环都是动态的，剩余命令应保持原样。
+    若已知 [X] 而未知 [Y]，则可将循环完全展开。
     例如当 [X] 初始为 [3]（最终为 [0]）时，
     剩余命令应是
 
@@ -959,7 +949,7 @@ Qed.
     则该循环容易做部分求值。
 
     但还有另一些循环，我们很难在 Imp 中表达出所需的剩余程序。
-    例如，取下面检查 [Y] 是偶还是奇的程序：
+    例如，考虑下面这个判断 [Y] 奇偶性的程序：
 
       X := 0;
       while 1 <= Y do
@@ -968,7 +958,7 @@ Qed.
       end
 
     在循环过程中 [X] 的值在 [0] 与 [1] 之间交替。
-    理想情况下，我们希望把这个循环展开（不是一路，而是）【两次】，
+    理想情况下，我们希望把这个循环（并非完全展开，而是）展开【两次】，
     得到类似
 
       while 1 <= Y do
@@ -982,13 +972,13 @@ Qed.
       X := 0
 
     的程序。不幸的是，Imp 中没有 [EXIT] 命令。
-    不扩展语言可用控制结构的话，
-    最多只能重复循环守卫测试或添加标志变量。
-    两者都不太理想。
+    若不扩展语言的控制结构，
+    我们最多只能重复检测循环守卫或引入标志变量，
+    这两种做法都不够理想。
 
-    不过，作为离题，下面是对 Imp 命令做部分求值的一次尝试。
+    不过，权作插曲，下面是对 Imp 命令做部分求值的一次尝试。
     我们给 [pe_com] 关系再加一个命令参数 [c'']，
-    用来记录一个待收卷的循环。 *)
+    用来记录待收卷的循环。 *)
 
 Module Loop.
 
@@ -1079,7 +1069,7 @@ Inductive pe_com : com -> pe_state -> com -> pe_state -> com -> Prop :=
 Local Hint Constructors pe_com : core.
 
 (* ================================================================= *)
-(** ** 【示例|Example】 *)
+(** ** 示例 *)
 
 Ltac step i :=
   (eapply i; intuition eauto; try solve_by_invert);
@@ -1160,13 +1150,13 @@ Proof. erewrite f_equal2 with (f := fun c st => _ / _ ==> c / st / <{skip}>).
   inversion H. reflexivity. reflexivity. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** 【正确性|Correctness】 *)
+(** ** 正确性 *)
 
-(** 该部分求值器能把循环展开 n 次，
-    其中 n 是大于一的（有限）整数。
-    为证明其正确性，
-    归纳应对动态求值进入循环体的次数进行，
-    而非对动态求值作结构归纳。 *)
+(** 该部分求值器能将循环展开 n 次，
+    其中 n 为大于 1 的有限整数。
+    为了证明其正确性，
+    我们需要对动态求值进入循环体的次数做归纳，
+    而非对动态求值本身作结构归纳。 *)
 
 Reserved Notation "c1 '/' st '==>' st' '#' n"
   (at level 40, st at level 39, st' at level 39).
@@ -1425,22 +1415,21 @@ End Loop.
 (* ################################################################# *)
 (** * 流程图程序的部分求值 *)
 
-(** 除了直接对 [while] 循环做部分求值，
-    标准做法是把命令式程序转换成【流程图】。
-    给语言加上标签与跳转，
-    会让部分求值容易得多。
-    对流程图做部分求值得到剩余流程图。
-    运气好的话，其中的跳转可以变回 [while] 循环。
-    但一般做不到；我们在这里不追求这一点。 *)
+(** 与其直接对 [while] 循环做部分求值，
+    对指令式程序做部分求值的标准做法是将其转换为【流程图】。
+    换言之，为语言加入标签与跳转会使部分求值容易得多。
+    对流程图做部分求值会得到剩余流程图。
+    运气好的话，其中的跳转可以再变回 [while] 循环，
+    但一般情况下做不到；这里我们不追求这一点。 *)
 
 (* ================================================================= *)
-(** ** 【基本块|Basic Block】 *)
+(** ** 基本块 *)
 
 (** 流程图由【基本块】构成，我们用归纳类型 [block] 表示它。
     基本块是一串赋值（构造子 [Assign]），
     以条件跳转（构造子 [If]）或无条件跳转（构造子 [Goto]）结束。
-    跳转的目的地由【标签】指定，标签可以是任意类型。
-    因此，我们用标签的类型来参数化 [block] 类型。 *)
+    跳转的目标由【标签】指定，标签可以是任意类型。
+    因此，我们用标签类型来参数化 [block]。 *)
 
 Inductive block (Label:Type) : Type :=
   | Goto : Label -> block Label
@@ -1451,8 +1440,8 @@ Arguments Goto {Label} _.
 Arguments If   {Label} _ _ _.
 Arguments Assign {Label} _ _ _.
 
-(** 我们用上面在 Imp 中表达的「奇或偶」程序作为贯穿示例。
-    把这个程序转换成流程图需要 4 个标签，因此我们定义如下类型。 *)
+(** 我们以上面用 Imp 编写的「奇偶判断」程序作为贯穿示例。
+    将其转换为流程图需要 4 个标签，因此我们定义如下类型。 *)
 
 Inductive parity_label : Type :=
   | entry : parity_label
@@ -1469,7 +1458,7 @@ Definition parity_body : block parity_label :=
 
 (** 给定初始状态，对基本块求值就是计算最终状态与下一跳标签。
     由于基本块不【包含】循环或其他控制结构，
-    对基本块的求值是全函数，我们无需担心不终止。 *)
+    对基本块的求值是全函数，我们无需担心非终止问题。 *)
 
 Fixpoint keval {L:Type} (st:state) (k : block L) : state * L :=
   match k with
@@ -1484,11 +1473,11 @@ Example keval_example:
 Proof. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** 【流程图程序|Flowchart Program】 *)
+(** ** 流程图程序 *)
 
 (** 流程图程序就是一个把标签映射到基本块的查找函数。
     实际上，有些标签是【停机状态】，不映射到任何基本块。
-    因此更精确地，标签类型为 [L] 的流程图 [program]
+    因此更精确地说，标签类型为 [L] 的流程图 [program]
     是从 [L] 到 [option (block L)] 的函数。 *)
 
 Definition program (L:Type) : Type := L -> option (block L).
@@ -1529,8 +1518,8 @@ Qed.
 
 (** 部分求值以系统的方式改变标签类型：
     若标签类型原为 [L]，则变为 [pe_state * L]。
-    于是原程序中的同一标签可能被展开（或膨胀）成
-    与不同部分状态配对的多个标签。
+    于是原程序中的同一标签可能会被展开（或膨胀）成
+    多个与不同部分状态配对的标签。
     例如，[parity] 程序中的标签 [loop] 会变成两个标签：
     [([(X,0)], loop)] 与 [([(X,1)], loop)]。
     这一标签类型的变化反映在随后定义的 [pe_block]
@@ -1631,4 +1620,4 @@ Proof. intros.
       eapply E_Some; eauto. apply pe_block_correct. apply Hkeval.
 Qed.
 
-(* 2026-12-03 20:27 *)
+(* 2026-12-05 18:50 *)

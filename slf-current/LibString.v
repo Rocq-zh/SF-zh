@@ -19,4 +19,4 @@ From Stdlib Require Export String.
 Instance Inhab_string : Inhab string.
 Proof using. apply (Inhab_of_val EmptyString). Qed.
 
-(* 2026-12-03 20:30 *)
+(* 2026-12-05 18:53 *)

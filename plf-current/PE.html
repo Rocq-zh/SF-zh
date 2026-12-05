@@ -40,8 +40,8 @@
 </div>
 
 <div class="doc">
-<a href="Equiv.html"><span class="inlineref">Equiv</span></a> 一章介绍了【常量折叠|Constant Folding】作为
-    程序变换的一个示例，并证明了它保持程序的含义。
+<a href="Equiv.html"><span class="inlineref">Equiv</span></a> 一章以【常量折叠|Constant Folding】作为
+    程序变换的示例，并证明了它保持程序含义。
     常量折叠作用于显式常量，例如 <span class="inlinecode"><span class="id" title="var">ANum</span></span> 表达式。
     比如，它把命令 <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">:=</span> <span class="inlinecode">3</span> <span class="inlinecode">+</span> <span class="inlinecode">1</span> 化简为 <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">:=</span> <span class="inlinecode">4</span>。
     然而，它不会顺着数据流传播已知常量。
@@ -57,16 +57,15 @@
 
     我们自然想改进常量折叠，让它传播已知常量并用它们化简程序。
     这样做就构成了【部分求值|Partial Evaluation】的一种初级形式。
-    部分求值之所以得名，是因为它就像在运行程序。
-    只是程序只有一部分可被求值，
-    因为只有一部分输入是已知的。
-    例如，在不知道 <span class="inlinecode"><span class="id" title="var">Y</span></span> 初始值的情况下，我们只能把程序
+    正如我们将看到的，部分求值之所以得名，是因为它类似运行程序，
+    只是由于仅知晓部分输入，只能对程序的一部分求值。
+    例如，若不知道 <span class="inlinecode"><span class="id" title="var">Y</span></span> 的初始值，我们只能把下面程序
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span> := 3; <span class="id" title="var">Y</span> := (<span class="id" title="var">X</span> + 1) - <span class="id" title="var">Y</span>
-</span>    化简为
+</span>    化简为如下形式：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span> := 3; <span class="id" title="var">Y</span> := 4 - <span class="id" title="var">Y</span>
-</span>    。 
+</span>
 </div>
 <div class="code">
 
@@ -94,19 +93,17 @@
     而对其他变量一无所知。 
 <div class="paragraph"> </div>
 
-<a id="lab541"></a><h2 class="section">【部分状态|Partial State】</h2>
+<a id="lab541"></a><h2 class="section">部分状态</h2>
 
 <div class="paragraph"> </div>
 
- 从概念上讲，我们可以把这样的部分状态看作类型
-    <span class="inlinecode"><span class="id" title="var">string</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">option</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span>（相对于具体全状态的类型 <span class="inlinecode"><span class="id" title="var">string</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">nat</span></span>）。
-    除了查找与更新部分状态中各变量的值，
-    还想比较两个部分状态。
-    看它们是否以及在何处不同，
-    以处理条件控制流。
-    无法以这种方式比较两个任意函数。
-    因此用更具体的格式表示部分状态：
-    作为 <span class="inlinecode"><span class="id" title="var">string</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 序对的列表。 
+ 从概念上讲，我们可以把这样的部分状态看作类型为
+    <span class="inlinecode"><span class="id" title="var">string</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">option</span></span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 的函数（相对于具体全状态的类型 <span class="inlinecode"><span class="id" title="var">string</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">nat</span></span>）。
+    然而，除了查找与更新部分状态中各变量的值，为了处理条件控制流，
+    我们还需要比较两个部分状态，看它们是否存在差异以及差异何在。
+    任意两个函数无法以这种方式比较，
+    因此我们改用更具体的格式来表示部分状态，
+    即 <span class="inlinecode"><span class="id" title="var">string</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">nat</span></span> 二元组的列表。 
 </div>
 <div class="code">
 
@@ -117,8 +114,8 @@
 其思想是：一个（类型为 <span class="inlinecode"><span class="id" title="var">string</span></span> 的）变量出现在列表中，
     当且仅当我们知道它当前的 <span class="inlinecode"><span class="id" title="var">nat</span></span> 值。
     <span class="inlinecode"><span class="id" title="var">pe_lookup</span></span> 函数由此解释这一具体表示。
-    （若同一变量在列表中出现多次，以第一次出现为准；
-    但我们会把部分求值器定义为永不构造这样的 <span class="inlinecode"><span class="id" title="var">pe_state</span></span>。） 
+    （若同一变量在列表中出现多次，以首次出现为准；
+    不过我们定义的部分求值器永不会构造出这样的 <span class="inlinecode"><span class="id" title="var">pe_state</span></span>。） 
 </div>
 <div class="code">
 
@@ -131,7 +128,7 @@
 </div>
 
 <div class="doc">
-例如，<span class="inlinecode"><span class="id" title="var">empty_pe_state</span></span> 表示对每个变量完全无知，
+例如，<span class="inlinecode"><span class="id" title="var">empty_pe_state</span></span> 表示对所有变量一无所知，
     即把每个标识符都映射到 <span class="inlinecode"><span class="id" title="var">None</span></span> 的函数。 
 </div>
 <div class="code">
@@ -141,8 +138,8 @@
 
 <div class="doc">
 更一般地，若表示 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 的 <span class="inlinecode"><span class="id" title="var">list</span></span> 不含某个标识符，
-    则该 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 必须把该标识符映射到 <span class="inlinecode"><span class="id" title="var">None</span></span>。
-    在证明这一事实之前，我们先定义一个对 <span class="inlinecode"><span class="id" title="var">string</span></span> 等式推理的有用策略。
+    则该 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 必然把该标识符映射到 <span class="inlinecode"><span class="id" title="var">None</span></span>。
+    在证明这一点之前，我们先定义一个便于推理 <span class="inlinecode"><span class="id" title="var">string</span></span> 相等性的策略。
     策略
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">compare</span> <span class="id" title="var">V</span> <span class="id" title="var">V'</span>
@@ -179,8 +176,8 @@
 </div>
 
 <div class="doc">
-除了我们已见过的关于 <span class="inlinecode"><span class="id" title="var">In</span></span> 的各种引理之外，
-    下面这条（取自标准库）也会有用： 
+除了已见过的关于 <span class="inlinecode"><span class="id" title="var">In</span></span> 的各种引理外，
+    下面这条来自标准库的引理也很有用： 
 </div>
 <div class="code">
 
@@ -203,7 +200,7 @@
 </div>
 
 <div class="doc">
-用 <span class="inlinecode"><span class="id" title="var">reflect</span></span> 性质容易把 <span class="inlinecode"><span class="id" title="var">inb</span></span> 与 <span class="inlinecode"><span class="id" title="var">In</span></span> 联系起来： 
+利用 <span class="inlinecode"><span class="id" title="var">reflect</span></span> 性质可以很方便地把 <span class="inlinecode"><span class="id" title="var">inb</span></span> 与 <span class="inlinecode"><span class="id" title="var">In</span></span> 联系起来： 
 </div>
 <div class="code">
 
@@ -223,14 +220,13 @@
 </div>
 
 <div class="doc">
-<a id="lab542"></a><h2 class="section">【算术表达式|Arithmetic Expression】</h2>
+<a id="lab542"></a><h2 class="section">算术表达式</h2>
 
 <div class="paragraph"> </div>
 
- 对 <span class="inlinecode"><span class="id" title="var">aexp</span></span> 的部分求值很直接。
-    它基本与常量折叠 <span class="inlinecode"><span class="id" title="var">fold_constants_aexp</span></span> 相同。
-    只是有时部分状态会告诉我们某变量的当前值，
-    于是可用常量表达式替换它。 
+ 对 <span class="inlinecode"><span class="id" title="var">aexp</span></span> 做部分求值很直接：它基本与常量折叠 <span class="inlinecode"><span class="id" title="var">fold_constants_aexp</span></span> 相同，
+    只是当部分状态给出了某变量的当前值时，
+    我们可以用常量表达式将其替换。 
 </div>
 <div class="code">
 
@@ -260,7 +256,7 @@
 </div>
 
 <div class="doc">
-这个部分求值器折叠常量，但不运用加法的结合律。 
+这个部分求值器会折叠常量，但不会利用加法结合律。 
 </div>
 <div class="code">
 
@@ -284,13 +280,11 @@
 
 <div class="doc">
 现在，<span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 在何种意义上是正确的？
-    把 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 的正确性定义如下是合理的：
-    只要全状态 <span class="inlinecode"><span class="id" title="var">st</span>:<span class="id" title="var">state</span></span>
-    与部分状态 <span class="inlinecode"><span class="id" title="var">pe_st</span>:<span class="id" title="var">pe_state</span></span> 相容，
-    在 <span class="inlinecode"><span class="id" title="var">st</span></span> 中对 <span class="inlinecode"><span class="id" title="var">a</span></span> 求值
-    与对 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> <span class="inlinecode"><span class="id" title="var">pe_st</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> 求值结果相同。
-    这里相容是指：<span class="inlinecode"><span class="id" title="var">pe_st</span></span> 赋了值的每个变量，
-    在 <span class="inlinecode"><span class="id" title="var">st</span></span> 中都被赋了相同的值。
+    我们可以自然地将 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 的正确性定义如下：
+    只要全状态 <span class="inlinecode"><span class="id" title="var">st</span>:<span class="id" title="var">state</span></span> 与部分状态 <span class="inlinecode"><span class="id" title="var">pe_st</span>:<span class="id" title="var">pe_state</span></span> 相容，
+    在 <span class="inlinecode"><span class="id" title="var">st</span></span> 中对 <span class="inlinecode"><span class="id" title="var">a</span></span> 和 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> <span class="inlinecode"><span class="id" title="var">pe_st</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> 求值就会得到相同结果。
+    所谓「相容」，是指 <span class="inlinecode"><span class="id" title="var">pe_st</span></span> 赋予了值的每个变量，
+    在 <span class="inlinecode"><span class="id" title="var">st</span></span> 中也都取相同的值。
     这一陈述确实成立。 
 </div>
 <div class="code">
@@ -333,22 +327,19 @@
 </span>    变换成
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Y</span> := <span class="id" title="var">X</span> - <span class="id" title="var">Y</span>; <span class="id" title="var">X</span> := 4
-</span>    会是不正确的，而不只是低效。
-    输出表达式 <span class="inlinecode">3</span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> 与 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">Y</span></span>
-    都满足我们刚证明的正确性标准。
+</span>    不仅低效，而且根本不正确，尽管输出表达式 <span class="inlinecode">3</span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">Y</span></span> 与 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">-</span> <span class="inlinecode"><span class="id" title="var">Y</span></span>
+    都满足我们刚才证明的正确性标准。
     确实，若我们只是定义 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> <span class="inlinecode"><span class="id" title="var">pe_st</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">a</span></span>，
     定理 <span class="inlinecode"><span class="id" title="var">pe_aexp_correct_weak</span></span> 本已平凡地成立。
 
 <div class="paragraph"> </div>
 
-    取而代之，想在更强的意义上证明 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 正确。
-    对部分求值产生的表达式求值
-    （<span class="inlinecode"><span class="id" title="var">aeval</span></span> <span class="inlinecode"><span class="id" title="var">st</span></span> <span class="inlinecode">(<span class="id" title="var">pe_aexp</span></span> <span class="inlinecode"><span class="id" title="var">pe_st</span></span> <span class="inlinecode"><span class="id" title="var">a</span>)</span>），
-    不得依赖全状态 <span class="inlinecode"><span class="id" title="var">st</span></span> 中
-    已被部分状态 <span class="inlinecode"><span class="id" title="var">pe_st</span></span> 指定的那些部分。
-    更精确地说，我们定义函数 <span class="inlinecode"><span class="id" title="var">pe_override</span></span>，它用 <span class="inlinecode"><span class="id" title="var">pe_st</span></span> 的内容
-    更新 <span class="inlinecode"><span class="id" title="var">st</span></span>。换言之，<span class="inlinecode"><span class="id" title="var">pe_override</span></span> 把 <span class="inlinecode"><span class="id" title="var">pe_st</span></span> 中列出的赋值
-    施加到 <span class="inlinecode"><span class="id" title="var">st</span></span> 之上。 
+    因此，我们需要在更强的意义上证明 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 的正确性：
+    对部分求值所得表达式求值（<span class="inlinecode"><span class="id" title="var">aeval</span></span> <span class="inlinecode"><span class="id" title="var">st</span></span> <span class="inlinecode">(<span class="id" title="var">pe_aexp</span></span> <span class="inlinecode"><span class="id" title="var">pe_st</span></span> <span class="inlinecode"><span class="id" title="var">a</span>)</span>）时，
+    结果不得依赖全状态 <span class="inlinecode"><span class="id" title="var">st</span></span> 中已由部分状态 <span class="inlinecode"><span class="id" title="var">pe_st</span></span> 指定的部分。
+    更精确地说，我们定义函数 <span class="inlinecode"><span class="id" title="var">pe_override</span></span>，用 <span class="inlinecode"><span class="id" title="var">pe_st</span></span> 的内容
+    更新 <span class="inlinecode"><span class="id" title="var">st</span></span>。换言之，<span class="inlinecode"><span class="id" title="var">pe_override</span></span> 在 <span class="inlinecode"><span class="id" title="var">st</span></span> 之上执行 <span class="inlinecode"><span class="id" title="var">pe_st</span></span> 中
+    列出的赋值。 
 </div>
 <div class="code">
 
@@ -368,7 +359,7 @@
 
 <div class="doc">
 尽管 <span class="inlinecode"><span class="id" title="var">pe_update</span></span> 操作的是表示 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 的具体 <span class="inlinecode"><span class="id" title="var">list</span></span>，
-    其行为完全由 <span class="inlinecode"><span class="id" title="var">pe_lookup</span></span> 对 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 的解释决定。 
+    但其行为完全由 <span class="inlinecode"><span class="id" title="var">pe_lookup</span></span> 对 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 的解释决定。 
 </div>
 <div class="code">
 
@@ -408,18 +399,18 @@
 </div>
 
 <div class="doc">
-现在我们可以陈述并证明 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 在更强意义下正确，
+现在我们可以在更强的意义上陈述并证明 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 的正确性，
     这将帮助我们定义部分求值器的其余部分。
 
 <div class="paragraph"> </div>
 
-    直观上，用部分求值运行程序是两阶段过程。
-    第一阶段（【静态】阶段）针对某部分状态
-    对给定程序做部分求值，得到【剩余】程序。
-    第二阶段（【动态】阶段）
-    针对状态的其余部分对剩余程序求值。
-    动态状态为静态（部分）状态中未知的变量提供值。
-    因此，剩余程序应等价于把部分状态中列出的赋值
+    直观上，用部分求值运行程序分为两个阶段。
+    在第一阶段（【静态】阶段），我们针对给定部分状态
+    对程序做部分求值，得到【剩余】程序。
+    在第二阶段（【动态】阶段），我们针对状态的其余部分
+    对剩余程序求值。
+    动态状态为静态（部分）状态中未知的变量提供取值。
+    因此，剩余程序应等价于将部分状态中列出的赋值
     【前置】到原程序之前。 
 </div>
 <div class="code">
@@ -440,7 +431,7 @@
 </div>
 
 <div class="doc">
-<a id="lab543"></a><h2 class="section">【布尔表达式|Boolean Expression】</h2>
+<a id="lab543"></a><h2 class="section">布尔表达式</h2>
 
 <div class="paragraph"> </div>
 
@@ -504,7 +495,7 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">pe_bexp</span></span> 的正确性与上面 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 的正确性类似。 
+<span class="inlinecode"><span class="id" title="var">pe_bexp</span></span> 的正确性与上面 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 类似。 
 </div>
 <div class="code">
 
@@ -538,8 +529,8 @@
     部分求值与完全求值的类比继续成立。
     完全求值把初始状态变成最终状态；
     部分求值把初始部分状态变成最终部分状态。
-    区别在于状态是部分的，
-    命令的某些部分在静态阶段可能无法执行。
+    区别在于，由于状态是部分的，
+    命令中的某些部分在静态阶段可能无法执行。
     正如 <span class="inlinecode"><span class="id" title="var">pe_aexp</span></span> 返回剩余 <span class="inlinecode"><span class="id" title="var">aexp</span></span>、
     <span class="inlinecode"><span class="id" title="var">pe_bexp</span></span> 返回剩余 <span class="inlinecode"><span class="id" title="var">bexp</span></span>，
     对命令做部分求值会产生剩余命令。
@@ -551,18 +542,18 @@
     构造一个对所有命令都停机的部分求值器并不难。
     难的是构造一个既对所有命令都停机、
     又自动执行所需优化（如循环展开）的求值器。
-    通常，换一种方式书写源程序，
-    让静态与动态信息的分界更明显，
-    就能诱使求值器更常停机并做更多优化。
-    这种诱导就是【绑定时间改进|Binding-Time Improvement】的艺术。
-    变量的绑定时间说明它的值何时已知，即「静态」还是「动态」。
+    通常，若换一种方式编写源程序，
+    使静态与动态信息的界限更加清晰，
+    就能引导求值器更常停机并完成更多优化。
+    这种技巧便是【绑定时间改进|Binding-Time Improvement】的艺术。
+    变量的绑定时间指明其值何时可知，即属于「静态」还是「动态」。
 
 <div class="paragraph"> </div>
 
-    目前先接受这一事实：
+    总之，我们目前暂且接受：
     部分求值器并非从源命令与初始部分状态
     到剩余命令与最终部分状态的全函数。
-    为对这种非终止建模，与命令的完全求值一样，
+    为了对这种非终止行为建模，与命令的完全求值一样，
     我们使用归纳定义的关系。我们写
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">c<sub>1</sub></span> / <span class="id" title="var">st</span> ==&gt; <span class="id" title="var">c<sub>1</sub>'</span> / <span class="id" title="var">st'</span>
@@ -577,28 +568,28 @@
 <div class="paragraph"> </div>
 
     （写成 <span class="inlinecode"><span class="id" title="var">st</span></span> <span class="inlinecode">=[</span> <span class="inlinecode"><span class="id" title="var">c<sub>1</sub></span></span> <span class="inlinecode">]=&gt;</span> <span class="inlinecode"><span class="id" title="var">c<sub>1</sub>'</span></span> <span class="inlinecode">/</span> <span class="inlinecode"><span class="id" title="var">st'</span></span> 之类会更接近
-    <a href="Imp.html"><span class="inlineref">Imp</span></a> 中使用的记法；也许该改一改！）
+    <a href="Imp.html"><span class="inlineref">Imp</span></a> 中使用的记号；也许该改一改！）
 
 <div class="paragraph"> </div>
 
-<a id="lab545"></a><h2 class="section">【赋值|Assignment】</h2>
+<a id="lab545"></a><h2 class="section">赋值</h2>
 
 <div class="paragraph"> </div>
 
  首先考虑如何对赋值做部分求值。
     上面源程序中的两个赋值需要区别对待。
-    第一个赋值 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">:=</span> <span class="inlinecode">3</span> 是【静态】的。
-    其右部是常量（更一般地，可化简为常量）。
-    因此应把部分状态中 <span class="inlinecode"><span class="id" title="var">X</span></span> 更新为 <span class="inlinecode">3</span>，
+    第一个赋值 <span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">:=</span> <span class="inlinecode">3</span> 是【静态】的：
+    其右侧是常量（更一般地，可化简为常量），
+    因此应把部分状态中的 <span class="inlinecode"><span class="id" title="var">X</span></span> 更新为 <span class="inlinecode">3</span>，
     且不产生剩余代码。（实际上会产生剩余 <span class="inlinecode"><span class="id" title="var">skip</span></span>。）
-    第二个赋值 <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">:=</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(<span class="id" title="var">X</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">X</span>)</span> 是【动态】的。
-    其右部不能化简为常量。
-    因此应把它留在剩余代码中，
-    并从部分状态中移除 <span class="inlinecode"><span class="id" title="var">Y</span></span>（若在其中）。
+    第二个赋值 <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">:=</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(<span class="id" title="var">X</span></span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">X</span>)</span> 是【动态】的：
+    其右侧不能化简为常量，
+    因此应把它留在剩余代码中；
+    若部分状态中包含 <span class="inlinecode"><span class="id" title="var">Y</span></span>，则将其移除。
     为实现这两种情形，我们定义函数 <span class="inlinecode"><span class="id" title="var">pe_add</span></span> 与 <span class="inlinecode"><span class="id" title="var">pe_remove</span></span>。
     与上面的 <span class="inlinecode"><span class="id" title="var">pe_update</span></span> 一样，这些函数操作表示 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 的
     具体 <span class="inlinecode"><span class="id" title="var">list</span></span>，但定理 <span class="inlinecode"><span class="id" title="var">pe_add_correct</span></span> 与 <span class="inlinecode"><span class="id" title="var">pe_remove_correct</span></span>
-    通过 <span class="inlinecode"><span class="id" title="var">pe_lookup</span></span> 对 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 的解释来指定它们的行为。 
+    通过 <span class="inlinecode"><span class="id" title="var">pe_lookup</span></span> 对 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 的解释来刻画它们的行为。 
 </div>
 <div class="code">
 
@@ -656,16 +647,16 @@
 </div>
 
 <div class="doc">
-<a id="lab546"></a><h2 class="section">【条件|Conditional】</h2>
+<a id="lab546"></a><h2 class="section">条件</h2>
 
 <div class="paragraph"> </div>
 
- 比赋值更难做部分求值的是条件
+ 比赋值更难做部分求值的是条件语句
     <span class="inlinecode"><span class="id" title="keyword">if</span></span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="keyword">then</span></span> <span class="inlinecode"><span class="id" title="var">c<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="keyword">else</span></span> <span class="inlinecode"><span class="id" title="var">c<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="keyword">end</span></span>。
     若 <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> 化简为 <span class="inlinecode"><span class="id" title="var">BTrue</span></span> 或 <span class="inlinecode"><span class="id" title="var">BFalse</span></span>，那就容易：
     我们知道会走哪个分支，直接走该分支即可。
     若 <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> 不能化简为常量，
-    就需要对两个分支都做部分求值。
+    就需要对两个分支都做部分求值，
     而两个分支的最终部分状态可能不同！
 
 <div class="paragraph"> </div>
@@ -677,7 +668,7 @@
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Y</span> := 4;<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span> <span class="id" title="var">X</span> ≤ <span class="id" title="var">Y</span> <span class="id" title="keyword">then</span> <span class="id" title="var">Y</span> := 999 <span class="id" title="keyword">else</span> <span class="id" title="var">skip</span> <span class="id" title="keyword">end</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <span class="id" title="var">skip</span> <span class="id" title="keyword">end</span>
-</span>    设初始部分状态为空。我们静态地不知道 <span class="inlinecode"><span class="id" title="var">Y</span></span> 与 <span class="inlinecode">4</span> 的比较结果，
+</span>    设初始部分状态为空。我们在静态阶段无法得知 <span class="inlinecode"><span class="id" title="var">Y</span></span> 与 <span class="inlinecode">4</span> 的比较结果，
     因此必须对（外层）条件的两个分支都做部分求值。
     在 <span class="inlinecode"><span class="id" title="keyword">then</span></span> 分支上，我们知道 <span class="inlinecode"><span class="id" title="var">Y</span></span> 被置为 <span class="inlinecode">4</span>，
     甚至可以利用这一知识稍微化简代码。
@@ -689,7 +680,7 @@
     处理这种动态条件的一种方法是取两个分支最终部分状态的交。
     在本例中，我们取 <span class="inlinecode">(<span class="id" title="var">Y</span>,4),(<span class="id" title="var">X</span>,3)</span> 与 <span class="inlinecode">(<span class="id" title="var">X</span>,3)</span> 的交，
     因此整体最终部分状态是 <span class="inlinecode">(<span class="id" title="var">X</span>,3)</span>。
-    为补偿忘记 <span class="inlinecode"><span class="id" title="var">Y</span></span> 是 <span class="inlinecode">4</span>，我们需要在 <span class="inlinecode"><span class="id" title="keyword">then</span></span> 分支末尾
+    为了弥补忘记 <span class="inlinecode"><span class="id" title="var">Y</span></span> 为 <span class="inlinecode">4</span> 带来的信息损失，我们需要在 <span class="inlinecode"><span class="id" title="keyword">then</span></span> 分支末尾
     添加赋值 <span class="inlinecode"><span class="id" title="var">Y</span></span> <span class="inlinecode">:=</span> <span class="inlinecode">4</span>。于是，剩余程序会类似
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">skip</span>;<br/>
@@ -698,7 +689,7 @@
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">skip</span>;<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Y</span> := 4<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <span class="id" title="var">skip</span> <span class="id" title="keyword">end</span>
-</span>    在 Rocq 中为这种情形编程需要若干辅助函数。
+</span>    在 Rocq 中为这种情形编程需要若干辅助函数：
     我们需要计算两个 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 的交，
     并把它们的差变成赋值序列。
 
@@ -706,7 +697,7 @@
 
     首先，我们说明如何计算两个 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 是否在给定变量上不一致。
     在定理 <span class="inlinecode"><span class="id" title="var">pe_disagree_domain</span></span> 中，我们证明两个 <span class="inlinecode"><span class="id" title="var">pe_state</span></span>
-    只能在至少其中一个出现过的变量上不一致。 
+    只可能在至少其中一个部分状态包含的变量上不一致。 
 </div>
 <div class="code">
 
@@ -734,7 +725,7 @@
     定理 <span class="inlinecode"><span class="id" title="var">pe_compare_correct</span></span> 表明这个列表是精确的：
     一个变量出现在列表中，
     当且仅当两个 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> 在该变量上不一致。
-    此外，用 <span class="inlinecode"><span class="id" title="var">pe_unique</span></span> 函数消除列表中的重复。 
+    此外，我们用 <span class="inlinecode"><span class="id" title="var">pe_unique</span></span> 函数去除列表中的重复元素。 
 </div>
 <div class="code">
 
@@ -793,15 +784,15 @@
 <div class="doc">
 两个部分状态的交，是从其中一个移除二者不一致的全部变量后的结果。
     我们用上面的 <span class="inlinecode"><span class="id" title="var">pe_remove</span></span> 定义函数 <span class="inlinecode"><span class="id" title="var">pe_removes</span></span>，
-    以便一次移除一整列变量。
+    以便一次移除一组变量。
 
 <div class="paragraph"> </div>
 
     定理 <span class="inlinecode"><span class="id" title="var">pe_compare_removes</span></span> 表明：无论我们从两个部分状态中的
     哪一个移除变量，该交运算结果的 <span class="inlinecode"><span class="id" title="var">pe_lookup</span></span> 解释都相同。
     由于 <span class="inlinecode"><span class="id" title="var">pe_update</span></span> 只依赖部分状态的 <span class="inlinecode"><span class="id" title="var">pe_lookup</span></span> 解释，
-    它也不在乎从哪一个移除变量；定理 <span class="inlinecode"><span class="id" title="var">pe_compare_update</span></span>
-    随后会用在正确性证明中。 
+    因此无论从哪一个部分状态中移除变量，结果都相同；
+    随后的正确性证明将会用到定理 <span class="inlinecode"><span class="id" title="var">pe_compare_update</span></span>。 
 </div>
 <div class="code">
 
@@ -854,7 +845,7 @@
 
 <div class="doc">
 <span class="inlinecode"><span class="id" title="var">assign</span></span> 生成的命令总是终止，因为它只是一串赋值。
-    下面的（全）函数 <span class="inlinecode"><span class="id" title="var">assigned</span></span> 计算该命令对（动态状态）的作用。
+    下面的（全）函数 <span class="inlinecode"><span class="id" title="var">assigned</span></span> 计算该命令对（动态）状态的作用。
     定理 <span class="inlinecode"><span class="id" title="var">assign_removes</span></span> 随后确认：生成的赋值恰好补偿了
     从部分状态中移除的变量。 
 </div>
@@ -899,12 +890,12 @@
 </div>
 
 <div class="doc">
-<a id="lab547"></a><h2 class="section">【部分求值关系|Partial Evaluation Relation】</h2>
+<a id="lab547"></a><h2 class="section">部分求值关系</h2>
 
 <div class="paragraph"> </div>
 
  终于，我们可以把无循环命令的部分求值器定义为归纳关系了！
-    <span class="inlinecode"><span class="id" title="var">PE_AsgnDynamic</span></span> 与 <span class="inlinecode"><span class="id" title="var">PE_If</span></span> 中的不等式条件只是为了
+    <span class="inlinecode"><span class="id" title="var">PE_AsgnDynamic</span></span> 与 <span class="inlinecode"><span class="id" title="var">PE_If</span></span> 中的不等条件只是为了
     保持部分求值器的确定性；正确性并不需要它们。 
 </div>
 <div class="code">
@@ -948,14 +939,14 @@
 </div>
 
 <div class="doc">
-<a id="lab548"></a><h2 class="section">【示例|Example】</h2>
+<a id="lab548"></a><h2 class="section">示例</h2>
 
 <div class="paragraph"> </div>
 
  下面是一些使用部分求值器的示例。
     要让 <span class="inlinecode"><span class="id" title="var">pe_com</span></span> 关系真正可用于自动部分求值，
     我们需要在 Rocq 中定义更多自动化策略。
-    这不难做，但这里不需要。 
+    这并不难，但此处不需要。 
 </div>
 <div class="code">
 
@@ -1097,9 +1088,9 @@
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Y</span> := <span class="id" title="var">Y</span> × <span class="id" title="var">Y</span>;<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span> := <span class="id" title="var">X</span> - 1<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>
-</span>    若静态地既不知道 <span class="inlinecode"><span class="id" title="var">X</span></span> 也不知道 <span class="inlinecode"><span class="id" title="var">Y</span></span>，
-    则整个循环是动态的，剩余命令应与之相同。
-    若知道 <span class="inlinecode"><span class="id" title="var">X</span></span> 但不知道 <span class="inlinecode"><span class="id" title="var">Y</span></span>，循环可以一路展开。
+</span>    若在静态阶段对 <span class="inlinecode"><span class="id" title="var">X</span></span> 和 <span class="inlinecode"><span class="id" title="var">Y</span></span> 都一无所知，
+    则整个循环都是动态的，剩余命令应保持原样。
+    若已知 <span class="inlinecode"><span class="id" title="var">X</span></span> 而未知 <span class="inlinecode"><span class="id" title="var">Y</span></span>，则可将循环完全展开。
     例如当 <span class="inlinecode"><span class="id" title="var">X</span></span> 初始为 <span class="inlinecode">3</span>（最终为 <span class="inlinecode">0</span>）时，
     剩余命令应是
 <br/>
@@ -1113,7 +1104,7 @@
 <div class="paragraph"> </div>
 
     但还有另一些循环，我们很难在 Imp 中表达出所需的剩余程序。
-    例如，取下面检查 <span class="inlinecode"><span class="id" title="var">Y</span></span> 是偶还是奇的程序：
+    例如，考虑下面这个判断 <span class="inlinecode"><span class="id" title="var">Y</span></span> 奇偶性的程序：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span> := 0;<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">while</span> 1 ≤ <span class="id" title="var">Y</span> <span class="id" title="tactic">do</span><br/>
@@ -1121,7 +1112,7 @@
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span> := 1 - <span class="id" title="var">X</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>
 </span>    在循环过程中 <span class="inlinecode"><span class="id" title="var">X</span></span> 的值在 <span class="inlinecode">0</span> 与 <span class="inlinecode">1</span> 之间交替。
-    理想情况下，我们希望把这个循环展开（不是一路，而是）【两次】，
+    理想情况下，我们希望把这个循环（并非完全展开，而是）展开【两次】，
     得到类似
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">while</span> 1 ≤ <span class="id" title="var">Y</span> <span class="id" title="tactic">do</span><br/>
@@ -1134,15 +1125,15 @@
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>;<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">X</span> := 0
 </span>    的程序。不幸的是，Imp 中没有 <span class="inlinecode"><span class="id" title="var">EXIT</span></span> 命令。
-    不扩展语言可用控制结构的话，
-    最多只能重复循环守卫测试或添加标志变量。
-    两者都不太理想。
+    若不扩展语言的控制结构，
+    我们最多只能重复检测循环守卫或引入标志变量，
+    这两种做法都不够理想。
 
 <div class="paragraph"> </div>
 
-    不过，作为离题，下面是对 Imp 命令做部分求值的一次尝试。
+    不过，权作插曲，下面是对 Imp 命令做部分求值的一次尝试。
     我们给 <span class="inlinecode"><span class="id" title="var">pe_com</span></span> 关系再加一个命令参数 <span class="inlinecode"><span class="id" title="var">c''</span></span>，
-    用来记录一个待收卷的循环。 
+    用来记录待收卷的循环。 
 </div>
 <div class="code">
 
@@ -1233,7 +1224,7 @@
 </div>
 
 <div class="doc">
-<a id="lab551"></a><h2 class="section">【示例|Example】</h2>
+<a id="lab551"></a><h2 class="section">示例</h2>
 
 </div>
 <div class="code">
@@ -1313,15 +1304,15 @@
 </div>
 
 <div class="doc">
-<a id="lab552"></a><h2 class="section">【正确性|Correctness】</h2>
+<a id="lab552"></a><h2 class="section">正确性</h2>
 
 <div class="paragraph"> </div>
 
- 该部分求值器能把循环展开 n 次，
-    其中 n 是大于一的（有限）整数。
-    为证明其正确性，
-    归纳应对动态求值进入循环体的次数进行，
-    而非对动态求值作结构归纳。 
+ 该部分求值器能将循环展开 n 次，
+    其中 n 为大于 1 的有限整数。
+    为了证明其正确性，
+    我们需要对动态求值进入循环体的次数做归纳，
+    而非对动态求值本身作结构归纳。 
 </div>
 <div class="code">
 <hr class='doublespaceincode'/>
@@ -1568,24 +1559,23 @@
 
 <div class="paragraph"> </div>
 
- 除了直接对 <span class="inlinecode"><span class="id" title="var">while</span></span> 循环做部分求值，
-    标准做法是把命令式程序转换成【流程图】。
-    给语言加上标签与跳转，
-    会让部分求值容易得多。
-    对流程图做部分求值得到剩余流程图。
-    运气好的话，其中的跳转可以变回 <span class="inlinecode"><span class="id" title="var">while</span></span> 循环。
-    但一般做不到；我们在这里不追求这一点。 
+ 与其直接对 <span class="inlinecode"><span class="id" title="var">while</span></span> 循环做部分求值，
+    对指令式程序做部分求值的标准做法是将其转换为【流程图】。
+    换言之，为语言加入标签与跳转会使部分求值容易得多。
+    对流程图做部分求值会得到剩余流程图。
+    运气好的话，其中的跳转可以再变回 <span class="inlinecode"><span class="id" title="var">while</span></span> 循环，
+    但一般情况下做不到；这里我们不追求这一点。 
 <div class="paragraph"> </div>
 
-<a id="lab554"></a><h2 class="section">【基本块|Basic Block】</h2>
+<a id="lab554"></a><h2 class="section">基本块</h2>
 
 <div class="paragraph"> </div>
 
  流程图由【基本块】构成，我们用归纳类型 <span class="inlinecode"><span class="id" title="var">block</span></span> 表示它。
     基本块是一串赋值（构造子 <span class="inlinecode"><span class="id" title="var">Assign</span></span>），
     以条件跳转（构造子 <span class="inlinecode"><span class="id" title="var">If</span></span>）或无条件跳转（构造子 <span class="inlinecode"><span class="id" title="var">Goto</span></span>）结束。
-    跳转的目的地由【标签】指定，标签可以是任意类型。
-    因此，我们用标签的类型来参数化 <span class="inlinecode"><span class="id" title="var">block</span></span> 类型。 
+    跳转的目标由【标签】指定，标签可以是任意类型。
+    因此，我们用标签类型来参数化 <span class="inlinecode"><span class="id" title="var">block</span></span>。 
 </div>
 <div class="code">
 
@@ -1599,8 +1589,8 @@
 </div>
 
 <div class="doc">
-我们用上面在 Imp 中表达的「奇或偶」程序作为贯穿示例。
-    把这个程序转换成流程图需要 4 个标签，因此我们定义如下类型。 
+我们以上面用 Imp 编写的「奇偶判断」程序作为贯穿示例。
+    将其转换为流程图需要 4 个标签，因此我们定义如下类型。 
 </div>
 <div class="code">
 
@@ -1625,7 +1615,7 @@
 <div class="doc">
 给定初始状态，对基本块求值就是计算最终状态与下一跳标签。
     由于基本块不【包含】循环或其他控制结构，
-    对基本块的求值是全函数，我们无需担心不终止。 
+    对基本块的求值是全函数，我们无需担心非终止问题。 
 </div>
 <div class="code">
 
@@ -1645,13 +1635,13 @@
 </div>
 
 <div class="doc">
-<a id="lab555"></a><h2 class="section">【流程图程序|Flowchart Program】</h2>
+<a id="lab555"></a><h2 class="section">流程图程序</h2>
 
 <div class="paragraph"> </div>
 
  流程图程序就是一个把标签映射到基本块的查找函数。
     实际上，有些标签是【停机状态】，不映射到任何基本块。
-    因此更精确地，标签类型为 <span class="inlinecode"><span class="id" title="var">L</span></span> 的流程图 <span class="inlinecode"><span class="id" title="var">program</span></span>
+    因此更精确地说，标签类型为 <span class="inlinecode"><span class="id" title="var">L</span></span> 的流程图 <span class="inlinecode"><span class="id" title="var">program</span></span>
     是从 <span class="inlinecode"><span class="id" title="var">L</span></span> 到 <span class="inlinecode"><span class="id" title="var">option</span></span> <span class="inlinecode">(<span class="id" title="var">block</span></span> <span class="inlinecode"><span class="id" title="var">L</span>)</span> 的函数。 
 </div>
 <div class="code">
@@ -1699,8 +1689,8 @@
 
  部分求值以系统的方式改变标签类型：
     若标签类型原为 <span class="inlinecode"><span class="id" title="var">L</span></span>，则变为 <span class="inlinecode"><span class="id" title="var">pe_state</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">L</span></span>。
-    于是原程序中的同一标签可能被展开（或膨胀）成
-    与不同部分状态配对的多个标签。
+    于是原程序中的同一标签可能会被展开（或膨胀）成
+    多个与不同部分状态配对的标签。
     例如，<span class="inlinecode"><span class="id" title="var">parity</span></span> 程序中的标签 <span class="inlinecode"><span class="id" title="var">loop</span></span> 会变成两个标签：
     <span class="inlinecode">([(<span class="id" title="var">X</span>,0)],</span> <span class="inlinecode"><span class="id" title="var">loop</span>)</span> 与 <span class="inlinecode">([(<span class="id" title="var">X</span>,1)],</span> <span class="inlinecode"><span class="id" title="var">loop</span>)</span>。
     这一标签类型的变化反映在随后定义的 <span class="inlinecode"><span class="id" title="var">pe_block</span></span>
@@ -1802,7 +1792,7 @@
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">k</span> <span class="id" title="keyword">as</span> [<span class="id" title="var">k</span>|]; <span class="id" title="tactic">inversion</span> <span class="id" title="var">Hlookup</span>; <span class="id" title="tactic">subst</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">eapply</span> <a class="idref" href="PE.html#E_Some"><span class="id" title="constructor">E_Some</span></a>; <span class="id" title="tactic">eauto</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="PE.html#pe_block_correct"><span class="id" title="lemma">pe_block_correct</span></a>. <span class="id" title="tactic">apply</span> <span class="id" title="var">Hkeval</span>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;2026-12-03&nbsp;20:27&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-05&nbsp;18:50&nbsp;*)</span><br/>
 </div>
 </div>
 

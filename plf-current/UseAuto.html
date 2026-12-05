@@ -39,30 +39,30 @@
 </div>
 
 <div class="doc">
-在机器检验的证明中，每个细节都必须得到论证，
-    这可能导致庞大的证明脚本。幸运的是，Rocq 带有
+在机器检验的证明中，每个细节都必须加以论证，
+    这可能导致证明脚本十分庞大。幸运的是，Rocq 提供了
     【证明搜索|Proof Search】机制和若干【判定过程|Decision Procedure】，
-    使系统能自动合成简单的证明片段。
-    【自动化|Automation】设置得当时威力巨大。
-    本章的目的在于解释 Rocq 中自动化工作的基本原理。
+    能够自动合成简单的证明片段。
+    【自动化|Automation】配置得当时威力巨大。
+    本章旨在阐明 Rocq 中自动化的基本工作原理。
 
 <div class="paragraph"> </div>
 
-    本章分为两部分。第一部分聚焦一个叫「证明搜索」的一般机制。
-    简言之，证明搜索就是朴素地尝试以所有可能的方式
-    应用【引理|Lemma】与假设。第二部分描述「判定过程」，
-    即非常擅长解决落在 Rocq 逻辑某些特定片段中的
-    证明义务的策略。
+    本章分为两部分。第一部分聚焦于「证明搜索」这一通用机制。
+    简言之，证明搜索就是朴素地尝试以各种可能的方式
+    应用【引理|Lemma】与假设。第二部分介绍「判定过程」，
+    即专门针对 Rocq 逻辑中特定片段的证明义务、
+    且求解能力极强的策略。
 
 <div class="paragraph"> </div>
 
-    本章使用的许多示例是为了说明自动化特定方面而编造的小引理。
-    这些示例与《软件基础》课程的其余部分完全独立。
-    本章还含有一些较大的示例，用来解释
-    如何在真实证明中使用自动化。
+    本章的许多示例都是为演示自动化特定方面而构造的小引理，
+    与《软件基础》课程的其余部分完全独立。
+    此外，本章还包含一些较大的示例，用以说明
+    如何在真实证明中运用自动化。
     这些示例取自课程的其他章节（大多来自 STLC），
-    我们所展示的证明使用了 <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span> 库中的策略，
-    该库在 <span class="inlinecode"><span class="id" title="var">UseTactics</span></span> 一章中介绍。 
+    所展示的证明使用了 <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span> 库中的策略，
+    该库已在 <span class="inlinecode"><span class="id" title="var">UseTactics</span></span> 一章中介绍。 
 </div>
 <div class="code">
 
@@ -81,18 +81,18 @@
 
 <div class="paragraph"> </div>
 
- 证明搜索的思路是把一串应用引理与假设的策略
-    换成对单个策略的调用，例如 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>。
-    这种形式的证明自动化省去了大量精力。
-    它通常让证明脚本短得多，也更能经受改动。
-    若对某个定义做一点小改动，
-    利用了自动化的证明很可能完全无需修改。
-    当然，使用过多自动化是坏主意。
-    当证明脚本不再记录证明的主要论证时，
-    定义改动导致它损坏后就难以修复。
-    总体而言，合理使用自动化通常收益很大，
-    因为它在构建证明脚本以及随后维护这些脚本上
-    都节省大量时间。 
+ 证明搜索的思路是用单个策略调用（例如 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>）
+    替代一连串应用引理与假设的策略。
+    这种证明自动化能省去大量精力，
+    通常使证明脚本更简短，也更能抵御改动。
+    若对某个定义稍作修改，
+    使用自动化的证明很可能完全无需调整。
+    当然，过度依赖自动化也不可取。
+    一旦证明脚本不再体现证明的主要论证思路，
+    在定义改动导致其失效后就很难修复。
+    总体而言，合理运用自动化往往收益颇丰，
+    无论在编写证明脚本还是在后续维护方面，
+    都能节省大量时间。 
 </div>
 
 <div class="doc">
@@ -101,40 +101,39 @@
 <div class="paragraph"> </div>
 
  我们将研究四种证明搜索策略：<span class="inlinecode"><span class="id" title="tactic">auto</span></span>、<span class="inlinecode"><span class="id" title="tactic">eauto</span></span>、
-    <span class="inlinecode"><span class="id" title="var">iauto</span></span> 与 <span class="inlinecode"><span class="id" title="var">jauto</span></span>。<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 是 Rocq 内建的。
-    策略 <span class="inlinecode"><span class="id" title="var">iauto</span></span> 是内建策略 <span class="inlinecode"><span class="id" title="tactic">try</span></span> <span class="inlinecode"><span class="id" title="tactic">solve</span></span> <span class="inlinecode">[<span class="id" title="tactic">intuition</span></span> <span class="inlinecode"><span class="id" title="tactic">eauto</span>]</span> 的简写。
-    策略 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 定义于库 <span class="inlinecode"><span class="id" title="var">LibTactics</span></span> 中，
+    <span class="inlinecode"><span class="id" title="var">iauto</span></span> 与 <span class="inlinecode"><span class="id" title="var">jauto</span></span>。其中 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 为 Rocq 内置策略。
+    <span class="inlinecode"><span class="id" title="var">iauto</span></span> 是内置策略 <span class="inlinecode"><span class="id" title="tactic">try</span></span> <span class="inlinecode"><span class="id" title="tactic">solve</span></span> <span class="inlinecode">[<span class="id" title="tactic">intuition</span></span> <span class="inlinecode"><span class="id" title="tactic">eauto</span>]</span> 的简写。
+    <span class="inlinecode"><span class="id" title="var">jauto</span></span> 定义于 <span class="inlinecode"><span class="id" title="var">LibTactics</span></span> 库中，
     它只是在调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 之前对目标做若干预处理。
-    本章的目标是解释证明搜索的一般原理，
-    并给出【经验法则|Rule of Thumb】，用以判断
-    上面提到的四种策略中哪一种最适合解决给定目标。
+    本章旨在解释证明搜索的一般原理，
+    并给出【经验法则|Rule of Thumb】，帮助判断
+    上述四种策略中哪一种最适合解决给定目标。
 
 <div class="paragraph"> </div>
 
-    证明搜索是效率与表达力之间的折衷，
-    即策略能解出的目标有多复杂
-    与策略终止所需时间多少之间的权衡。
+    证明搜索需要在效率与表达力之间权衡，
+    即兼顾策略所能解决的目标复杂度与搜索终止所需的时间。
     策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 只使用基本策略 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>、
-    <span class="inlinecode"><span class="id" title="tactic">assumption</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 来构造证明。
-    策略 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 还能利用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>。
-    策略 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 扩展了 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>，
-    能打开语境中出现的【合取|Conjunction】
-    与【存在量化|Existential Quantification】。
+    <span class="inlinecode"><span class="id" title="tactic">assumption</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 来构造证明；
+    策略 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 还能利用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>；
+    策略 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 在 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 的基础上扩展，
+    能够拆解语境中的【合取|Conjunction】
+    与【存在量化|Existential Quantification】；
     策略 <span class="inlinecode"><span class="id" title="var">iauto</span></span> 能相当聪明地处理合取、
-    【析取|Disjunction】与【否定|Negation】；
-    然而它无法从语境中打开存在量化。
+    【析取|Disjunction】与【否定|Negation】，
+    但无法拆解语境中的存在量化。
     另外，当目标含有多个析取时，
     <span class="inlinecode"><span class="id" title="var">iauto</span></span> 通常会变得很慢。
 
 <div class="paragraph"> </div>
 
     注意，证明搜索策略从不执行任何【改写|Rewrite】步骤
-    （策略 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>、<span class="inlinecode"><span class="id" title="tactic">subst</span></span>），
-    也不对任意数据结构或性质做任何
-    【分类讨论|Case Analysis】（策略 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">inversion</span></span>），
-    也不做任何【归纳|Induction】证明（策略 <span class="inlinecode"><span class="id" title="tactic">induction</span></span>）。
-    所以，证明搜索其实是用来自动化证明各分支的最后几步的。
-    它无法发现证明的整体结构。 
+    （如 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>、<span class="inlinecode"><span class="id" title="tactic">subst</span></span>），
+    也不对任意数据结构或性质做
+    【分类讨论|Case Analysis】（如 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">inversion</span></span>），
+    更不会进行【归纳|Induction】证明（如 <span class="inlinecode"><span class="id" title="tactic">induction</span></span>）。
+    因此，证明搜索实际上用于自动化证明各分支的收尾步骤，
+    而无法发现证明的整体结构。 
 </div>
 
 <div class="doc">
@@ -144,9 +143,9 @@
 
  策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能解出可用一串 <span class="inlinecode"><span class="id" title="tactic">intros</span></span>、<span class="inlinecode"><span class="id" title="tactic">apply</span></span>、
     <span class="inlinecode"><span class="id" title="tactic">assumption</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 证明的目标。
-    下面是两个示例。第一个显示 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>
-    能在任何时候调用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>。
-    事实上，调用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 总是 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 首先尝试做的事。 
+    下面是两个示例。第一个示例表明，<span class="inlinecode"><span class="id" title="tactic">auto</span></span>
+    随时都可以调用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>。
+    事实上，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 总是首先尝试调用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span>。 
 </div>
 <div class="code">
 
@@ -188,28 +187,27 @@
 
 <div class="paragraph"> </div>
 
-   这实质上意味着 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 应用了假设 <span class="inlinecode"><span class="id" title="var">H</span></span>（第一个），
-   然后应用了假设 <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></span></span>（第二个）。
+   这实质上说明 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 先应用了第一条假设 <span class="inlinecode"><span class="id" title="var">H</span></span>，
+   再应用了第二条假设 <span class="inlinecode"><span class="id" title="var">H<sub>0</sub></span></span>。
 
 <div class="paragraph"> </div>
 
-   更实用的办法是调用策略 <span class="inlinecode"><span class="id" title="tactic">info_auto</span></span>，
-   它会显示 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 用来完成证明的证明脚本。 
+   更实用的做法是调用 <span class="inlinecode"><span class="id" title="tactic">info_auto</span></span>，
+   它会直接显示 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 完成证明所用的策略脚本。 
 <div class="paragraph"> </div>
 
- 策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能调用 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> 但不能调用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>。
-    所以，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 无法利用那些【实例化|Instantiation】不能从证明目标
-    直接推导出的引理。要利用这样的引理，
-    需要调用策略 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>，它能调用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>。
+ 策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能调用 <span class="inlinecode"><span class="id" title="tactic">apply</span></span>，却不能调用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>。
+    因此，若某条引理的【实例化|Instantiation】无法从目标中直接推断，
+    <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 就无法利用它。要使用这类引理，
+    必须调用支持 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> 的策略 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>。
 
 <div class="paragraph"> </div>
 
-    在下面的示例中，第一个假设断言：对某个 <span class="inlinecode"><span class="id" title="var">m</span></span>，
-    当 <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 为真时 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 为真；
-    而目标是证明 <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode">1</span> 蕴含 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">2</span>。
-    这一蕴含可由假设直接得到，只需把 <span class="inlinecode"><span class="id" title="var">m</span></span> 实例化为值 <span class="inlinecode">1</span>。
-    下面的证明脚本显示 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 能成功解出目标，
-    而 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 则做不到。 
+    在下面的示例中，第一条假设断言：只要对某个 <span class="inlinecode"><span class="id" title="var">m</span></span> 有 <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 为真，
+    <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 就为真；而目标是证明 <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode">1</span> 蕴含 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">2</span>。
+    只需将 <span class="inlinecode"><span class="id" title="var">m</span></span> 实例化为 <span class="inlinecode">1</span>，即可由该假设直接推出结论。
+    下面的证明脚本表明 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 能成功解出目标，
+    而 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 则无能为力。 
 </div>
 <div class="code">
 
@@ -225,11 +223,11 @@
 
 <div class="paragraph"> </div>
 
- 到目前为止，我们看到 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 比 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 强，
-    体现在它能处理 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>。
-    同样地，我们将看到 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 与 <span class="inlinecode"><span class="id" title="var">iauto</span></span>
-    比 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 强在哪里，
-    即它们对合取提供更好的支持。 
+ 到目前为止，我们看到 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 之所以比 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 强大，
+    在于它能处理 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>。
+    同样，接下来我们将看到 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 与 <span class="inlinecode"><span class="id" title="var">iauto</span></span>
+    比 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 更强之处，
+    即它们对合取提供了更好的支持。 
 <div class="paragraph"> </div>
 
  策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 能证明形如 <span class="inlinecode"><span class="id" title="var">F</span></span> <span class="inlinecode">∧</span> <span class="inlinecode"><span class="id" title="var">F'</span></span> 的目标，
@@ -264,9 +262,9 @@
 </div>
 
 <div class="doc">
-策略 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 的实现是先调用一个叫 <span class="inlinecode"><span class="id" title="var">jauto_set</span></span>
+策略 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 的实现方式是先调用名为 <span class="inlinecode"><span class="id" title="var">jauto_set</span></span>
     的预处理策略，再调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>。
-    所以，要理解 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 如何工作，
+    因此，要理解 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 的工作原理，
     可以直接调用策略 <span class="inlinecode"><span class="id" title="var">jauto_set</span></span>。 
 </div>
 <div class="code">
@@ -292,10 +290,10 @@
 
 <div class="doc">
 <span class="inlinecode"><span class="id" title="var">iauto</span></span> 与 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 的策略是先对顶层合取
-    做全局分析，然后调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>。
-    因此，这两个策略不擅长处理
-    作为某条全称量化假设之结论出现的合取。
-    下面的示例说明了 Rocq 证明搜索机制的一个普遍弱点。 
+    做全局分析，再调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>。
+    因此，这两个策略不擅长处理位于
+    全称量化假设结论中的合取。
+    下面的示例揭示了 Rocq 证明搜索机制的一个普遍短板。 
 </div>
 <div class="code">
 
@@ -304,15 +302,15 @@
 &nbsp;&nbsp;<a class="idref" href="UseAuto.html#P:22"><span class="id" title="variable">P</span></a> <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">2</span></a>.<br/>
 <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">Proof</span></a>.<br/>
 &nbsp;&nbsp;<a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">auto</span></a>. <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">eauto</span></a>. <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">iauto</span></a>. <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">jauto</span></a>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;都不行，所以我们得手工做一部分工作&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;都不行，只得手动完成部分工作&nbsp;*)</span><br/>
 &nbsp;&nbsp;<a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">intros</span></a>. <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">destruct</span></a> <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">(</span></a><a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">H</span></a> <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">2)</span></a>. <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">auto</span></a>.<br/>
 <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">Qed</span></a>.<br/>
 </div>
 
 <div class="doc">
-这种情形略显遗憾，因为自动化能证明下面这个
-    非常相似的目标。唯一的区别是
-全称量化被分配进了合取之中。 
+这种情形略显遗憾，因为自动化能够证明下面这个
+    极为相似的目标，唯一的区别在于
+    全称量化被分配到了合取的各个分支中。 
 </div>
 <div class="code">
 
@@ -338,8 +336,8 @@
 </div>
 
 <div class="doc">
-然而，只有 <span class="inlinecode"><span class="id" title="var">iauto</span></span> 能自动处理
-    出现在语境中的析取上的推理。
+然而，只有 <span class="inlinecode"><span class="id" title="var">iauto</span></span> 能自动对
+    语境中出现的析取进行推理。
     例如，<span class="inlinecode"><span class="id" title="var">iauto</span></span> 能证明 <span class="inlinecode"><span class="id" title="var">F</span></span> <span class="inlinecode">∨</span> <span class="inlinecode"><span class="id" title="var">F'</span></span> 蕴含 <span class="inlinecode"><span class="id" title="var">F'</span></span> <span class="inlinecode">∨</span> <span class="inlinecode"><span class="id" title="var">F</span></span>。 
 </div>
 <div class="code">
@@ -365,13 +363,13 @@
 </div>
 
 <div class="doc">
-然而，<span class="inlinecode"><span class="id" title="var">iauto</span></span> 能自动对析取做分类讨论这一能力
-    也有其坏处：<span class="inlinecode"><span class="id" title="var">iauto</span></span> 可能非常慢。
-    若语境含有若干带析取的假设，
-    <span class="inlinecode"><span class="id" title="var">iauto</span></span> 通常会产生指数数量的【子目标|Subgoal】，
-    并在每个子目标上调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>。
-    <span class="inlinecode"><span class="id" title="var">jauto</span></span> 相比 <span class="inlinecode"><span class="id" title="var">iauto</span></span> 的一大优势是
-    它从不花费时间做这类分类讨论。 
+然而，<span class="inlinecode"><span class="id" title="var">iauto</span></span> 自动对析取做分类讨论的能力
+    也有代价：它可能会非常慢。
+    若语境中含有多个带析取的假设，
+    <span class="inlinecode"><span class="id" title="var">iauto</span></span> 通常会产生指数级的【子目标|Subgoal】，
+    并对每个子目标调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>。
+    <span class="inlinecode"><span class="id" title="var">jauto</span></span> 相比 <span class="inlinecode"><span class="id" title="var">iauto</span></span> 的一大优势在于，
+    它从不把时间耗费在这类分类讨论上。 
 </div>
 
 <div class="doc">
@@ -386,7 +384,7 @@
     （比如 <span class="inlinecode">?25</span>）来代替 <span class="inlinecode"><span class="id" title="var">x</span></span>。
     剩下的目标是 <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode">?25</span>，
     <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 会尝试解出这个目标，
-    允许自己把 <span class="inlinecode">?25</span> 实例化为任何合适的值。
+    并将 <span class="inlinecode">?25</span> 实例化为任意合适的值。
     例如，若已有假设 <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode">2</span>，
     则变量 <span class="inlinecode">?25</span> 被实例化为 <span class="inlinecode">2</span>，目标得解，如下所示。 
 </div>
@@ -424,10 +422,9 @@
 
 <div class="paragraph"> </div>
 
- 策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 在处理否定方面存在一些局限，
-    主要与下面的事实有关：否定写作 <span class="inlinecode">¬</span> <span class="inlinecode"><span class="id" title="var">P</span></span>，
-    定义为 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">False</span></span>，
-    而这个定义的展开不会自动进行。
+ 策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 在处理否定方面存在局限，
+    主要原因在于否定写作 <span class="inlinecode">¬</span> <span class="inlinecode"><span class="id" title="var">P</span></span>，其定义为 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">False</span></span>，
+    但这一定义不会自动展开。
     考虑下面的示例。 
 </div>
 <div class="code">
@@ -458,8 +455,8 @@
 </div>
 
 <div class="doc">
-后面我们还会回到证明搜索
-    对定义展开的行为这一话题。 
+后文还会专门讨论证明搜索
+    如何处理定义的展开。 
 </div>
 
 <div class="doc">
@@ -467,11 +464,11 @@
 
 <div class="paragraph"> </div>
 
- Rocq 的证明搜索特性不擅长利用等式。
-    它能做非常基本的操作，
-    比如利用【自反性|Reflexivity】与【对称性|Symmetry】，
-    但也仅止于此。下面是一个 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能解出的简单示例，
-    它先调用 <span class="inlinecode"><span class="id" title="tactic">symmetry</span></span>，然后应用假设。 
+ Rocq 的证明搜索机制不擅长利用等式。
+    它只能做非常基本的操作，
+    例如利用【自反性|Reflexivity】与【对称性|Symmetry】，
+    仅此而已。下面是一个 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能解出的简单示例，
+    它先调用 <span class="inlinecode"><span class="id" title="tactic">symmetry</span></span>，再应用假设。 
 </div>
 <div class="code">
 
@@ -483,8 +480,8 @@
 
 <div class="doc">
 要自动化更高级的等式推理，
-    应当转而使用策略 <span class="inlinecode"><span class="id" title="tactic">congruence</span></span>，
-    它在本章末尾的「判定过程」一节中介绍。 
+    应当改用策略 <span class="inlinecode"><span class="id" title="tactic">congruence</span></span>，
+    我们将在本章末尾的「判定过程」一节中介绍它。 
 </div>
 
 <div class="doc">
@@ -497,24 +494,23 @@
 
 <div class="paragraph"> </div>
 
- 策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 按如下方式工作。
+ 策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 按如下方式工作：
     它先尝试调用 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">assumption</span></span>。
     若其中某个调用解出了目标，任务即告完成。
-    否则，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 尝试应用最近引入的、
-    能应用于目标而不产生错误的那条假设。
-    这一应用会产生子目标。
-    有两种可能的情形。
-    若所产生的子目标能由对 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 的递归调用解出，任务即告完成。
-    否则，若这一应用产生了至少一个 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 无法解出的子目标，
-    则 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 重新开始，尝试应用第二近引入的假设。
-    它以类似方式继续下去，
-    直到找到证明或没有剩下的假设可供尝试。
+    否则，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 尝试应用最近引入、且
+    能应用于目标而不报错的那条假设。
+    这一应用会产生若干子目标，随之出现两种情形：
+    若递归调用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能解出所有子目标，任务即告完成；
+    若其中至少有一个子目标无法被 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 解出，
+    则 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 回溯并改试次近引入的假设。
+    如此循环往复，
+    直到找到证明或穷尽所有可用假设。
 
 <div class="paragraph"> </div>
 
-    清楚理解 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 策略执行中涉及的
-    【回溯|Backtracking】过程极其重要；
-    否则它的行为可能相当令人费解。
+    透彻理解 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 执行过程中的
+    【回溯|Backtracking】机制至关重要，
+    否则它的行为可能会令人十分费解。
     例如，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 无法解出下面这个平凡目标。 
 </div>
 <div class="code">
@@ -527,16 +523,15 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 解不出这个目标的原因是合取太多。
-    若只有五个，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 本会成功完成证明，但六个太多了。
-    策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 限制证明中可应用的引理与假设的数量，
+<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 解不出这个目标，是因为合取项太多。
+    若只有五个，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 本可顺利完成证明，但六个就超限了。
+    策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 限制证明中可应用的引理与假设数量，
     以确保证明搜索最终终止。
-    默认的最大步数是五。
-    可以指定不同的界限，例如写 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode">6</span>
-    来搜索至多涉及六步的证明。
-    例如，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode">6</span> 能解出前面的引理。
-    （同样，可以调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">6</span> 或 <span class="inlinecode"><span class="id" title="tactic">intuition</span></span> <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">6</span>。）
-    <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 的参数 <span class="inlinecode"><span class="id" title="var">n</span></span> 叫做【搜索深度|Search Depth】。
+    默认的最大步数为五。
+    我们可以指定不同的上限，例如用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode">6</span>
+    搜索至多六步的证明；它就能解出前面的引理。
+    （类似地，也可调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">6</span> 或 <span class="inlinecode"><span class="id" title="tactic">intuition</span></span> <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">6</span>。）
+    <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 中的参数 <span class="inlinecode"><span class="id" title="var">n</span></span> 称为【搜索深度|Search Depth】。
     策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 只是 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode">5</span> 的简写。
 
 <div class="paragraph"> </div>
@@ -556,12 +551,12 @@
     后者又可能调用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode">(<span class="id" title="var">n</span>-2)</span>，依此类推。
     策略 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode">0</span> 只尝试 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">assumption</span></span>，
     不尝试应用任何引理。
-    总的来说，这意味着当允许的最大步数已被超过时，
-    <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 策略停止搜索并回溯，以尝试探查其他路径。 
+    总而言之，一旦超过允许的最大步数，
+    <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 便会停止当前搜索并回溯，以探索其他路径。 
 <div class="paragraph"> </div>
 
  下面的引理有且仅有一个恰好三步的证明。
-    所以，当且仅当 <span class="inlinecode"><span class="id" title="var">n</span></span> 大于三时，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 能证明这个目标。 
+    因此，当且仅当 <span class="inlinecode"><span class="id" title="var">n</span></span> 不小于三时，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 能证明该目标。 
 </div>
 <div class="code">
 
@@ -642,10 +637,10 @@
 
 <div class="paragraph"> </div>
 
-    为说明自动化如何工作，我们给前面的示例
-    再加上一条假设，断言 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span> 也可由 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(<span class="id" title="var">k</span></span> <span class="inlinecode">+</span> <span class="inlinecode">1)</span> 导出。
-    添加这条假设为 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 在每一步
-    提供了一个新的可考虑选项。
+    为说明自动化如何工作，我们在前面的示例中
+    再添一条假设，断言 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span> 也可由 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">(<span class="id" title="var">k</span></span> <span class="inlinecode">+</span> <span class="inlinecode">1)</span> 导出。
+    添加这条假设后，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 在每一步
+    都多了一个可供考虑的选项。
 
 <div class="paragraph"> </div>
 
@@ -674,17 +669,17 @@
   1.1.1.1 depth=3 exact H<sub>1</sub>
 </pre>
     其中的深度表示调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 时所用的 <span class="inlinecode"><span class="id" title="var">n</span></span> 值。
-    信息中显示的策略表明，
-    <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 首先尝试做的是应用 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>。
-    应用 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 的效果是把目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">2</span> 换成目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">1</span>。
-    然后又应用了 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>，把目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">1</span> 变为 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">0</span>。
+    输出中显示的策略表明，
+    <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 首先尝试应用 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>，
+    从而把目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">2</span> 归约为 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">1</span>。
+    随后它再次应用 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>，把目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">1</span> 变为 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">0</span>。
     此时目标恰好就是假设 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>。
 
 <div class="paragraph"> </div>
 
-    <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 似乎相当走运，
-    因为它任何时候甚至从未尝试使用假设 <span class="inlinecode"><span class="id" title="var">H<sub>3</sub></span></span>。
-    原因是 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 总是先尝试使用 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>。
+    <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 在这里似乎相当走运，
+    自始至终甚至从未尝试使用假设 <span class="inlinecode"><span class="id" title="var">H<sub>3</sub></span></span>。
+    原因是 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 总是优先尝试 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>。
     那么，我们交换假设 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">H<sub>3</sub></span></span> 的顺序，看看会发生什么。 
 </div>
 <div class="code">
@@ -713,8 +708,8 @@
 
 <div class="paragraph"> </div>
 
-    事实证明，这个证明经过了证明义务 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">3</span>，
-    尽管本无必要。
+    结果表明，尽管本无必要，
+    这个证明还是绕道经过了证明义务 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">3</span>。
     下面的树状图描述了 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 经过的所有目标。
 <pre>
     |5||4||3||2||1||0| -- 下表表示深度
@@ -751,15 +746,15 @@
              <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span> [P 0]
                 <span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span> !! Done !!
 </pre>
-    开头几行读作如下。为证明 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">2</span>，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">5</span>
+    开头几行可以这样解读。为证明 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">2</span>，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">5</span>
     先尝试应用 <span class="inlinecode"><span class="id" title="var">H<sub>3</sub></span></span>，产生子目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">3</span>。
-    为解出它，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">4</span> 又尝试应用 <span class="inlinecode"><span class="id" title="var">H<sub>3</sub></span></span>，
-    产生目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">4</span>。类似地，搜索经过 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">5</span>、<span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">6</span>
-    与 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">7</span>。到达 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">7</span> 时调用了策略 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">0</span>，
-    但由于不被允许尝试应用任何引理，它失败了。
-    于是我们回到目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">6</span>，
-    这次尝试应用假设 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>，产生子目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">5</span>。
-    这里 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">0</span> 又无法解出这个目标。
+    为解出它，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">4</span> 再次尝试应用 <span class="inlinecode"><span class="id" title="var">H<sub>3</sub></span></span>，
+    产生目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">4</span>。类似地，搜索依次经过 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">5</span>、<span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">6</span>
+    与 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">7</span>。到达 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">7</span> 时调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">0</span>，
+    由于此时不允许应用任何引理，搜索失败。
+    于是回退到目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">6</span>，
+    改试应用假设 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>，产生子目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">5</span>。
+    在这里 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode">0</span> 再次无法解出目标。
 
 <div class="paragraph"> </div>
 
@@ -776,28 +771,28 @@
 <div class="paragraph"> </div>
 
  默认情况下，<span class="inlinecode"><span class="id" title="tactic">auto</span></span>（与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>）
-    只尝试应用出现在证明语境中的假设。
+    只尝试应用证明语境中出现的假设。
     要让 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 利用先前已证的引理，
-    有三种可能：或用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode"><span class="id" title="keyword">using</span></span> <span class="inlinecode"><span class="id" title="var">lemma</span></span>
-    把引理作为临时提示加入；
-    或在调用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 之前
-    把引理作为假设加入；
-    或把引理作为提示加入，
-    使每次调用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 都能使用它。
+    有三种方式：一是用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> <span class="inlinecode"><span class="id" title="keyword">using</span></span> <span class="inlinecode"><span class="id" title="var">lemma</span></span>
+    将引理作为临时提示加入；
+    二是在调用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 之前
+    将引理作为假设引入语境；
+    三是将引理注册为提示，
+    使每次调用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 时都能使用它。
 
 <div class="paragraph"> </div>
 
-    前两种可能适用于只在当前这个特殊点
+    前两种方式适用于仅在当前位置
     需要 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 利用的引理。
-    注：要把引理作为假设加入，
-    可以输入 <span class="inlinecode"><span class="id" title="tactic">generalize</span></span> <span class="inlinecode"><span class="id" title="var">mylemma</span>;</span> <span class="inlinecode"><span class="id" title="tactic">intro</span></span>，
-    或若使用 <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span>，直接写 <span class="inlinecode"><span class="id" title="var">lets</span>:</span> <span class="inlinecode"><span class="id" title="var">mylemma</span></span>。
+    注：要把引理作为假设引入，
+    可以输入 <span class="inlinecode"><span class="id" title="tactic">generalize</span></span> <span class="inlinecode"><span class="id" title="var">mylemma</span>;</span> <span class="inlinecode"><span class="id" title="tactic">intro</span></span>；
+    若使用了 <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span>，直接写 <span class="inlinecode"><span class="id" title="var">lets</span>:</span> <span class="inlinecode"><span class="id" title="var">mylemma</span></span> 即可。
 
 <div class="paragraph"> </div>
 
-    第三种可能适用于需要在若干引理之间
-    反复利用的引理。
-    把引理加为提示的语法是 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Resolve</span></span> <span class="inlinecode"><span class="id" title="var">mylemma</span></span>。
+    第三种方式适用于需要在多个引理中
+    反复使用的引理。
+    将引理添加为提示的语法是 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Resolve</span></span> <span class="inlinecode"><span class="id" title="var">mylemma</span></span>。
     例如：
 </div>
 <div class="code">
@@ -808,13 +803,13 @@
 </div>
 
 <div class="doc">
-标准库把若干引理加进了提示数据库。
+标准库已将若干引理加入了提示数据库。
     例如，刻画等式对称性的引理 <span class="inlinecode"><span class="id" title="var">eq_sym</span></span>
-    通过 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Immediate</span></span> <span class="inlinecode"><span class="id" title="var">eq_sym</span></span> <span class="inlinecode"><span class="id" title="var">not_eq_sym</span>:</span> <span class="inlinecode"><span class="id" title="var">core</span>.</span>
-    这一行注册于模块 <span class="inlinecode"><span class="id" title="var">Rocq.Init.Logic</span></span>。
-    这里用 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Immediate</span></span> 而非 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Resolve</span></span>，
+    就是通过 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Immediate</span></span> <span class="inlinecode"><span class="id" title="var">eq_sym</span></span> <span class="inlinecode"><span class="id" title="var">not_eq_sym</span>:</span> <span class="inlinecode"><span class="id" title="var">core</span>.</span>
+    注册在模块 <span class="inlinecode"><span class="id" title="var">Rocq.Init.Logic</span></span> 中的。
+    这里使用 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Immediate</span></span> 而非 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Resolve</span></span>，
     是为了在利用对称性之后限制搜索深度。
-    实践中，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能证明如下这样的结果。 
+    实践中，<span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能证明如下结果。 
 </div>
 <div class="code">
 
@@ -825,18 +820,14 @@
 </div>
 
 <div class="doc">
-把某个归纳数据类型的全部构造子
-    加为提示的便利简写是命令
-    <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Constructors</span></span> <span class="inlinecode"><span class="id" title="var">mydatatype</span></span>。
+若要将某个归纳数据类型的全部构造子加为提示，
+    可以使用便捷命令 <span class="inlinecode"><span class="id" title="keyword">Hint</span></span> <span class="inlinecode"><span class="id" title="keyword">Constructors</span></span> <span class="inlinecode"><span class="id" title="var">mydatatype</span></span>。
 
 <div class="paragraph"> </div>
 
-    警告：某些引理，
-    例如传递性结果，
-    不应加为提示，
-    因为它们会极其严重地影响证明搜索的性能。
-    这一问题的描述以及针对传递性引理的
-    通用应对方法见后文。 
+    警告：某些引理（如传递性引理）不应加为提示，
+    因为它们会严重拖慢证明搜索的速度。
+    关于这一问题的具体分析及通用应对方法，详见后文。 
 </div>
 
 <div class="doc">
@@ -844,20 +835,20 @@
 
 <div class="paragraph"> </div>
 
- 库「LibTactics」引入了一个便利特性，
-    可在调用某策略之后调用自动化。
+ <span class="inlinecode"><span class="id" title="var">LibTactics</span></span> 库引入了一个便利特性，
+    可在调用某策略之后自动触发自动化。
     简言之，只需在策略名后加上星号（<span class="inlinecode">×</span>）。
     例如，<span class="inlinecode"><span class="id" title="tactic">apply</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 等价于 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">H</span>;</span> <span class="inlinecode"><span class="id" title="var">auto_star</span></span>，
-    其中 <span class="inlinecode"><span class="id" title="var">auto_star</span></span> 是可按需定义的策略。
+    其中 <span class="inlinecode"><span class="id" title="var">auto_star</span></span> 可按需自定义。
 
 <div class="paragraph"> </div>
 
-    决定星号含义的 <span class="inlinecode"><span class="id" title="var">auto_star</span></span> 的定义
-    可随时修改。只需写：
+    决定星号含义的 <span class="inlinecode"><span class="id" title="var">auto_star</span></span>
+    可以随时重新定义，只需写：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">Ltac</span></a> <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">auto_star</span></a> <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span></span></a> <a class="idref" href="Stlc.html#STLC.:stlc_ty:stlc_scope:x"><span class="id" title="notation">a_new_definition</span></a>.
-</span>    注意这里用 <span class="inlinecode"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span></span> 而非 <span class="inlinecode">:=</span>，
-    表示该策略被重新绑定到新定义。
+</span>    注意这里使用 <span class="inlinecode"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>:</span>:</span>=</span></span> 而非 <span class="inlinecode">:=</span>，
+    表示将该策略重新绑定到新定义。
     默认定义如下。 
 </div>
 <div class="code">
@@ -866,25 +857,25 @@
 </div>
 
 <div class="doc">
-几乎所有标准 Rocq 策略以及「LibTactics」中的所有策略
+几乎所有标准 Rocq 策略以及 <span class="inlinecode"><span class="id" title="var">LibTactics</span></span> 中的所有策略
     都可以带星号调用。例如，可以调用 <span class="inlinecode"><span class="id" title="tactic">subst</span>×</span>、
     <span class="inlinecode"><span class="id" title="tactic">destruct</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span>、<span class="inlinecode"><span class="id" title="var">inverts</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span>、<span class="inlinecode"><span class="id" title="var">lets</span>×</span> <span class="inlinecode"><span class="id" title="var">I</span>:</span> <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>、
-    <span class="inlinecode"><span class="id" title="var">specializes</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 等等……
-    有两个值得注意的例外。
-    策略 <span class="inlinecode"><span class="id" title="tactic">auto</span>×</span> 只是策略 <span class="inlinecode"><span class="id" title="var">auto_star</span></span> 的另一个名字。
-    而策略 <span class="inlinecode"><span class="id" title="tactic">apply</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 调用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>
+    <span class="inlinecode"><span class="id" title="var">specializes</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 等等。
+    有两个值得注意的例外：
+    策略 <span class="inlinecode"><span class="id" title="tactic">auto</span>×</span> 只是策略 <span class="inlinecode"><span class="id" title="var">auto_star</span></span> 的别名；
+    策略 <span class="inlinecode"><span class="id" title="tactic">apply</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 则调用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>
     （必要时用更强大的 <span class="inlinecode"><span class="id" title="var">applys</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>），
-    然后调用 <span class="inlinecode"><span class="id" title="var">auto_star</span></span>。
-    注意没有 <span class="inlinecode"><span class="id" title="tactic">eapply</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 策略，请改用 <span class="inlinecode"><span class="id" title="tactic">apply</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span>。 
+    随后再调用 <span class="inlinecode"><span class="id" title="var">auto_star</span></span>。
+    注意并没有 <span class="inlinecode"><span class="id" title="tactic">eapply</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 策略，请改用 <span class="inlinecode"><span class="id" title="tactic">apply</span>×</span> <span class="inlinecode"><span class="id" title="var">H</span></span>。 
 <div class="paragraph"> </div>
 
- 在大型开发中，使用两档自动化会很方便。
-    典型做法是用一个快策略（如 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>）
+ 在大型开发中，配置两档自动化会非常方便：
+    通常搭配一个较快的策略（如 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>）
     和一个较慢但更强大的策略（如 <span class="inlinecode"><span class="id" title="var">jauto</span></span>）。
     为让这两档自动化平稳共存，
     <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span> 还定义了策略的「波浪号」版本，
-    如 <span class="inlinecode"><span class="id" title="tactic">apply</span>¬</span> <span class="inlinecode"><span class="id" title="var">H</span></span>、<span class="inlinecode"><span class="id" title="tactic">destruct</span>¬</span> <span class="inlinecode"><span class="id" title="var">H</span></span>、<span class="inlinecode"><span class="id" title="tactic">subst</span>¬</span>、<span class="inlinecode"><span class="id" title="tactic">auto</span>¬</span> 等等。
-    波浪号的含义由策略 <span class="inlinecode"><span class="id" title="var">auto_tilde</span></span> 描述，
+    如 <span class="inlinecode"><span class="id" title="tactic">apply</span>¬</span> <span class="inlinecode"><span class="id" title="var">H</span></span>、<span class="inlinecode"><span class="id" title="tactic">destruct</span>¬</span> <span class="inlinecode"><span class="id" title="var">H</span></span>、<span class="inlinecode"><span class="id" title="tactic">subst</span>¬</span>、<span class="inlinecode"><span class="id" title="tactic">auto</span>¬</span> 等。
+    波浪号的含义由策略 <span class="inlinecode"><span class="id" title="var">auto_tilde</span></span> 决定，
     其默认实现是 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>。 
 </div>
 <div class="code">
@@ -903,9 +894,9 @@
     若失败，则尝试用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>；
     若仍失败，则调用 <span class="inlinecode"><span class="id" title="var">jauto</span></span>。
     尽管 <span class="inlinecode"><span class="id" title="var">jauto</span></span> 严格强于 <span class="inlinecode"><span class="id" title="var">eassumption</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>，
-    先调用这两个策略仍有意义，
-    因为它们成功时节省大量时间，
-    而它们无法证明目标时失败得也非常快。
+    先尝试这两个策略依然很有价值：
+    它们成功时能节省大量时间，
+    而无法证明目标时也能迅速失败。
 
 <div class="paragraph"> </div>
 
@@ -919,7 +910,7 @@
 
  我们来看如何在《软件基础》课程的主定理上
     实践证明搜索，特别是证明【确定性|Determinism】、
-    【保持性|Preservation】与【进展性|Progress】之类的结果。 
+    【保型性|Preservation】与【可进性|Progress】之类的结果。 
 </div>
 
 <div class="doc">
@@ -994,12 +985,12 @@
 </div>
 
 <div class="doc">
-事实上，使用自动化不只是
-    用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 代替一两个别的策略那么简单。
-    使用自动化意味着重新思考策略序列的组织方式，
+事实上，使用自动化并不只是
+    用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 替换一两个其他策略那么简单。
+    它意味着重新审视策略序列的组织方式，
     以尽量减少编写和维护证明的工作量。
-    使用 <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span> 中的策略能让这一过程更轻松。
-    所以，在设法优化自动化的用法之前，
+    借助 <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span> 中的策略，这一过程会轻松许多。
+    因此，在进一步优化自动化的用法之前，
     我们先改写确定性的证明：
 <ul class="doclist">
 <li> 用 <span class="inlinecode"><span class="id" title="var">introv</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 代替 <span class="inlinecode"><span class="id" title="tactic">intros</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>；
@@ -1011,9 +1002,9 @@
 <li> 用 <span class="inlinecode"><span class="id" title="var">inverts</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 代替 <span class="inlinecode"><span class="id" title="tactic">inversion</span></span> <span class="inlinecode"><span class="id" title="var">H</span>;</span> <span class="inlinecode"><span class="id" title="tactic">subst</span></span>；
 
 </li>
-<li> 用 <span class="inlinecode"><span class="id" title="var">tryfalse</span></span> 处理矛盾，并去掉那些
-        使 <span class="inlinecode"><span class="id" title="var">beval</span></span> <span class="inlinecode"><span class="id" title="var">st</span></span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span> 与 <span class="inlinecode"><span class="id" title="var">beval</span></span> <span class="inlinecode"><span class="id" title="var">st</span></span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">false</span></span>
-        同时出现在语境中的情形。 
+<li> 用 <span class="inlinecode"><span class="id" title="var">tryfalse</span></span> 处理矛盾，消除那些
+        在语境中同时出现 <span class="inlinecode"><span class="id" title="var">beval</span></span> <span class="inlinecode"><span class="id" title="var">st</span></span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">true</span></span> 与 <span class="inlinecode"><span class="id" title="var">beval</span></span> <span class="inlinecode"><span class="id" title="var">st</span></span> <span class="inlinecode"><span class="id" title="var">b<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">false</span></span>
+        的分支。 
 
 </li>
 </ul>
@@ -1038,18 +1029,18 @@
 </div>
 
 <div class="doc">
-要得到漂亮干净的证明脚本，
+要得到整洁优雅的证明脚本，
     必须去掉 <span class="inlinecode"><span class="id" title="tactic">assert</span></span> <span class="inlinecode">(<span class="id" title="var">st'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">st'0</span>)</span> 这样的调用。
-    这类策略调用不好。它引用了名字自动生成的某些变量，
+    这种写法并不可取：它引用了自动生成的变量名，
     因而往往非常脆弱。
-    策略 <span class="inlinecode"><span class="id" title="tactic">assert</span></span> <span class="inlinecode">(<span class="id" title="var">st'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">st'0</span>)</span>
-    用来断言我们想从归纳假设导出的结论。
-    所以，与其显式陈述这个结论，
-    我们打算让 Rocq 去实例化归纳假设，
-    并用自动化弄清如何实例化。
-    <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span> 中描述的策略 <span class="inlinecode"><span class="id" title="var">forwards</span></span>
-    正是为实例化事实提供帮助的。
-    那么，看看它在我们的示例中表现如何。 
+    策略 <span class="inlinecode"><span class="id" title="tactic">assert</span></span> <span class="inlinecode">(<span class="id" title="var">st'</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">st'0</span>)</span> 的作用是
+    断言我们想从归纳假设推出的结论。
+    因此，与其显式写出这一结论，
+    不如让 Rocq 自行实例化归纳假设，
+    再借助自动化推导实例化方式。
+    <span class="inlinecode"><span class="id" title="var">LibTactics.v</span></span> 中介绍的策略 <span class="inlinecode"><span class="id" title="var">forwards</span></span>
+    正是用于辅助实例化事实的。
+    下面看看它在当前示例中的表现。 
 </div>
 <div class="code">
 
@@ -1081,10 +1072,10 @@
 </div>
 
 <div class="doc">
-要润色证明脚本，还剩下用星号
-    把对 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 的调用统一起来这一步。
-    于是确定性的证明可以改写成仅仅 4 行，
-    共不超过 10 个策略。 
+最后一步润色，是用星号记法
+    把所有 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 调用统一起来。
+    于是确定性的证明只需短短 4 行，
+    总共不超过 10 个策略。 
 </div>
 <div class="code">
 
@@ -1102,7 +1093,7 @@
 </div>
 
 <div class="doc">
-<a id="lab676"></a><h2 class="section">STLC 的保持性</h2>
+<a id="lab676"></a><h2 class="section">STLC 的保型性</h2>
 
 <div class="paragraph"> </div>
 
@@ -1121,8 +1112,8 @@
 </div>
 
 <div class="doc">
-考虑下面给出的 STLC 保持性的证明。
-    这个证明已经通过三点机制用上了 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>。 
+考虑下面给出的 STLC 保型性证明。
+    该证明已经通过三点机制用上了 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>。 
 </div>
 <div class="code">
 
@@ -1163,11 +1154,11 @@
 </div>
 
 <div class="doc">
-<a id="lab677"></a><h2 class="section">STLC 的进展性</h2>
+<a id="lab677"></a><h2 class="section">STLC 的可进性</h2>
 
 <div class="paragraph"> </div>
 
- 考虑进展定理的证明。 
+ 考虑可进性定理的证明。 
 </div>
 <div class="code">
 
@@ -1255,9 +1246,9 @@
 
 <div class="doc">
 我们的目标是优化上面的证明。
-    通常把归纳孤立成单独的引理会更容易。
-    所以，我们先证明一个中间结果，
-    它由归纳所施加的那个判断构成。 
+    通常把归纳抽离成单独的引理会更易于处理。
+    因此，我们先针对施行归纳的那个判断
+    证明一个中间引理。 
 <div class="paragraph"> </div>
 
  习题：使用策略 <span class="inlinecode"><span class="id" title="var">introv</span></span>、<span class="inlinecode"><span class="id" title="tactic">induction</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">subst</span></span>
@@ -1288,18 +1279,17 @@
 </div>
 
 <div class="doc">
-若我们试图把两个证明合成一个，很可能会失败，
-    因为 <span class="inlinecode"><span class="id" title="tactic">induction</span></span> 策略有局限。
-    确实，当它作用于实参未归约为变量的性质时
+若我们试图把两个证明合并为一个，很可能会失败，
+    因为 <span class="inlinecode"><span class="id" title="tactic">induction</span></span> 策略存在局限：
+    当它作用于实参并非单纯变量的性质时
     （如 <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:6%;'><span style='letter-spacing:-.2em;'>-</span><span style='letter-spacing:-.2em;'>-</span></span><span style='letter-spacing:-.2em;'>&gt;</span><span style='vertical-align:15%;'>*</span></span></span></span> <span class="inlinecode">(<span class="id" title="var">C</span></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span>），会丢失信息。
-    于是你需要使用更强大的策略
-    <span class="inlinecode"><span class="id" title="tactic">dependent</span></span> <span class="inlinecode"><span class="id" title="tactic">induction</span></span>。
+    此时需要使用更强大的策略 <span class="inlinecode"><span class="id" title="tactic">dependent</span></span> <span class="inlinecode"><span class="id" title="tactic">induction</span></span>。
     （该策略只有在导入 <span class="inlinecode"><span class="id" title="var">Program</span></span> 库之后才可用，
-    我们已在上面这样做了。） 
+    上文已完成导入。） 
 <div class="paragraph"> </div>
 
- 习题：不调用引理 <span class="inlinecode"><span class="id" title="var">multistep__eval</span></span> 来证明它，
-    即通过内联 <span class="inlinecode"><span class="id" title="var">multistep_eval_ind</span></span> 中涉及的归纳证明，
+ 习题：不调用引理 <span class="inlinecode"><span class="id" title="var">multistep_eval_ind</span></span> 来证明 <span class="inlinecode"><span class="id" title="var">multistep__eval</span></span>，
+    即把 <span class="inlinecode"><span class="id" title="var">multistep_eval_ind</span></span> 中的归纳证明内联进来，
     并用策略 <span class="inlinecode"><span class="id" title="tactic">dependent</span></span> <span class="inlinecode"><span class="id" title="tactic">induction</span></span> 代替 <span class="inlinecode"><span class="id" title="tactic">induction</span></span>。
     解法只需 6 行。 
 </div>
@@ -1314,7 +1304,7 @@
 </div>
 
 <div class="doc">
-<a id="lab679"></a><h2 class="section">STLCRef 的保持性</h2>
+<a id="lab679"></a><h2 class="section">STLCRef 的保型性</h2>
 
 </div>
 <div class="code">
@@ -1328,10 +1318,10 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">STLCRef</span></span> 的保持性证明见 <span class="inlinecode"><span class="id" title="var">References</span></span> 一章。
-    优化后的证明脚本短了一半以上。
-    下面的材料解释如何构造这个优化的证明脚本。
-    保持性定理的最终优化证明脚本见其后。 
+<span class="inlinecode"><span class="id" title="var">STLCRef</span></span> 的保型性证明见 <span class="inlinecode"><span class="id" title="var">References</span></span> 一章。
+    优化后的证明脚本缩短了一半以上。
+    下文将逐步说明如何构造这一优化后的证明脚本，
+    保型性定理的最终优化版本见其后。 
 </div>
 <div class="code">
 
@@ -1469,18 +1459,17 @@
 
 <div class="doc">
 我们回到那个难以优化的证明情形。
-    难点来自 <span class="inlinecode"><span class="id" title="var">nth_eq_last</span></span> 的陈述，
+    难点源于 <span class="inlinecode"><span class="id" title="var">nth_eq_last</span></span> 的陈述，
     它形如 <span class="inlinecode"><span class="id" title="var">nth</span></span> <span class="inlinecode">(<span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span>)</span> <span class="inlinecode">(<span class="id" title="var">l</span></span> <span class="inlinecode">++</span> <span class="inlinecode"><span class="id" title="var">x</span>::<span class="id" title="var">nil</span>)</span> <span class="inlinecode"><span class="id" title="var">d</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">x</span></span>。
-    这条引理难以利用。它的第一个实参 <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>
-    涉及一个列表 <span class="inlinecode"><span class="id" title="var">l</span></span>，该 <span class="inlinecode"><span class="id" title="var">l</span></span> 必须与 <span class="inlinecode"><span class="id" title="var">l</span></span> <span class="inlinecode">++</span> <span class="inlinecode"><span class="id" title="var">x</span>::<span class="id" title="var">nil</span></span>
-    中出现的 <span class="inlinecode"><span class="id" title="var">l</span></span> 完全相同。
+    这条引理难以直接利用：其第一个实参 <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>
+    中的列表 <span class="inlinecode"><span class="id" title="var">l</span></span> 必须与 <span class="inlinecode"><span class="id" title="var">l</span></span> <span class="inlinecode">++</span> <span class="inlinecode"><span class="id" title="var">x</span>::<span class="id" title="var">nil</span></span> 中的 <span class="inlinecode"><span class="id" title="var">l</span></span> 完全一致。
     实践中，第一个实参往往是一个自然数 <span class="inlinecode"><span class="id" title="var">n</span></span>，
-    它可证等于 <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>，
-    却并非语法上等于 <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>。
+    它虽可证等于 <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>，
+    却并非语法上就是 <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>。
     让 <span class="inlinecode"><span class="id" title="var">nth_eq_last</span></span> 易于应用有一个简单的办法：
     显式引入中间变量 <span class="inlinecode"><span class="id" title="var">n</span></span>，
-    使目标变成 <span class="inlinecode"><span class="id" title="var">nth</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">(<span class="id" title="var">l</span></span> <span class="inlinecode">++</span> <span class="inlinecode"><span class="id" title="var">x</span>::<span class="id" title="var">nil</span>)</span> <span class="inlinecode"><span class="id" title="var">d</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">x</span></span>，
-    并带有一条断言 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span> 的前提。 
+    将目标改写为 <span class="inlinecode"><span class="id" title="var">nth</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">(<span class="id" title="var">l</span></span> <span class="inlinecode">++</span> <span class="inlinecode"><span class="id" title="var">x</span>::<span class="id" title="var">nil</span>)</span> <span class="inlinecode"><span class="id" title="var">d</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">x</span></span>，
+    并附带一条断言 <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span> 的前提。 
 </div>
 <div class="code">
 
@@ -1490,9 +1479,9 @@
 </div>
 
 <div class="doc">
-于是保持性定理中 <span class="inlinecode"><span class="id" title="var">ref</span></span> 的证明情形
-    就变得容易证明多了，
-    因为 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> <span class="inlinecode"><span class="id" title="var">nth_eq_last'</span></span> 现在能成功。 
+于是保型性定理中 <span class="inlinecode"><span class="id" title="var">ref</span></span> 的分支
+    就容易证明多了，
+    因为现在 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> <span class="inlinecode"><span class="id" title="var">nth_eq_last'</span></span> 可以直接成功。 
 </div>
 <div class="code">
 
@@ -1509,7 +1498,7 @@
 </div>
 
 <div class="doc">
-保持性的优化证明总结如下。 
+保型性的优化证明汇总如下。 
 </div>
 <div class="code">
 
@@ -1550,12 +1539,12 @@
 </div>
 
 <div class="doc">
-<a id="lab680"></a><h2 class="section">STLCRef 的进展性</h2>
+<a id="lab680"></a><h2 class="section">STLCRef 的可进性</h2>
 
 <div class="paragraph"> </div>
 
- <span class="inlinecode"><span class="id" title="var">STLCRef</span></span> 的进展性证明见 <span class="inlinecode"><span class="id" title="var">References</span></span> 一章。
-    这里的优化证明脚本同样只有大约一半长。 
+ <span class="inlinecode"><span class="id" title="var">STLCRef</span></span> 的可进性证明见 <span class="inlinecode"><span class="id" title="var">References</span></span> 一章。
+    这里的优化证明脚本同样缩短了大约一半。 
 </div>
 <div class="code">
 
@@ -1603,8 +1592,8 @@
 </div>
 
 <div class="doc">
-考虑带子类型类型系统中
-    抽象的类型判断的反演引理。 
+考虑带子类型的类型系统中
+    抽象项定型判断的反演引理。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="SubtypingInversion.abs_arrow" class="idref" href="#SubtypingInversion.abs_arrow"><span class="id" title="lemma">abs_arrow</span></a> <a class="idref" href="Sub.html#634b98585e3a0b3e795bd87f5e4ff95e"><span class="id" title="notation">:</span></a> <a class="idref" href="Sub.html#634b98585e3a0b3e795bd87f5e4ff95e"><span class="id" title="notation">∀</span></a> <a id="x:138" class="idref" href="#x:138"><span class="id" title="binder">x</span></a> <a id="S<sub>1</sub>:139" class="idref" href="#S<sub>1</sub>:139"><span class="id" title="binder">S<sub>1</sub></span></a> <a id="s<sub>2</sub>:140" class="idref" href="#s<sub>2</sub>:140"><span class="id" title="binder">s<sub>2</sub></span></a> <a id="T<sub>1</sub>:141" class="idref" href="#T<sub>1</sub>:141"><span class="id" title="binder">T<sub>1</sub></span></a> <a id="T<sub>2</sub>:142" class="idref" href="#T<sub>2</sub>:142"><span class="id" title="binder">T<sub>2</sub></span></a><a class="idref" href="Sub.html#634b98585e3a0b3e795bd87f5e4ff95e"><span class="id" title="notation">,</span></a><br/>
@@ -1653,27 +1642,25 @@
 
 <div class="paragraph"> </div>
 
- 由于采用深度优先策略，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span>
-    即使存在短证明，也可能随搜索深度增加
-    而指数级变慢。
-    一般而言，要让证明搜索跑得合理地快，
+ 由于采用深度优先策略，即使存在短证明，
+    <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 也可能随搜索深度增加而指数级变慢。
+    一般而言，为保证证明搜索的速度，
     应避免使用大于 5 或 6 的搜索深度。
-    此外，应尽量减少可应用引理的数量，
-    并通常把那些其证明能有用地实例化
-    存在性变量的假设放在前面。
+    此外，应尽量减少可应用的引理数量，
+    通常还应把那些能有效实例化存在性变量的假设排在前面。
 
 <div class="paragraph"> </div>
 
     事实上，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 能否解出某些目标
-    实际上取决于假设陈述的顺序。
+    取决于假设陈述的顺序。
     下面的示例说明了这一点，其中 <span class="inlinecode"><span class="id" title="var">P</span></span> 是自然数的性质。
-    这个性质使得：只要 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 对至少一个非零的 <span class="inlinecode"><span class="id" title="var">m</span></span> 成立，
+    该性质满足：只要至少存在一个非零的 <span class="inlinecode"><span class="id" title="var">m</span></span> 使 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 成立，
     则对任意 <span class="inlinecode"><span class="id" title="var">n</span></span> 都有 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 成立。
     目标是证明 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">2</span> 蕴含 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">1</span>。
-    当关于 <span class="inlinecode"><span class="id" title="var">P</span></span> 的假设陈述为
-    <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 时，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 有效。
-    然而，对于 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>，
-    策略 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 失败。 
+    当关于 <span class="inlinecode"><span class="id" title="var">P</span></span> 的假设写作
+    <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 时，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 能成功求解；
+    而当它写作 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 时，
+    <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 就会失败。 
 </div>
 <div class="code">
 
@@ -1706,17 +1693,14 @@
 </div>
 
 <div class="doc">
-很重要的一点是理解：
-    假设 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span>
-    对 eauto 友好，
+理解以下区别非常重要：
+    假设 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 对 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 很友好，
     而 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 则完全不友好。
-    猜测一个使 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 成立的 <span class="inlinecode"><span class="id" title="var">m</span></span> 值，
-    再检查 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> 成立，效果很好，
-    因为使 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 成立的 <span class="inlinecode"><span class="id" title="var">m</span></span> 值很少，
-    所以 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 很可能得出正确的那一个。
-    另一方面，猜测一个使 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> 的 <span class="inlinecode"><span class="id" title="var">m</span></span> 值，
-    再检查 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 成立，效果就不好，
-    因为满足 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> 却不满足 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 的 <span class="inlinecode"><span class="id" title="var">m</span></span> 值很多。 
+    先猜测一个使 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 成立的 <span class="inlinecode"><span class="id" title="var">m</span></span>，再检查 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span>，
+    之所以效果很好，是因为使 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 成立的 <span class="inlinecode"><span class="id" title="var">m</span></span> 值很少，
+    <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 很可能命中正确的值。
+    反之，先猜测一个满足 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> 的 <span class="inlinecode"><span class="id" title="var">m</span></span>，再检查 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 是否成立，
+    效果就不好，因为满足 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">≠</span> <span class="inlinecode">0</span> 却不满足 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> 的值实在太多。 
 </div>
 
 <div class="doc">
@@ -1725,15 +1709,13 @@
 <div class="paragraph"> </div>
 
  在形式化开发中通常鼓励使用中间定义，
-    因为它们往往带来更简洁、更易读的陈述。
-    然而，定义会让证明的自动化稍难一些。
-    问题在于，证明搜索机制
-    并不显然知道何时需要展开定义。
-    注意，一种在调用证明搜索之前
-    展开所有定义的朴素策略无法扩展到大型证明，
-    所以我们避免它。
+    因为它们往往能带来更简洁、更易读的陈述。
+    然而，定义也会让证明自动化稍显棘手：
+    证明搜索机制本身并不清楚何时需要展开定义。
+    注意，若采用朴素做法，在调用证明搜索之前展开所有定义，
+    在大型证明中会完全行不通，因此我们应避免这种做法。
     本节介绍若干技巧，
-    以避免在调用证明搜索之前手动展开定义。 
+    避免在调用证明搜索前手动展开定义。 
 <div class="paragraph"> </div>
 
  为说明定义的处理，
@@ -1827,9 +1809,9 @@
 
  本节我们将看到，
     结论为否定的引理通常不适合作为提示；
-而结论为 <span class="inlinecode"><span class="id" title="var">False</span></span> 的引理可以是有用的提示，
-    但这样的引理太多会让证明搜索低效。
-    我们还将看到针对这一效率问题的实用应对方法。 
+    结论为 <span class="inlinecode"><span class="id" title="var">False</span></span> 的引理虽可作为有用的提示，
+    但若此类引理过多，同样会拖累证明搜索的效率。
+    我们还将介绍针对这一效率问题的实用应对方案。 
 <div class="paragraph"> </div>
 
  考虑下面的引理，它断言小于等于 3 的数
@@ -1867,12 +1849,12 @@
 </div>
 
 <div class="doc">
-下面的考察旨在弄清三个陈述中
+下面的考察旨在弄清这三个陈述中
     哪一个对证明自动化最方便。
-    下面的材料包在一个 <span class="inlinecode"><span class="id" title="keyword">Section</span></span> 之中，
-    以限制我们所添加提示的作用域。
-    换言之，节结束之后，
-    节内添加的提示将不再活跃。 
+    下文放在一个 <span class="inlinecode"><span class="id" title="keyword">Section</span></span> 中，
+    以限制所添加提示的作用域。
+    换言之，该节结束之后，
+    节内添加的提示便不再生效。 
 </div>
 <div class="code">
 
@@ -1899,11 +1881,10 @@
 
 <div class="doc">
 引理 <span class="inlinecode"><span class="id" title="var">gt_not_le</span></span> 与 <span class="inlinecode"><span class="id" title="var">le_not_gt</span></span> 对称，
-    所以不会更好。
-    第三条引理 <span class="inlinecode"><span class="id" title="var">le_gt_false</span></span> 是更有用的提示，
-    因为它的结论是 <span class="inlinecode"><span class="id" title="var">False</span></span>，
-    所以当当前目标为 <span class="inlinecode"><span class="id" title="var">False</span></span> 时，
-    证明搜索会尝试应用它。 
+    因此效果同样不佳。
+    第三条引理 <span class="inlinecode"><span class="id" title="var">le_gt_false</span></span> 则是更有用的提示：
+    由于其结论为 <span class="inlinecode"><span class="id" title="var">False</span></span>，
+    当目标为 <span class="inlinecode"><span class="id" title="var">False</span></span> 时，证明搜索会自动尝试应用它。 
 </div>
 <div class="code">
 
@@ -1939,17 +1920,16 @@
 </div>
 
 <div class="doc">
-把结论为 <span class="inlinecode"><span class="id" title="var">False</span></span> 的引理加为提示，
-    在局部可以是非常有效的办法。
-    然而，这一做法无法扩展到全局提示。
-    对大多数实际应用而言，
-    更合理的做法是给出
-    用于导出矛盾的引理的名字。
-    <span class="inlinecode"><span class="id" title="var">LibTactics</span></span> 提供的策略 <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 正为此服务：
-    <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 把目标替换为 <span class="inlinecode"><span class="id" title="var">False</span></span> 并调用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>。
-    它的行为描述如下。
+局部地将结论为 <span class="inlinecode"><span class="id" title="var">False</span></span> 的引理加为提示，
+    有时非常有效，
+    但这一做法无法扩展到全局提示。
+    在大多数实际应用中，
+    更合理的做法是直接指明用于导出矛盾的引理名。
+    <span class="inlinecode"><span class="id" title="var">LibTactics</span></span> 提供的策略 <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 正为此而设：
+    <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 将目标替换为 <span class="inlinecode"><span class="id" title="var">False</span></span> 并调用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>。
+    下面展示其用法。
     注意 <span class="inlinecode"><span class="id" title="var">le_not_gt</span></span>、<span class="inlinecode"><span class="id" title="var">gt_not_le</span></span> 与 <span class="inlinecode"><span class="id" title="var">le_gt_false</span></span>
-    这三个陈述中的任何一个都可以使用。 
+    这三个陈述中的任意一个都适用。 
 </div>
 <div class="code">
 
@@ -1978,13 +1958,13 @@
 
 <div class="doc">
 在上面的示例中，<span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">le_gt_false</span>;</span> <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 能证明目标，
-    而 <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">le_gt_false</span>;</span> <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 不能，
+    而 <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">le_gt_false</span>;</span> <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 则不能，
     因为 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 无法正确实例化存在性变量。
     注意 <span class="inlinecode"><span class="id" title="var">false</span>×</span> <span class="inlinecode"><span class="id" title="var">le_gt_false</span></span> 也不行，
     因为星号会先尝试调用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>。
-    所以完成这个证明有两种办法：
-    或调用 <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">le_gt_false</span>;</span> <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>，
-    或调用 <span class="inlinecode"><span class="id" title="var">false</span>×</span> <span class="inlinecode">(<span class="id" title="var">le_gt_false</span></span> <span class="inlinecode">3)</span>。 
+    因此完成该证明有两种方式：
+    要么调用 <span class="inlinecode"><span class="id" title="var">false</span></span> <span class="inlinecode"><span class="id" title="var">le_gt_false</span>;</span> <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>，
+    要么调用 <span class="inlinecode"><span class="id" title="var">false</span>×</span> <span class="inlinecode">(<span class="id" title="var">le_gt_false</span></span> <span class="inlinecode">3)</span>。 
 </div>
 
 <div class="doc">
@@ -1993,16 +1973,16 @@
 <div class="paragraph"> </div>
 
  有些引理绝不能加为提示，
-    因为它们会极其严重地拖慢证明搜索。
-    典型示例是传递性结果。
-    本节描述这个问题并给出通用的应对方法。
+    因为它们会严重拖慢证明搜索的速度。
+    典型例子就是传递性引理。
+    本节将分析这一问题，并给出通用的应对方法。
 
 <div class="paragraph"> </div>
 
-    考虑一个【子类型|Subtyping】关系，写作 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span>，
-    它关联类型 <span class="inlinecode"><span class="id" title="var">typ</span></span> 的两个对象 <span class="inlinecode"><span class="id" title="var">S</span></span> 与 <span class="inlinecode"><span class="id" title="var">T</span></span>。
-    假定该关系已证为自反且传递的。
-    相应的引理叫 <span class="inlinecode"><span class="id" title="var">subtype_refl</span></span> 与 <span class="inlinecode"><span class="id" title="var">subtype_trans</span></span>。 
+    考虑一个【子类型|Subtyping】关系，记作 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span>，
+    它关联类型为 <span class="inlinecode"><span class="id" title="var">typ</span></span> 的两个对象 <span class="inlinecode"><span class="id" title="var">S</span></span> 与 <span class="inlinecode"><span class="id" title="var">T</span></span>。
+    假定该关系已证具有自反性与传递性，
+    对应引理分别为 <span class="inlinecode"><span class="id" title="var">subtype_refl</span></span> 与 <span class="inlinecode"><span class="id" title="var">subtype_trans</span></span>。 
 </div>
 <div class="code">
 
@@ -2015,8 +1995,8 @@
 </div>
 
 <div class="doc">
-把自反性加为提示通常是好主意，
-    所以我们把子类型的自反性加为提示。 
+将自反性加为提示通常是好做法，
+    因此我们把子类型的自反性加入提示库。 
 </div>
 <div class="code">
 
@@ -2024,11 +2004,11 @@
 </div>
 
 <div class="doc">
-把传递性加为提示通常是坏主意。
-    为理解原因，我们把它加为提示，看看会发生什么。
-    因为提示一旦加入就无法移除，
-    我们将打开一个「节」，
-    把传递性提示的作用域限制在该节内。 
+将传递性加为提示则通常是个坏主意。
+    为理解原因，我们姑且将其加为提示，观察会发生什么。
+    由于提示一旦加入就无法移除，
+    我们新建一个「节」，
+    将传递性提示的作用域限制在该节内。 
 </div>
 <div class="code">
 
@@ -2081,24 +2061,22 @@
     加为证明搜索的提示。 
 <div class="paragraph"> </div>
 
- 有一个通用的应对方法，
-    让自动化既能利用传递性引理又不牺牲效率。
-    这个方法依赖一个叫「外部提示」的强大机制。
-    该机制允许手动描述在证明搜索期间
-    何时应当尝试某条特定引理。
+ 有一种通用的应对方法，
+    既能让自动化利用传递性引理，又不牺牲效率。
+    该方法依赖名为「外部提示」的强大机制，
+    它允许我们手动指定在证明搜索过程中
+    何时才应尝试应用某条特定引理。
 
 <div class="paragraph"> </div>
 
-    对子类型传递性的情形，
-    我们要告诉 Rocq：
-    只有当证明语境已含有形如 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span>
-    或形如 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">U</span></span> 的假设时，
-    才对形如 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">U</span></span> 的目标
-    尝试应用传递性引理。
-    换言之，只有当有证据表明这次应用可能有帮助时，
-    我们才应用传递性引理。
-    要建立这个【外部提示|External Hint】，
-    必须写下面这样。 
+    对于子类型的传递性，我们要告诉 Rocq：
+    只有当证明语境中已存在形如 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span>
+    或 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">U</span></span> 的假设时，
+    才对形如 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">U</span></span> 的目标尝试应用传递性引理。
+    换言之，只有当有迹象表明这次应用可能奏效时，
+    才去应用传递性引理。
+    要定义这个【外部提示|External Hint】，
+    需要按如下方式书写。 
 </div>
 <div class="code">
 
@@ -2110,54 +2088,51 @@
 </div>
 
 <div class="doc">
-这个提示声明可按如下方式理解。
+这个提示声明可以按如下方式理解：
 <ul class="doclist">
-<li> 「Hint Extern」引入该提示。
+<li> 「Hint Extern」用于引入外部提示。
 
 </li>
 <li> 数字「1」对应证明搜索的优先级。
-      实践中用什么优先级并不太要紧。
+      实践中具体取什么优先级通常无关紧要。
 
 </li>
-<li> 模式 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode">?<span class="id" title="var">S</span></span> <span class="inlinecode">?<span class="id" title="var">U</span></span> 描述该模式
-      应当作用于哪类目标。
-      问号用来表示变量 <span class="inlinecode">?<span class="id" title="var">S</span></span> 与 <span class="inlinecode">?<span class="id" title="var">U</span></span>
-      应当在提示描述的其余部分绑定到某个值。
+<li> 模式 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode">?<span class="id" title="var">S</span></span> <span class="inlinecode">?<span class="id" title="var">U</span></span> 指定该提示应当适用于哪类目标。
+      问号表示变量 <span class="inlinecode">?<span class="id" title="var">S</span></span> 与 <span class="inlinecode">?<span class="id" title="var">U</span></span>
+      会在提示描述的其余部分绑定到相应的值。
 
 </li>
 <li> 构造 <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="keyword">end</span></span>
-      尝试在目标中、或在证明语境中、或两者之中识别模式。
+      尝试在目标、证明语境或两者之中匹配模式。
 
 </li>
-<li> 第一个模式是 <span class="inlinecode"><span class="id" title="var">H</span>:</span> <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">?<span class="id" title="var">T</span></span> <span class="inlinecode">&#x22A2;</span> <span class="inlinecode"><span class="id" title="var">_</span></span>。
-      它表示语境中应当含有一条类型为 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">?<span class="id" title="var">T</span></span>
-      的假设 <span class="inlinecode"><span class="id" title="var">H</span></span>。其中 <span class="inlinecode"><span class="id" title="var">S</span></span> 必须与目标中的相同，
-      而 <span class="inlinecode">?<span class="id" title="var">T</span></span> 可以是任何值。
+<li> 第一个模式 <span class="inlinecode"><span class="id" title="var">H</span>:</span> <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">?<span class="id" title="var">T</span></span> <span class="inlinecode">&#x22A2;</span> <span class="inlinecode"><span class="id" title="var">_</span></span>
+      要求语境中含有一条类型为 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">?<span class="id" title="var">T</span></span> 的假设 <span class="inlinecode"><span class="id" title="var">H</span></span>，
+      其中 <span class="inlinecode"><span class="id" title="var">S</span></span> 必须与目标中的相同，而 <span class="inlinecode">?<span class="id" title="var">T</span></span> 可以是任意值。
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">H</span>:</span> <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">?<span class="id" title="var">T</span></span> <span class="inlinecode">&#x22A2;</span> <span class="inlinecode"><span class="id" title="var">_</span></span> 末尾的符号 <span class="inlinecode">&#x22A2;</span> <span class="inlinecode"><span class="id" title="var">_</span></span>
-      表示我们不对证明义务的外形施加更多条件。
+<li> <span class="inlinecode"><span class="id" title="var">H</span>:</span> <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode">?<span class="id" title="var">T</span></span> <span class="inlinecode">&#x22A2;</span> <span class="inlinecode"><span class="id" title="var">_</span></span> 末尾的 <span class="inlinecode">&#x22A2;</span> <span class="inlinecode"><span class="id" title="var">_</span></span>
+      表示我们对证明义务的形式不施加额外限制。
 
 </li>
-<li> 其后跟着的分支 <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode">(@<span class="id" title="var">subtype_trans</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">U</span>)</span>
+<li> 随后的分支 <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode">(@<span class="id" title="var">subtype_trans</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">U</span>)</span>
       表示：若目标形如 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">U</span></span>，
-      并且存在形如 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> 的假设，
-      则应当尝试应用在实参 <span class="inlinecode"><span class="id" title="var">S</span></span>、<span class="inlinecode"><span class="id" title="var">T</span></span> 与 <span class="inlinecode"><span class="id" title="var">U</span></span>
-      上实例化的传递性引理。
+      且存在形如 <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> 的假设，
+      则尝试应用以 <span class="inlinecode"><span class="id" title="var">S</span></span>、<span class="inlinecode"><span class="id" title="var">T</span></span> 与 <span class="inlinecode"><span class="id" title="var">U</span></span> 实例化的传递性引理。
       （注：只有在启用「隐式参数」特性时，
-      <span class="inlinecode"><span class="id" title="var">subtype_trans</span></span> 前面的 <span class="inlinecode">@</span> 才真正需要。）
+      <span class="inlinecode"><span class="id" title="var">subtype_trans</span></span> 前的 <span class="inlinecode">@</span> 才是必需的。）
 
 </li>
-<li> 另一个分支对应形如 <span class="inlinecode"><span class="id" title="var">H</span>:</span> <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode">?<span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">U</span></span>
-      的假设，是对称的。
+<li> 另一个分支对应形如 <span class="inlinecode"><span class="id" title="var">H</span>:</span> <span class="inlinecode"><span class="id" title="var">subtype</span></span> <span class="inlinecode">?<span class="id" title="var">T</span></span> <span class="inlinecode"><span class="id" title="var">U</span></span> 的假设，
+      与前者对称。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    注：同一个外部提示可用于任何其他传递关系，
-    只需把 <span class="inlinecode"><span class="id" title="var">subtype</span></span> 改名为那个关系的名字。 
+    注：只需把 <span class="inlinecode"><span class="id" title="var">subtype</span></span> 替换为其他传递关系的名称，
+    就能将同一个外部提示复用于该关系。 
 <div class="paragraph"> </div>
 
  下面看一个说明该提示如何工作的示例。 
@@ -2192,13 +2167,13 @@
 
 <div class="paragraph"> </div>
 
- 判定过程能解出陈述具有某种特定形式的证明义务。
-    本节描述三个有用的判定过程。
+ 判定过程能解出具有特定陈述形式的证明义务。
+    本节介绍三个实用的判定过程：
     策略 <span class="inlinecode"><span class="id" title="var">lia</span></span> 处理涉及算术与【不等式|Inequality】的目标，
-    但不处理一般乘法。
+    但不支持一般乘法；
     策略 <span class="inlinecode"><span class="id" title="tactic">ring</span></span> 处理涉及算术（含乘法）的目标，
-    但不支持不等式。
-    策略 <span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 能利用证明语境中已有的等式
+    但不支持不等式；
+    策略 <span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 则利用证明语境中的已有等式
     来证明等式与不等式。 
 </div>
 
@@ -2290,9 +2265,9 @@
 <div class="paragraph"> </div>
 
  与 <span class="inlinecode"><span class="id" title="var">lia</span></span> 相比，策略 <span class="inlinecode"><span class="id" title="tactic">ring</span></span> 增加了对乘法的支持，
-    但它放弃了在不等式上推理的能力。
-    此外，它只支持整数（类型 <span class="inlinecode"><span class="id" title="var">Z</span></span>）而不支持自然数（类型 <span class="inlinecode"><span class="id" title="var">nat</span></span>）。
-    下面是一个展示如何使用 <span class="inlinecode"><span class="id" title="tactic">ring</span></span> 的示例。 
+    但舍弃了对不等式的推理能力。
+    此外，它仅支持整数（类型 <span class="inlinecode"><span class="id" title="var">Z</span></span>），不支持自然数（类型 <span class="inlinecode"><span class="id" title="var">nat</span></span>）。
+    下面是一个展示 <span class="inlinecode"><span class="id" title="tactic">ring</span></span> 用法的示例。 
 </div>
 <div class="code">
 
@@ -2356,9 +2331,8 @@
 </div>
 
 <div class="doc">
-若目标蕴含一条与证明语境中已有不等式
-    矛盾的等式，
-    策略 <span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 能证明矛盾。 
+若目标蕴含一条与证明语境中已有不等式相矛盾的等式，
+    策略 <span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 便能直接导出矛盾。 
 </div>
 <div class="code">
 
@@ -2372,9 +2346,9 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 的优势之一是它是非常快的策略。
-    所以，凡它可能有帮助之处，
-    都应当毫不犹豫地调用它。 
+<span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 的一大优势在于执行速度极快。
+    因此，凡是它可能派上用场的地方，
+    都可以毫不犹豫地调用它。 
 </div>
 
 <div class="doc">
@@ -2382,7 +2356,7 @@
 
 <div class="paragraph"> </div>
 
- 我们总结一下可用的主要自动化策略。
+ 我们总结一下可用的主要自动化策略：
 
 <div class="paragraph"> </div>
 
@@ -2394,36 +2368,34 @@
 
 </li>
 <li> <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 还会尝试 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span>，
-
-</li>
-</ul>
-特别是能实例化结论中的存在量化。
+      特别是能实例化结论中的存在量化。
 
 <div class="paragraph"> </div>
 
-<ul class="doclist">
+
+</li>
 <li> <span class="inlinecode"><span class="id" title="tactic">info_auto</span></span>、<span class="inlinecode"><span class="id" title="tactic">info_eauto</span></span>、<span class="inlinecode"><span class="id" title="tactic">debug</span></span> <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">debug</span></span> <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>
-      可用来获取关于证明搜索过程的细节。
+      可用来查看证明搜索过程的详细信息。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">iauto</span></span> 为 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 增加了对否定、合取与析取的支持。
-      然而，它对析取的支持可能使其指数级变慢。
+<li> <span class="inlinecode"><span class="id" title="var">iauto</span></span> 在 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 基础上增加了对否定、合取与析取的支持，
+      但对析取的支持可能导致其指数级变慢。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">jauto</span></span> 为 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 增加了对否定、合取
+<li> <span class="inlinecode"><span class="id" title="var">jauto</span></span> 在 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 基础上增加了对否定、合取
       以及假设开头的存在量化的支持。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 有助于关于等式与不等式的推理。
+<li> <span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 用于处理等式与不等式的推理。
 
 <div class="paragraph"> </div>
 
@@ -2444,40 +2416,38 @@
 
 <div class="paragraph"> </div>
 
-    要恰当地建立自动化，请记住下面几条经验法则：
+    要合理配置自动化，请记住以下经验法则：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> 自动化讲求平衡：自动化太少，
-      证明在改动之下就不够稳健；
-      自动化太多，证明损坏时就很难修复。
+<li> 自动化贵在平衡：自动化太少，
+      证明面对改动时不够稳健；
+      自动化太多，证明失效时又难以修复。
 
 <div class="paragraph"> </div>
 
 
 </li>
 <li> 若一条引理不是目标导向的
-      （即它的某些变量不出现在其结论中），
-      则前提的排序应当使得：
-      证明第一个前提能最大化正确实例化
-      那些不出现在结论中的变量的机会。
+      （即其中某些变量未出现在结论中），
+      则应合理排列前提的顺序，使证明靠前的前提时
+      最有可能将未出现在结论中的变量正确实例化。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> 结论为 <span class="inlinecode"><span class="id" title="var">False</span></span> 的引理
-      只应作为局部提示加入，
-      即作为当前节内的提示。
+<li> 结论为 <span class="inlinecode"><span class="id" title="var">False</span></span> 的引理只应作为局部提示加入，
+      即仅在当前节内生效。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> 传递性引理绝不应考虑作为提示；
-      若传递性推理的自动化确有必要，
-      需要建立一个 <span class="inlinecode"><span class="id" title="keyword">Extern</span></span> <span class="inlinecode"><span class="id" title="keyword">Hint</span></span>。
+<li> 传递性引理绝不应直接作为提示；
+      若确实需要自动化传递性推理，
+      应为其编写一个 <span class="inlinecode"><span class="id" title="keyword">Extern</span></span> <span class="inlinecode"><span class="id" title="keyword">Hint</span></span>。
 
 <div class="paragraph"> </div>
 
@@ -2490,12 +2460,12 @@
 
 <div class="paragraph"> </div>
 
-    掌握自动化这门黑色艺术无疑需要一些投入，
-    但这笔投入会很快得到回报。 
+    掌握自动化这门「黑魔法」无疑需要一定投入，
+    但这笔投入很快就会带来丰厚回报。 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-03&nbsp;20:27&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-05&nbsp;18:50&nbsp;*)</span><br/>
 </div>
 </div>
 

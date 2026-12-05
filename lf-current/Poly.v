@@ -1123,4 +1123,4 @@ Proof. (* 在这里填写 *) Admitted.
 End Church.
 End Exercises.
 
-(* 2026-12-03 20:26 *)
+(* 2026-12-05 18:49 *)
