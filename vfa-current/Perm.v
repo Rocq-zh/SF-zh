@@ -627,4 +627,4 @@ Proof.
     [maybe_swap_correct] will be applied (at a larger scale) in
     the next few chapters. *)
 
-(* 2026-12-05 18:55 *)
+(* 2026-12-06 05:48 *)

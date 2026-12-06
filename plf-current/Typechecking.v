@@ -498,9 +498,9 @@ Fixpoint stepf (t : tm) : option tm :=
   | <{ t1 t2 }> =>
     match stepf t1, stepf t2, t1 with
     | Some t1', _, _ => Some <{ t1' t2 }>
-    (* 否则 [t1] 是正规式 *)
+    (* 否则 [t1] 是正规形式 *)
     | None, Some t2', _ => assert (valuef t1) (Some <{ t1 t2' }>)
-    (* 否则 [t1]、[t2] 是正规式 *)
+    (* 否则 [t1]、[t2] 是正规形式 *)
     | None, None, <{ \x:T, t11 }> =>
       assert (valuef t2) (Some <{ [x:=t2]t11 }>)
     | _, _, _ => None
@@ -510,21 +510,21 @@ Fixpoint stepf (t : tm) : option tm :=
   | <{ succ t1 }> =>
     match stepf t1, t1 with
     | Some t1', _ => Some <{ succ t1' }>
-    (* 否则 [t1] 是正规式 *)
+    (* 否则 [t1] 是正规形式 *)
     | None, tm_const n => Some (tm_const (S n))
     | None, _ => None
     end
   | <{ pred t1 }> =>
     match stepf t1, t1 with
     | Some t1', _ => Some <{ pred t1' }>
-    (* 否则 [t1] 是正规式 *)
+    (* 否则 [t1] 是正规形式 *)
     | None, tm_const n => Some (tm_const (n - 1))
     | _, _ => None
     end
   | <{ t1 * t2 }>  =>
     match stepf t1, stepf t2, t1, t2 with
     | Some t1', _, _, _ => Some <{ t1' * t2 }>
-    (* 否则 [t1] 是正规式 *)
+    (* 否则 [t1] 是正规形式 *)
     | None, Some t2', _, _ =>
       assert (valuef t1) (Some <{ t1 * t2' }>)
     | None, None, tm_const n1, tm_const n2 => Some (tm_const (mult n1 n2))
@@ -533,7 +533,7 @@ Fixpoint stepf (t : tm) : option tm :=
   | <{ if0 guard then t else f }> =>
     match stepf guard, guard with
     | Some guard', _ => Some <{ if0 guard' then t else f }>
-    (* 否则 [guard] 是正规式 *)
+    (* 否则 [guard] 是正规形式 *)
     | None, tm_const 0 => Some t
     | None, tm_const (S _) => Some f
     | _, _ => None
@@ -546,7 +546,7 @@ Fixpoint stepf (t : tm) : option tm :=
   | <{ case t0 of | nil => t1 | x21 :: x22 => t2 }> =>
     match stepf t0, t0 with
     | Some t0', _ => Some <{ case t0' of | nil => t1 | x21 :: x22 => t2 }>
-    (* 否则 [t0] 是正规式 *)
+    (* 否则 [t0] 是正规形式 *)
     | None, <{ nil T }> => Some t1
     | None, <{ vh :: vt }> =>
       assert (valuef vh) (assert (valuef vt)
@@ -634,7 +634,7 @@ Proof.
 
 (** **** 练习： 2 stars，标准，可选 (value_stepf_nf) *)
 (* 接下来为了证明完备性，另一个引理会很有用：
-   每个值都是 [stepf] 的正规式。 *)
+   每个值都是 [stepf] 的正规形式。 *)
 Lemma value_stepf_nf : forall t,
     value t -> stepf t = None.
 Proof.
@@ -665,4 +665,4 @@ Import StepFunction.
 End StlcImpl.
 (** [] *)
 
-(* 2026-12-05 18:50 *)
+(* 2026-12-06 05:44 *)

@@ -1,16 +1,15 @@
 (** * ImpParser: Rocq 中的词法分析与语法分析 *)
 
-(** [Imp.v] 对 Imp 语言的阐述，完全略去了【具体语法|Concrete Syntax】
-    方面的问题：程序员可能写下的 ASCII 字符串，如何翻译成由数据类型
-    [aexp]、[bexp] 和 [com] 定义的【抽象语法树|Abstract Syntax Tree】。
-    本章借助 Rocq 的函数式编程设施，构造一个简单的词法分析器与解析器，
-    以展示故事的其余部分如何补全。 *)
+(** [Imp.v] 对 Imp 语言的阐述完全略去了【具体语法|Concrete Syntax】方面的
+    问题，即如何将程序员写下的 ASCII 字符串翻译成由数据类型 [aexp]、[bexp]
+    和 [com] 定义的【抽象语法树|Abstract Syntax Tree】。本章借助 Rocq 的
+    函数式编程设施，构造一个简单的词法分析器与解析器，展示如何补全故事的
+    其余部分。 *)
 
-(** 并不需要理解这里的全部细节（因此解释相当简短，也没有练习）。
-    要点只是表明这件事做得到。欢迎浏览这些代码：大部分并不太复杂，
-    只是解析器依赖一些「【单子式|Monadic】」编程习语，要辨认清楚可能
-    得费点功夫。不过多数读者大概只想直接翻到最后的示例一节，
-    抓住要点即可。 *)
+(** 这里无需理解全部细节（因此解释相当简短，也没有练习），重点仅在于
+    表明这是可以做到的。欢迎浏览这些代码：大部分并不太复杂，只是解析器依赖
+    一些「【单子式|Monadic】」编程习语，理解起来可能要费些功夫。不过，多数
+    读者大概只想直接翻到文末的「示例」一节，领会要点即可。 *)
 
 Set Warnings "-notation-overridden,-notation-incompatible-prefix".
 From Stdlib Require Import Strings.String.
@@ -33,7 +32,7 @@ Definition isWhite (c : ascii) : bool :=
   orb (orb (n =? 32)   (* 空格 *)
            (n =? 9))   (* 制表符 *)
       (orb (n =? 10)   (* 换行 *)
-           (n =? 13)). (* 回车。 *)
+           (n =? 13)). (* 回车 *)
 
 Notation "x '<=?' y" := (x <=? y)
   (at level 70, no associativity) : nat_scope.
@@ -109,12 +108,12 @@ Example tokenize_ex1 :
 Proof. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** 解析 *)
+(** ** 语法分析 *)
 
 (* ----------------------------------------------------------------- *)
 (** *** 带错误的 option *)
 
-(** 一个带错误信息的 [option] 类型： *)
+(** 带错误信息的 [option] 类型： *)
 
 Inductive optionE (X:Type) : Type :=
   | SomeE (x : X)
@@ -123,7 +122,7 @@ Inductive optionE (X:Type) : Type :=
 Arguments SomeE {X}.
 Arguments NoneE {X}.
 
-(** 一些语法糖，使针对 optionE 编写嵌套的 match 表达式更方便。 *)
+(** 一些语法糖，便于针对 optionE 编写嵌套的 match 表达式。 *)
 
 Notation "' p <- e1 ;; e2"
    := (match e1 with
@@ -160,12 +159,12 @@ Fixpoint many_helper {T} (p : parser T) acc steps xs :=
       many_helper p (t :: acc) steps' xs'
   end.
 
-(** 一个（计步的）解析器，期望零个或多个 [p]： *)
+(** 期望零个或多个 [p] 的（计步）解析器： *)
 
 Definition many {T} (p : parser T) (steps : nat) : parser (list T) :=
   many_helper p [] steps.
 
-(** 一个期望给定记号、后接 [p] 的解析器： *)
+(** 期望给定记号并后接 [p] 的解析器： *)
 
 Definition firstExpect {T} (t : token) (p : parser T)
                      : parser T :=
@@ -178,7 +177,7 @@ Definition firstExpect {T} (t : token) (p : parser T)
               NoneE ("expected '" ++ t ++ "'.")
             end.
 
-(** 一个期望特定记号的解析器： *)
+(** 期望特定记号的解析器： *)
 
 Definition expect (t : token) : parser unit :=
   firstExpect t (fun xs => SomeE (tt, xs)).
@@ -457,4 +456,4 @@ Example eg2 : parse "
       "x" := "z" }>.
 Proof. cbv. reflexivity. Qed.
 
-(* 2026-12-05 18:49 *)
+(* 2026-12-06 05:43 *)

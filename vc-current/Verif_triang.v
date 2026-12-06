@@ -1,16 +1,16 @@
-(** * Verif_triang: 栈函数的一个客户 *)
+(** * Verif_triang: 栈函数的客户 *)
 
-Require VC.Preface. (* 检查 VST 的正确版本 *)
+Require VC.Preface. (* 检查 VST 版本是否正确 *)
 Require Import VST.floyd.proofauto.
 Require Import VST.floyd.library.
 Require Import VC.stack.
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 Definition Vprog : varspecs.  mk_varspecs prog. Defined.
 
-(** 这里有一些函数（在 [stack.c] 中），
+(** 下面是一些位于 [stack.c] 中的函数，
   它们是栈【抽象数据类型|Abstract Data Type】的【客户|Client】。
-  先把数 1,2,...,n 压入栈，再从栈中弹出这些数并求和。
-  这样就计算出第 n 个【三角数|Triangular Number】，
+  程序先把数 1,2,...,n 压入栈，再依次弹出并求和，
+  从而计算出第 n 个【三角数|Triangular Number】，
   即 1+2+...+n = n(n+1)/2。
 
 void push_increasing (struct stack *st, int n) {
@@ -58,9 +58,9 @@ specialize (H 0 1)%nat.
 simpl in H. inversion H.
 Qed.
 
-(** 这恰好说明：如果负数并不存在，那也有必要把它们构造出来！
-  在程序推理中，和许多其他数学分支一样，
-  我们应当使用整数。在 Rocq 中该类型称为 [Z]。 *)
+(** 这恰好说明：若负数本不存在，也有必要将其构造出来！
+  在程序推理中，与许多其他数学分支一样，
+  我们应当使用整数。在 Rocq 中，该类型称为 [Z]。 *)
 Lemma Z_sub_add_ok:
   forall a b : Z, a-b+b=a.
 Proof. intros. lia. Qed.
@@ -71,13 +71,13 @@ Print Z.
 
     但我们通常更愿意对 [Z] 做【抽象】推理，
  使用 Rocq 库中的引理（由 Rocq 开发者
- 从归纳定义证明而来）。
+ 基于该归纳定义证明得出）。
  从该归纳定义自动导出的 [Z] 归纳原理，
- 通常并不是我们想用的那个！ *)
+ 往往并非我们真正想用的！ *)
 
 (** 考虑 [Z] 上的一个递归函数，它把 [5]
    变成列表 [5::4::3::2::1::nil]。
-   在自然数中，这很容易定义： *)
+   在自然数上，这很容易定义： *)
 
 Fixpoint decreasing_nat (n: nat) : list nat :=
  match n with S n' => n :: decreasing_nat n' | O => nil end.
@@ -98,8 +98,8 @@ Fixpoint decreasing_Z1_aux (n: nat) : list Z :=
 Definition decreasing_Z1 (n: Z) : list Z :=
      decreasing_Z1_aux (Z.to_nat n).
 
-(** 这可行，但做证明时频繁在 [Z] 与 [nat] 之间转换很别扭。
-    我们想尽量留在整数中。于是还有另一种办法： *)
+(** 这种方法固然可行，但在做证明时频繁在 [Z] 与 [nat] 之间转换很别扭。
+    若有可能，我们希望尽量保持在整数范围内。于是还有另一种办法： *)
 
 Check Z_gt_dec. (*   : forall x y : Z, {x > y} + {~ x > y} *)
 
@@ -108,9 +108,9 @@ Function decreasing (n: Z) {measure Z.to_nat n}:=
 Proof.
 (** 定义 [Function] 时必须提供一个 [measure]，
     即从参数类型（本例为 [Z]）到自然数的函数。
-    还必须证明：函数体内每次递归调用都使该度量减小。
+    同时还须证明：函数体内每次递归调用都会使该度量减小。
     本例只有一个递归调用，所以只有一条
-    【证明义务|Proof Obligation】：表明若 [n>0] 则
+    【证明义务|Proof Obligation】：表明若 [n>0]，则
     [Z.to_nat (n-1) < Z.to_nat n]。  *)
 lia.
 Defined.  (* 请用 [Defined] 而非 [Qed] 来结束你的 [Function]
@@ -119,7 +119,7 @@ Defined.  (* 请用 [Defined] 而非 [Qed] 来结束你的 [Function]
 (** **** 练习： 2 stars，标准 (Zinduction)
 
     Rocq 对 [Z] 的标准归纳原理通常不是我们想要的，
-    所以让我们定义一个更自然的归纳模式： *)
+    因此不妨定义一个更自然的归纳模式： *)
 Lemma Zinduction: forall  (P: Z -> Prop),
   P 0 ->
   (forall i, 0 < i -> P (i-1) -> P i) ->
@@ -157,16 +157,16 @@ Proof.
 (** 我们不展开 [decreasing]，而是使用 Rocq 为该 [Function]
    自动定义的等式。试试命令 [Search decreasing.]，
    看看 Rocq 为这个新 [Function] 定义了哪些推理原理。
-   我们将用到这一个： *)
+   我们要用到下面这一条： *)
 Check decreasing_equation.
 
     rewrite decreasing_equation.
 
-(** 在本引理的证明中，你可能会发现 [ring_simplify]
-    策略有用。可在 Rocq 参考手册中阅读相关内容。
-    基本上，它接受含乘法与加法的公式并将其化简。
-    但不用 [ring_simplify] 也行，只需用关于 [Z.add]
-    与 [Z.mul] 的引理做普通改写。 *)
+(** 在本引理的证明中，[ring_simplify] 策略可能会派上用场，
+    相关说明可查阅 Rocq 参考手册。
+    简而言之，它能化简包含乘法与加法的公式。
+    不过不用 [ring_simplify] 也行，只用 [Z.add] 与 [Z.mul]
+    的相关引理做普通改写同样可以完成。 *)
 (* 在这里填写 *) Admitted.
 
 Lemma add_list_decreasing_eq: forall n,
@@ -184,7 +184,7 @@ Proof.
     我们在此重复 Verif_stack.v 中的一些内容。
    通常我们会把 .c 文件拆成单独的模块，
    并在各模块中做【可验证 C|Verifiable C】证明；
-   本例则省去这些模块。
+   但在本例中我们省略了模块拆分。
    直接跳到「Verif_stack.v 中重复内容到此结束」即可。 *)
 
 (** 【分离逻辑|Separation Logic】中链表的规约 *)
@@ -271,8 +271,8 @@ Definition pop_spec : ident * funspec :=
 (* ================================================================= *)
 (** ** 栈客户函数的规约 *)
 
-(** 花几分钟研究这些函数规约，并与 stack.c 的实现对照，
-  直到你明白它们为何可能是恰当的
+(** 花几分钟研读这些函数规约，并与 stack.c 中的实现对照，
+  直到你理解为何它们可能是恰当的
   【函数规约|Function Specification】。  *)
 
 Definition push_increasing_spec :=
@@ -306,7 +306,7 @@ Definition main_spec :=
  POST [ tint ]
    PROP( ) RETURN (Vint (Int.repr 55)) SEP( TT ).
 
-(** 把所有函数规约放在一起 *)
+(** 将所有函数规约汇总在一起 *)
 
 Definition Gprog : funspecs :=
         ltac:(with_library prog [
@@ -344,25 +344,25 @@ Lemma add_list_sublist_bounds:
   0 <= add_list il <= K ->
   0 <= add_list (sublist lo hi il) <= K.
 Proof.
-(** 提示：你不需要归纳。有用的引理有 [sublist_same、
-  sublist_split、add_list_nonneg、add_list_app、Forall_sublist]，
-  并用 [hint] 策略了解 [list_solve] 策略何时会有用。 *)
+(** 提示：此处无需归纳。可能会用到的引理有 [sublist_same]、
+  [sublist_split]、[add_list_nonneg]、[add_list_app] 和 [Forall_sublist]；
+  此外，可以用 [hint] 策略来了解何时适合使用 [list_solve] 策略。 *)
 (* 在这里填写 *) Admitted.
 (** [] *)
 
 (** **** 练习： 3 stars，标准 (add_another)
 
-    假设有一个整数列表 [il]，[il = [5;4;3;2;1]]，
+    假设有一个整数列表 [il]，令 [il = [5;4;3;2;1]]，
    其中 [Znth 0 il = 5]、[Znth 4 il = 1]、[Zlength il = 5]，
-   我们想把它们全加起来：5+4+3+2+1=15。
-  假设已经加了前 [i] 个（比如取 [i=2]），
-  即 5+4=9。现在要再加下一个，即第 [i] 个，
-  也就是要计算 [9+3]。怎么知道这不会溢出
-  C 有符号整数算术的范围？
+   我们想把它们全部加起来：5+4+3+2+1=15。
+  假设已经累加了前 [i] 个元素（例如取 [i=2]），
+  得到 5+4=9，现在要加上下一个元素（即第 [i] 个），
+  也就是计算 [9+3]。我们如何确信这不会超出
+  C 语言有符号整数算术的范围？
 
-  证明思路如下：列表中每个元素都非负；整个列表的和
-  不超过 Int.max_signed；而非负列表的任何子列表之和
-  都小于等于整表之和。 *)
+  证明思路如下：列表中的每个元素都非负，整张列表之和
+  不超过 Int.max_signed，而全非负列表的任意子列表之和
+  均小于等于整表之和。 *)
 
 Lemma add_another:
  forall il,
@@ -398,8 +398,8 @@ Check Int.signed_repr.
 (*   :   forall z : Z,   Int.min_signed <= z <= Int.max_signed ->
                      Int.signed (Int.repr z) = z. *)
 rewrite Int.signed_repr by rep_lia.
-(** [rep_lia] 就像 [lia]，但它还知道表示相关常量
-    （如 Int.min_signed）的数值。 *)
+(** [rep_lia] 与 [lia] 类似，但它还知道与数值表示相关的常量
+    （如 Int.min_signed）的具体取值。 *)
 rewrite Int.signed_repr by rep_lia.
 
 rewrite (sublist_split 0 i (i+1)) in H4 by list_solve.
@@ -425,45 +425,45 @@ forward_while (EX i:Z,
    SEP (stack (sublist i (Zlength il) il) st; mem_mgr gv)).
 + (* 证明前置条件蕴含循环不变式 *)
 (* 在这里填写 *) admit.
-+ (* 「检查表达式」：证明循环测试可求值 *)
++ (* 「对表达式做类型检查」：证明循环条件可求值 *)
 entailer!.
 + (* 证明循环体保持循环不变式 *)
 forward_call (st, Znth i il, sublist (i+1) (Zlength il) il, gv).
- (** 这个 [forward_call] 没能完全确定函数调用的【框架|Frame】。
-   它无法把
+ (** 这里的 [forward_call] 未能完全确定函数调用的【框架|Frame】，
+   也就是说，它无法将
    [stack (sublist i (Zlength il) il) st] 与
 
     stack (Znth i il :: sublist (i + 1) (Zlength il) il) st.
 
-   匹配起来。需要你帮忙：用 [sublist_split、sublist_len_1]
-   改写，证明
+   匹配起来。需要你出手相助：用 [sublist_split] 和 [sublist_len_1]
+   做几次改写，证明
 
   sublist i (Zlength il) il = Znth i il :: sublist (i+1) (Zlength il) il.
 
-   把目标改写成
+   将目标改写为
 
    stack (Znth i il :: sublist (i + 1) (Zlength il) il) st
    |-- stack (Znth i il :: sublist (i + 1) (Zlength il) il) st * fold_right_sepcon Frame
 
-   之后，只需做 [cancel]。  *)
+   之后，直接执行 [cancel] 即可。  *)
 (* 在这里填写 *) admit.
-(** 现在我们准备好对 C 语句 [ _s = _s + _t; ] 做 [forward] 了 *)
+(** 现在我们可以对 C 语句 [ _s = _s + _t; ] 执行 [forward] 了。 *)
 Fail forward.
-(** 哎呀！我们无法对 [ _s = _s + _t; ] 做 [forward]，
+(** 哎呀！无法对 [ _s = _s + _t; ] 执行 [forward]，
     因为我们在【循环不变式|Loop Invariant】中忘了提到 [temp _s]！
-    是时候从头再来了。
+    只好从头再来了。
 
     顺带一提，走到语句 [ _s = _s + _t ] 时，
     [forward] 会要求你证明一个子目标，
-    那里正可以用引理 [add_another]。 *)
+    正好可以派上引理 [add_another]。 *)
 Abort.
 
-(** 把上面失败的证明粘贴进本引理，
-   但要调整循环不变式：为 [_s] 添加一条 LOCAL 断言。 *)
+(** 把上面失败的证明粘贴到本引理中，
+   并调整循环不变式，为 [_s] 添加一条 LOCAL 断言。 *)
 Lemma body_pop_and_add: semax_body Vprog Gprog f_pop_and_add pop_and_add_spec.
 Proof.
-(** 提示：为 [temp _s ???] 选择循环不变式时，
-    要设法让你能用上引理 add_another。 *)
+(** 提示：为 [temp _s ???] 编写循环不变式时，
+    要确保能够用上引理 add_another。 *)
 (* 在这里填写 *) Admitted.
 (** [] *)
 
@@ -474,16 +474,16 @@ start_function.
 (** 我们假定 [triang.c] 与某个 malloc/free 实现链接在一起。
     该假定由公理 [create_mem_mgr] 表达，
     可在这里用 [sep_apply] 引入它。
-    另一方面，若要一个包含库的完整验证系统，
-    就不该导入 [floyd.library]，
-    而要实际链接一个 malloc/free 实现。
-    但那超出了本章的范围。 *)
+    另一方面，若要构建包含库在内的完整已验证系统，
+    则不应导入 [floyd.library]，
+    而应实际链接一个 malloc/free 实现，
+    不过这超出了本章的范围。 *)
 sep_apply (create_mem_mgr gv).
-(** 你可以看到，这产生了 SEP 合取项 [mem_mgr gv]，
-    它可用于满足 [newstack]、[push]、[pop] 等的前置条件。
+(** 可以看到，这会产生 SEP 合取项 [mem_mgr gv]，
+    可用于满足 [newstack]、[push]、[pop] 等函数的前置条件。
     现在你可以完成这个证明了。  *)
 
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-12-05 18:57 *)
+(* 2026-12-06 05:50 *)

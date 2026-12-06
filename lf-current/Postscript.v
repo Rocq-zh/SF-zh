@@ -35,44 +35,44 @@
 (** * 展望 *)
 
 (** 若前面的内容激起了你的兴趣，《软件基础》系列后续各卷还有不少
-    可供进一步阅读的选择。其中一些读完《逻辑基础》后即可上手，
-    另一些则需要第二卷《编程语言基础》中的若干章。每卷的前言章
-    都会说明先修要求。 *)
+    进阶读物可供选择。其中一些读完《逻辑基础》后即可上手，另一些
+    则需先读第二卷《编程语言基础》的若干章。每卷前言都会详细说明
+    先修要求。 *)
 
 (* ################################################################# *)
 (** * 资源 *)
 
-(** 下面还有一些可以深入了解相关内容的好去处……
+(** 下面还有一些深入学习的好去处……
 
        - 本书还包含一些可选章节，涵盖你或许用得上的主题。查看
          目录 与
          章节依赖图 即可找到它们。
 
-       - 关于 Rocq 的问题，Stack Overflow 上的 [#coq] 区域
+       - 若遇到 Rocq 相关问题，Stack Overflow 上的 [#coq] 版块
          ({https://stackoverflow.com/questions/tagged/coq})
-         是极好的社区资源。
+         是极佳的社区资源。
 
-       - 几本很棒的函数式编程书：
+       - 几本优秀的函数式编程书籍：
             - Learn You a Haskell for Great Good, by Miran Lipovaca
               [Lipovaca 2011] (in Bib.v).
             - Real World Haskell, by Bryan O'Sullivan, John Goerzen,
               and Don Stewart [O'Sullivan 2008] (in Bib.v)
             - ……以及 Haskell、OCaml、Scheme、Racket、Scala、F sharp
-              等许多其他优秀书籍。
+              等语言的许多其他优秀书籍。
 
-       - Rocq 的进一步资源：
+       - 更多 Rocq 学习资源：
            - Certified Programming with Dependent Types, by Adam
              Chlipala [Chlipala 2013] (in Bib.v).
            - Interactive Theorem Proving and Program Development:
              Coq'Art: The Calculus of Inductive Constructions, by Yves
              Bertot and Pierre Casteran [Bertot 2004] (in Bib.v).
 
-       - 若你对形式化验证在关键软件上的现实应用感兴趣，
-         见《编程语言基础》的后记章。
+       - 若你对形式化验证在关键软件中的实际应用感兴趣，
+         可参阅《编程语言基础》的后记。
 
-       - 关于 Rocq 在构建经验证系统方面的应用，2017 DeepSpec 暑期学校的
+       - 关于 Rocq 在构建经验证系统中的应用，2017 年 DeepSpec 暑期学校的
          讲座与课程材料是很好的资源。
          {https://deepspec.org/event/dsss17/index.html}
 *)
 
-(* 2026-12-05 18:49 *)
+(* 2026-12-06 05:43 *)

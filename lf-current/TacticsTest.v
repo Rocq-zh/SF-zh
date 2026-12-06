@@ -270,4 +270,4 @@ idtac "---------- existsb_existsb' ---------".
 Print Assumptions existsb_existsb'.
 Abort.
 
-(* 2026-12-05 18:49 *)
+(* 2026-12-06 05:43 *)

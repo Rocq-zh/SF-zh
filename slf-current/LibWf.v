@@ -596,4 +596,4 @@ Proof using.
   induction 1; eauto using Acc_inv.
 Qed.
 
-(* 2026-12-05 18:53 *)
+(* 2026-12-06 05:46 *)

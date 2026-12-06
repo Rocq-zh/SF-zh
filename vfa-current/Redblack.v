@@ -835,4 +835,4 @@ On the same machine that prints,
     - Red-black trees are about as fast on consecutive insertions as
       on random. *)
 
-(* 2026-12-05 18:55 *)
+(* 2026-12-06 05:48 *)

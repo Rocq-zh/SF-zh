@@ -1424,4 +1424,4 @@ Proof using. (* 在这里填写 *) Admitted.
     predicates are directly inspired from those introduced in the Ynot project
     [Chlipala et al 2009] (in Bib.v). See chapter [Bib] for references. *)
 
-(* 2026-12-05 18:53 *)
+(* 2026-12-06 05:46 *)

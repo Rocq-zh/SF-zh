@@ -252,4 +252,4 @@ idtac "---------- compiler_is_correct ---------".
 Print Assumptions compiler_is_correct.
 Abort.
 
-(* 2026-12-05 18:51 *)
+(* 2026-12-06 05:44 *)

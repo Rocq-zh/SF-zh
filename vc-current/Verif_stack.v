@@ -1,6 +1,6 @@
 (** * Verif_stack: 用链表实现的栈抽象数据类型 *)
 
-(** 这里是一个小程序 [stack.c]
+(** 下面是一个 C 小程序 [stack.c]：
 
     #include <stddef.h>
 
@@ -47,32 +47,31 @@
  该程序实现了一个栈【抽象数据类型|Abstract Data Type】（ADT）。
  - 创建新栈：[st = newstack();]
  - 将整数 [i] 压入栈：[push(st,i);]
- - 从栈弹出：[i=pop(st);]
+ - 从栈中弹出：[i=pop(st);]
 
- 该栈实现为一个头节点（[struct stack]），
- 指向由 cons 单元组成的链表（[struct cons]）。 *)
+ 该栈由一个头节点（[struct stack]）实现，
+ 指向由 cons 单元（[struct cons]）组成的链表。 *)
 
 (* ================================================================= *)
 (** ** 我们来验证吧！ *)
 
-Require VC.Preface. (* 检查 VST 的正确版本 *)
+Require VC.Preface. (* 检查 VST 版本是否正确 *)
 Require Import VST.floyd.proofauto.
 Require Import VST.floyd.library.
 Require Import VC.stack.
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 Definition Vprog : varspecs.  mk_varspecs prog. Defined.
-Require Import VC.hints.  (* 为本教程导入特殊提示。 *)
+Require Import VC.hints.  (* 导入本教程专用提示。 *)
 
 (* ================================================================= *)
 (** ** Malloc 与 free *)
 
-(** 当你使用 C 的 malloc/free 库时，你写 [p=malloc(n);]
-  以获得指向 [n] 字节块的指针 [p]；用完该块之后，
-  你调用 [free(p)] 释放它。
-  [free] 函数怎么知道要释放多少字节？
+(** 使用 C 的 malloc/free 库时，通过 [p=malloc(n);] 获取指向 [n] 字节内存块的指针 [p]；
+  用完该内存块后，调用 [free(p)] 将其释放。
+  [free] 函数如何知道要释放多少字节？
 
-  答案是：malloc/free 库在地址 [p] 之前
-  放了一个额外的「头」字段。你实际得到的是：
+  答案是：malloc/free 库会在地址 [p] 之前放置一个额外的「头部」字段，
+  实际得到的布局如下：
 
       +-----------+
       | header    |
@@ -86,22 +85,20 @@ Require Import VC.hints.  (* 为本教程导入特殊提示。 *)
 
   本例中 [header=3]。
 
-  在【分离逻辑|Separation Logic】中，我们可以把它描述为
+  在【分离逻辑|Separation Logic】中，我们可以将其描述为
   - [malloc_token Ews p * data_at Ews (Tstruct _mystruct noattr) (zero,one,two) p]
-  其中 [malloc_token Ews p] 描述这幅图：
+  其中 [malloc_token Ews p] 描述下图：
 
       +-----------+
       | header    |
       +-----------+
   p-->
 
-  当然，malloc/free 库可以有别的方式「记住」[p]
-  所指向的大小。所以它对 [malloc_token] 的表示
-  【不一定】 是偏移 -1 处的一个字。
-  因此，malloc/free 库的【客户|Client】把 [malloc_token]
-  当作一个【抽象谓词|Abstract Predicate】。
-  下面是 malloc 与 free 的
-  【函数规约|Function Specification】，大致如下： *)
+  当然，malloc/free 库也可能采用其他方式「记住」[p] 所指向内存块的大小，
+  因此它对 [malloc_token] 的表示【不一定】是偏移 -1 处的一个字。
+  正因如此，malloc/free 库的【客户|Client】将 [malloc_token]
+  视作一个【抽象谓词|Abstract Predicate】。
+  malloc 与 free 的【函数规约|Function Specification】大致如下： *)
 
 Definition malloc_spec_example  :=
  DECLARE _malloc
@@ -129,17 +126,16 @@ Definition free_spec_example :=
  POST [ Tvoid ]
      PROP () RETURN () SEP (mem_mgr gv).
 
-(** 如果你的源程序写 [malloc(sizeof(t))]，你的 [forward_call]
-    应当（作为 WITH-见证）提供 C 类型 [t]。
-    Malloc 可以选择返回 NULL，此时后置条件的 SEP 部分
-    是 [emp]。它也可能返回一个指针，此时你得到
-    [data_at_ Ews t p]，还白得一个 [malloc_token Ews t p]。
-    但别把那个 [malloc_token] 弄丢！
-    稍后释放该对象时，你要把它交给 [free] 函数。
+(** 若源程序调用 [malloc(sizeof(t))]，则 [forward_call]
+    应当提供 C 类型 [t] 作为 WITH 见证。
+    malloc 可能返回 NULL，此时后置条件的 SEP 部分为 [emp]；
+    也可能返回一个指针，此时除了 [data_at_ Ews t p]，
+    还会附带获得一个 [malloc_token Ews t p]。但切勿弄丢这个 [malloc_token]！
+    稍后释放该对象时，需要将其传给 [free] 函数。
 
-    SEP 谓词 [data_at_ Ews t p] 是类型 [t] 的一个 【未初始化】
-    结构体。它等价于 [data_at Ews t (default_val t) p]。
-    [default_val] 基本上是充满 [Vundef] 值的结构体或数组。 *)
+    SEP 谓词 [data_at_ Ews t p] 表示类型为 [t] 的【未初始化】结构体，
+    它等价于 [data_at Ews t (default_val t) p]。
+    [default_val] 基本上是一个填满 [Vundef] 值的结构体或数组。 *)
 
 (* ================================================================= *)
 (** ** 链表的规约
@@ -155,26 +151,25 @@ Fixpoint listrep (il: list Z) (p: val) : mpred :=
  | nil => !! (p = nullval) && emp
  end.
 
-(** 对用户定义的分离谓词，若像下面这样禁用自动简化，
-  证明自动化会更有效： *)
+(** 对于用户定义的分离谓词，若像下面这样禁用自动简化，
+  证明自动化的效果会更好： *)
 Arguments listrep il p : simpl never.
 
-(** 照例，我们应当填充提示数据库
-    [saturate_local] 与 [valid_pointer] *)
+(** 照例，我们应当填充 [saturate_local] 与 [valid_pointer] 提示数据库。 *)
 
 (** **** 练习： 1 star，标准 (stack_listrep_properties) *)
 Lemma listrep_local_prop: forall il p, listrep il p |--
         !! (is_pointer_or_null p  /\ (p=nullval <-> il=nil)).
-(** 看看还记不记得怎么证明；也可以再翻翻
-  [Verif_reverse]，看它是怎么做的。 *)
+(** 试着回想一下如何证明；也可以再翻看
+  [Verif_reverse] 中的做法。 *)
 (* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_local_prop : saturate_local.
 
 Lemma listrep_valid_pointer:
   forall il p,
    listrep il p |-- valid_pointer p.
-(** 看看还记不记得怎么证明；也可以再翻翻
-  [Verif_reverse]，看它是怎么做的。 *)
+(** 试着回想一下如何证明；也可以再翻看
+  [Verif_reverse] 中的做法。 *)
 (* 在这里填写 *) Admitted.
 #[export] Hint Resolve listrep_valid_pointer : valid_pointer.
 (** [] *)
@@ -191,8 +186,8 @@ Lemma listrep_valid_pointer:
       +-----------+       +---------
 
  栈对象 [p] 指向一个头节点，该节点有一个字段 [top]
- （外加一个 malloc 令牌）；[top] 字段的 【内容】
- 是指向某条链表的指针 [q]。 *)
+ （外加一个 malloc 令牌）；[top] 字段的【内容】
+ 是指向某链表的指针 [q]。 *)
 
 Definition stack (il: list Z) (p: val) :=
  EX q: val,
@@ -245,7 +240,7 @@ Definition pop_spec : ident * funspec :=
  POST [ tint ]
     PROP ( ) RETURN (Vint (Int.repr i)) SEP (stack il p; mem_mgr gv).
 
-(** 把所有函数规约放在一起： *)
+(** 将所有函数规约汇总如下： *)
 
 Definition Gprog : funspecs :=
         ltac:(with_library prog [
@@ -255,27 +250,24 @@ Definition Gprog : funspecs :=
 (* ================================================================= *)
 (** ** 函数体的证明 *)
 
-(** 一种【抽象数据类型】（ADT）是带有【表示|Representation】
+(** 【抽象数据类型】（ADT）是附带【表示|Representation】
   和一组【操作|Operation】的类型。
-  ADT 的客户永远看不到表示，只调用操作。
-  操作的实现则要直接操纵表示。
+  ADT 的客户永远看不到其底层表示，只能调用这些操作；
+  而操作的实现则需要直接操纵该表示。
 
-  本例中 [stack] 就是我们的 ADT。
-  操作是 [newstack]、[push] 与 [pop]。
-  客户只看到 [stack il p]，
-  其中 [il] 是客户压入栈的值的列表，
+  本例中 [stack] 就是我们的 ADT，操作为 [newstack]、[push] 与 [pop]。
+  客户只能看到 [stack il p]，其中 [il] 是客户压入栈的值列表，
   [p] 是客户的「句柄」，即栈表示的地址。
-  客户并不知道抽象列表 [il]
-  在 C 数据结构中用单链表、双链表、数组
-  还是其他数据结构表示。
-  客户 【绝不展开】 定义 [stack]。
+  客户并不知道抽象列表 [il] 在 C 语言中
+  是用单链表、双链表、数组还是其他数据结构表示的。
+  客户【绝不展开】[stack] 的定义。
 
-  操作 [newstack, push, pop] 用 C 实现，
+  [newstack, push, pop] 这些操作用 C 实现，
   （本例中）直接操纵一条单链表。
-  证明它们的正确性需要知道表示。因此，
+  证明其正确性需要了解内部表示。因此：
 
-  提示：在 [body_pop]、[body_push] 与 [body_newstack] 的
-  开头，你首先应当做的是 [unfold stack in *]。 *)
+  提示：在 [body_pop]、[body_push] 与 [body_newstack] 的开头，
+  首先应当执行 [unfold stack in *]。 *)
 
 (** **** 练习： 2 stars，标准 (body_pop) *)
 Lemma body_pop: semax_body Vprog Gprog f_pop pop_spec.
@@ -299,4 +291,4 @@ start_function.
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-12-05 18:57 *)
+(* 2026-12-06 05:50 *)

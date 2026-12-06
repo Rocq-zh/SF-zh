@@ -437,4 +437,4 @@ Ltac var_neq :=
 #[global]
 Hint Extern 1 (?x <> ?y) => var_neq.
 
-(* 2026-12-05 18:53 *)
+(* 2026-12-06 05:46 *)

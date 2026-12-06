@@ -1,9 +1,9 @@
 (** * Hashfun: 哈希表的函数模型 *)
 
-(** 这个 C 程序 [hash.c] 实现了一个带
+(** 这个 C 程序 [hash.c] 实现了一个采用
    【链地址法|External Chaining】的【哈希表|Hash Table】。
-   关于哈希表的介绍见
-   {https://www.cs.princeton.edu/~appel/HashTables.pdf}
+   关于哈希表的介绍，参见
+   {https://www.cs.princeton.edu/~appel/HashTables.pdf}。
 
     /* First, access a few standard-library functions */
     #include <stddef.h>
@@ -110,14 +110,12 @@
 (* ================================================================= *)
 (** ** 一个函数模型 *)
 
-(** 在证明 C 程序正确之前，先写一个函数程序，
- 尽量紧密地刻画它的行为。
-
- 这个函数程序没有 C 程序那么快：取列表第 n 个
- 元素要线性时间，每次访问并非（平均）常数时间；
- 而 C 程序能以常数时间下标访问数组。
- 不过我们并不在意函数程序的执行时间，
- 只把它当作 C 程序的模型。 *)
+(** 在证明 C 程序的正确性之前，我们先编写一个函数式程序，
+ 尽量贴近地刻画它的行为。这个函数式程序不像 C 程序那样
+ 每次访问只需（平均）常数时间，因为取列表第 n 个元素需要
+ 线性时间，而 C 程序可以在常数时间内通过下标访问数组。
+ 不过我们并不在意函数式程序的执行时间，只要求它能用作
+ C 程序规约的模型。 *)
 
 Require Import VST.floyd.functional_base.
 
@@ -197,8 +195,8 @@ Proof.
 Lemma Int_repr_eq_mod:
    forall a,  Int.repr (a mod Int.modulus) = Int.repr a.
 Proof.
-Print Int.eqm.  (* 这是关于如何证明该引理的提示 *)
-Search Int.eqm. (* 这是关于如何证明该引理的提示 *)
+Print Int.eqm.  (* 这是证明该引理的提示 *)
+Search Int.eqm. (* 这是证明该引理的提示 *)
 (* 在这里填写 *) Admitted.
 
 (** 在 [hashfun_aux_snoc] 的证明中使用 [Int_repr_eq_mod]。 *)
@@ -225,14 +223,14 @@ Proof.
 (* ================================================================= *)
 (** ** 函数模型满足高层规约 *)
 
-(** 哈希表要实现的，是一个从键到值的
-  【有限映射|Finite Mapping】（有限函数）。
+(** 哈希表的用途是实现从键到值的
+  【有限映射|Finite Mapping】（即有限函数）。
   我们声称，函数模型
   （[empty_table, hashtable_get, hashtable_incr]）
-  正确实现了有限函数这个【抽象数据类型|Abstract Data Type】
-  上的相应运算。
+  正确实现了有限函数这一【抽象数据类型|Abstract Data Type】
+  上的相应操作。
 
-  下面用一个 Module Type 把这个断言形式化： *)
+  下面通过定义一个 Module Type 将这一陈述形式化： *)
 
 Module Type COUNT_TABLE.
  Parameter table: Type.
@@ -277,17 +275,16 @@ End FunTable.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** 演示哈希表实现 COUNT_TABLE *)
+(** *** 证明哈希表实现了 COUNT_TABLE *)
 
 (** **** 练习： 3 stars，标准 (IntHashTable)
 
-     现在用哈希表做一个「快速」实现。
-  「快速」要打引号：与指令式实现不同，
-  纯函数式实现取第 i 个【桶|Bucket】是线性时间，
-  而非常数时间。[Znth i al] 的耗时与 [i] 成正比。
-  这没关系。我们并不把 [hashtable_get] 与
-  [hashtable_incr] 当成真正的实现；
-  它们只是 C 中快速实现的【函数模型】。 *)
+    现在我们用哈希表构造一个「快速」实现。之所以把「快速」
+  加上引号，是因为与指令式实现不同，纯函数式实现选取第 i 个
+  【桶|Bucket】需要线性时间，而非常数时间，即 [Znth i al] 的
+  耗时与 [i] 成正比。但这并不成问题，因为我们并未将
+  [hashtable_get] 与 [hashtable_incr] 用作真正的实现，
+  它们只是 C 语言中快速实现的【函数模型】。 *)
 
 Module IntHashTable <: COUNT_TABLE.
  Definition hashtable_invariant (cts: hashtable_contents) : Prop :=
@@ -329,4 +326,4 @@ Proof.
 
 End IntHashTable.
 
-(* 2026-12-05 18:57 *)
+(* 2026-12-06 05:50 *)

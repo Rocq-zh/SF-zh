@@ -46,13 +46,13 @@
 </div>
 
 <div class="doc">
-到目前为止，我们用到的还只是 Rocq 策略设施中手工的那部分。
-    本章将更深入地了解 Rocq 若干强大的自动化特性：借助 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 策略
-    进行的【证明搜索|Proof Search】，借助 <span class="inlinecode"><span class="id" title="keyword">Ltac</span></span> 假设匹配机制进行的
+到目前为止，我们只用到了 Rocq 策略设施中的手工部分。
+    本章将更深入地了解 Rocq 若干强大的自动化特性：通过 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 策略
+    进行【证明搜索|Proof Search】，通过 <span class="inlinecode"><span class="id" title="keyword">Ltac</span></span> 假设匹配机制实现
     自动【正向推理|Forward Reasoning】，以及用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>
     推迟【存在性变量|Existential Variable】的实例化。
     把这些特性与 Ltac 的脚本设施结合起来，能让某些证明短得惊人！
-    用得恰当，它们还能让证明更易维护，也更能经受底层定义的改动。
+    若使用得当，它们还能让证明更易维护，在底层定义改动时也更加稳健。
     对 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 更深入的讨论见《编程语言基础》中的
     <span class="inlinecode"><span class="id" title="var">UseAuto</span></span> 一章。
 
@@ -64,7 +64,7 @@
 
 <div class="paragraph"> </div>
 
-    不过我们先从 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 策略讲起。下面这个证明与 <a href="Imp.html"><span class="inlineref">Imp</span></a> 章中的
+    不过我们先从 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 策略讲起。下面这个证明与 <a href="Imp.html"><span class="inlineref">Imp</span></a> 一章中的
     证明几乎相同，只有几处小改动。我们将分几个阶段简化它。 
 </div>
 <div class="code">
@@ -125,7 +125,7 @@
 
 <div class="doc">
 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 策略试图把我们从这种苦差事中解放出来，
-    它搜索一串最终能证明目标的应用： 
+    自动搜索一连串最终能证明目标的应用： 
 </div>
 <div class="code">
 
@@ -167,21 +167,21 @@
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> 若 <span class="inlinecode"><span class="id" title="tactic">assumption</span></span> 能关闭目标，就完成了。
+<li> 若 <span class="inlinecode"><span class="id" title="tactic">assumption</span></span> 能关闭目标，则搜索结束。
 
 <div class="paragraph"> </div>
 
 
 </li>
 <li> 若目标是蕴含（<span class="inlinecode">→</span>）或全称量词（<span class="inlinecode"><span class="id" title="keyword">∀</span></span>），
-      调用 <span class="inlinecode"><span class="id" title="tactic">intro</span></span>（<span class="inlinecode"><span class="id" title="tactic">intros</span></span> 的一元版本），对新目标继续。
+      调用 <span class="inlinecode"><span class="id" title="tactic">intro</span></span> 策略（<span class="inlinecode"><span class="id" title="tactic">intros</span></span> 的单参数版本），再对新目标继续搜索。
 
 <div class="paragraph"> </div>
 
 
 </li>
 <li> 否则，应用一个结论能与目标统一的假设，再对新的子目标递归。
-      若某个子目标关不掉，就回溯，改试其他与目标统一的假设。
+      若某个子目标无法关闭，则回溯并改试其他与目标统一的假设。
 
 </li>
 </ul>
@@ -199,9 +199,9 @@
 <div class="code">
 
 <span class="id" title="keyword">Example</span> <a id="auto_algorithm" class="idref" href="#auto_algorithm"><span class="id" title="definition">auto_algorithm</span></a> : <span class="id" title="keyword">∀</span> (<a id="P:17" class="idref" href="#P:17"><span class="id" title="binder">P</span></a> <a id="Q:18" class="idref" href="#Q:18"><span class="id" title="binder">Q</span></a> <a id="R:19" class="idref" href="#R:19"><span class="id" title="binder">R</span></a>: <span class="id" title="keyword">Prop</span>),<br/>
-&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">(</span></a><a class="idref" href="Auto.html#Q:18"><span class="id" title="variable">Q</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Auto.html#R:19"><span class="id" title="variable">R</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="comment">(*&nbsp;HQR&nbsp;:&nbsp;requires&nbsp;<span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;--&nbsp;dead&nbsp;end&nbsp;*)</span><br/>
-&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">((</span></a><a class="idref" href="Auto.html#P:17"><span class="id" title="variable">P</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Auto.html#P:17"><span class="id" title="variable">P</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Auto.html#R:19"><span class="id" title="variable">R</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="comment">(*&nbsp;HPPR&nbsp;:&nbsp;requires&nbsp;<span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span>&nbsp;--&nbsp;proved&nbsp;by&nbsp;<span class="inlinecode"><span class="id" title="tactic">intro</span></span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="tactic">assumption</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">(</span></a><a class="idref" href="Auto.html#Q:18"><span class="id" title="variable">Q</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Auto.html#R:19"><span class="id" title="variable">R</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="comment">(*&nbsp;HQR&nbsp;:&nbsp;需要&nbsp;<span class="inlinecode"><span class="id" title="var">Q</span></span>，死胡同&nbsp;*)</span><br/>
+&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">((</span></a><a class="idref" href="Auto.html#P:17"><span class="id" title="variable">P</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Auto.html#P:17"><span class="id" title="variable">P</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Auto.html#R:19"><span class="id" title="variable">R</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="comment">(*&nbsp;HPPR&nbsp;:&nbsp;需要&nbsp;<span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">P</span></span>，可由&nbsp;<span class="inlinecode"><span class="id" title="tactic">intro</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与&nbsp;<span class="inlinecode"><span class="id" title="tactic">assumption</span></span>&nbsp;证明&nbsp;*)</span><br/>
 &nbsp;&nbsp;<a class="idref" href="Auto.html#R:19"><span class="id" title="variable">R</span></a>.<br/>
 <span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">P</span> <span class="id" title="var">Q</span> <span class="id" title="var">R</span> <span class="id" title="var">HQR</span> <span class="id" title="var">HPPR</span>. <span class="id" title="tactic">debug</span> <span class="id" title="tactic">auto</span>. <span class="id" title="keyword">Qed</span>.<br/>
 </div>
@@ -309,7 +309,7 @@
 </div>
 
 <div class="doc">
-当然，任何一次开发中，都会有某些构造子与引理在证明里
+当然，在任何开发项目中，都会有某些构造子与引理在证明里
     用得特别多。我们可以把它们加入全局提示数据库，做法是在
     顶层写
 <br/>
@@ -326,12 +326,12 @@
     有时还需要加入
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Hint</span> <span class="id" title="keyword">Unfold</span> <span class="id" title="var">d</span> : <span class="id" title="var">core</span>.
-</span>    其中 <span class="inlinecode"><span class="id" title="var">d</span></span> 是已定义符号，好让 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 懂得展开 <span class="inlinecode"><span class="id" title="var">d</span></span> 的出现，
-    从而多出一些应用它所知引理的机会。 
+</span>    其中 <span class="inlinecode"><span class="id" title="var">d</span></span> 是已定义符号，以便 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 能够展开用到的 <span class="inlinecode"><span class="id" title="var">d</span></span>，
+    从而创造更多应用已知引理的机会。 
 <div class="paragraph"> </div>
 
  除 <span class="inlinecode"><span class="id" title="var">core</span></span> 之外，还可以定义专用的提示数据库，只在需要时
-    激活；事实上，自建提示数据库而不去污染 <span class="inlinecode"><span class="id" title="var">core</span></span>，才是好的风格。
+    激活；事实上，自建提示数据库而非污染 <span class="inlinecode"><span class="id" title="var">core</span></span>，才是良好的风格。
 
 <div class="paragraph"> </div>
 
@@ -379,7 +379,7 @@
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">c</span> <span class="id" title="var">st</span> <span class="id" title="var">st<sub>1</sub></span> <span class="id" title="var">st<sub>2</sub></span> <span class="id" title="var">E<sub>1</sub></span> <span class="id" title="var">E<sub>2</sub></span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">generalize</span> <span class="id" title="tactic">dependent</span> <span class="id" title="var">st<sub>2</sub></span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">E<sub>1</sub></span>; <span class="id" title="tactic">intros</span> <span class="id" title="var">st<sub>2</sub></span> <span class="id" title="var">E<sub>2</sub></span>;<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">inversion</span> <span class="id" title="var">E<sub>2</sub></span>; <span class="id" title="tactic">subst</span>; <span class="comment">(*&nbsp;&lt;-&nbsp;ends&nbsp;with&nbsp;;&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">inversion</span> <span class="id" title="var">E<sub>2</sub></span>; <span class="id" title="tactic">subst</span>; <span class="comment">(*&nbsp;&lt;-&nbsp;以分号结尾&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">auto</span>. <span class="comment">(*&nbsp;&lt;----&nbsp;这里正适合试用&nbsp;auto&nbsp;*)</span><br/>
 &nbsp;&nbsp;- <span class="comment">(*&nbsp;E_Seq&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> (<span class="id" title="var">IHE1_1</span> <span class="id" title="var">st'0</span> <span class="id" title="var">H<sub>1</sub></span>) <span class="id" title="keyword">in</span> ×.<br/>
@@ -470,13 +470,13 @@
 
 <div class="paragraph"> </div>
 
- 为了简单说明自动化能带来什么好处，考虑<a href="IndProp.html"><span class="inlineref">IndProp</span></a>中
+ 为了简单说明自动化能带来什么好处，考虑 <a href="IndProp.html"><span class="inlineref">IndProp</span></a> 中
     形式化的另一个正则表达式问题。同一个字符串集合可以由
     许多不同的正则表达式表示。例如 <span class="inlinecode"><span class="id" title="var">App</span></span> <span class="inlinecode"><span class="id" title="var">EmptyString</span></span> <span class="inlinecode"><span class="id" title="var">re</span></span> 恰好
-    匹配与 <span class="inlinecode"><span class="id" title="var">re</span></span> 相同的字符串。我们可以写一个函数，在整个
-    正则表达式中应用这一事实，从而把任意正则表达式「优化」成
-    可能更简单的形式。（为简单起见，该函数不优化那些作为其他
-    优化结果而出现的表达式。） 
+    匹配与 <span class="inlinecode"><span class="id" title="var">re</span></span> 相同的字符串。我们可以写一个函数，对整个
+    正则表达式应用这一性质，从而把任意正则表达式「优化」成
+    可能更简单的形式。（为简单起见，该函数不会进一步优化由
+    其他优化产生的表达式。） 
 </div>
 <div class="code">
 
@@ -701,14 +701,13 @@
 <div class="doc">
 用 <span class="inlinecode"><span class="id" title="tactic">auto</span></span> 缩短该证明。上面的证明约有 200 行。
     请把它减到 50 行以内，且行密度与原证明相当。去掉所有
-    <span class="inlinecode"><span class="id" title="tactic">apply</span></span>，这样就不必再点名正则表达式特有的构造子与引理。
+    <span class="inlinecode"><span class="id" title="tactic">apply</span></span>，从而不必再显式指明正则表达式相关的构造子与引理。
 
 <div class="paragraph"> </div>
 
-    提示：可以用自底向上的方法。先把下面整个证明复制粘贴过来，
-    然后先自动化最内层的子弹点，再逐步向外推进。要经常检查
-    整个证明是否仍能编译。若不能编译，就撤销最近的改动，
-    直到回到一个能编译的证明。 
+    提示：可以用自底向上的方法。先把上面的整个证明复制粘贴到下面，
+    先自动化最内层的标号，再逐步向外推进。要经常检查整个证明是否
+    仍能编译。若无法编译，则撤销最近的改动，回到能够编译的状态。 
 </div>
 <div class="code">
 
@@ -765,9 +764,9 @@
 </span>    与
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">H<sub>2</sub></span>: <span class="id" title="var">beval</span> <span class="id" title="var">st</span> <span class="id" title="var">b</span> = <span class="id" title="var">true</span>
-</span>    这两个假设。矛盾一目了然，但要把它展示出来却有点麻烦：
-    得先定位假设 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>，再做一次 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>，接着做一次
-    <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span>。我们想把这个过程自动化。
+</span>    这两个假设。矛盾一目了然，但要正式推出矛盾却有点麻烦：
+    得先找到假设 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>，再执行一次 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span> 和一次
+    <span class="inlinecode"><span class="id" title="tactic">discriminate</span></span>。我们希望能自动化这一过程。
 
 <div class="paragraph"> </div>
 
@@ -827,8 +826,7 @@
 
 <div class="paragraph"> </div>
 
-    在归纳的各个情形中把它加入所调用的策略，就能处理所有
-    矛盾情形。 
+    把它加入归纳各情形所调用的策略中，就能处理所有矛盾情形。 
 </div>
 <div class="code">
 
@@ -870,11 +868,11 @@
 模式 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>,</span> <span class="inlinecode">?<span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">→</span> <span class="inlinecode">?<span class="id" title="var">L</span></span> <span class="inlinecode">=</span> <span class="inlinecode">?<span class="id" title="var">R</span></span> 匹配任何形如
     「对所有 <span class="inlinecode"><span class="id" title="var">x</span></span>，<span class="inlinecode"><span class="id" title="var">x</span></span> 的某个性质蕴含某个等式」的假设。
     <span class="inlinecode"><span class="id" title="var">x</span></span> 的这个性质绑定到模式变量 <span class="inlinecode"><span class="id" title="var">P</span></span>，等式的左右两边分别
-    绑定到 <span class="inlinecode"><span class="id" title="var">L</span></span> 与 <span class="inlinecode"><span class="id" title="var">R</span></span>，该假设的名字则绑定到 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>。接着模式
-    <span class="inlinecode">?<span class="id" title="var">P</span></span> <span class="inlinecode">?<span class="id" title="var">X</span></span> 匹配任何提供「<span class="inlinecode"><span class="id" title="var">P</span></span> 对某个具体 <span class="inlinecode"><span class="id" title="var">X</span></span> 成立」这一证据的
-    假设。若两个模式都匹配成功，就在所有假设与目标上应用
-    <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>（用 <span class="inlinecode"><span class="id" title="var">X</span></span> 实例化被量化的 <span class="inlinecode"><span class="id" title="var">x</span></span>，并以 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 作为
-    <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 所需的证据）。 
+    绑定到 <span class="inlinecode"><span class="id" title="var">L</span></span> 与 <span class="inlinecode"><span class="id" title="var">R</span></span>，该假设的名字则绑定到 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>。接着，模式
+    <span class="inlinecode">?<span class="id" title="var">P</span></span> <span class="inlinecode">?<span class="id" title="var">X</span></span> 匹配任何能证明 <span class="inlinecode"><span class="id" title="var">P</span></span> 对某个具体 <span class="inlinecode"><span class="id" title="var">X</span></span> 成立的假设。
+    若两个模式都匹配成功，则在所有假设与目标中执行 <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>
+    （用 <span class="inlinecode"><span class="id" title="var">X</span></span> 实例化被量化的 <span class="inlinecode"><span class="id" title="var">x</span></span>，并以 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 作为 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 所需的
+    证据）。 
 </div>
 <div class="code">
 
@@ -909,8 +907,8 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">REPEAT</span></span> 的行为类似 <span class="inlinecode"><span class="id" title="var">while</span></span>，区别在于：循环守卫是在每次执行
-    完循环体【之后】才检查的，而且只要守卫保持为【假】就继续循环。
+<span class="inlinecode"><span class="id" title="var">REPEAT</span></span> 的行为类似 <span class="inlinecode"><span class="id" title="var">while</span></span>，区别在于：每次执行完循环体
+    【之后】才检查循环守卫，且只要守卫保持为【假】就继续循环。
     因此，循环体至少会执行一次。 
 </div>
 <div class="code">
@@ -977,8 +975,8 @@
 </div>
 
 <div class="doc">
-我们头一次尝试这个确定性证明时并不太成功：
-    先前的自动化没能处理 <span class="inlinecode"><span class="id" title="var">E_RepeatEnd</span></span> 与 <span class="inlinecode"><span class="id" title="var">E_RepeatLoop</span></span> 情形。 
+我们首次尝试证明确定性时并不算完全成功：
+    先前的自动化未能处理 <span class="inlinecode"><span class="id" title="var">E_RepeatEnd</span></span> 与 <span class="inlinecode"><span class="id" title="var">E_RepeatLoop</span></span> 这两种情形。 
 </div>
 <div class="code">
 
@@ -1024,8 +1022,8 @@
 <div class="doc">
 这些示例只是让人领略 Rocq 中的「超级自动化」能走多远。
     <span class="inlinecode"><span class="id" title="keyword">match</span></span> <span class="inlinecode"><span class="id" title="keyword">goal</span></span> 的细节有点棘手（说实话，调试使用它的脚本并不
-    怎么愉快）。但至少把一些简单用法用到证明里还是很值得：
-    既能避免繁琐，也能让证明日后更经得起改动。 
+    怎么愉快）。但至少在证明中运用一些简单用法依然非常值得：
+    既能省去繁琐步骤，也能让证明在日后改动时更具韧性。 
 <div class="paragraph"> </div>
 
 <a id="lab511"></a><h1 class="section"><span class="inlinecode"><span class="id" title="tactic">eapply</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 策略</h1>
@@ -1033,7 +1031,7 @@
 <div class="paragraph"> </div>
 
  本章最后，再看 Rocq 的一项便利特性：推迟量词的
-    实例化。为说明它的用处，先回忆<a href="Imp.html"><span class="inlineref">Imp</span></a>中的这个示例： 
+    实例化。为说明它的用处，先回忆 <a href="Imp.html"><span class="inlineref">Imp</span></a> 一章中的这个示例： 
 </div>
 <div class="code">
 
@@ -1088,8 +1086,8 @@
 &nbsp;&nbsp;<a class="idref" href="Imp.html#6037d1f4787d63984beccd5510872ee<sub>9</sub>"><span class="id" title="notation">]=&gt;</span></a> <a class="idref" href="Imp.html#6037d1f4787d63984beccd5510872ee<sub>9</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="Imp.html#Z"><span class="id" title="definition">Z</span></a> <a class="idref" href="Maps.html#630986d105c0f1782d085b9a306379a<sub>7</sub>"><span class="id" title="notation">!<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span></a> 4 <a class="idref" href="Maps.html#630986d105c0f1782d085b9a306379a<sub>7</sub>"><span class="id" title="notation">;</span></a> <a class="idref" href="Imp.html#X"><span class="id" title="definition">X</span></a> <a class="idref" href="Imp.html#c78e6ed7f05f8146dc2bcb368255bece"><span class="id" title="notation">!<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span></a> 2<a class="idref" href="Imp.html#6037d1f4787d63984beccd5510872ee<sub>9</sub>"><span class="id" title="notation">)</span></a>.<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="comment">(*&nbsp;1&nbsp;*)</span> <span class="id" title="tactic">eapply</span> <a class="idref" href="Imp.html#E_Seq"><span class="id" title="constructor">E_Seq</span></a>. <span class="comment">(*&nbsp;引入存在性变量&nbsp;<span class="inlinecode">?<span class="id" title="var">st'</span></span>&nbsp;*)</span><br/>
-&nbsp;&nbsp;- <span class="comment">(*&nbsp;2&nbsp;*)</span> <span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_Asgn"><span class="id" title="constructor">E_Asgn</span></a>. <span class="comment">(*&nbsp;用&nbsp;<span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">!<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> <span class="inlinecode">?<span class="id" title="var">n</span></span>&nbsp;实例化&nbsp;<span class="inlinecode">?<span class="id" title="var">st'</span></span>；<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;用一个全新的存在性变量&nbsp;<span class="inlinecode">?<span class="id" title="var">n</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;2&nbsp;*)</span> <span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_Asgn"><span class="id" title="constructor">E_Asgn</span></a>. <span class="comment">(*&nbsp;用&nbsp;<span class="inlinecode"><span class="id" title="var">X</span></span> <span class="inlinecode">!<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span></span> <span class="inlinecode">?<span class="id" title="var">n</span></span>&nbsp;实例化&nbsp;<span class="inlinecode">?<span class="id" title="var">st'</span></span>，<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中&nbsp;<span class="inlinecode">?<span class="id" title="var">n</span></span>&nbsp;是全新的存在性变量&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;3&nbsp;*)</span> <span class="id" title="tactic">simpl</span>. <span class="id" title="tactic">reflexivity</span>. <span class="comment">(*&nbsp;用&nbsp;<span class="inlinecode">2</span>&nbsp;实例化&nbsp;<span class="inlinecode">?<span class="id" title="var">n</span></span>&nbsp;*)</span><br/>
 &nbsp;&nbsp;- <span class="comment">(*&nbsp;4&nbsp;*)</span> <span class="id" title="tactic">apply</span> <a class="idref" href="Imp.html#E_IfFalse"><span class="id" title="constructor">E_IfFalse</span></a>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="tactic">reflexivity</span>.<br/>
@@ -1099,17 +1097,16 @@
 
 <div class="doc">
 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 的行为相同，只有一点不同：
-    把目标与 <span class="inlinecode"><span class="id" title="var">H</span></span> 的结论统一之后，它不再检查统一过程中引入的
-    变量在统一时是否都已得到具体取值。
+    把目标与 <span class="inlinecode"><span class="id" title="var">H</span></span> 的结论统一之后，它不会检查此过程中引入的变量
+    是否都已得到具体取值。
 
 <div class="paragraph"> </div>
 
-    若逐步执行上面的证明，就会看到：位置 <span class="inlinecode">1</span> 的目标在两个
-    子目标中都提到【存在性变量】<span class="inlinecode">?<span class="id" title="var">st'</span></span>。下一步（位置 <span class="inlinecode">2</span>）
-    把 <span class="inlinecode">?<span class="id" title="var">st'</span></span> 换成具体值。这个新值又含有新的存在性变量 <span class="inlinecode">?<span class="id" title="var">n</span></span>，
-    它接着由随后的 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 步（位置 <span class="inlinecode">3</span>）实例化。开始
-    处理第二个子目标（位置 <span class="inlinecode">4</span>）时，我们会发现其中的 <span class="inlinecode">?<span class="id" title="var">st'</span></span>
-    已换成它在第一个子目标中得到的取值。 
+    若逐步执行上面的证明，就会看到：位置 <span class="inlinecode">1</span> 处生成的两个子目标
+    都包含【存在性变量】<span class="inlinecode">?<span class="id" title="var">st'</span></span>。下一步（位置 <span class="inlinecode">2</span>）把 <span class="inlinecode">?<span class="id" title="var">st'</span></span>
+    换成具体值。这个新值又含有新的存在性变量 <span class="inlinecode">?<span class="id" title="var">n</span></span>，随后在位置 <span class="inlinecode">3</span>
+    由 <span class="inlinecode"><span class="id" title="tactic">reflexivity</span></span> 实例化。开始处理第二个子目标（位置 <span class="inlinecode">4</span>）时，
+    我们会发现其中的 <span class="inlinecode">?<span class="id" title="var">st'</span></span> 已替换为它在第一个子目标中获得的取值。 
 <div class="paragraph"> </div>
 
  我们迄今见过的若干策略，包括 <span class="inlinecode"><span class="id" title="tactic">∃</span></span>、<span class="inlinecode"><span class="id" title="tactic">constructor</span></span> 与 <span class="inlinecode"><span class="id" title="tactic">auto</span></span>，
@@ -1119,8 +1116,8 @@
  例如，除 <span class="inlinecode"><span class="id" title="tactic">∃</span></span> 外，Rocq 还提供 <span class="inlinecode"><span class="id" title="tactic">eexists</span></span> 策略。
     为证明形如 <span class="inlinecode"><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">x</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 的目标，<span class="inlinecode"><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> 策略要求我们
     给出一个具体的项 <span class="inlinecode"><span class="id" title="var">t</span></span>，把目标改成 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span>。而 <span class="inlinecode"><span class="id" title="tactic">eexists</span></span> 策略
-    则改为引入一个全新的存在性变量 <span class="inlinecode">?<span class="id" title="var">x</span></span>，留下目标 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">?<span class="id" title="var">x</span></span>。
-    <span class="inlinecode">?<span class="id" title="var">x</span></span> 的值须在随后某个证明步骤中由统一确定。 
+    则引入一个全新的存在性变量 <span class="inlinecode">?<span class="id" title="var">x</span></span>，使目标变为 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode">?<span class="id" title="var">x</span></span>。
+    <span class="inlinecode">?<span class="id" title="var">x</span></span> 的值须在后续证明步骤中通过统一确定。 
 </div>
 <div class="code">
 
@@ -1143,7 +1140,7 @@
     之于 <span class="inlinecode"><span class="id" title="tactic">apply</span></span>。在 <span class="inlinecode"><span class="id" title="var">ceval'_example1</span></span> 的证明中，本可以写
     <span class="inlinecode"><span class="id" title="tactic">econstructor</span></span> 代替 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">E_Seq</span></span>：Rocq 会选出匹配的
     构造子（<span class="inlinecode"><span class="id" title="var">E_Seq</span></span>），并把中间状态留作存在性变量，由后续
-    步骤确定。下面是用 <span class="inlinecode"><span class="id" title="tactic">econstructor</span></span> 再写一遍该证明。 
+    步骤确定。下面是用 <span class="inlinecode"><span class="id" title="tactic">econstructor</span></span> 重写的同一证明。 
 </div>
 <div class="code">
 
@@ -1225,9 +1222,9 @@
 </div>
 
 <div class="doc">
-另一项约束是：存在性变量不能用含有普通变量的项来实例化，
-    这些普通变量在该存在性变量创建时还不存在。（这一技术性
-    限制的理由是：允许这种实例化会使 Rocq 的逻辑不一致。） 
+另一项约束是：若某些普通变量在存在性变量创建时还不存在，
+    则不能用包含这些变量的项来实例化该存在性变量。（这一技术
+    限制的原因在于：允许这种实例化会破坏 Rocq 的逻辑一致性。） 
 </div>
 <div class="code">
 
@@ -1245,7 +1242,7 @@
 得到的错误（略去了一些细节）是：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">cannot</span> <span class="id" title="tactic">instantiate</span> "?y" <span class="id" title="var">because</span> "y" <span class="id" title="keyword">is</span> <span class="id" title="var">not</span> <span class="id" title="keyword">in</span> <span class="id" title="var">its</span> <span class="id" title="var">scope</span>
-</span>    这种情形有个简单的修法：在做 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">HQ</span></span> 【之前】先做
+</span>    这种情形的修复很简单：在调用 <span class="inlinecode"><span class="id" title="tactic">eapply</span></span> <span class="inlinecode"><span class="id" title="var">HQ</span></span> 【之前】先执行
     <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> <span class="inlinecode"><span class="id" title="var">HP</span></span>。 
 </div>
 <div class="code">
@@ -1269,8 +1266,8 @@
 
     注意：<span class="inlinecode"><span class="id" title="tactic">assumption</span></span> 在此情形下不起作用，因为它不能处理
     存在性变量。不过 Rocq 还提供 <span class="inlinecode"><span class="id" title="var">eassumption</span></span>：只要某个前提
-    能与目标匹配（匹配时允许对存在性变量做实例化），它就
-    解决目标。若愿意，可以用它代替 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">HP'</span></span>。 
+    能与目标匹配（匹配时允许对存在性变量做实例化），它就能
+    解决目标。需要时可以用它代替 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">HP'</span></span>。 
 </div>
 <div class="code">
 
@@ -1359,8 +1356,8 @@
     「莱布尼茨相等」之名进一步探讨了这一思想。） 
 <div class="paragraph"> </div>
 
- <span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 策略是处理带未解释函数与其他符号的相等问题的
-    判定过程。 
+ <span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 策略是一个判定过程，用于处理含未解释函数与
+    其他符号的相等问题。 
 </div>
 <div class="code">
 
@@ -1411,7 +1408,7 @@
 &nbsp;&nbsp;- <span class="comment">(*&nbsp;E_Seq&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> (<span class="id" title="var">IHE1_1</span> <span class="id" title="var">st'0</span> <span class="id" title="var">H<sub>1</sub></span>) <span class="id" title="keyword">in</span> ×.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">auto</span>.<br/>
-&nbsp;&nbsp;- <span class="comment">(*&nbsp;E_WhileTrue,&nbsp;with&nbsp;b&nbsp;true&nbsp;*)</span><br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;E_WhileTrue，b&nbsp;为真&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> (<span class="id" title="var">IHE1_1</span> <span class="id" title="var">st'0</span> <span class="id" title="var">H<sub>3</sub></span>) <span class="id" title="keyword">in</span> ×.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">auto</span>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/>
@@ -1419,9 +1416,8 @@
 
 <div class="doc">
 <a id="lab514"></a><h4 class="section">练习： 2 stars，标准 (automatic_solvers)</h4>
- 下列练习若用（相对）长的手工证明脚本也能证出，
-    但每个都只需调用一次我们学过的自动求解器
-    （<span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 或 <span class="inlinecode"><span class="id" title="var">lia</span></span>）即可解决。 
+ 下列练习虽可用（相对）较长的手工证明脚本证出，但每道题只需
+    调用一次我们学过的自动求解器（<span class="inlinecode"><span class="id" title="tactic">congruence</span></span> 或 <span class="inlinecode"><span class="id" title="var">lia</span></span>）即可解决。 
 </div>
 <div class="code">
 
@@ -1444,7 +1440,7 @@
 
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-05&nbsp;18:49&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-06&nbsp;05:43&nbsp;*)</span><br/>
 </div>
 </div>
 

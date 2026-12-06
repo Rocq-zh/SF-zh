@@ -37,34 +37,31 @@
 
 <div class="paragraph"> </div>
 
- 【面向对象|Object-Oriented】的程序允许多个不同的实现满足同一个接口。取决于编程语言，这些接口可能
-  被称为【类|Class】，而这些实现可能是【实例|Instance】或【子类|Subclass】。
-  【对象|Object】拥有【方法指针|Method Pointer】，指向各个 API 元素的实现；调用某个方法时，
-   取得这些指针的过程称为【动态方法查找|Dynamic Method Lookup】。
-  每个「对象」都有局部数据，称为【实例变量|Instance Variable】；这些数据的类型
-  在同一个类的不同实例之间可能不同，而方法实现(由方法指针指向)
-  知道如何解释特定于实例的表示。
+ 【面向对象|Object-Oriented】程序允许多个不同实现满足同一个接口。视编程语言而定，
+  这些接口可能称为【类|Class】，而实现则可能是【实例|Instance】或【子类|Subclass】。
+  【对象|Object】拥有【方法指针|Method Pointer】，指向各个 API 元素的实现；调用方法时，
+  获取这些指针的过程称为【动态方法查找|Dynamic Method Lookup】。
+  每个「对象」都有局部数据，称为【实例变量|Instance Variable】；同一类的不同实例之间，
+  这些数据的类型可能不同，而由方法指针指向的方法实现知道如何解释该实例特有的表示。
 
 <div class="paragraph"> </div>
 
-  典型的基于类的语言把方法指针归入一张【方法表|Method Table】，
-  但这只是一种优化，并非根本上必需。
-  还有一些高阶函数式编程语言，例如
-  Scheme、OCaml 和 Standard ML，它们具有【函数闭包|Function Closure】；闭包
-  有一个「代码指针」(即单个方法指针)和一个「环境」
-  (即实例变量)。也就是说，函数闭包是一类对象。
+  典型的基于类的语言将方法指针归入一张【方法表|Method Table】，
+  但这只是一种优化，并非本质上必需。
+  此外，Scheme、OCaml 和 Standard ML 等高阶函数式编程语言具有【函数闭包|Function Closure】：
+  闭包包含一个「代码指针」（即单个方法指针）和一个「环境」（即实例变量）。
+  也就是说，函数闭包本质上也是一类对象。
 
 <div class="paragraph"> </div>
 
-  在典型的面向对象语言中，这些机制是内建于语言之中的。
-  C 编程语言没有内建的对象系统；相反，你可以
-   用结构体和函数指针「自造」自己的对象系统。
+  在典型的面向对象语言中，这些机制都是语言内建的。
+  C 语言没有内建对象系统，但你可以用结构体和函数指针「自造」一套对象系统。
 
 <div class="paragraph"> </div>
 
-   本章演示如何在 VST 中针对一个非常简单的、在 C 中自造的对象系统里的类、实例、方法指针
-   以及客户端程序进行推理。同样的技术可以推广到更复杂的对象系统，
-   包括带方法表和继承的那些系统。 
+  本章演示如何在 VST 中对一套用 C 自造的极简对象系统（包括其中的类、实例、
+  方法指针与客户端程序）进行推理。同样的技术也可推广到更复杂的对象系统，
+  例如带方法表和继承的系统。 
 <div class="paragraph"> </div>
 
   标准前导部分。 
@@ -84,35 +81,34 @@
 <div class="paragraph"> </div>
 
  这是 C 中一个非常简单的【面向对象|Object-Oriented】编程模式。C 【程序|Program】
-  <span class="inlinecode"><span class="id" title="var">object.c</span></span> 实现了【类|Class】「小整数集合」，以及该类的两个【实例|Instance】
-  (一个基于链表的实例，一个基于数组的实例)和一个客户程序。
-  在此演示中，我们将所有这些组件放在同一个 .c 文件中；
-   更真实的例子会使用 VSU 系统(除了此处展示的面向对象技术之外)
-   来验证一个被分成多个文件的实现
-  (本列表中的每一项对应一个文件/模块)：
+  <span class="inlinecode"><span class="id" title="var">object.c</span></span> 实现了「小整数集合」【类|Class】，以及该类的两个【实例|Instance】
+  （一个基于链表，一个基于数组）和一个客户端程序。
+  在此演示中，我们将所有组件放在同一个 .c 文件中；
+  在更贴近实际的例子中，除了此处展示的面向对象技术外，还会结合 VSU 系统，
+  验证按多个文件拆分的实现（下列各项各对应一个文件或模块）：
 <ul class="doclist">
 <li> 类接口：类结构和抽象表示【类型|Type】，
        以及调用方法 <span class="inlinecode"><span class="id" title="var">set_insert</span></span>、<span class="inlinecode"><span class="id" title="var">set_lookup</span></span> 的便捷【函数|Function】。
 
 </li>
-<li> 客户函数 <span class="inlinecode"><span class="id" title="var">set_client</span></span>，以指向该类中任意对象的指针为参数
+<li> 客户端函数 <span class="inlinecode"><span class="id" title="var">set_client</span></span>，以指向该类中任意对象的指针为参数。
 
 </li>
-<li> 类的实例 <span class="inlinecode"><span class="id" title="var">list</span></span>，使用链表实现面向对象接口
+<li> 类的实例 <span class="inlinecode"><span class="id" title="var">list</span></span>，用链表实现面向对象接口。
 
 </li>
-<li> 类的实例 <span class="inlinecode"><span class="id" title="var">array</span></span>，使用数组实现面向对象接口
+<li> 类的实例 <span class="inlinecode"><span class="id" title="var">array</span></span>，用数组实现面向对象接口。
 
 </li>
-<li> 主函数，创建两个实例(每种一个)，并对每个实例调用客户函数。
+<li> 主函数，分别创建这两种实例各一个，并对每个实例调用客户端函数。
 
 </li>
 </ul>
  
 <div class="paragraph"> </div>
 
- 【类|Class】接口：类结构 <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="tactic">set</span></span>、抽象表示【类型|Type】<span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">setrep</span></span>，
-以及客户端可用于进行动态方法查找与调用的便利【函数|Function】。
+ 【类|Class】接口：类结构 <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="tactic">set</span></span>、抽象表示【类型|Type】 <span class="inlinecode"><span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">setrep</span></span>，
+  以及供客户端执行动态方法查找与调用的便捷【函数|Function】。
 
 <div class="paragraph"> </div>
 
@@ -144,9 +140,9 @@ int set_lookup(struct set *p, int i) {
 
 <div class="paragraph"> </div>
 
-  客户端【函数|Function】示例。给定一个已创建的【实例|Instance】<span class="inlinecode"><span class="id" title="var">p</span></span>，
-  依次插入元素 3、然后 5、再插入 3(幂等地)，
-  接着查找 1(返回 0)和 3(返回 1)；然后返回它们的和(0+1=1)。
+  客户端【函数|Function】示例。给定已创建的【实例|Instance】 <span class="inlinecode"><span class="id" title="var">p</span></span>，
+  依次插入元素 3、5，再幂等地插入 3，
+  接着查找 1（返回 0）与 3（返回 1），最后返回二者之和（0+1=1）。
 <pre>
 /* Example client function */
 int set_client(struct set *p) {
@@ -159,7 +155,7 @@ int set_client(struct set *p) {
 
 <div class="paragraph"> </div>
 
-  一个使用链表来表示集合的类实例。
+  一个用链表表示集合的类实例。
 <pre>
 struct setrep_list {int key; struct setrep_list *next;};
 
@@ -191,7 +187,7 @@ struct set *set_create_list(void) {
 
 <div class="paragraph"> </div>
 
- 一个使用数组来表示集合的类实例。
+ 一个用数组表示集合的类实例。
 <pre>
 #define N 100
 struct setrep_array {
@@ -222,7 +218,7 @@ struct set *set_create_array(void) {
 
 <div class="paragraph"> </div>
 
-主函数：创建两个实例，在每个实例上运行客户端，并(因为客户端应给出相同答案)返回 0。
+主函数：创建两个实例，分别运行客户端函数；由于二者应给出相同结果，最终返回 0。
 <pre>
 /* main function */
 int main(void) {
@@ -239,7 +235,7 @@ int main(void) {
   辅助定义 
 <div class="paragraph"> </div>
 
- malloc 的函数规约是 <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a> 章节中所述规约的简化版本 
+ malloc 的函数规约是 <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a> 一章中所述规约的简化版本。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="simple_malloc_spec" class="idref" href="#simple_malloc_spec"><span class="id" title="definition">simple_malloc_spec</span></a>  :=<br/>
@@ -284,9 +280,9 @@ int main(void) {
 <div class="paragraph"> </div>
 
 <a id="lab156"></a><h1 class="section">不透明常量</h1>
- 本程序管理小整数的集合，即 <span class="inlinecode">0</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode">100</span>。
-     我们将 N=100 定义为「不透明常量」；参见参考手册 VC.pdf <a href="Bib.html#Appel-2015a"><span class="inlineref">[Appel 2015a]</span></a> 的
-    不透明常量章节，或参见 <a href="Hashfun.html"><span class="inlineref">Hashfun</span></a> 章节。 
+ 本程序管理小整数集合，即 <span class="inlinecode">0</span> <span class="inlinecode">≤</span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode">100</span>。
+    我们将 N=100 定义为「不透明常量」；详见参考手册 VC.pdf <a href="Bib.html#Appel-2015a"><span class="inlineref">[Appel 2015a]</span></a> 中的
+    不透明常量一章，或参见 <a href="Hashfun.html"><span class="inlineref">Hashfun</span></a>。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="N" class="idref" href="#N"><span class="id" title="definition">N</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#proj1_sig"><span class="id" title="definition">proj1_sig</span></a> (<span class="id" title="lemma">opaque_constant</span> 100).<br/>
@@ -296,25 +292,24 @@ int main(void) {
 
 <div class="doc">
 为什么不直接写 <span class="inlinecode"><span class="id" title="keyword">Definition</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> <span class="inlinecode">:=</span> <span class="inlinecode">100.</span> ？
-   因为我们的验证经常会用到 <span class="inlinecode"><span class="id" title="var">Zrepeat</span></span> <span class="inlinecode"><span class="id" title="var">Vundef</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> 这样的项，
-  对它施加 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span> 会把它展开成一长串 <span class="inlinecode"><span class="id" title="var">Vundef</span></span>，这会极大地拖慢速度。
-  所以「不透明常量」的技巧正是为了避免不想要的展开，
-  同时又允许 <span class="inlinecode"><span class="id" title="var">rep_lia</span></span> 策略访问到该值。 
+  因为验证中经常会用到 <span class="inlinecode"><span class="id" title="var">Zrepeat</span></span> <span class="inlinecode"><span class="id" title="var">Vundef</span></span> <span class="inlinecode"><span class="id" title="var">N</span></span> 这类项，若对其使用 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span>，
+  便会将其展开为一长串 <span class="inlinecode"><span class="id" title="var">Vundef</span></span>，极大地拖慢速度。
+  「不透明常量」这一技巧正是为了避免不必要的展开，同时仍允许 <span class="inlinecode"><span class="id" title="var">rep_lia</span></span> 策略访问该值。 
 <div class="paragraph"> </div>
 
-<a id="lab157"></a><h1 class="section">数组表示的功能模型</h1>
- 该 C 程序包含两个【实例|Instance】 "set" 【类|Class】，它们都关联于同一个
-  功能模型，即标准集合论的 <span class="inlinecode"><span class="id" title="var">Z</span>→<span class="id" title="var">bool</span></span>。
-
-<div class="paragraph"> </div>
-
- "array" 实例用一个 100 字节的数组来表示小整数集合，其中第 <span class="inlinecode"><span class="id" title="var">i</span></span> 个字节非零
-   当且仅当 <span class="inlinecode"><span class="id" title="var">i</span></span> 属于该集合。
+<a id="lab157"></a><h1 class="section">数组表示的函数模型</h1>
+ 该 C 程序包含「set」【类|Class】的两个【实例|Instance】，二者均关联到同一个
+  函数模型，即标准集合论中的 <span class="inlinecode"><span class="id" title="var">Z</span>→<span class="id" title="var">bool</span></span>。
 
 <div class="paragraph"> </div>
 
-  由于 <span class="inlinecode"><span class="id" title="var">data_at</span></span> 的数组标准功能模型是一个 vals 的列表，我们定义 <span class="inlinecode"><span class="id" title="var">eval_array</span></span>
-   来关联 <span class="inlinecode"><span class="id" title="var">Z</span>→<span class="id" title="var">bool</span></span> 与 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">val</span></span>。 
+  「array」实例用 100 字节的数组表示小整数集合：第 <span class="inlinecode"><span class="id" title="var">i</span></span> 个字节非零，
+  当且仅当 <span class="inlinecode"><span class="id" title="var">i</span></span> 属于该集合。
+
+<div class="paragraph"> </div>
+
+  由于 <span class="inlinecode"><span class="id" title="var">data_at</span></span> 对数组的标准函数模型是 <span class="inlinecode"><span class="id" title="var">val</span></span> 列表，我们定义 <span class="inlinecode"><span class="id" title="var">eval_array</span></span>
+  来关联 <span class="inlinecode"><span class="id" title="var">Z</span>→<span class="id" title="var">bool</span></span> 与 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">val</span></span>。 
 </div>
 <div class="code">
 
@@ -323,7 +318,7 @@ int main(void) {
 </div>
 
 <div class="doc">
-我们有关于 <span class="inlinecode"><span class="id" title="var">eval_array</span></span> 的一些有用引理。 
+以下是关于 <span class="inlinecode"><span class="id" title="var">eval_array</span></span> 的几条实用引理： 
 <div class="paragraph"> </div>
 
 <a id="lab158"></a><h4 class="section">练习： 2 stars，标准 (update_eval_array)</h4>
@@ -337,7 +332,7 @@ int main(void) {
 </div>
 
 <div class="doc">
-这个例子虽然并不完全平凡，但却是直接明了的。 
+这一引理虽非完全平凡，但证明思路直截了当。 
 </div>
 <div class="code">
 <span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
@@ -378,7 +373,7 @@ int main(void) {
 
 <div class="paragraph"> </div>
 
- 像往常一样，我们用一个称为「表示关系」的内存谓词(mpred)，把 C 数据结构与其函数模型关联起来 
+ 与往常一样，我们用一个称为「表示关系」的内存谓词（mpred），将 C 数据结构关联到其函数模型。 
 </div>
 <div class="code">
 
@@ -404,20 +399,18 @@ int main(void) {
 </div>
 
 <div class="doc">
-与往常一样，如果你禁用自动简化，用户自定义的分离谓词的证明自动化效果会更好，如下所示： 
+与往常一样，如下所示禁用自动简化后，用户自定义分离谓词的证明自动化效果会更好： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Arguments</span> <a class="idref" href="Verif_object.html#listrep"><span class="id" title="definition">listrep</span></a> <span class="id" title="var">il</span> <span class="id" title="var">p</span> : <span class="id" title="tactic">simpl</span> <span class="id" title="var">never</span>.<br/>
 </div>
 
 <div class="doc">
-与往常一样，我们应该为 Hint 数据库
-    <span class="inlinecode"><span class="id" title="var">saturate_local</span></span> 和 <span class="inlinecode"><span class="id" title="var">valid_pointer</span></span> 填充内容。 
+与往常一样，我们应向提示数据库 <span class="inlinecode"><span class="id" title="var">saturate_local</span></span> 和 <span class="inlinecode"><span class="id" title="var">valid_pointer</span></span> 添加相应引理。 
 <div class="paragraph"> </div>
 
 <a id="lab163"></a><h4 class="section">练习： 1 star，标准 (set_listrep_properties)</h4>
- 想一想你是否还记得如何证明这些，或者重新看看
-  <a href="Verif_reverse.html"><span class="inlineref">Verif_reverse</span></a> 了解具体做法。 
+ 看看你是否还记得如何证明这些引理，或重温 <a href="Verif_reverse.html"><span class="inlineref">Verif_reverse</span></a> 以了解具体做法。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="listrep_local_prop" class="idref" href="#listrep_local_prop"><span class="id" title="lemma">listrep_local_prop</span></a>: <span class="id" title="keyword">∀</span> <a id="il:31" class="idref" href="#il:31"><span class="id" title="binder">il</span></a> <a id="p:32" class="idref" href="#p:32"><span class="id" title="binder">p</span></a>, <a class="idref" href="Verif_object.html#listrep"><span class="id" title="definition">listrep</span></a> <a class="idref" href="Verif_object.html#il:31"><span class="id" title="variable">il</span></a> <a class="idref" href="Verif_object.html#p:32"><span class="id" title="variable">p</span></a> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span><br/>
@@ -521,9 +514,9 @@ int main(void) {
 </div>
 
 <div class="doc">
-看看数组与列表的「insert」【函数规约|Funspec】是多么相似：
-  若 <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span> 与 <span class="inlinecode"><span class="id" title="var">list_data_rep</span></span> 相等 (其实并非如此！)
-  它们就会完全相同。 
+看看数组与链表的「insert」【函数规约|Funspec】何其相似：
+  只要 <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span> 与 <span class="inlinecode"><span class="id" title="var">list_data_rep</span></span> 相等（当然事实并非如此！），
+  二者就会完全一致。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Remark</span> <a id="insert_specs_similar" class="idref" href="#insert_specs_similar"><span class="id" title="lemma">insert_specs_similar</span></a>: <a class="idref" href="Verif_object.html#array_data_rep"><span class="id" title="definition">array_data_rep</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Verif_object.html#list_data_rep"><span class="id" title="definition">list_data_rep</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
@@ -539,10 +532,10 @@ int main(void) {
 </div>
 
 <div class="doc">
-你可能已经注意到 C 函数 <span class="inlinecode"><span class="id" title="var">set_insert_list</span></span> 使用了 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，
-  因此在函数规约(funspec)<span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> 中我们需要 <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> 和 <span class="inlinecode"><span class="id" title="var">GLOBALS</span>(<span class="id" title="var">gv</span>)</span>。
-  由于 <span class="inlinecode"><span class="id" title="var">set_insert_array</span></span> 不使用 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，人们可能以为它的函数规约不需要 <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> 和 <span class="inlinecode"><span class="id" title="var">GLOBALS</span>(<span class="id" title="var">gv</span>)</span>，
-  但我们需要确保两个函数规约保持相似，所以我们在 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 中人为地加入了那些依赖。 
+你可能已经注意到，C 函数 <span class="inlinecode"><span class="id" title="var">set_insert_list</span></span> 调用了 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，
+  因此函数规约 <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> 需要 <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> <span class="inlinecode"><span class="id" title="var">gv</span></span> 和 <span class="inlinecode"><span class="id" title="var">GLOBALS</span>(<span class="id" title="var">gv</span>)</span>。
+  <span class="inlinecode"><span class="id" title="var">set_insert_array</span></span> 并未调用 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，人们或许以为其函数规约无需这两项；
+  但为了保持两个函数规约的结构一致，我们在 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 中特意加入了这些依赖。 
 <div class="paragraph"> </div>
 
 <a id="lab166"></a><h4 class="section">练习： 1 star，标准 (set_insert_array_body)</h4>
@@ -614,11 +607,10 @@ int main(void) {
 </div>
 
 <div class="doc">
-作为一个热身练习，在完全一般地证明面向对象版本之前，
-   我们先针对数组表示这一特例，用函数指针来证明它。
-   类 <span class="inlinecode"><span class="id" title="tactic">set</span></span> 的一个实例由一个 3 词的结构体表示，包含一个数据指针和
-   两个方法指针。如果只允许存在一个实例，即数组实例，
-   我们可以这样写： 
+作为热身练习，在证明完全通用的面向对象版本之前，
+  我们先针对数组表示这一特例，用函数指针完成证明。
+  <span class="inlinecode"><span class="id" title="tactic">set</span></span> 类的实例由一个占 3 个字的结构体表示，内含一个数据指针和两个方法指针。
+  若只存在数组这一种实例，我们可以这样写： 
 </div>
 <div class="code">
 
@@ -779,8 +771,8 @@ int main(void) {
 
 <div class="doc">
 <a id="lab173"></a><h1 class="section">现在我们遇到了问题。</h1>
- 正如前面所承诺的，这种方法不够通用：<span class="inlinecode"><span class="id" title="var">set_obj</span></span> 的定义不允许除 <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span> 之外的任何表示方式。例如，
-如果我们尝试证明 <span class="inlinecode"><span class="id" title="var">set_create_list</span></span>，事情将无法进行。) 
+ 正如前文所述，这种方法不够通用：<span class="inlinecode"><span class="id" title="var">set_obj</span></span> 的定义不允许 <span class="inlinecode"><span class="id" title="var">array_data_rep</span></span> 以外的任何表示。
+  例如，若尝试证明 <span class="inlinecode"><span class="id" title="var">set_create_list</span></span>，便会寸步难行。 
 </div>
 <div class="code">
 
@@ -835,7 +827,7 @@ int main(void) {
 
 </li>
 </ul>
- 因此，我们需要一个更一般的 <span class="inlinecode"><span class="id" title="var">set_obj</span></span> 定义。
+ 因此，我们需要一个更通用的 <span class="inlinecode"><span class="id" title="var">set_obj</span></span> 定义。
  
 </div>
 <div class="code">
@@ -847,7 +839,8 @@ int main(void) {
  用抽象的 data_rep 谓词对 obj_rep 进行参数化 
 <div class="paragraph"> </div>
 
- 本问题的解决方案是将 <span class="inlinecode"><span class="id" title="var">set_obj</span></span> 谓词参数化为一个关于内部(实例特定)数据表示的谓词。我们将把这类数据表示谓词的类型定义为， 
+ 解决这一问题的办法，是以描述内部（特定于实例的）数据表示的谓词作为参数，
+  对 <span class="inlinecode"><span class="id" title="var">set_obj</span></span> 进行参数化。我们将这类数据表示谓词的类型定义为： 
 </div>
 <div class="code">
 
@@ -857,8 +850,7 @@ int main(void) {
 </div>
 
 <div class="doc">
-现在我们取之前对 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 和 <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> 的定义，
-  并抽取出集合的数据表示： 
+现在，我们将之前 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 与 <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span></span> 中的集合数据表示提取出来： 
 </div>
 <div class="code">
 
@@ -899,7 +891,8 @@ int main(void) {
 </div>
 
 <div class="doc">
-现在我们可以给出一个比上面的注记 <span class="inlinecode"><span class="id" title="var">insert_specs_similar</span></span> 更有用的陈述，它毕竟具有 <span class="inlinecode"><span class="id" title="var">False</span></span> <span class="inlinecode">→</span> <span class="inlinecode">...</span> 的形式，因而是空洞的。 
+现在我们可以给出比上方注记 <span class="inlinecode"><span class="id" title="var">insert_specs_similar</span></span> 更有用的陈述：
+  后者形如 <span class="inlinecode"><span class="id" title="var">False</span></span> <span class="inlinecode">→</span> <span class="inlinecode">...</span>，终究是空洞成立的。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Remark</span> <a id="set_insert_list_type_remark" class="idref" href="#set_insert_list_type_remark"><span class="id" title="lemma">set_insert_list_type_remark</span></a>: <br/>
@@ -917,7 +910,7 @@ int main(void) {
 </div>
 
 <div class="doc">
-基于这些观察，我们注意到，其实没有必要把 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 定义得这么冗长；我们本可以这样写： 
+由此可见，原本不必将 <span class="inlinecode"><span class="id" title="var">set_insert_array_spec</span></span> 写得那样冗长，直接这样定义即可： 
 </div>
 <div class="code">
 
@@ -927,10 +920,10 @@ int main(void) {
 </div>
 
 <div class="doc">
-……<span class="inlinecode"><span class="id" title="var">set_lookup_array_spec</span>,</span> <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span>,</span> <span class="inlinecode"><span class="id" title="var">set_lookup_list_spec</span></span> 亦同。 
+<span class="inlinecode"><span class="id" title="var">set_lookup_array_spec</span>,</span> <span class="inlinecode"><span class="id" title="var">set_insert_list_spec</span>,</span> <span class="inlinecode"><span class="id" title="var">set_lookup_list_spec</span></span> 亦然。 
 <div class="paragraph"> </div>
 
- 现在我们以一种由数据表示参数化的方式来定义 <span class="inlinecode"><span class="id" title="var">set_obj</span></span>： 
+ 现在，我们以数据表示为参数来定义 <span class="inlinecode"><span class="id" title="var">set_obj</span></span>： 
 </div>
 <div class="code">
 
@@ -948,9 +941,8 @@ int main(void) {
 
 <div class="paragraph"> </div>
 
- 正如我们为 insert 和 lookup 制作了【参数化|Parametric】的【函数规约|Funspec】，
-   我们也可以为集合创建函数制作参数化的函数规约，
-   然后分别为数组与链表对其进行实例化。 
+ 正如我们为 insert 和 lookup 构造了【参数化|Parametric】【函数规约|Funspec】，
+  我们也可以为集合创建函数构造参数化的函数规约，再分别针对数组与链表加以实例化。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="create_spec" class="idref" href="#create_spec"><span class="id" title="definition">create_spec</span></a> (<a id="setrep:141" class="idref" href="#setrep:141"><span class="id" title="binder">setrep</span></a>: <a class="idref" href="Verif_object.html#set_data_rep"><span class="id" title="definition">set_data_rep</span></a>) : <span class="id" title="inductive">funspec</span> :=<br/>
@@ -973,11 +965,11 @@ int main(void) {
 </div>
 
 <div class="doc">
- 依赖函数规约，用于指定包装函数 
+ 用于规约包装函数的依赖函数规约 
 <div class="paragraph"> </div>
 
- 现在我们可以为「便捷包装函数」<span class="inlinecode"><span class="id" title="var">set_insert</span></span> 制作一个参数化的【函数规约|Funspec】，它执行动态方法查找，以调用对象
-<span class="inlinecode"><span class="id" title="var">insert</span></span> 字段中的【函数指针|Function Pointer】。
+ 现在我们可以为「便捷包装函数」<span class="inlinecode"><span class="id" title="var">set_insert</span></span> 构造参数化的【函数规约|Funspec】，
+  该函数通过动态方法查找调用对象 <span class="inlinecode"><span class="id" title="var">insert</span></span> 字段中的【函数指针|Function Pointer】。
 
 <div class="paragraph"> </div>
 
@@ -996,76 +988,75 @@ int main(void) {
 &nbsp;<span class="id" title="notation">POST</span> <span class="id" title="notation">[</span> <span class="id" title="definition">tvoid</span> <span class="id" title="notation">]</span><br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="notation">PROP</span><span class="id" title="notation">()</span> <span class="id" title="notation">RETURN</span><span class="id" title="notation">()</span> <br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="notation">SEP</span> <span class="id" title="notation">(</span><a class="idref" href="Verif_object.html#set_obj"><span class="id" title="definition">set_obj</span></a> <a class="idref" href="Verif_object.html#setrep:154"><span class="id" title="variable">setrep</span></a> (<span class="id" title="keyword">fun</span> <a id="k':155" class="idref" href="#k':155"><span class="id" title="binder">k'</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#orb"><span class="id" title="definition">orb</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#Z.eqb"><span class="id" title="definition">Z.eqb</span></a> <a class="idref" href="Verif_object.html#k':155"><span class="id" title="variable">k'</span></a> <a class="idref" href="Verif_object.html#k:152"><span class="id" title="variable">k</span></a>) (<a class="idref" href="Verif_object.html#f:151"><span class="id" title="variable">f</span></a> <a class="idref" href="Verif_object.html#k':155"><span class="id" title="variable">k'</span></a>)) <a class="idref" href="Verif_object.html#obj:150"><span class="id" title="variable">obj</span></a><span class="id" title="notation">;</span> <span class="id" title="axiom">mem_mgr</span> <a class="idref" href="Verif_object.html#gv:153"><span class="id" title="variable">gv</span></a><span class="id" title="notation">)</span>.<br/>
-<span class="comment">(*&nbsp;这确实会产生宇宙不一致消息：<br/>
+<span class="comment">(*&nbsp;这确实会因宇宙不一致而报错：<br/>
 &nbsp;&nbsp;项&nbsp;"(val&nbsp;*&nbsp;(Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;bool)&nbsp;*&nbsp;Z&nbsp;*&nbsp;globals&nbsp;*&nbsp;set_data_rep)"&nbsp;的类型是<br/>
 &nbsp;&nbsp;"Type@{max(Set,block.u0,set_data_rep.u0)}"<br/>
-&nbsp;而期望类型是&nbsp;"Type@{NDmk_funspec.u0}"（宇宙不一致：无法强制<br/>
-&nbsp;set_data_rep.u0&nbsp;&lt;=&nbsp;NDmk_funspec.u0，因为<br/>
+&nbsp;&nbsp;而期望类型是&nbsp;"Type@{NDmk_funspec.u0}"（宇宙不一致：无法强制<br/>
+&nbsp;&nbsp;set_data_rep.u0&nbsp;&lt;=&nbsp;NDmk_funspec.u0，因为<br/>
 &nbsp;&nbsp;NDmk_funspec.u0&nbsp;&lt;=&nbsp;rmaps.TypeTree.u0&nbsp;&lt;&nbsp;Maps.TREE.elements_correct.u0&nbsp;&lt;=&nbsp;set_data_rep.u0）。<br/>
 *)</span><br/>
 </div>
 
 <div class="doc">
-我们在这里尝试的做法是在 WITH 子句中加入一个 <span class="inlinecode"><span class="id" title="var">setrep</span></span> 参数，使得同一个 <span class="inlinecode"><span class="id" title="var">set_insert</span></span>
-函数调用能够作用于该类中的任意对象，尽管不同对象的内部数据表示可能有所不同。那么，为什么这会导致宇宙不一致(universe
-inconsistency)呢？
+我们在这里尝试在 WITH 子句中加入 <span class="inlinecode"><span class="id" title="var">setrep</span></span> 参数，使同一个 <span class="inlinecode"><span class="id" title="var">set_insert</span></span> 调用
+  能作用于该类的任意对象，即便不同对象的内部数据表示各异。那么，为什么这会导致
+  宇宙不一致（universe inconsistency）？
 
 <div class="paragraph"> </div>
 
-  为了探讨这个问题，我们先从 Rocq 中一个简单的东西开始：
+  为探讨这一问题，我们先看 Rocq 中一个简单的例子：
  
 </div>
 <div class="code">
 
 <span class="id" title="var">Fail</span><br/>
 <span class="id" title="keyword">Inductive</span> <a id="t" class="idref" href="#t"><span class="id" title="inductive">t</span></a> := <a id="A" class="idref" href="#A"><span class="id" title="constructor">A</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">(</span></a><a class="idref" href="Verif_object.html#t:156"><span class="id" title="inductive">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Verif_object.html#t:156"><span class="id" title="inductive">t</span></a>.<br/>
-<span class="comment">(*&nbsp;&nbsp;这确实会产生如下消息：<br/>
+<span class="comment">(*&nbsp;这确实会报如下错误：<br/>
 &nbsp;&nbsp;&nbsp;"t"&nbsp;在&nbsp;"(t&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;nat)&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;t"&nbsp;中的出现不是严格正的。&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="var">Fail</span><br/>
 <span class="id" title="keyword">Inductive</span> <a id="t" class="idref" href="#t"><span class="id" title="inductive">t</span></a> := <a id="A" class="idref" href="#A"><span class="id" title="constructor">A</span></a>: <span class="id" title="keyword">∀</span> (<a id="arg:160" class="idref" href="#arg:160"><span class="id" title="binder">arg</span></a>: <a class="idref" href="Verif_object.html#t:158"><span class="id" title="inductive">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>), <a class="idref" href="Verif_object.html#t:158"><span class="id" title="inductive">t</span></a>.<br/>
 </div>
 
 <div class="doc">
-这会因同样的非严格正性消息而失败，因为它只是同一定义的脱糖形式。 
+这同样会因非严格正性错误而失败，因为它只是同一定义的脱糖形式。 
 <div class="paragraph"> </div>
 
-  在【归纳构造演算|Calculus of Inductive Constructions】中，无法进行这种形式的逆变量化。
-  在类型理论中，这被称为「逆变」(contravariant)，因为如果类型 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 包含的值比类型 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 多，
-  那么类型 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>→<span class="id" title="var">nat</span></span> 包含的函数就比类型 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>→<span class="id" title="var">nat</span></span> 少。例如，如果 <span class="inlinecode"><span class="id" title="var">x</span></span> 属于 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 但不属于 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span>，
-  而函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 的定义域包含整个 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 但不包含 <span class="inlinecode"><span class="id" title="var">x</span></span>，那么 <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>→<span class="id" title="var">nat</span></span> 但 NOT <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>→<span class="id" title="var">nat</span></span>。
-  允许逆变归纳类型会产生悖论，导致逻辑的不一致性。
-  错误信息 "Non strictly positive occurrence" 正是为了防范这类悖论。
-  Rocq 的宇宙(Universe)系统则防范另一类悖论：「包含自身的类型」。
-
-<div class="paragraph"> </div>
-
-   让我们考察上面尝试的 <span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span>。<span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句的行为类似于一个
-   全称量化器。它对 <span class="inlinecode"><span class="id" title="var">obj</span>:</span> <span class="inlinecode"><span class="id" title="var">val</span>,</span> <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span>,</span> <span class="inlinecode"><span class="id" title="var">k</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span>,</span> <span class="inlinecode"><span class="id" title="var">gv</span>:</span> <span class="inlinecode"><span class="id" title="var">globals</span></span> 进行量化，这些都是没问题的，
-   但它还对 <span class="inlinecode"><span class="id" title="var">setrep</span>:</span> <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> 进行量化，其中 <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">val</span>→<span class="id" title="var">mpred</span></span>。
-   也就是说，<span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> 试图构造一个对 <span class="inlinecode"><span class="id" title="var">mpred</span></span> 进行量化的 <span class="inlinecode"><span class="id" title="var">mpred</span></span>。
-   这是「非直谓量化」(impredicative quantification)的一个例子，如果在 Rocq 中允许，
-    就会导致悖论，因此被宇宙检查器排除。
+ 在【归纳构造演算|Calculus of Inductive Constructions】中，无法进行这种形式的逆变量化。
+  在类型理论中，这称为「逆变」（contravariant），因为若类型 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 包含的值比类型 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 多，
+  则类型 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>→<span class="id" title="var">nat</span></span> 包含的函数比类型 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>→<span class="id" title="var">nat</span></span> 少。例如，若 <span class="inlinecode"><span class="id" title="var">x</span></span> 属于 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 而不属于 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span>，
+  且函数 <span class="inlinecode"><span class="id" title="var">f</span></span> 的定义域覆盖整个 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 却不含 <span class="inlinecode"><span class="id" title="var">x</span></span>，则 <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>→<span class="id" title="var">nat</span></span>，但并非 <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>→<span class="id" title="var">nat</span></span>。
+  允许逆变归纳类型会引发悖论，导致逻辑不一致。
+  错误信息「Non strictly positive occurrence」正是为了防范这类悖论。
+  Rocq 的宇宙（Universe）系统则用于防范另一类悖论：「包含自身的类型」。
 
 <div class="paragraph"> </div>
 
-   然而，为了推理面向对象(object-oriented)程序(无论是用 C、C++、Java 还是其他语言)，
-   我们常常需要某种非直谓量化。在函数式编程语言中推理也是如此
-   (即使它们并非官方的「面向对象」语言)，当涉及使用「把抽象类型当作存在类型」的函数闭包时。
-   最后，面向对象方法的「this」或「self」参数就是一种逆变量化。
-   (不过本章展示的简单面向对象模式并没有演示「self」参数。)
+  让我们考察上面尝试定义的 <span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span>。<span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句的作用类似于全称量词。
+  它对 <span class="inlinecode"><span class="id" title="var">obj</span>:</span> <span class="inlinecode"><span class="id" title="var">val</span>,</span> <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span>,</span> <span class="inlinecode"><span class="id" title="var">k</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span>,</span> <span class="inlinecode"><span class="id" title="var">gv</span>:</span> <span class="inlinecode"><span class="id" title="var">globals</span></span> 进行量化，这些都没有问题；
+  但它还对 <span class="inlinecode"><span class="id" title="var">setrep</span>:</span> <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> 进行了量化，其中 <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span> <span class="inlinecode">=</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span><span class="id" title="var">val</span>→<span class="id" title="var">mpred</span></span>。
+  也就是说，<span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> 试图构造一个对 <span class="inlinecode"><span class="id" title="var">mpred</span></span> 进行量化的 <span class="inlinecode"><span class="id" title="var">mpred</span></span>。
+  这属于「非直谓量化」（impredicative quantification）；若在 Rocq 中允许这种量化，
+  便会产生悖论，因此会被宇宙检查器拒绝。
 
 <div class="paragraph"> </div>
 
-  为了支持所有这些推理模式，VST 的程序逻辑支持一种非直谓性。
-   (Iris 程序逻辑同样如此，它的灵感正来自 VST 关于非直谓性的语义模型。)
+  然而，要推理面向对象程序（无论采用 C、C++、Java 还是其他语言），
+  我们往往需要某种形式的非直谓量化。在函数式编程语言中（即便它们并非正式的「面向对象」语言），
+  对那些「将抽象类型视为存在类型」的函数闭包进行推理时同样如此。
+  此外，面向对象方法的「this」或「self」参数也是一种逆变量化
+  （不过本章展示的简单面向对象模式并未涉及「self」参数）。
 
 <div class="paragraph"> </div>
 
-   要使用 VST 的这一高级特性来构造 <span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句中包含 <span class="inlinecode"><span class="id" title="var">mpred</span></span> 的 funspec，
-   我们必须构造一个「依赖 funspec」(dependent funspec)。
-   你已经见过形如 <span class="inlinecode"><span class="id" title="var">DECLARE</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">WITH</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">...</span> 的 funspec；
-   这些是「非依赖」funspec，比较简单。
-   要构造依赖 funspec，我们按如下方式进行：
+  为支持这些推理模式，VST 的程序逻辑引入了一种非直谓性
+  （Iris 程序逻辑亦是如此，其灵感正源自 VST 关于非直谓性的语义模型）。
+
+<div class="paragraph"> </div>
+
+  要借助 VST 的这一高级特性，在 <span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句中包含 <span class="inlinecode"><span class="id" title="var">mpred</span></span>，
+  我们必须构造「依赖函数规约」（dependent funspec）。
+  此前见过的形如 <span class="inlinecode"><span class="id" title="var">DECLARE</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">WITH</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">...</span> 的函数规约较为简单，属于「非依赖」函数规约。
+  构造依赖函数规约的步骤如下：
 
 <div class="paragraph"> </div>
 
@@ -1086,20 +1077,19 @@ Qed.
 
 <div class="paragraph"> </div>
 
-  新增的部分是：<span class="inlinecode"><span class="id" title="var">TYPE</span></span> 以及【非扩张性|Nonexpansiveness】的证明。
-  <span class="inlinecode"><span class="id" title="var">TYPE</span></span> 是 <span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句中各类型的一个【重化|Reified】描述，
-  其组织方式使得 VST 能够找到任何 <span class="inlinecode"><span class="id" title="var">mpred</span></span> 藏在何处。
+  新增的部分是 <span class="inlinecode"><span class="id" title="var">TYPE</span></span> 子句以及【非扩张性|Nonexpansiveness】证明。
+  <span class="inlinecode"><span class="id" title="var">TYPE</span></span> 是 <span class="inlinecode"><span class="id" title="var">WITH</span></span> 子句中各类型的【重化|Reified】描述，
+  其结构能让 VST 找出其中隐藏的所有 <span class="inlinecode"><span class="id" title="var">mpred</span></span>。
 
 <div class="paragraph"> </div>
 
-  非扩张性是一项技术性质，在 <i>Program Logics for Certified Compilers</i> <a href="Bib.html#Appel-2014"><span class="inlineref">[Appel 2014]</span></a>
-   第 15 章中有解释。
-  但我们无需在此解释它，因为(当一切顺利时)它
-   会由 <span class="inlinecode"><span class="id" title="var">nonexpansive_prover</span></span> 策略完全自动地证明。
+  非扩张性是一项技术性质，详见 <i>Program Logics for Certified Compilers</i> <a href="Bib.html#Appel-2014"><span class="inlineref">[Appel 2014]</span></a>
+  第 15 章。此处无需详述，因为（在一切顺利时）<span class="inlinecode"><span class="id" title="var">nonexpansive_prover</span></span> 策略
+  可以完全自动地完成证明。
 
 <div class="paragraph"> </div>
 
-  让我们看一个例子：
+  来看一个例子：
  
 </div>
 <div class="code">
@@ -1109,13 +1099,13 @@ Qed.
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> 的 WITH 子句将如下所示，
+<span class="inlinecode"><span class="id" title="var">set_insert_spec</span></span> 的 WITH 子句如下：
 <ul class="doclist">
 <li> <span class="inlinecode"><span class="id" title="var">WITH</span></span> <span class="inlinecode"><span class="id" title="var">obj</span>:</span> <span class="inlinecode"><span class="id" title="var">val</span>,</span> <span class="inlinecode"><span class="id" title="var">f</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">bool</span>,</span> <span class="inlinecode"><span class="id" title="var">k</span>:</span> <span class="inlinecode"><span class="id" title="var">Z</span>,</span> <span class="inlinecode"><span class="id" title="var">gv</span>:</span> <span class="inlinecode"><span class="id" title="var">globals</span>,</span> <span class="inlinecode"><span class="id" title="var">setrep</span>:</span> <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span>
 
 </li>
 </ul>
- 因此被量化元组 (obj,f,k,gv,setrep) 的 Type 将是
+ 因此，被量化元组 (obj,f,k,gv,setrep) 的类型为
 <ul class="doclist">
 <li> <span class="inlinecode"><span class="id" title="var">val</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)</span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">globals</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">set_data_rep</span></span>
 
@@ -1125,8 +1115,8 @@ Qed.
 
 <div class="paragraph"> </div>
 
-  为了构造一个依赖的【函数规约|Funspec】，我们需要借助 <span class="inlinecode"><span class="id" title="var">TypeTree</span></span> 构造子，
-  对该类型给出一个半深嵌入的描述，如下所示： 
+  为了构造依赖【函数规约|Funspec】，我们需要借助 <span class="inlinecode"><span class="id" title="var">TypeTree</span></span> 构造子，
+  给出该类型的半深嵌入描述，如下所示： 
 </div>
 <div class="code">
 
@@ -1135,14 +1125,14 @@ Qed.
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="constructor">ArrowType</span> (<span class="id" title="constructor">ConstType</span> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Numbers.BinNums.html#Z"><span class="id" title="inductive">Z</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a>))<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="constructor">ArrowType</span> (<span class="id" title="constructor">ConstType</span> <span class="id" title="inductive">val</span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="constructor">Mpred</span>)).<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;为了表明这确实是对所需类型的重化，我们可以把它「反映」出来：&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="comment">(*&nbsp;为表明这确实是对所需类型的重化，我们可以将其「反映」出来：&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Eval</span> <span class="id" title="tactic">cbv</span> [<span class="id" title="definition">dependent_type_function_rec</span> <a class="idref" href="Verif_object.html#set_insert_withtype"><span class="id" title="definition">set_insert_withtype</span></a>] <span class="id" title="keyword">in</span> <span class="id" title="definition">dependent_type_function_rec</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> <span class="id" title="definition">mpred</span> <br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Verif_object.html#set_insert_withtype"><span class="id" title="definition">set_insert_withtype</span></a>.<br/>
 <span class="comment">(*&nbsp;&nbsp;&nbsp;=&nbsp;(val&nbsp;*&nbsp;(Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;bool)&nbsp;*&nbsp;Z&nbsp;*&nbsp;(positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;val)&nbsp;*&nbsp;((Z&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;bool)&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;val&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;mpred))*)</span><br/>
 </div>
 
 <div class="doc">
-我们也可以改写为， 
+我们也可以改写为： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="set_insert_withtype_alt" class="idref" href="#set_insert_withtype_alt"><span class="id" title="definition">set_insert_withtype_alt</span></a> : <span class="id" title="inductive">TypeTree</span> := <br/>
@@ -1161,11 +1151,11 @@ Qed.
 </div>
 
 <div class="doc">
-然而，对于任何不含 mpreds 的组件，无需对其内部细节进行具体化，
-   而且写成 <span class="inlinecode"><span class="id" title="var">ConstType</span></span> <span class="inlinecode">(<span class="id" title="var">val</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)</span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">globals</span>)</span> 更为简便。 
+不过，对于不含 <span class="inlinecode"><span class="id" title="var">mpred</span></span> 的部分，无需重化其内部细节，
+  直接写成 <span class="inlinecode"><span class="id" title="var">ConstType</span></span> <span class="inlinecode">(<span class="id" title="var">val</span></span> <span class="inlinecode">×</span> <span class="inlinecode">(<span class="id" title="var">Z</span>→<span class="id" title="var">bool</span>)</span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">Z</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">globals</span>)</span> 更为简便。 
 <div class="paragraph"> </div>
 
- 我们现在在一个依赖【函数规约|Funspec】的 <span class="inlinecode"><span class="id" title="var">TYPE</span></span> 子句中使用这个重化类型： 
+ 现在，我们将这一重化类型填入依赖【函数规约|Funspec】的 <span class="inlinecode"><span class="id" title="var">TYPE</span></span> 子句： 
 </div>
 <div class="code">
 
@@ -1183,8 +1173,8 @@ Qed.
 </div>
 
 <div class="doc">
-剩下的是两个证明义务，分别证明【前置条件|Precondition】和【后置条件|Postcondition】的【非扩张性|Nonexpansiveness】
-性质。这可以使用 <span class="inlinecode"><span class="id" title="var">nonexpansive_prover</span></span> 来完成： 
+余下两个证明义务，分别用于证明【前置条件|Precondition】与【后置条件|Postcondition】的
+  【非扩张性|Nonexpansiveness】，可借助 <span class="inlinecode"><span class="id" title="var">nonexpansive_prover</span></span> 完成： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Next</span> <span class="id" title="keyword">Obligation</span>.<br/>
@@ -1201,7 +1191,7 @@ Qed.
 
 <div class="doc">
 <a id="lab175"></a><h4 class="section">练习： 2 stars，标准 (set_lookup_spec)</h4>
- 这看起来和 set_insert_spec 非常相似，不过 TYPE 略有不同 
+ 它与 set_insert_spec 非常相似，只是 TYPE 略有不同。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Program Definition</span> <a id="set_lookup_spec" class="idref" href="#set_lookup_spec"><span class="id" title="definition">set_lookup_spec</span></a> : <span class="id" title="definition">ident</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <span class="id" title="inductive">funspec</span><br/>
@@ -1216,7 +1206,7 @@ Qed.
 
 <div class="paragraph"> </div>
 
- 我们用这个简单的客户端程序来演示「set」类的使用，
+ 我们用下面这个简单的客户端程序演示「set」类的用法：
 <pre>
 int set_client(struct set *p) {
   set_insert(p,3);
@@ -1268,8 +1258,8 @@ int main(void) {
 
 <div class="paragraph"> </div>
 
-   下面这个关于 <span class="inlinecode"><span class="id" title="var">main</span></span> 的规约看起来微不足道，其实并非如此！
-   它声称操作数组集的客户端返回的值，与操作列表规约的客户端返回的值相同。 
+   下面这个 <span class="inlinecode"><span class="id" title="var">main</span></span> 的规约看似微不足道，实则不然！
+   它断言：操作数组集合的客户端与操作链表集合的客户端返回相同的值。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="main_spec" class="idref" href="#main_spec"><span class="id" title="definition">main_spec</span></a> :=<br/>
@@ -1285,7 +1275,7 @@ int main(void) {
  函数体的证明 
 <div class="paragraph"> </div>
 
- 与往常一样，我们首先创建一个 <span class="inlinecode"><span class="id" title="var">Gprog</span></span> 函数规约(funspec)列表。 
+ 与往常一样，我们先创建函数规约列表 <span class="inlinecode"><span class="id" title="var">Gprog</span></span>。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="Gprog" class="idref" href="#Gprog"><span class="id" title="definition">Gprog</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a><a class="idref" href="Verif_object.html#simple_malloc_spec"><span class="id" title="definition">simple_malloc_spec</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a> <br/>
@@ -1307,7 +1297,7 @@ int main(void) {
 </div>
 
 <div class="doc">
-该证明与上面的 set_create_array_body_warmup 类似 
+该证明与上面的 set_create_array_body_warmup 类似。 
 </div>
 <div class="code">
 <span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
@@ -1330,30 +1320,30 @@ int main(void) {
 </div>
 
 <div class="doc">
-在这里，我们调用的是一个函数指针(Function Pointer)。也就是说，
+在这里，我们调用的是一个函数指针。也就是说，
 <ul class="doclist">
-<li> LOCAL 子句断言临时变量 <span class="inlinecode"><span class="id" title="var">_t'1</span></span> 中包含的值是 <span class="inlinecode"><span class="id" title="var">insert</span></span>，
+<li> LOCAL 子句断言临时变量 <span class="inlinecode"><span class="id" title="var">_t'1</span></span> 的值为 <span class="inlinecode"><span class="id" title="var">insert</span></span>，
 
 </li>
-<li> SEP 子句断言 <span class="inlinecode"><span class="id" title="var">insert</span></span> 是一个函数指针(Function Pointer)，其函数规约(funspec)
-     为 <span class="inlinecode"><span class="id" title="var">set_insert_method_spec</span></span> <span class="inlinecode"><span class="id" title="var">setrep</span></span>，
+<li> SEP 子句断言 <span class="inlinecode"><span class="id" title="var">insert</span></span> 是函数指针，其函数规约
+    为 <span class="inlinecode"><span class="id" title="var">set_insert_method_spec</span></span> <span class="inlinecode"><span class="id" title="var">setrep</span></span>，
 
 </li>
-<li> 其中 <span class="inlinecode"><span class="id" title="var">setrep</span></span> 是一个抽象谓词(见上方那一行！)。
+<li> 其中 <span class="inlinecode"><span class="id" title="var">setrep</span></span> 是抽象谓词（见横线上方！）。
 
 </li>
 </ul>
- 在调用标准(extern 全局)函数的典型情形中，<span class="inlinecode"><span class="id" title="var">forward_call</span></span>
- 通过在 <span class="inlinecode"><span class="id" title="var">Delta_specs</span></span> 中查找来找到函数规约(见上方那一行！)。
- 但调用函数指针时，我们必须像这里这样，在 SEP 子句中的 <span class="inlinecode"><span class="id" title="var">func_ptr'</span></span>
- 资源里找到该函数规约。 
+  在调用标准（extern 全局）函数的典型情形中，<span class="inlinecode"><span class="id" title="var">forward_call</span></span>
+  会在 <span class="inlinecode"><span class="id" title="var">Delta_specs</span></span> 中查找函数规约（见横线上方！）。
+  但调用函数指针时，我们必须像这里这样，从 SEP 子句的 <span class="inlinecode"><span class="id" title="var">func_ptr'</span></span>
+  资源中提取该函数规约。 
 </div>
 <div class="code">
 <span class="id" title="var">forward_call</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><span class="id" title="var">obj</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <span class="id" title="var">f</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <span class="id" title="var">k</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <span class="id" title="var">p</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <span class="id" title="var">gv</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a>. {<br/>
 &nbsp;</div>
 
 <div class="doc">
-展开并改写，把前置条件资源与框架分开： 
+展开并改写，将前置条件资源与框架分离： 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="var">unfold_data_at</span> (<span class="id" title="definition">data_at</span> <span class="id" title="definition">Ews</span> <a class="idref" href="Verif_object.html#set_t"><span class="id" title="definition">set_t</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span>).<br/>
@@ -1406,11 +1396,7 @@ int main(void) {
 
 <div class="paragraph"> </div>
 
-
-<div class="paragraph"> </div>
-
-这些出乎意料地简单！
- 
+ 这些证明出乎意料地简单！ 
 <div class="paragraph"> </div>
 
 <a id="lab180"></a><h4 class="section">练习： 1 star，标准 (set_client_body)</h4>
@@ -1421,7 +1407,7 @@ int main(void) {
 </div>
 
 <div class="doc">
-提示：在你定义了 <span class="inlinecode"><span class="id" title="var">set_client_spec</span></span> 之后，这个证明如下所示：
+提示：定义 <span class="inlinecode"><span class="id" title="var">set_client_spec</span></span> 之后，该证明如下：
 <pre>
 Proof.
 start_function.
@@ -1457,37 +1443,37 @@ Qed.
  
 <div class="paragraph"> </div>
 
-  结论  这就完成了对如何验证一个面向对象程序的演示。
+  结论  至此，我们完成了对面向对象程序验证的演示。
   要点如下：
 <ul class="doclist">
-<li> 抽象表示谓词，允许不同实例具有不同的表示
+<li> 抽象表示谓词，使不同实例可采用不同的数据表示；
 
 </li>
-<li> 统一的规约接口，使得可以针对抽象规约来验证客户端程序
+<li> 统一的规约接口，使客户端程序可针对抽象规约进行验证；
 
 </li>
-<li> 创建函数指针并将其存入对象
+<li> 创建函数指针并将其存入对象；
 
 </li>
-<li> 取出函数指针并对它们进行调用
+<li> 取出函数指针并加以调用；
 
 </li>
-<li> 使用依赖型函数规约来处理在一个 mpred(隐藏的表示不变式)内部引用另一个
-   mpred(函数规约)所导致的非直谓量化
+<li> 使用依赖函数规约，以处理在一个 mpred（函数规约）内部引用另一个
+   mpred（隐藏的表示不变式）所带来的非直谓量化。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-本章的开发得到了国家科学基金会拨款 CCF-2219757 的支持，以及
-多物理场探索预测、推理与智能中心(C-PRIME)的支持，该中心是美国能源部资助的
-PSAAP-IV 项目，拨款编号 DE-NA0004264。
+本章的开发得到美国国家科学基金会拨款 CCF-2219757 以及多物理场探索预测、
+推理与智能中心（C-PRIME）的支持；该中心为美国能源部资助的 PSAAP-IV 项目，
+拨款编号 DE-NA0004264。
  
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-05&nbsp;18:57&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-06&nbsp;05:50&nbsp;*)</span><br/>
 </div>
 </div>
 

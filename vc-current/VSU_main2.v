@@ -1,11 +1,10 @@
 (** * VSU_main2: 链接到 stdlib2 而非 stdlib *)
 
-(**  本章我们把 stack/triang 程序与 stdlib2 链接，
-  而非与 stdlib。stdlib2 是我们对
-  malloc/free/exit 的内部实现；
-  stdlib 把它们公理化为外部函数。
+(**  本章中，我们将 stack/triang 程序与 stdlib2 链接，
+  而非 stdlib。stdlib2 是我们对 malloc/free/exit
+  的内部实现，而 stdlib 则将它们公理化为外部函数。
 
-  两个程序使用完全相同的 main.c 程序：
+  两个程序使用完全相同的 main.c 源码：
 
 #include <stddef.h>
 #include "stdlib.h"
@@ -16,22 +15,22 @@ int main(void) {
   return triang(10);
 }
 
-  唯一的差别在 Makefile 中：
-  Unix 的 [ld] 或 [cc] 命令用 stdlib2.o 而非 stdlib.o
-  把程序链接在一起。
+  唯一的差别在于 Makefile：
+  Unix 的 [ld] 或 [cc] 命令会用 stdlib2.o 而非 stdlib.o
+  来链接程序。
 
-本章的 Rocq 代码与 [VSU_main] 中实际相同。
-客户程序（main.c）本应对 stdlib 模块的
-私有数据表示（等）一无所知。
-唯一的差别是：有些地方写 [stdlib2] 而非 [stdlib]。
+本章的 Rocq 代码与 [VSU_main] 中的几乎完全相同，
+因为客户程序（main.c）本就无需了解 stdlib 模块的
+私有数据表示等内部细节。唯一的差别在于，
+部分位置写的是 [stdlib2] 而非 [stdlib]。
 
-此外，我们演示一个新概念 restrictExports，
-它是比 privatizeExports 更一般的机制。 *)
+此外，我们还将介绍一个新概念 restrictExports，
+它是比 privatizeExports 更通用的机制。 *)
 
 (* ################################################################# *)
 (** * main 的 VSU *)
 
-(** 本 VSU 有标准的前导部分： *)
+(** 本 VSU 采用标准的前导部分： *)
 
 Require Import VST.floyd.proofauto.
 Require Import VST.floyd.VSU.
@@ -53,15 +52,14 @@ Time Definition stacktriangVSU1 := ltac:(linkVSUs
 (** ** 调整 VSU 导出的另一种方式 *)
 
 (** 回想在 [VSU_main] 中，我们需要限制
-   [stacktriangVSU1] 的【导出|Exports】列表
-   以得到 [stacktriangVSU]。我们用
-   [privatizeExports] 做到了这一点。
-   但有时人们还【想】用别的方式限制 Exports 列表：
-   用 funspec_sub 弱化某些【函数规约|funspec】，
-   提供更多抽象，给客户更少的信息。
+   [stacktriangVSU1] 的【导出|Exports】列表，
+   以得到 [stacktriangVSU]，当时使用的是 [privatizeExports]。
+   但有时我们【还】想以另一种方式限制 Exports 列表：
+   用 funspec_sub 弱化部分【函数规约|funspec】，
+   从而提高抽象程度（向客户暴露更少信息）。
 
-    在本 stack+triang+main 程序中，我们无需这样做，
-    但仍演示这一过程。 *)
+    在这个 stack+triang+main 程序中，我们其实无需这样做，
+    但仍借此演示一下该过程。 *)
 
 Check restrictExports. (* :  VSU E Imports p Exports GP -> funspecs -> Type *)
 
@@ -73,17 +71,15 @@ Check prove_restrictExports. (*
        restrictExports v Exports'  *)
 
 (** 给定 VSU v，[restrictExports v Exports']
-   是一个新 VSU 的类型，其 Exports 列表
-   已被替换为 Exports'。
+   表示一个新 VSU 的类型，其 Exports 列表已替换为 Exports'。
 
-  引理 [prove_restrictExports] 说：
-  - Exports' 中没有任何重复标识符；且
-  - 对 Exports' 中每个 (id,fspec')，
-    Exports 中有某个 (id,fspec)，
-    使 funspec_sub (fspec,fspec') 成立；
-  - 那么就存在一个导出为 Exports' 的新 VSU。
+  引理 [prove_restrictExports] 表明：
+  - 若 Exports' 中不含重复标识符，且
+  - 对 Exports' 中的每个 (id,fspec')，Exports 中都存在
+    某个 (id,fspec) 使 funspec_sub (fspec,fspec') 成立，
+  - 则存在一个导出列表为 Exports' 的新 VSU。
 
-  我们现在用它来构造 [stacktriangVSU]。  *)
+  下面我们用它来构造 [stacktriangVSU]。 *)
 
 Eval simpl in VSU_Exports stacktriangVSU1.  (* newstack, push, pop, triang *)
 
@@ -92,20 +88,19 @@ Lemma stacktriangVSU:
    (Spec_triang.TriangASI M).
 Proof.
 prove_restrictExports.
-(** 此时我们必须为 TriangASI 中每个 (id,fspec')
-  证明 [funspec_sub]。只有一个，即 [triang_spec]。
-  所以只有一个带项目符号的子目标。
-  这次 restrictExports 并未改动
-  Exports 与 Exports' 之间的函数规约，
-  所以可以用 [funspec_sub_refl] 证明它。 *)
+(** 此时，我们需要为 TriangASI 中的每个 (id,fspec')
+  证明 [funspec_sub]。其中只有 [triang_spec] 这一个条目，
+  因此只有一个带项目符号的子目标。由于此次使用 restrictExports 时
+  并未修改 Exports 与 Exports' 之间的函数规约，
+  我们可以直接用 [funspec_sub_refl] 完成证明。 *)
 - apply funspec_sub_refl.
 Qed.
 
 Eval hnf in VSU_Exports stacktriangVSU.  (* newstack, push, pop, triang *)
 
-(** funspec_sub 调整与抽象 VSU 的更实质用法，
-   见 Lennart Beringer 的〈Verified Software Units〉，
-   ESOP'21。 *)
+(** 关于用 funspec_sub 调整和抽象 VSU 的更多实际用法，
+   请参阅 Lennart Beringer 发表于 ESOP'21 的论文
+   「Verified Software Units」。 *)
 
 (* ================================================================= *)
 (** ** 关于 restrictExports 的题外话结束 *)
@@ -150,4 +145,4 @@ Proof. proveWholeProgSafe. Qed.
 
 Eval red in WholeProgSafeType WholeComp tt.
 
-(* 2026-12-05 18:57 *)
+(* 2026-12-06 05:50 *)

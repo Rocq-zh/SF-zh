@@ -38,11 +38,10 @@
 <div class="paragraph"> </div>
 
 <a id="lab209"></a><h2 class="section">stack2.c</h2>
- 模块 stack2.c 相对 stack.c 作了少许调整。
-  它使用内部函数 surely_malloc，只为说明
-  如何处理这样的局部函数：
-  它未在【抽象规约接口|Abstract Specification Interface】
-  （ASI）模块接口中导出。
+ 模块 stack2.c 相对 stack.c 略作调整，
+  使用了内部函数 surely_malloc，只为说明如何处理
+  未在【抽象规约接口|Abstract Specification Interface】
+  （ASI）模块接口中导出的局部函数。
 
 <div class="paragraph"> </div>
 
@@ -91,19 +90,19 @@
 
 <a id="lab210"></a><h1 class="section">构造 VSU</h1>
  现在我们可以验证各个模块的实现。
-  对每个模块，我们产出一个 VSU，
-  即一个【经验证软件单元|Verified Software Unit】。
+  对每个模块，我们生成一个 VSU，
+  即【经验证软件单元|Verified Software Unit】。
 
 <div class="paragraph"> </div>
 
-  这些验证各自只导入 ASI（抽象规约接口），
-  而非其他 VSU。一个模块的验证
-  只依赖接口，不依赖其他模块的实现（或验证）。
+  各项验证各自只导入 ASI（抽象规约接口），
+  而非其他 VSU；也就是说，单个模块的验证
+  仅依赖接口，不依赖其他模块的实现（或验证）。
 
 <div class="paragraph"> </div>
 
   我们照常先导入 floyd.proofauto，
-  同时也导入 floyd.VSU 支持。 
+  同时导入 floyd.VSU 支持。 
 </div>
 <div class="code">
 
@@ -112,10 +111,10 @@
 </div>
 
 <div class="doc">
-接下来，我们导入被导入模块以及本模块的 ASI。
+接下来，我们导入所依赖模块以及本模块的 ASI。
   由于 <span class="inlinecode"><span class="id" title="var">stack2.c</span></span> 使用 malloc/free 库
   （由我们的 stdlib 模块导出），
-  我们既导入 <span class="inlinecode"><span class="id" title="var">Spec_stdlib</span></span> 也导入 <span class="inlinecode"><span class="id" title="var">Spec_stack</span></span>。 
+  我们同时导入 <span class="inlinecode"><span class="id" title="var">Spec_stdlib</span></span> 与 <span class="inlinecode"><span class="id" title="var">Spec_stack</span></span>。 
 </div>
 <div class="code">
 
@@ -124,40 +123,37 @@
 </div>
 
 <div class="doc">
-接下来，照常我们导入一个 C 程序文件
-  （由 clightgen 解析而来）。但我们可以只导入这个模块： 
+随后，我们照常导入由 clightgen 解析而来的 C 程序文件，
+  不过这里只需导入当前模块： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.stack2</span>.<br/>
 </div>
 
 <div class="doc">
-<i>CompSpecs</i> 表示「复合类型规约」
-  （composite specifications）。
-  它是 CompCert 对本模块中定义的
-  结构体与联合类型的描述。
-  一个程序的不同模块可能有不同的
-  结构体与联合类型。不同模块即不同的 .c 文件，
-  它们将来会被链接在一起。
-  这里我们处理【本】模块的 compspecs。
-  此处的 <span class="inlinecode"><span class="id" title="var">prog</span></span> 实际上是 VC.stack2.prog。  
+<i>CompSpecs</i> 表示「复合类型规约」（composite specifications），
+  即 CompCert 对本模块所定义结构体与联合类型的描述。
+  同一程序的不同模块（即最终会链接在一起的各个 .c 文件）
+  可能包含不同的结构体与联合类型。
+  这里我们处理【本】模块的 compspecs，
+  此处的 <span class="inlinecode"><span class="id" title="var">prog</span></span> 实际上是 VC.stack2.prog。 
 </div>
 <div class="code">
 #[<span class="id" title="var">export</span>] <span class="id" title="keyword">Instance</span> <a id="CompSpecs" class="idref" href="#CompSpecs"><span class="id" title="instance">CompSpecs</span></a> : <span class="id" title="class">compspecs</span>. <span class="id" title="var">make_compspecs</span> <span class="id" title="definition">prog</span>. <span class="id" title="keyword">Defined</span>.<br/>
 </div>
 
 <div class="doc">
-回想一下，我们的 ASI 由它们所使用的 APD 参数化；
+回想一下，我们的 ASI 按其使用的 APD 参数化；
   为此我们在 <a href="Spec_stack.html"><span class="inlineref">Spec_stack</span></a> 中使用了一个 Section。
   StackASI 由 (M: MallocFreeAPD) 与
   (STACK: StackAPD) 参数化。
 
 <div class="paragraph"> </div>
 
-  Stack VSU 将使用同样这两个 APD。与之前一样，M 将是一个形参。
-  但 STACK 不会是形参：我们将在本次验证中
-  构造并实例化那个 APD。因此 <span class="inlinecode"><span class="id" title="keyword">Section</span></span> <span class="inlinecode"><span class="id" title="var">Stack_VSU</span></span>
-  只为按 M 参数化而设。 
+  Stack VSU 将使用这两个相同的 APD。与之前一样，M 仍作为形参，
+  但 STACK 不再作为形参：我们将在本次验证中
+  构造并实例化该 APD。因此，<span class="inlinecode"><span class="id" title="keyword">Section</span></span> <span class="inlinecode"><span class="id" title="var">Stack_VSU</span></span>
+  仅用于按 M 参数化。 
 </div>
 <div class="code">
 
@@ -170,10 +166,10 @@
 
 <div class="paragraph"> </div>
 
- 现在来构造 StackAPD 的一个实例。为此，
-  我们需要构造与 <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a> 中相同的 <span class="inlinecode"><span class="id" title="var">stack</span></span> mpred。
-  在本练习中，你将粘贴自己在 <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>
-  中相应练习的解答，最终得到 StackAPD 的定义。 
+ 现在可以构造 StackAPD 的实例了。为此，
+  需要定义与 <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a> 中相同的 <span class="inlinecode"><span class="id" title="var">stack</span></span> mpred。
+  在本练习中，请粘贴你在 <a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a> 中
+  相应练习的解答，最终完成 StackAPD 的定义。 
 <div class="paragraph"> </div>
 
 <a id="lab212"></a><h4 class="section">练习： 2 stars，标准 (STACK)</h4>
@@ -218,8 +214,8 @@
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- 现在我们可以把 <span class="inlinecode"><span class="id" title="var">stack</span></span> 谓词与关于它的两条引理
-  粘合起来，构造 StackAPD 的实例 STACK。 
+ 现在可以将 <span class="inlinecode"><span class="id" title="var">stack</span></span> 谓词与其两条引理
+  组合起来，构造 StackAPD 的实例 STACK。 
 </div>
 <div class="code">
 
@@ -232,9 +228,9 @@
 
 <div class="paragraph"> </div>
 
- 每个内部函数都需要一个函数规约。
+ 每个内部函数都需要函数规约。
   导出函数的规约放在 ASI 中（如 <a href="Spec_stack.html"><span class="inlineref">Spec_stack</span></a>），
-  内部函数的规约放在 VSU 中。 
+  而内部函数的规约则放在此处的 VSU 中。 
 </div>
 <div class="code">
 
@@ -258,25 +254,24 @@
 
 <div class="paragraph"> </div>
 
- VSU 的【导入|Imports】就是它所导入各模块的
-    全部 ASI 的连接： 
+ VSU 的【导入|Imports】即所导入各模块全部 ASI 的拼接： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="Stack_imports" class="idref" href="#Stack_imports"><span class="id" title="definition">Stack_imports</span></a> : <span class="id" title="definition">funspecs</span> := <a class="idref" href="Spec_stdlib.html#MallocFreeASI"><span class="id" title="definition">MallocFreeASI</span></a> <a class="idref" href="VSU_stack.html#Stack_VSU.M"><span class="id" title="variable">M</span></a>.<br/>
 </div>
 
 <div class="doc">
-模块的【私有|Privates】部分由局部定义函数的
-  函数规约组成；这些函数【不】导出给客户使用。 
+模块的【私有|Privates】部分包含局部定义函数的规约；
+  这些函数【不】导出给客户使用。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="Stack_private" class="idref" href="#Stack_private"><span class="id" title="definition">Stack_private</span></a> : <span class="id" title="definition">funspecs</span> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">[</span></a><a class="idref" href="VSU_stack.html#surely_malloc_spec"><span class="id" title="definition">surely_malloc_spec</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ddd65c2f7ee73ecec433744948d846bb"><span class="id" title="notation">]</span></a>.<br/>
 </div>
 
 <div class="doc">
-【内部|Internals】部分就是私有部分加上其余内部函数规约。
-  【如果】模块不重新导出任何导入的函数，
-  它就等于私有部分加上【导出|Exports】部分，
+【内部|Internals】部分即私有部分加上其余内部函数规约。
+  【若】模块不重新导出任何已导入的函数，
+  则它等同于私有部分加上【导出|Exports】部分，
   如下所示： 
 </div>
 <div class="code">
@@ -284,8 +279,8 @@
 </div>
 
 <div class="doc">
-Gprog 是证明每条 semax_body 的基础；
-  它总是导入部分加上内部部分 
+Gprog 是证明各条 semax_body 的基础，
+  始终等于导入部分加上内部部分。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Definition</span> <a id="Stack_Gprog" class="idref" href="#Stack_Gprog"><span class="id" title="definition">Stack_Gprog</span></a> : <span class="id" title="definition">funspecs</span> := <a class="idref" href="VSU_stack.html#Stack_imports"><span class="id" title="definition">Stack_imports</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="VSU_stack.html#Stack_internals"><span class="id" title="definition">Stack_internals</span></a>.<br/>
@@ -335,22 +330,22 @@ Gprog 是证明每条 semax_body 的基础；
 
 <div class="paragraph"> </div>
 
- 做输入输出的程序需要一个「外部规约」
-  （或 <span class="inlinecode"><span class="id" title="var">Espec</span></span>）来刻画这种交互。本程序的所有 VSU
-  必须使用同一个 Espec。由于本程序不做任何 I/O，
-  它可以使用标准的平凡 Espec，如下： 
+ 进行输入输出的程序需要「外部规约」（External Specification，
+  简称 <span class="inlinecode"><span class="id" title="var">Espec</span></span>）来刻画这种交互。同一程序的所有 VSU
+  必须使用同一个 Espec。由于本程序不涉及任何 I/O，
+  可以使用标准的平凡 Espec，如下所示： 
 </div>
 <div class="code">
 #[<span class="id" title="var">export</span>] <span class="id" title="var">Existing</span> <span class="id" title="keyword">Instance</span> <span class="id" title="definition">NullExtension.Espec</span>.<br/>
 </div>
 
 <div class="doc">
-上面所有 <span class="inlinecode"><span class="id" title="var">semax_body</span></span> 证明都不依赖
-  所用的 Espec，因此可移植到任何 Espec。
-  如果其中某些证明做了 I/O，情况就不是这样了。 
+注意，上面所有的 <span class="inlinecode"><span class="id" title="var">semax_body</span></span> 证明均完全不依赖
+  所用的 Espec，因此可移植到任意 Espec。
+  若其中某些证明涉及 I/O，则并非如此。 
 <div class="paragraph"> </div>
 
- 为了构造 StackVSU，我们首先定义它的【类型】，如下： 
+ 为了构造 StackVSU，我们首先定义它的【类型】，如下所示： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="StackVSU" class="idref" href="#StackVSU"><span class="id" title="lemma">StackVSU</span></a>: <span class="id" title="definition">VSU</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a> <a class="idref" href="VSU_stack.html#Stack_imports"><span class="id" title="definition">Stack_imports</span></a> <span class="id" title="keyword">ltac</span>:(<span class="id" title="var">QPprog</span> <span class="id" title="definition">stack2.prog</span>)<br/>
@@ -366,7 +361,7 @@ Gprog 是证明每条 semax_body 的基础；
 <li> <span class="inlinecode"><span class="id" title="var">Stack_imports</span></span>，本模块的【导入|Imports】；
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">prog</span></span>，本模块的【程序】，但由 <span class="inlinecode"><span class="id" title="var">QPprog</span></span> 策略
+<li> <span class="inlinecode"><span class="id" title="var">prog</span></span>，本模块的【程序】，经 <span class="inlinecode"><span class="id" title="var">QPprog</span></span> 策略
    转换为 <span class="inlinecode"><span class="id" title="var">QP.program</span></span>；
 
 </li>
@@ -381,12 +376,12 @@ Gprog 是证明每条 semax_body 的基础；
 
 <div class="paragraph"> </div>
 
-  指定了 StackVSU 引理之后，我们现在来证明它。
+ 给出 StackVSU 引理的规约后，现在来证明它。
   <span class="inlinecode"><span class="id" title="var">mkVSU</span></span> 行有两个实参：C 程序（stack2.prog），
-  以及【内部|Internals】（未在 VSU 的【类型】中提及）。
-  随后，.c 文件中定义的每个函数体对应一个子目标。
-  在每个子目标中，<span class="inlinecode"><span class="id" title="var">solve_SF_internal</span></span> 用你已证明的
-  相应 <span class="inlinecode"><span class="id" title="var">semax_body</span></span> 引理解决目标。 
+  以及【内部|Internals】部分（未在 VSU 的【类型】中提及）。
+  随后，.c 文件中定义的每个函数体都会生成一个子目标。
+  在各子目标中，<span class="inlinecode"><span class="id" title="var">solve_SF_internal</span></span> 会利用你已证明的
+  对应 <span class="inlinecode"><span class="id" title="var">semax_body</span></span> 引理完成证明。 
 </div>
 <div class="code">
 
@@ -401,9 +396,9 @@ Gprog 是证明每条 semax_body 的基础；
 如何知道每个子目标该提供哪条 <span class="inlinecode"><span class="id" title="var">semax_body</span></span> 证明？
     这很简单：子目标形如
    <span class="inlinecode"><span class="id" title="var">SF</span></span> <span class="inlinecode"><span class="id" title="var">Gprog</span></span> <span class="inlinecode"><span class="id" title="var">name</span></span> <span class="inlinecode"><span class="id" title="var">fundef</span></span> <span class="inlinecode"><span class="id" title="var">funspec</span></span>。
-   本例中 name 是 <span class="inlinecode"><span class="id" title="var">_surely_malloc</span></span>，
-   fundef 是 <span class="inlinecode"><span class="id" title="var">Internal</span></span> <span class="inlinecode"><span class="id" title="var">f_surely_malloc</span></span>，
-   所以这里要提供的是 <span class="inlinecode"><span class="id" title="var">body_surely_malloc</span></span>。 
+   在本例中，name 为 <span class="inlinecode"><span class="id" title="var">_surely_malloc</span></span>，
+   fundef 为 <span class="inlinecode"><span class="id" title="var">Internal</span></span> <span class="inlinecode"><span class="id" title="var">f_surely_malloc</span></span>，
+   显然此处应提供 <span class="inlinecode"><span class="id" title="var">body_surely_malloc</span></span>。 
 </div>
 <div class="code">
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">solve_SF_internal</span> <a class="idref" href="VSU_stack.html#body_push"><span class="id" title="axiom">body_push</span></a>.<br/>
@@ -418,7 +413,7 @@ Gprog 是证明每条 semax_body 的基础；
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-05&nbsp;18:57&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-06&nbsp;05:50&nbsp;*)</span><br/>
 </div>
 </div>
 

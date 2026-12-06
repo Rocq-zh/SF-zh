@@ -10,7 +10,7 @@
      新的技术挑战来自【变量绑定|Variable Binding】与
      【替换|Substitution】机制，处理它们需要费些功夫。 *)
 
-(** STLC 位于著名的【lambda 立方|Lambda Cube】
+(** STLC 位于著名的【Lambda 立方|Lambda Cube】
      （又称【Barendregt 立方|Barendregt Cube】）的左下前角。
      该立方直观展示了可添加到这一简单核心上的三组特性：
 
@@ -924,4 +924,4 @@ Proof.
 
 End STLC.
 
-(* 2026-12-05 18:50 *)
+(* 2026-12-06 05:44 *)

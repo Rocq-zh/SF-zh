@@ -37,20 +37,19 @@
 
 <div class="paragraph"> </div>
 
-<a id="lab204"></a><h1 class="section">抽象谓词声明</h1>
+<a id="lab204"></a><h1 class="section">抽象谓词定义</h1>
 
 </div>
 <div class="code">
 
-<span class="id" title="keyword">Require</span> <a class="idref" href="Preface.html#"><span class="id" title="library">VC.Preface</span></a>. <span class="comment">(*&nbsp;Check&nbsp;for&nbsp;the&nbsp;right&nbsp;version&nbsp;of&nbsp;VST&nbsp;*)</span><br/>
+<span class="id" title="keyword">Require</span> <a class="idref" href="Preface.html#"><span class="id" title="library">VC.Preface</span></a>. <span class="comment">(*&nbsp;检查&nbsp;VST&nbsp;版本是否正确&nbsp;*)</span><br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VST.floyd.proofauto</span>.<br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">VC.stdlib</span>.<br/>
 </div>
 
 <div class="doc">
-在本卷前面几章（<a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>、
-  <a href="Verif_triang.html"><span class="inlineref">Verif_triang</span></a> 等）中，我们演示的都是单文件 C 程序。
-  所用 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 的类型为 
+在本卷前几章（<a href="Verif_stack.html"><span class="inlineref">Verif_stack</span></a>、<a href="Verif_triang.html"><span class="inlineref">Verif_triang</span></a> 等）中，
+  我们演示的都是单文件 C 程序，所用 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 的类型如下： 
 </div>
 <div class="code">
 
@@ -61,35 +60,27 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 接受一个隐式的 compspecs 参数，
-   <span class="inlinecode"><span class="id" title="keyword">type</span></span> 参数的解释依赖于 compspecs。
-   基本上，<span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 需要知道
-   malloc 出来的记录有多少字节，
-   因此它需要 compspecs 来解释该类型。
+也就是说，<span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 接受一个隐式的 compspecs 参数，
+   而 <span class="inlinecode"><span class="id" title="keyword">type</span></span> 参数的解释依赖于该 compspecs。
+   基本上，<span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 需要知道 malloc 分配的记录占多少字节，
+   因此需要 compspecs 来解释该类型。
 
 <div class="paragraph"> </div>
 
-   但现在我们在做【模块化】 C 编程：
-   每个 .c 文件都可以有自己的结构体与联合类型，
-   也就是自己的 compspecs。
-   带 compspecs 参数的 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>
-   不能假定所有模块都有相同的 compspecs。
-   模块化编程要从一种更原始的形式开始，
-   即 <span class="inlinecode"><span class="id" title="var">malloc_token_sz</span></span>。它只依赖对象的【大小】，
-   类型为 <span class="inlinecode"><span class="id" title="var">Z</span></span>，不需要 compspecs。
-   本文件后面会展示如何在每个模块【之内】
-   恢复基于类型的 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>。
+   但现在我们要进行【模块化】 C 编程：每个 .c 文件都可以有自己的结构体与联合类型，
+   也就是各自的 compspecs。带 compspecs 参数的 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>
+   不能假定所有模块共享同一个 compspecs。进行模块化编程时，
+   我们先从更原始的形式 <span class="inlinecode"><span class="id" title="var">malloc_token_sz</span></span> 入手：它仅依赖对象的【大小】
+   （类型为 <span class="inlinecode"><span class="id" title="var">Z</span></span>），无需 compspecs。
+   本文件后面会展示如何在每个模块【之内】恢复基于类型的 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>。
 
 <div class="paragraph"> </div>
 
-   内存管理器 APD 中有两个抽象谓词：
-   <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> 与 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>。
-   <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> 表示内存管理器空闲链表的状态。
-   调用 <span class="inlinecode"><span class="id" title="var">free</span>(<span class="id" title="var">p</span>)</span> 时，可以把地址 p 处的内存块
-   想象成加回了空闲链表（或其他某种数据结构）；
-   调用 <span class="inlinecode"><span class="id" title="var">malloc</span>(<span class="id" title="var">n</span>)</span> 时，则从空闲链表取出一个块。
-   空闲链表的内部表示是本模块（<span class="inlinecode"><span class="id" title="var">stdlib</span></span>）私有的，
-   因此它是一个抽象谓词。
+   内存管理器 APD 中有两个抽象谓词：<span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> 与 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span>。
+   <span class="inlinecode"><span class="id" title="var">mem_mgr</span></span> 表示内存管理器空闲链表的状态。调用 <span class="inlinecode"><span class="id" title="var">free</span>(<span class="id" title="var">p</span>)</span> 时，
+   可以想象地址 p 处的内存块被放回了空闲链表（或其他某种数据结构）；
+   调用 <span class="inlinecode"><span class="id" title="var">malloc</span>(<span class="id" title="var">n</span>)</span> 时，则从空闲链表中取出一个内存块。
+   由于空闲链表的内部表示归本模块（<span class="inlinecode"><span class="id" title="var">stdlib</span></span>）私有，因此它是一个抽象谓词。
 
 <div class="paragraph"> </div>
 
@@ -114,7 +105,7 @@
 
 <div class="paragraph"> </div>
 
- 与通常一样，用一个 Section 让接口带上 APD 参数： 
+ 与通常一样，构造一个 Section，以 APD 参数化该接口： 
 </div>
 <div class="code">
 <span class="id" title="keyword">Section</span> <a id="MallocFreeASI" class="idref" href="#MallocFreeASI"><span class="id" title="section">MallocFreeASI</span></a>.<br/>
@@ -122,12 +113,9 @@
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">malloc</span></span> 的规约与上面 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 的
-  <span class="inlinecode"><span class="id" title="var">compspecs</span></span> 问题相同：
-  ASI 必须独立于任何特定模块的
-  结构体/联合声明。
-  因此我们定义 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>，
-  它是基于大小而非基于类型的规约。 
+<span class="inlinecode"><span class="id" title="var">malloc</span></span> 的规约也面临与前文 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 相同的 <span class="inlinecode"><span class="id" title="var">compspecs</span></span> 问题：
+  ASI 必须独立于任何特定模块的结构体/联合声明。
+  因此我们定义基于大小而非基于类型的规约 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>。 
 </div>
 <div class="code">
 
@@ -160,8 +148,8 @@
 </div>
 
 <div class="doc">
-当然，<span class="inlinecode"><span class="id" title="var">exit</span></span> 系统调用并不真正属于 malloc/free
-   库，但这里是放置其规约的方便之处。 
+当然，<span class="inlinecode"><span class="id" title="var">exit</span></span> 系统调用其实并不属于 malloc/free 库，
+   但把它的规约放在这里很方便。 
 </div>
 <div class="code">
 
@@ -176,7 +164,7 @@
 
 <div class="doc">
 现在可以构造 ASI 了。与通常一样，
-   它只是（由 APD 参数化的）函数规约的列表。 
+   它只是（由 APD 参数化的）函数规约列表。 
 </div>
 <div class="code">
 
@@ -189,10 +177,9 @@
 
 <div class="paragraph"> </div>
 
- 当然，对用户来说，更方便的是这样一种 malloc 函数规约：
-  其后置条件中带有正确类型的 <span class="inlinecode"><span class="id" title="var">data_at_</span></span>。
-  因此这里我们定义另一种 <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 与 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>，
-  它们使用 compspecs 与类型。 
+ 当然，对用户来说，若 malloc 函数规约的后置条件中带有正确类型的 <span class="inlinecode"><span class="id" title="var">data_at_</span></span>，
+  使用起来会方便得多。因此，我们在此定义另一版使用 compspecs 与类型的
+  <span class="inlinecode"><span class="id" title="var">malloc_token</span></span> 和 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>。 
 </div>
 <div class="code">
 
@@ -205,8 +192,8 @@
 &nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="method">andp_left2</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="Spec_stdlib.html#malloc_token_sz_valid_pointer"><span class="id" title="projection">malloc_token_sz_valid_pointer</span></a>; <span class="id" title="tactic">auto</span>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Ltac</span> <span class="id" title="var">malloc_token_data_at_valid_pointer</span> :=<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;即使&nbsp;t&nbsp;的大小未知，仍可从<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(malloc_token&nbsp;sh&nbsp;t&nbsp;p&nbsp;*&nbsp;...&nbsp;*&nbsp;data_at<span class="inlinecode"><span class="id" title="var">_</span></span>&nbsp;sh&nbsp;t&nbsp;p)&nbsp;证明有效指针&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;即使&nbsp;t&nbsp;的大小未知，仍可由<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(malloc_token&nbsp;sh&nbsp;t&nbsp;p&nbsp;*&nbsp;...&nbsp;*&nbsp;data_at<span class="inlinecode"><span class="id" title="var">_</span></span>&nbsp;sh&nbsp;t&nbsp;p)&nbsp;证明指针有效&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <span class="id" title="keyword">goal</span> <span class="id" title="keyword">with</span> &#x22A2; ?<span class="id" title="var">A</span> <span class="id" title="notation"><span class="nowrap">&vert;--</span></span> <span class="id" title="definition">valid_pointer</span> ?<span class="id" title="var">p</span> ⇒<br/>
 &nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <span class="id" title="var">A</span> <span class="id" title="keyword">with</span><br/>
 &nbsp;&nbsp;&nbsp;| <span class="id" title="keyword">context</span> [<a class="idref" href="Spec_stdlib.html#malloc_token"><span class="id" title="definition">malloc_token</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> ?<span class="id" title="var">t</span> <span class="id" title="var">p</span>] ⇒<br/>
@@ -270,19 +257,14 @@
 
 <div class="paragraph"> </div>
 
- <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> 与 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>
-  是同一个 malloc 函数的两种规约，
-  任何给定程序（.c 文件）
-  都可以用其中之一来验证。
-  然而 ASI 提供的是 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>。
-  想在客户端验证中使用 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>，
-  就要在 <span class="inlinecode"><span class="id" title="var">forward_call</span></span> 中传入（可选的）
-  <span class="inlinecode"><span class="id" title="var">funspec_sub</span></span> 参数。
+ <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> 与 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> 是同一个 malloc 函数的两种规约，
+  任何给定程序（.c 文件）都可以用其中之一来验证。然而，由于 ASI
+  提供的是 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>，若要在客户端验证中使用 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>，
+  就必须在调用 <span class="inlinecode"><span class="id" title="var">forward_call</span></span> 时传入（可选的）<span class="inlinecode"><span class="id" title="var">funspec_sub</span></span> 参数。
 
 <div class="paragraph"> </div>
 
-   这里我们证明：对任何 compspecs，
-    <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> 都蕴含 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>。 
+   下面我们证明：对任意 compspecs，<span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span> 都蕴含 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span>。 
 </div>
 <div class="code">
 
@@ -315,8 +297,7 @@
 </div>
 
 <div class="doc">
-使用 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> 的模式
-  如 <a href="VSU_stack.html"><span class="inlineref">VSU_stack</span></a> 所示，像这样：
+使用 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> 的模式如 <a href="VSU_stack.html"><span class="inlineref">VSU_stack</span></a> 所示，形式如下：
 
 <div class="paragraph"> </div>
 
@@ -328,14 +309,10 @@
 
 <div class="paragraph"> </div>
 
-   其中 <span class="inlinecode"><span class="id" title="var">t</span></span>（或如 <span class="inlinecode"><span class="id" title="var">Tstruct</span></span> <span class="inlinecode"><span class="id" title="var">_cons</span></span> <span class="inlinecode"><span class="id" title="var">noattr</span></span>）
-   是客户端任选的类型，
-   由客户端自己的 compspecs 解释。
-   <span class="inlinecode"><span class="id" title="var">forward_call</span></span> 在导入的 ASI（即 Gprog）中
-   查找 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，找到的规约是 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>。
-   接着它用 <span class="inlinecode"><span class="id" title="var">funspec_sub</span></span> 证明，
-   把该规约调整为 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode">{<span class="id" title="var">cs</span>}</span> <span class="inlinecode"><span class="id" title="var">t</span></span>，
-   其中 <span class="inlinecode"><span class="id" title="var">cs</span></span> 参数按需用【客户端的】
+   其工作原理如下：<span class="inlinecode"><span class="id" title="var">t</span></span>（例如 <span class="inlinecode"><span class="id" title="var">Tstruct</span></span> <span class="inlinecode"><span class="id" title="var">_cons</span></span> <span class="inlinecode"><span class="id" title="var">noattr</span></span>）是客户端任选的类型，
+   按客户端自己的 compspecs 解释。<span class="inlinecode"><span class="id" title="var">forward_call</span></span> 在导入的 ASI（即 Gprog）中
+   查找 <span class="inlinecode"><span class="id" title="var">malloc</span></span>，找到规约 <span class="inlinecode"><span class="id" title="var">malloc_spec_sz</span></span>；接着利用 <span class="inlinecode"><span class="id" title="var">funspec_sub</span></span> 证明，
+   将该规约调整为 <span class="inlinecode"><span class="id" title="var">malloc_spec</span></span> <span class="inlinecode"><span class="id" title="var">M</span></span> <span class="inlinecode">{<span class="id" title="var">cs</span>}</span> <span class="inlinecode"><span class="id" title="var">t</span></span>，其中 <span class="inlinecode"><span class="id" title="var">cs</span></span> 参数按需以【客户端的】
    compspecs 实例化。
 
 <div class="paragraph"> </div>
@@ -349,7 +326,7 @@
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-05&nbsp;18:57&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-06&nbsp;05:50&nbsp;*)</span><br/>
 </div>
 </div>
 

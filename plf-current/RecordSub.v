@@ -832,4 +832,4 @@ Proof with eauto.
 
 End RecordSub.
 
-(* 2026-12-05 18:50 *)
+(* 2026-12-06 05:44 *)

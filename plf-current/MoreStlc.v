@@ -633,7 +633,7 @@ From PLF Require Import Stlc.
 
 (** **** 练习： 1 star，标准，可选 (fact_steps)
 
-    写出项 [fact 1] 归约到规范形式所经过的步骤序列
+    写出项 [fact 1] 归约到正规形式所经过的步骤序列
     （假定算术运算有通常的归约规则）。
 
     (* 在这里填写 *)
@@ -2052,4 +2052,4 @@ Proof with eauto.
 
 End STLCExtended.
 
-(* 2026-12-05 18:50 *)
+(* 2026-12-06 05:44 *)

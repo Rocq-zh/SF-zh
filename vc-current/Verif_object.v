@@ -1,27 +1,24 @@
 (** * Verif_object: 如何验证面向对象程序 *)
 
-(** 【面向对象|Object-Oriented】的程序允许多个不同的实现满足同一个接口。取决于编程语言，这些接口可能
-  被称为【类|Class】，而这些实现可能是【实例|Instance】或【子类|Subclass】。
-  【对象|Object】拥有【方法指针|Method Pointer】，指向各个 API 元素的实现；调用某个方法时，
-   取得这些指针的过程称为【动态方法查找|Dynamic Method Lookup】。
-  每个「对象」都有局部数据，称为【实例变量|Instance Variable】；这些数据的类型
-  在同一个类的不同实例之间可能不同，而方法实现(由方法指针指向)
-  知道如何解释特定于实例的表示。
+(** 【面向对象|Object-Oriented】程序允许多个不同实现满足同一个接口。视编程语言而定，
+  这些接口可能称为【类|Class】，而实现则可能是【实例|Instance】或【子类|Subclass】。
+  【对象|Object】拥有【方法指针|Method Pointer】，指向各个 API 元素的实现；调用方法时，
+  获取这些指针的过程称为【动态方法查找|Dynamic Method Lookup】。
+  每个「对象」都有局部数据，称为【实例变量|Instance Variable】；同一类的不同实例之间，
+  这些数据的类型可能不同，而由方法指针指向的方法实现知道如何解释该实例特有的表示。
 
-  典型的基于类的语言把方法指针归入一张【方法表|Method Table】，
-  但这只是一种优化，并非根本上必需。
-  还有一些高阶函数式编程语言，例如
-  Scheme、OCaml 和 Standard ML，它们具有【函数闭包|Function Closure】；闭包
-  有一个「代码指针」(即单个方法指针)和一个「环境」
-  (即实例变量)。也就是说，函数闭包是一类对象。
+  典型的基于类的语言将方法指针归入一张【方法表|Method Table】，
+  但这只是一种优化，并非本质上必需。
+  此外，Scheme、OCaml 和 Standard ML 等高阶函数式编程语言具有【函数闭包|Function Closure】：
+  闭包包含一个「代码指针」（即单个方法指针）和一个「环境」（即实例变量）。
+  也就是说，函数闭包本质上也是一类对象。
 
-  在典型的面向对象语言中，这些机制是内建于语言之中的。
-  C 编程语言没有内建的对象系统；相反，你可以
-   用结构体和函数指针「自造」自己的对象系统。
+  在典型的面向对象语言中，这些机制都是语言内建的。
+  C 语言没有内建对象系统，但你可以用结构体和函数指针「自造」一套对象系统。
 
-   本章演示如何在 VST 中针对一个非常简单的、在 C 中自造的对象系统里的类、实例、方法指针
-   以及客户端程序进行推理。同样的技术可以推广到更复杂的对象系统，
-   包括带方法表和继承的那些系统。 *)
+  本章演示如何在 VST 中对一套用 C 自造的极简对象系统（包括其中的类、实例、
+  方法指针与客户端程序）进行推理。同样的技术也可推广到更复杂的对象系统，
+  例如带方法表和继承的系统。 *)
 
 (**  标准前导部分。 *)
 Require VC.Preface. (* 检查 VST 的正确版本 *)
@@ -35,22 +32,21 @@ Definition Vprog : varspecs.  mk_varspecs prog. Defined.
 (**  一个面向对象的 C 程序 *)
 
 (** 这是 C 中一个非常简单的【面向对象|Object-Oriented】编程模式。C 【程序|Program】
-  [object.c] 实现了【类|Class】「小整数集合」，以及该类的两个【实例|Instance】
-  (一个基于链表的实例，一个基于数组的实例)和一个客户程序。
-  在此演示中，我们将所有这些组件放在同一个 .c 文件中；
-   更真实的例子会使用 VSU 系统(除了此处展示的面向对象技术之外)
-   来验证一个被分成多个文件的实现
-  (本列表中的每一项对应一个文件/模块)：
+  [object.c] 实现了「小整数集合」【类|Class】，以及该类的两个【实例|Instance】
+  （一个基于链表，一个基于数组）和一个客户端程序。
+  在此演示中，我们将所有组件放在同一个 .c 文件中；
+  在更贴近实际的例子中，除了此处展示的面向对象技术外，还会结合 VSU 系统，
+  验证按多个文件拆分的实现（下列各项各对应一个文件或模块）：
  - 类接口：类结构和抽象表示【类型|Type】，
        以及调用方法 [set_insert]、[set_lookup] 的便捷【函数|Function】。
- - 客户函数 [set_client]，以指向该类中任意对象的指针为参数
- - 类的实例 [list]，使用链表实现面向对象接口
- - 类的实例 [array]，使用数组实现面向对象接口
- - 主函数，创建两个实例(每种一个)，并对每个实例调用客户函数。
+ - 客户端函数 [set_client]，以指向该类中任意对象的指针为参数。
+ - 类的实例 [list]，用链表实现面向对象接口。
+ - 类的实例 [array]，用数组实现面向对象接口。
+ - 主函数，分别创建这两种实例各一个，并对每个实例调用客户端函数。
  *)
 
-(** 【类|Class】接口：类结构 [struct set]、抽象表示【类型|Type】[struct setrep]，
-以及客户端可用于进行动态方法查找与调用的便利【函数|Function】。
+(** 【类|Class】接口：类结构 [struct set]、抽象表示【类型|Type】 [struct setrep]，
+  以及供客户端执行动态方法查找与调用的便捷【函数|Function】。
 
 /* object.c:  Demonstration of object-oriented programming in C */
 
@@ -76,9 +72,9 @@ int set_lookup(struct set *p, int i) {
   return ( *(p->lookup))(p, i);
 }
 
-  客户端【函数|Function】示例。给定一个已创建的【实例|Instance】[p]，
-  依次插入元素 3、然后 5、再插入 3(幂等地)，
-  接着查找 1(返回 0)和 3(返回 1)；然后返回它们的和(0+1=1)。
+  客户端【函数|Function】示例。给定已创建的【实例|Instance】 [p]，
+  依次插入元素 3、5，再幂等地插入 3，
+  接着查找 1（返回 0）与 3（返回 1），最后返回二者之和（0+1=1）。
 
 /* Example client function */
 int set_client(struct set *p) {
@@ -88,7 +84,7 @@ int set_client(struct set *p) {
   return set_lookup(p,1) + set_lookup(p,3);
 }
 
-  一个使用链表来表示集合的类实例。
+  一个用链表表示集合的类实例。
 
 struct setrep_list {int key; struct setrep_list *next;};
 
@@ -117,7 +113,7 @@ struct set *set_create_list(void) {
   return p;
 }
 
- 一个使用数组来表示集合的类实例。
+ 一个用数组表示集合的类实例。
 
 #define N 100
 struct setrep_array {
@@ -145,7 +141,7 @@ struct set *set_create_array(void) {
   return p;
 }
 
-主函数：创建两个实例，在每个实例上运行客户端，并(因为客户端应给出相同答案)返回 0。
+主函数：创建两个实例，分别运行客户端函数；由于二者应给出相同结果，最终返回 0。
 
 /* main function */
 int main(void) {
@@ -159,7 +155,7 @@ int main(void) {
 
 (**  辅助定义 *)
 
-(** malloc 的函数规约是 [Verif_stack] 章节中所述规约的简化版本 *)
+(** malloc 的函数规约是 [Verif_stack] 一章中所述规约的简化版本。 *)
 Definition simple_malloc_spec  :=
  DECLARE _malloc
  WITH t:type, gv: globals
@@ -198,42 +194,41 @@ Qed.
 (* ################################################################# *)
 (** * 不透明常量
 
-    本程序管理小整数的集合，即 [0 <= k < 100]。
-     我们将 N=100 定义为「不透明常量」；参见参考手册 VC.pdf [Appel 2015a] (in Bib.v) 的
-    不透明常量章节，或参见 [Hashfun] 章节。 *)
+    本程序管理小整数集合，即 [0 <= k < 100]。
+    我们将 N=100 定义为「不透明常量」；详见参考手册 VC.pdf [Appel 2015a] (in Bib.v) 中的
+    不透明常量一章，或参见 [Hashfun]。 *)
 Definition N : Z := proj1_sig (opaque_constant 100).
 Definition N_eq : N=100 := proj2_sig (opaque_constant _).
 Hint Rewrite N_eq : rep_lia.
 
 (** 为什么不直接写 [Definition N := 100.] ？
-   因为我们的验证经常会用到 [Zrepeat Vundef N] 这样的项，
-  对它施加 [simpl] 会把它展开成一长串 [Vundef]，这会极大地拖慢速度。
-  所以「不透明常量」的技巧正是为了避免不想要的展开，
-  同时又允许 [rep_lia] 策略访问到该值。 *)
+  因为验证中经常会用到 [Zrepeat Vundef N] 这类项，若对其使用 [simpl]，
+  便会将其展开为一长串 [Vundef]，极大地拖慢速度。
+  「不透明常量」这一技巧正是为了避免不必要的展开，同时仍允许 [rep_lia] 策略访问该值。 *)
 
 (* ################################################################# *)
-(** * 数组表示的功能模型
+(** * 数组表示的函数模型
 
-    该 C 程序包含两个【实例|Instance】 "set" 【类|Class】，它们都关联于同一个
-  功能模型，即标准集合论的 [Z->bool]。
+    该 C 程序包含「set」【类|Class】的两个【实例|Instance】，二者均关联到同一个
+  函数模型，即标准集合论中的 [Z->bool]。
 
- "array" 实例用一个 100 字节的数组来表示小整数集合，其中第 [i] 个字节非零
-   当且仅当 [i] 属于该集合。
+  「array」实例用 100 字节的数组表示小整数集合：第 [i] 个字节非零，
+  当且仅当 [i] 属于该集合。
 
-  由于 [data_at] 的数组标准功能模型是一个 vals 的列表，我们定义 [eval_array]
-   来关联 [Z->bool] 与 [list val]。 *)
+  由于 [data_at] 对数组的标准函数模型是 [val] 列表，我们定义 [eval_array]
+  来关联 [Z->bool] 与 [list val]。 *)
 
 Fixpoint eval_array (i: Z) (n: nat) (f: Z -> bool) : list val :=
  match n with O => nil | (S n') => Val.of_bool (f i) :: eval_array (i+1) n' f end.
 
-(** 我们有关于 [eval_array] 的一些有用引理。 *)
+(** 以下是关于 [eval_array] 的几条实用引理： *)
 
 (** **** 练习： 2 stars，标准 (update_eval_array) *)
 Lemma update_eval_array: forall n f k,
  0 <= k < Z.of_nat n ->
  upd_Znth k (eval_array 0 n f) (Val.of_bool true) =
  eval_array 0 n (fun k' => orb (k' =? k) (f k')).
-(** 这个例子虽然并不完全平凡，但却是直接明了的。 *)
+(** 这一引理虽非完全平凡，但证明思路直截了当。 *)
 (* 在这里填写 *) Admitted.
 (** [] *)
 
@@ -253,7 +248,7 @@ eval_array 0 (Z.to_nat n) (fun _ : Z => false) = Zrepeat Vfalse n.
 (* ################################################################# *)
 (** * 表示关系: array_data_rep *)
 
-(** 像往常一样，我们用一个称为「表示关系」的内存谓词(mpred)，把 C 数据结构与其函数模型关联起来 *)
+(** 与往常一样，我们用一个称为「表示关系」的内存谓词（mpred），将 C 数据结构关联到其函数模型。 *)
 
 Definition array_data_rep (v: Z->bool) (p: val) : mpred :=
   data_at Ews setrep_array_t (eval_array 0 (Z.to_nat N) v) p.
@@ -270,16 +265,14 @@ Fixpoint listrep (il: list Z) (p: val) : mpred :=
  | nil => !! (p = nullval) && emp
  end.
 
-(** 与往常一样，如果你禁用自动简化，用户自定义的分离谓词的证明自动化效果会更好，如下所示： *)
+(** 与往常一样，如下所示禁用自动简化后，用户自定义分离谓词的证明自动化效果会更好： *)
 Arguments listrep il p : simpl never.
 
-(** 与往常一样，我们应该为 Hint 数据库
-    [saturate_local] 和 [valid_pointer] 填充内容。 *)
+(** 与往常一样，我们应向提示数据库 [saturate_local] 和 [valid_pointer] 添加相应引理。 *)
 
 (** **** 练习： 1 star，标准 (set_listrep_properties)
 
-    想一想你是否还记得如何证明这些，或者重新看看
-  [Verif_reverse] 了解具体做法。 *)
+    看看你是否还记得如何证明这些引理，或重温 [Verif_reverse] 以了解具体做法。 *)
 Lemma listrep_local_prop: forall il p, listrep il p |--
         !! (is_pointer_or_null p  /\ (p=nullval <-> il=nil)).
 (* 在这里填写 *) Admitted.
@@ -375,9 +368,9 @@ Definition set_lookup_list_spec : ident * funspec :=
     SEP (data_at Ews (tptr setrep_t) p obj;
              list_data_rep f p).
 
-(** 看看数组与列表的「insert」【函数规约|Funspec】是多么相似：
-  若 [array_data_rep] 与 [list_data_rep] 相等 (其实并非如此！)
-  它们就会完全相同。 *)
+(** 看看数组与链表的「insert」【函数规约|Funspec】何其相似：
+  只要 [array_data_rep] 与 [list_data_rep] 相等（当然事实并非如此！），
+  二者就会完全一致。 *)
 Remark insert_specs_similar: array_data_rep = list_data_rep ->
    snd set_insert_array_spec = snd set_insert_list_spec.
 Proof.
@@ -390,10 +383,10 @@ Proof.
 intros; simpl; rewrite H; reflexivity.
 Qed.
 
-(** 你可能已经注意到 C 函数 [set_insert_list] 使用了 [malloc]，
-  因此在函数规约(funspec)[set_insert_list_spec] 中我们需要 [mem_mgr gv] 和 [GLOBALS(gv)]。
-  由于 [set_insert_array] 不使用 [malloc]，人们可能以为它的函数规约不需要 [mem_mgr gv] 和 [GLOBALS(gv)]，
-  但我们需要确保两个函数规约保持相似，所以我们在 [set_insert_array_spec] 中人为地加入了那些依赖。 *)
+(** 你可能已经注意到，C 函数 [set_insert_list] 调用了 [malloc]，
+  因此函数规约 [set_insert_list_spec] 需要 [mem_mgr gv] 和 [GLOBALS(gv)]。
+  [set_insert_array] 并未调用 [malloc]，人们或许以为其函数规约无需这两项；
+  但为了保持两个函数规约的结构一致，我们在 [set_insert_array_spec] 中特意加入了这些依赖。 *)
 
 (** **** 练习： 1 star，标准 (set_insert_array_body) *)
 Lemma set_insert_array_body: forall Gprog, semax_body Vprog Gprog f_set_insert_array set_insert_array_spec.
@@ -431,11 +424,10 @@ Lemma set_lookup_list_body: forall Gprog, semax_body Vprog Gprog f_set_lookup_li
 (**  热身：几乎是面向对象的，缺少表示谓词的参数化 *)
 
 Module Not_General_Enough.
-(** 作为一个热身练习，在完全一般地证明面向对象版本之前，
-   我们先针对数组表示这一特例，用函数指针来证明它。
-   类 [set] 的一个实例由一个 3 词的结构体表示，包含一个数据指针和
-   两个方法指针。如果只允许存在一个实例，即数组实例，
-   我们可以这样写： *)
+(** 作为热身练习，在证明完全通用的面向对象版本之前，
+  我们先针对数组表示这一特例，用函数指针完成证明。
+  [set] 类的实例由一个占 3 个字的结构体表示，内含一个数据指针和两个方法指针。
+  若只存在数组这一种实例，我们可以这样写： *)
 
 Definition set_obj (v: Z->bool) (obj: val) :=
   EX p: val, EX insert: val, EX lookup: val,
@@ -582,8 +574,8 @@ Qed.
 (* ################################################################# *)
 (** * 现在我们遇到了问题。
 
-    正如前面所承诺的，这种方法不够通用：[set_obj] 的定义不允许除 [array_data_rep] 之外的任何表示方式。例如，
-如果我们尝试证明 [set_create_list]，事情将无法进行。) *)
+    正如前文所述，这种方法不够通用：[set_obj] 的定义不允许 [array_data_rep] 以外的任何表示。
+  例如，若尝试证明 [set_create_list]，便会寸步难行。 *)
 
 Definition set_create_list_spec : ident * funspec :=
  DECLARE _set_create_list
@@ -628,7 +620,7 @@ repeat apply sepcon_derives.
 (** 到这里我们走进了死胡同。
   - 函数规约不匹配，即 [snd set_insert_list_spec <> snd set_insert_array_spec]
   - 数据表示不匹配，即 [list_data_rep <> array_data_rep]
- 因此，我们需要一个更一般的 [set_obj] 定义。
+ 因此，我们需要一个更通用的 [set_obj] 定义。
  *)
 Abort.
 
@@ -636,15 +628,15 @@ End Not_General_Enough.
 
 (**  用抽象的 data_rep 谓词对 obj_rep 进行参数化 *)
 
-(** 本问题的解决方案是将 [set_obj] 谓词参数化为一个关于内部(实例特定)数据表示的谓词。我们将把这类数据表示谓词的类型定义为， *)
+(** 解决这一问题的办法，是以描述内部（特定于实例的）数据表示的谓词作为参数，
+  对 [set_obj] 进行参数化。我们将这类数据表示谓词的类型定义为： *)
 
 Definition set_data_rep : Type := (Z -> bool) -> val -> mpred.
 
 Check array_data_rep : set_data_rep.
 Check list_data_rep : set_data_rep.
 
-(** 现在我们取之前对 [set_insert_array_spec] 和 [set_insert_list_spec] 的定义，
-  并抽取出集合的数据表示： *)
+(** 现在，我们将之前 [set_insert_array_spec] 与 [set_insert_list_spec] 中的集合数据表示提取出来： *)
 
 Definition set_insert_method_spec (setrep: set_data_rep): funspec :=
   WITH obj: val, f: Z -> bool, k: Z, p: val, gv: globals
@@ -677,7 +669,8 @@ Definition set_lookup_method_spec (setrep: set_data_rep) : funspec :=
     SEP (data_at Ews (tptr setrep_t) p obj;
              setrep f p).
 
-(** 现在我们可以给出一个比上面的注记 [insert_specs_similar] 更有用的陈述，它毕竟具有 [False -> ...] 的形式，因而是空洞的。 *)
+(** 现在我们可以给出比上方注记 [insert_specs_similar] 更有用的陈述：
+  后者形如 [False -> ...]，终究是空洞成立的。 *)
 Remark set_insert_list_type_remark:
    snd set_insert_list_spec = set_insert_method_spec list_data_rep.
 Proof. reflexivity. Qed.
@@ -694,15 +687,15 @@ Remark set_lookup_array_type_remark:
    snd set_lookup_array_spec = set_lookup_method_spec array_data_rep.
 Proof. reflexivity. Qed.
 
-(** 基于这些观察，我们注意到，其实没有必要把 [set_insert_array_spec] 定义得这么冗长；我们本可以这样写： *)
+(** 由此可见，原本不必将 [set_insert_array_spec] 写得那样冗长，直接这样定义即可： *)
 
 Definition set_insert_array_spec' : ident * funspec :=
    DECLARE _set_insert_array
    (set_insert_method_spec array_data_rep).
 
-(** ……[set_lookup_array_spec, set_insert_list_spec, set_lookup_list_spec] 亦同。 *)
+(** [set_lookup_array_spec, set_insert_list_spec, set_lookup_list_spec] 亦然。 *)
 
-(** 现在我们以一种由数据表示参数化的方式来定义 [set_obj]： *)
+(** 现在，我们以数据表示为参数来定义 [set_obj]： *)
 
 Definition set_obj (instance: set_data_rep) (v: Z->bool) (obj: val) :=
   EX p: val, EX insert: val, EX lookup: val,
@@ -715,9 +708,8 @@ Definition set_obj (instance: set_data_rep) (v: Z->bool) (obj: val) :=
 (* ----------------------------------------------------------------- *)
 (** *** Create 构造子的函数规约 *)
 
-(** 正如我们为 insert 和 lookup 制作了【参数化|Parametric】的【函数规约|Funspec】，
-   我们也可以为集合创建函数制作参数化的函数规约，
-   然后分别为数组与链表对其进行实例化。 *)
+(** 正如我们为 insert 和 lookup 构造了【参数化|Parametric】【函数规约|Funspec】，
+  我们也可以为集合创建函数构造参数化的函数规约，再分别针对数组与链表加以实例化。 *)
 Definition create_spec (setrep: set_data_rep) : funspec :=
  WITH gv : globals
  PRE [ ]
@@ -738,10 +730,10 @@ Definition set_create_list_spec : ident * funspec :=
  DECLARE _set_create_list
   (create_spec list_data_rep).
 
-(**  依赖函数规约，用于指定包装函数 *)
+(**  用于规约包装函数的依赖函数规约 *)
 
-(** 现在我们可以为「便捷包装函数」[set_insert] 制作一个参数化的【函数规约|Funspec】，它执行动态方法查找，以调用对象
-[insert] 字段中的【函数指针|Function Pointer】。
+(** 现在我们可以为「便捷包装函数」[set_insert] 构造参数化的【函数规约|Funspec】，
+  该函数通过动态方法查找调用对象 [insert] 字段中的【函数指针|Function Pointer】。
 
   但出了点问题…… *)
 
@@ -756,59 +748,58 @@ Definition set_insert_spec :=
  POST [ tvoid ]
    PROP() RETURN()
    SEP (set_obj setrep (fun k' => orb (Z.eqb k' k) (f k')) obj; mem_mgr gv).
-(* 这确实会产生宇宙不一致消息：
+(* 这确实会因宇宙不一致而报错：
   项 "(val * (Z -> bool) * Z * globals * set_data_rep)" 的类型是
   "Type@{max(Set,block.u0,set_data_rep.u0)}"
- 而期望类型是 "Type@{NDmk_funspec.u0}"（宇宙不一致：无法强制
- set_data_rep.u0 <= NDmk_funspec.u0，因为
+  而期望类型是 "Type@{NDmk_funspec.u0}"（宇宙不一致：无法强制
+  set_data_rep.u0 <= NDmk_funspec.u0，因为
   NDmk_funspec.u0 <= rmaps.TypeTree.u0 < Maps.TREE.elements_correct.u0 <= set_data_rep.u0）。
 *)
 
-(** 我们在这里尝试的做法是在 WITH 子句中加入一个 [setrep] 参数，使得同一个 [set_insert]
-函数调用能够作用于该类中的任意对象，尽管不同对象的内部数据表示可能有所不同。那么，为什么这会导致宇宙不一致(universe
-inconsistency)呢？
+(** 我们在这里尝试在 WITH 子句中加入 [setrep] 参数，使同一个 [set_insert] 调用
+  能作用于该类的任意对象，即便不同对象的内部数据表示各异。那么，为什么这会导致
+  宇宙不一致（universe inconsistency）？
 
-  为了探讨这个问题，我们先从 Rocq 中一个简单的东西开始：
+  为探讨这一问题，我们先看 Rocq 中一个简单的例子：
  *)
 
 Fail
 Inductive t := A: (t -> nat) -> t.
-(*  这确实会产生如下消息：
+(* 这确实会报如下错误：
    "t" 在 "(t -> nat) -> t" 中的出现不是严格正的。 *)
 
 Fail
 Inductive t := A: forall (arg: t -> nat), t.
-(** 这会因同样的非严格正性消息而失败，因为它只是同一定义的脱糖形式。 *)
+(** 这同样会因非严格正性错误而失败，因为它只是同一定义的脱糖形式。 *)
 
-(**  在【归纳构造演算|Calculus of Inductive Constructions】中，无法进行这种形式的逆变量化。
-  在类型理论中，这被称为「逆变」(contravariant)，因为如果类型 [t2] 包含的值比类型 [t1] 多，
-  那么类型 [t2->nat] 包含的函数就比类型 [t1->nat] 少。例如，如果 [x] 属于 [t2] 但不属于 [t1]，
-  而函数 [f] 的定义域包含整个 [t1] 但不包含 [x]，那么 [f: t1->nat] 但 NOT [f: t2->nat]。
-  允许逆变归纳类型会产生悖论，导致逻辑的不一致性。
-  错误信息 "Non strictly positive occurrence" 正是为了防范这类悖论。
-  Rocq 的宇宙(Universe)系统则防范另一类悖论：「包含自身的类型」。
+(** 在【归纳构造演算|Calculus of Inductive Constructions】中，无法进行这种形式的逆变量化。
+  在类型理论中，这称为「逆变」（contravariant），因为若类型 [t2] 包含的值比类型 [t1] 多，
+  则类型 [t2->nat] 包含的函数比类型 [t1->nat] 少。例如，若 [x] 属于 [t2] 而不属于 [t1]，
+  且函数 [f] 的定义域覆盖整个 [t1] 却不含 [x]，则 [f: t1->nat]，但并非 [f: t2->nat]。
+  允许逆变归纳类型会引发悖论，导致逻辑不一致。
+  错误信息「Non strictly positive occurrence」正是为了防范这类悖论。
+  Rocq 的宇宙（Universe）系统则用于防范另一类悖论：「包含自身的类型」。
 
-   让我们考察上面尝试的 [set_insert_spec]。[WITH] 子句的行为类似于一个
-   全称量化器。它对 [obj: val, f: Z -> bool, k: Z, gv: globals] 进行量化，这些都是没问题的，
-   但它还对 [setrep: set_data_rep] 进行量化，其中 [set_data_rep = (Z->bool)->val->mpred]。
-   也就是说，[set_insert_spec] 试图构造一个对 [mpred] 进行量化的 [mpred]。
-   这是「非直谓量化」(impredicative quantification)的一个例子，如果在 Rocq 中允许，
-    就会导致悖论，因此被宇宙检查器排除。
+  让我们考察上面尝试定义的 [set_insert_spec]。[WITH] 子句的作用类似于全称量词。
+  它对 [obj: val, f: Z -> bool, k: Z, gv: globals] 进行量化，这些都没有问题；
+  但它还对 [setrep: set_data_rep] 进行了量化，其中 [set_data_rep = (Z->bool)->val->mpred]。
+  也就是说，[set_insert_spec] 试图构造一个对 [mpred] 进行量化的 [mpred]。
+  这属于「非直谓量化」（impredicative quantification）；若在 Rocq 中允许这种量化，
+  便会产生悖论，因此会被宇宙检查器拒绝。
 
-   然而，为了推理面向对象(object-oriented)程序(无论是用 C、C++、Java 还是其他语言)，
-   我们常常需要某种非直谓量化。在函数式编程语言中推理也是如此
-   (即使它们并非官方的「面向对象」语言)，当涉及使用「把抽象类型当作存在类型」的函数闭包时。
-   最后，面向对象方法的「this」或「self」参数就是一种逆变量化。
-   (不过本章展示的简单面向对象模式并没有演示「self」参数。)
+  然而，要推理面向对象程序（无论采用 C、C++、Java 还是其他语言），
+  我们往往需要某种形式的非直谓量化。在函数式编程语言中（即便它们并非正式的「面向对象」语言），
+  对那些「将抽象类型视为存在类型」的函数闭包进行推理时同样如此。
+  此外，面向对象方法的「this」或「self」参数也是一种逆变量化
+  （不过本章展示的简单面向对象模式并未涉及「self」参数）。
 
-  为了支持所有这些推理模式，VST 的程序逻辑支持一种非直谓性。
-   (Iris 程序逻辑同样如此，它的灵感正来自 VST 关于非直谓性的语义模型。)
+  为支持这些推理模式，VST 的程序逻辑引入了一种非直谓性
+  （Iris 程序逻辑亦是如此，其灵感正源自 VST 关于非直谓性的语义模型）。
 
-   要使用 VST 的这一高级特性来构造 [WITH] 子句中包含 [mpred] 的 funspec，
-   我们必须构造一个「依赖 funspec」(dependent funspec)。
-   你已经见过形如 [DECLARE _ WITH _ ...] 的 funspec；
-   这些是「非依赖」funspec，比较简单。
-   要构造依赖 funspec，我们按如下方式进行：
+  要借助 VST 的这一高级特性，在 [WITH] 子句中包含 [mpred]，
+  我们必须构造「依赖函数规约」（dependent funspec）。
+  此前见过的形如 [DECLARE _ WITH _ ...] 的函数规约较为简单，属于「非依赖」函数规约。
+  构造依赖函数规约的步骤如下：
 
 Program Definition my_function_spec : ident * funspec :=
   DECLARE _my_function
@@ -823,29 +814,28 @@ Next Obligation.
 . . . proof of nonexpansiveness of postcondition.
 Qed.
 
-  新增的部分是：[TYPE] 以及【非扩张性|Nonexpansiveness】的证明。
-  [TYPE] 是 [WITH] 子句中各类型的一个【重化|Reified】描述，
-  其组织方式使得 VST 能够找到任何 [mpred] 藏在何处。
+  新增的部分是 [TYPE] 子句以及【非扩张性|Nonexpansiveness】证明。
+  [TYPE] 是 [WITH] 子句中各类型的【重化|Reified】描述，
+  其结构能让 VST 找出其中隐藏的所有 [mpred]。
 
-  非扩张性是一项技术性质，在 _Program Logics for Certified Compilers_ [Appel 2014] (in Bib.v)
-   第 15 章中有解释。
-  但我们无需在此解释它，因为(当一切顺利时)它
-   会由 [nonexpansive_prover] 策略完全自动地证明。
+  非扩张性是一项技术性质，详见 _Program Logics for Certified Compilers_ [Appel 2014] (in Bib.v)
+  第 15 章。此处无需详述，因为（在一切顺利时）[nonexpansive_prover] 策略
+  可以完全自动地完成证明。
 
-  让我们看一个例子：
+  来看一个例子：
  *)
 
 Import rmaps.
 Import compcert_rmaps.RML.R.
 
-(** [set_insert_spec] 的 WITH 子句将如下所示，
+(** [set_insert_spec] 的 WITH 子句如下：
   - [WITH obj: val, f: Z -> bool, k: Z, gv: globals, setrep: set_data_rep]
- 因此被量化元组 (obj,f,k,gv,setrep) 的 Type 将是
+ 因此，被量化元组 (obj,f,k,gv,setrep) 的类型为
   - [val * (Z->bool) * Z * globals * set_data_rep]
  其中 [set_data_rep = (Z->bool)->val->mpred]。
 
-  为了构造一个依赖的【函数规约|Funspec】，我们需要借助 [TypeTree] 构造子，
-  对该类型给出一个半深嵌入的描述，如下所示： *)
+  为了构造依赖【函数规约|Funspec】，我们需要借助 [TypeTree] 构造子，
+  给出该类型的半深嵌入描述，如下所示： *)
 
 Definition set_insert_withtype : TypeTree :=
             ProdType (ConstType (val * (Z->bool) * Z * globals))
@@ -853,14 +843,14 @@ Definition set_insert_withtype : TypeTree :=
                   (ArrowType (ConstType val)
                     Mpred)).
 
-(* 为了表明这确实是对所需类型的重化，我们可以把它「反映」出来： *)
+(* 为表明这确实是对所需类型的重化，我们可以将其「反映」出来： *)
 
 Eval cbv [dependent_type_function_rec set_insert_withtype] in dependent_type_function_rec nil mpred
     set_insert_withtype.
 (*   = (val * (Z -> bool) * Z * (positive -> val) * ((Z -> bool) -> val -> mpred))%type
      : Type
 *)
-(** 我们也可以改写为， *)
+(** 我们也可以改写为： *)
 Definition set_insert_withtype_alt : TypeTree :=
             ProdType (
                  ProdType (
@@ -876,10 +866,10 @@ Definition set_insert_withtype_alt : TypeTree :=
 Eval cbv [dependent_type_function_rec set_insert_withtype_alt] in dependent_type_function_rec nil mpred
     set_insert_withtype_alt.
 
-(** 然而，对于任何不含 mpreds 的组件，无需对其内部细节进行具体化，
-   而且写成 [ConstType (val * (Z->bool) * Z * globals)] 更为简便。 *)
+(** 不过，对于不含 [mpred] 的部分，无需重化其内部细节，
+  直接写成 [ConstType (val * (Z->bool) * Z * globals)] 更为简便。 *)
 
-(** 我们现在在一个依赖【函数规约|Funspec】的 [TYPE] 子句中使用这个重化类型： *)
+(** 现在，我们将这一重化类型填入依赖【函数规约|Funspec】的 [TYPE] 子句： *)
 
 Program Definition set_insert_spec :=
  DECLARE _set_insert
@@ -892,8 +882,8 @@ Program Definition set_insert_spec :=
  POST [ tvoid ]
    PROP() RETURN()
    SEP (set_obj setrep (fun k' => orb (Z.eqb k' k) (f k')) obj; mem_mgr gv).
-(** 剩下的是两个证明义务，分别证明【前置条件|Precondition】和【后置条件|Postcondition】的【非扩张性|Nonexpansiveness】
-性质。这可以使用 [nonexpansive_prover] 来完成： *)
+(** 余下两个证明义务，分别用于证明【前置条件|Precondition】与【后置条件|Postcondition】的
+  【非扩张性|Nonexpansiveness】，可借助 [nonexpansive_prover] 完成： *)
 Next Obligation.
 nonexpansive_prover.
 unfold set_obj.
@@ -907,7 +897,7 @@ Qed.
 
 (** **** 练习： 2 stars，标准 (set_lookup_spec)
 
-    这看起来和 set_insert_spec 非常相似，不过 TYPE 略有不同 *)
+    它与 set_insert_spec 非常相似，只是 TYPE 略有不同。 *)
 Program Definition set_lookup_spec : ident * funspec
  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 (** [] *)
@@ -915,7 +905,7 @@ Program Definition set_lookup_spec : ident * funspec
 (* ################################################################# *)
 (** * 客户端程序的函数规约 *)
 
-(** 我们用这个简单的客户端程序来演示「set」类的使用，
+(** 我们用下面这个简单的客户端程序演示「set」类的用法：
 
 int set_client(struct set *p) {
   set_insert(p,3);
@@ -960,8 +950,8 @@ int main(void) {
   return n1-n2;
 }
 
-   下面这个关于 [main] 的规约看起来微不足道，其实并非如此！
-   它声称操作数组集的客户端返回的值，与操作列表规约的客户端返回的值相同。 *)
+   下面这个 [main] 的规约看似微不足道，实则不然！
+   它断言：操作数组集合的客户端与操作链表集合的客户端返回相同的值。 *)
 Definition main_spec :=
   DECLARE _main
   WITH gv: globals
@@ -972,7 +962,7 @@ Definition main_spec :=
 
 (**  函数体的证明 *)
 
-(** 与往常一样，我们首先创建一个 [Gprog] 函数规约(funspec)列表。 *)
+(** 与往常一样，我们先创建函数规约列表 [Gprog]。 *)
 Definition Gprog := [simple_malloc_spec;
                                   set_insert_array_spec; set_lookup_array_spec; set_create_array_spec;
                                   set_insert_list_spec; set_lookup_list_spec; set_create_list_spec;
@@ -983,7 +973,7 @@ Definition Gprog := [simple_malloc_spec;
 
 (** **** 练习： 2 stars，标准 (set_create_array_body) *)
 Lemma set_create_array_body: semax_body Vprog Gprog f_set_create_array set_create_array_spec.
-(** 该证明与上面的 set_create_array_body_warmup 类似 *)
+(** 该证明与上面的 set_create_array_body_warmup 类似。 *)
 (* 在这里填写 *) Admitted.
 (** [] *)
 
@@ -995,17 +985,17 @@ unfold set_obj.
 Intros p insert lookup.
 forward.
 assert_PROP (field_compatible set_t (DOT _objdata) obj) as Hobj by  entailer!.
-(** 在这里，我们调用的是一个函数指针(Function Pointer)。也就是说，
-  - LOCAL 子句断言临时变量 [_t'1] 中包含的值是 [insert]，
-  - SEP 子句断言 [insert] 是一个函数指针(Function Pointer)，其函数规约(funspec)
-     为 [set_insert_method_spec setrep]，
-  - 其中 [setrep] 是一个抽象谓词(见上方那一行！)。
- 在调用标准(extern 全局)函数的典型情形中，[forward_call]
- 通过在 [Delta_specs] 中查找来找到函数规约(见上方那一行！)。
- 但调用函数指针时，我们必须像这里这样，在 SEP 子句中的 [func_ptr']
- 资源里找到该函数规约。 *)
+(** 在这里，我们调用的是一个函数指针。也就是说，
+  - LOCAL 子句断言临时变量 [_t'1] 的值为 [insert]，
+  - SEP 子句断言 [insert] 是函数指针，其函数规约
+    为 [set_insert_method_spec setrep]，
+  - 其中 [setrep] 是抽象谓词（见横线上方！）。
+  在调用标准（extern 全局）函数的典型情形中，[forward_call]
+  会在 [Delta_specs] 中查找函数规约（见横线上方！）。
+  但调用函数指针时，我们必须像这里这样，从 SEP 子句的 [func_ptr']
+  资源中提取该函数规约。 *)
 forward_call (obj, f, k, p, gv). {
- (** 展开并改写，把前置条件资源与框架分开： *)
+ (** 展开并改写，将前置条件资源与框架分离： *)
   unfold_data_at (data_at Ews set_t _ _).
   rewrite field_at_data_at'.
   simpl nested_field_type. simpl offset_val.
@@ -1036,13 +1026,11 @@ Lemma set_lookup_body: semax_body Vprog Gprog f_set_lookup set_lookup_spec.
 (* ################################################################# *)
 (** * 客户端函数的证明 *)
 
-(**
-这些出乎意料地简单！
- *)
+(** 这些证明出乎意料地简单！ *)
 
 (** **** 练习： 1 star，标准 (set_client_body) *)
 Lemma set_client_body: semax_body Vprog Gprog f_set_client set_client_spec.
-(** 提示：在你定义了 [set_client_spec] 之后，这个证明如下所示：
+(** 提示：定义 [set_client_spec] 之后，该证明如下：
 
 Proof.
 start_function.
@@ -1062,18 +1050,18 @@ Lemma main_body: semax_body Vprog Gprog f_main main_spec.
 
 (**  结论
 
-    这就完成了对如何验证一个面向对象程序的演示。
+    至此，我们完成了对面向对象程序验证的演示。
   要点如下：
- - 抽象表示谓词，允许不同实例具有不同的表示
- - 统一的规约接口，使得可以针对抽象规约来验证客户端程序
- - 创建函数指针并将其存入对象
- - 取出函数指针并对它们进行调用
- - 使用依赖型函数规约来处理在一个 mpred(隐藏的表示不变式)内部引用另一个
-   mpred(函数规约)所导致的非直谓量化
+ - 抽象表示谓词，使不同实例可采用不同的数据表示；
+ - 统一的规约接口，使客户端程序可针对抽象规约进行验证；
+ - 创建函数指针并将其存入对象；
+ - 取出函数指针并加以调用；
+ - 使用依赖函数规约，以处理在一个 mpred（函数规约）内部引用另一个
+   mpred（隐藏的表示不变式）所带来的非直谓量化。
 
-本章的开发得到了国家科学基金会拨款 CCF-2219757 的支持，以及
-多物理场探索预测、推理与智能中心(C-PRIME)的支持，该中心是美国能源部资助的
-PSAAP-IV 项目，拨款编号 DE-NA0004264。
+本章的开发得到美国国家科学基金会拨款 CCF-2219757 以及多物理场探索预测、
+推理与智能中心（C-PRIME）的支持；该中心为美国能源部资助的 PSAAP-IV 项目，
+拨款编号 DE-NA0004264。
  *)
 
-(* 2026-12-05 18:57 *)
+(* 2026-12-06 05:50 *)

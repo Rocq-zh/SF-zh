@@ -23,7 +23,7 @@
 | Recursive Structure              | 递归结构             |
 | Theorem                          | 定理                 |
 | Equivalent                       | 等价                 |
-| Normalization                    | 规范化               |
+| Normalization                    | 正规化               |
 | Constructor                      | 构造子               |
 | Bit                              | 位                   |
 | Case                             | 情况                 |
@@ -312,8 +312,8 @@
 | Pointer Arithmetic               | 指针算术             |
 | Shared State                     | 共享状态             |
 | Nontermination                   | 非终止               |
-| Normalizable                     | 可规范化             |
-| Normal Form                      | 规范形式             |
+| Normalizable                     | 可正规化             |
+| Normal Form                      | 正规形式             |
 | Logical Relations                | 逻辑关系             |
 | Saturated Set                    | 饱和集               |
 | Reducibility Candidate           | 可归约候选           |
@@ -410,7 +410,7 @@
 | Metatheoretic Property           | 元理论性质           |
 | Structured Proof Technique       | 结构化证明技术       |
 | Floyd-Hoare Logic                | Floyd-Hoare 逻辑     |
-| Notation                         | 记号                 |
+| Notation                         | 记法                 |
 | Termination                      | 停机                 |
 | Partial Correctness              | 部分正确性           |
 | Total Correctness                | 完全正确性           |
@@ -463,7 +463,7 @@
 | Call-by-Value                    | 传值调用             |
 | Beta-Reduction                   | beta 归约            |
 | Bound Variable                   | 绑定变量             |
-| Lambda Cube                      | lambda 立方          |
+| Lambda Cube                      | Lambda 立方          |
 | Barendregt Cube                  | Barendregt 立方      |
 | Calculus of Constructions        | 构造演算             |
 | Polymorphic Types                | 多态类型             |
@@ -580,7 +580,7 @@
 | Overflow                         | 溢出                 |
 | Abstract Predicate               | 抽象谓词             |
 | Function Specification           | 函数规约             |
-| Client                           | 客户                 |
+| Client                           | 客户端/客户          |
 | Representation                   | 表示                 |
 | Operation                        | 操作                 |
 | List Segment                     | 列表段               |
@@ -615,10 +615,10 @@
 | Joker                            | 百搭                 |
 | Well-Typed Expression            | 良型表达式           |
 | Inductive Definition             | 归纳定义             |
-| Sanity Check                     | 健全性检查           |
+| Sanity Check                     | 合理性检查           |
 | Matches Regexes                  | 匹配正则表达式       |
 | Transitive Closure               | 传递闭包             |
-| Reflexive and Transitive Closure | 自反与传递闭包       |
+| Reflexive and Transitive Closure | 自反传递闭包         |
 | Inductively Defined              | 归纳定义的           |
 | Inductive Type                   | 归纳类型             |
 | Equality Proposition             | 相等命题             |

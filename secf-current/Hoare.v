@@ -2251,7 +2251,7 @@ Proof.
      inversion C.
 Qed.
 
-(** 下面是其他证明规则（健全性检查） *)
+(** 下面是其他证明规则（合理性检查） *)
 Theorem hoare_skip : forall P,
      {{P}} skip {{P}}.
 Proof.
@@ -2334,4 +2334,4 @@ End HoareAssertAssume.
 
 
 
-(* 2026-12-05 18:56 *)
+(* 2026-12-06 05:49 *)

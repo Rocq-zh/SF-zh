@@ -8,13 +8,13 @@ From LF Require Import Maps.
 From LF Require Import Imp.
 Set Default Goal Selector "!".
 
-(** 到目前为止，我们用到的还只是 Rocq 策略设施中手工的那部分。
-    本章将更深入地了解 Rocq 若干强大的自动化特性：借助 [auto] 策略
-    进行的【证明搜索|Proof Search】，借助 [Ltac] 假设匹配机制进行的
+(** 到目前为止，我们只用到了 Rocq 策略设施中的手工部分。
+    本章将更深入地了解 Rocq 若干强大的自动化特性：通过 [auto] 策略
+    进行【证明搜索|Proof Search】，通过 [Ltac] 假设匹配机制实现
     自动【正向推理|Forward Reasoning】，以及用 [eapply] 与 [eauto]
     推迟【存在性变量|Existential Variable】的实例化。
     把这些特性与 Ltac 的脚本设施结合起来，能让某些证明短得惊人！
-    用得恰当，它们还能让证明更易维护，也更能经受底层定义的改动。
+    若使用得当，它们还能让证明更易维护，在底层定义改动时也更加稳健。
     对 [auto] 与 [eauto] 更深入的讨论见《编程语言基础》中的
     [UseAuto] 一章。
 
@@ -22,7 +22,7 @@ Set Default Goal Selector "!".
     【判定过程|Decision Procedure】：[lia] 是一例，本章末尾
     还会介绍另一种，名为 [congruence]。
 
-    不过我们先从 [auto] 策略讲起。下面这个证明与 [Imp] 章中的
+    不过我们先从 [auto] 策略讲起。下面这个证明与 [Imp] 一章中的
     证明几乎相同，只有几处小改动。我们将分几个阶段简化它。 *)
 
 Theorem ceval_deterministic: forall c st st1 st2,
@@ -74,7 +74,7 @@ Proof.
 Qed.
 
 (** [auto] 策略试图把我们从这种苦差事中解放出来，
-    它搜索一串最终能证明目标的应用： *)
+    自动搜索一连串最终能证明目标的应用： *)
 
 Example auto_example_1' : forall (P Q R: Prop),
   (P -> Q) -> (Q -> R) -> P -> R.
@@ -103,13 +103,13 @@ Proof. auto. Qed.
 
 (** 从直觉上看，[auto] 策略可以理解为递归执行下列逆向搜索步骤：
 
-    - 若 [assumption] 能关闭目标，就完成了。
+    - 若 [assumption] 能关闭目标，则搜索结束。
 
     - 若目标是蕴含（[->]）或全称量词（[forall]），
-      调用 [intro]（[intros] 的一元版本），对新目标继续。
+      调用 [intro] 策略（[intros] 的单参数版本），再对新目标继续搜索。
 
     - 否则，应用一个结论能与目标统一的假设，再对新的子目标递归。
-      若某个子目标关不掉，就回溯，改试其他与目标统一的假设。
+      若某个子目标无法关闭，则回溯并改试其他与目标统一的假设。
 
     若没有候选路径能给出完整证明，[auto] 什么都不做，
     目标保持不变。 *)
@@ -119,9 +119,9 @@ Proof. auto. Qed.
     也会打印完整的搜索追踪，所以也能用它观察 [auto] 如何回溯： *)
 
 Example auto_algorithm : forall (P Q R: Prop),
-  (Q -> R) -> (* HQR : requires [Q] -- dead end *)
-  ((P -> P) -> R) -> (* HPPR : requires [P -> P] -- proved by [intro]
-                                                    and [assumption] *)
+  (Q -> R) -> (* HQR : 需要 [Q]，死胡同 *)
+  ((P -> P) -> R) -> (* HPPR : 需要 [P -> P]，可由 [intro]
+                               与 [assumption] 证明 *)
   R.
 Proof. intros P Q R HQR HPPR. debug auto. Qed.
 
@@ -208,7 +208,7 @@ Proof.
   auto using le_antisym.
 Qed.
 
-(** 当然，任何一次开发中，都会有某些构造子与引理在证明里
+(** 当然，在任何开发项目中，都会有某些构造子与引理在证明里
     用得特别多。我们可以把它们加入全局提示数据库，做法是在
     顶层写
 
@@ -226,11 +226,11 @@ Qed.
 
       Hint Unfold d : core.
 
-    其中 [d] 是已定义符号，好让 [auto] 懂得展开 [d] 的出现，
-    从而多出一些应用它所知引理的机会。 *)
+    其中 [d] 是已定义符号，以便 [auto] 能够展开用到的 [d]，
+    从而创造更多应用已知引理的机会。 *)
 
 (** 除 [core] 之外，还可以定义专用的提示数据库，只在需要时
-    激活；事实上，自建提示数据库而不去污染 [core]，才是好的风格。
+    激活；事实上，自建提示数据库而非污染 [core]，才是良好的风格。
 
     细节见 Rocq 参考手册。 *)
 
@@ -274,7 +274,7 @@ Proof.
   intros c st st1 st2 E1 E2.
   generalize dependent st2.
   induction E1; intros st2 E2;
-    inversion E2; subst; (* <- ends with ; *)
+    inversion E2; subst; (* <- 以分号结尾 *)
     auto.             (* <---- 这里正适合试用 auto *)
   - (* E_Seq *)
     rewrite (IHE1_1 st'0 H1) in *.
@@ -347,13 +347,13 @@ Definition manual_grade_for_pumping_constant_ge_1_redux : option (nat*string) :=
 
 (** **** 练习： 3 stars，标准 (re_opt_match_auto) *)
 
-(** 为了简单说明自动化能带来什么好处，考虑[IndProp]中
+(** 为了简单说明自动化能带来什么好处，考虑 [IndProp] 中
     形式化的另一个正则表达式问题。同一个字符串集合可以由
     许多不同的正则表达式表示。例如 [App EmptyString re] 恰好
-    匹配与 [re] 相同的字符串。我们可以写一个函数，在整个
-    正则表达式中应用这一事实，从而把任意正则表达式「优化」成
-    可能更简单的形式。（为简单起见，该函数不优化那些作为其他
-    优化结果而出现的表达式。） *)
+    匹配与 [re] 相同的字符串。我们可以写一个函数，对整个
+    正则表达式应用这一性质，从而把任意正则表达式「优化」成
+    可能更简单的形式。（为简单起见，该函数不会进一步优化由
+    其他优化产生的表达式。） *)
 
 Fixpoint re_opt {T:Type} (re: reg_exp T) : reg_exp T :=
   match re with
@@ -567,12 +567,11 @@ Qed.
 
 (** 用 [auto] 缩短该证明。上面的证明约有 200 行。
     请把它减到 50 行以内，且行密度与原证明相当。去掉所有
-    [apply]，这样就不必再点名正则表达式特有的构造子与引理。
+    [apply]，从而不必再显式指明正则表达式相关的构造子与引理。
 
-    提示：可以用自底向上的方法。先把下面整个证明复制粘贴过来，
-    然后先自动化最内层的子弹点，再逐步向外推进。要经常检查
-    整个证明是否仍能编译。若不能编译，就撤销最近的改动，
-    直到回到一个能编译的证明。 *)
+    提示：可以用自底向上的方法。先把上面的整个证明复制粘贴到下面，
+    先自动化最内层的标号，再逐步向外推进。要经常检查整个证明是否
+    仍能编译。若无法编译，则撤销最近的改动，回到能够编译的状态。 *)
 
 Lemma re_opt_match'' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
@@ -618,9 +617,9 @@ End Exercises.
 
       H2: beval st b = true
 
-    这两个假设。矛盾一目了然，但要把它展示出来却有点麻烦：
-    得先定位假设 [H1] 与 [H2]，再做一次 [rewrite]，接着做一次
-    [discriminate]。我们想把这个过程自动化。
+    这两个假设。矛盾一目了然，但要正式推出矛盾却有点麻烦：
+    得先找到假设 [H1] 与 [H2]，再执行一次 [rewrite] 和一次
+    [discriminate]。我们希望能自动化这一过程。
 
     （其实 Rocq 有一条内置策略 [congruence]，正好能处理这种情形。
     我们暂且不用它，以便演示如何手工构造正向搜索策略。）
@@ -667,8 +666,7 @@ Ltac find_rwd :=
     若找到这样的假设，它就把 [H1] 与 [H2] 分别绑定为这两个
     假设的名字，并对它们应用 [rwd] 策略。
 
-    在归纳的各个情形中把它加入所调用的策略，就能处理所有
-    矛盾情形。 *)
+    把它加入归纳各情形所调用的策略中，就能处理所有矛盾情形。 *)
 
 Theorem ceval_deterministic''': forall c st st1 st2,
   st =[ c ]=> st1  ->
@@ -702,11 +700,11 @@ Ltac find_eqn :=
 (** 模式 [forall x, ?P x -> ?L = ?R] 匹配任何形如
     「对所有 [x]，[x] 的某个性质蕴含某个等式」的假设。
     [x] 的这个性质绑定到模式变量 [P]，等式的左右两边分别
-    绑定到 [L] 与 [R]，该假设的名字则绑定到 [H1]。接着模式
-    [?P ?X] 匹配任何提供「[P] 对某个具体 [X] 成立」这一证据的
-    假设。若两个模式都匹配成功，就在所有假设与目标上应用
-    [rewrite]（用 [X] 实例化被量化的 [x]，并以 [H2] 作为
-    [P X] 所需的证据）。 *)
+    绑定到 [L] 与 [R]，该假设的名字则绑定到 [H1]。接着，模式
+    [?P ?X] 匹配任何能证明 [P] 对某个具体 [X] 成立的假设。
+    若两个模式都匹配成功，则在所有假设与目标中执行 [rewrite]
+    （用 [X] 实例化被量化的 [x]，并以 [H2] 作为 [P X] 所需的
+    证据）。 *)
 
 
 
@@ -736,8 +734,8 @@ Inductive com : Type :=
   | CWhile (b : bexp) (c : com)
   | CRepeat (c : com) (b : bexp).
 
-(** [REPEAT] 的行为类似 [while]，区别在于：循环守卫是在每次执行
-    完循环体【之后】才检查的，而且只要守卫保持为【假】就继续循环。
+(** [REPEAT] 的行为类似 [while]，区别在于：每次执行完循环体
+    【之后】才检查循环守卫，且只要守卫保持为【假】就继续循环。
     因此，循环体至少会执行一次。 *)
 
 Notation "'repeat' x 'until' y 'end'" :=
@@ -802,8 +800,8 @@ Inductive ceval : com -> state -> state -> Prop :=
 
   where "st =[ c ]=> st'" := (ceval c st st').
 
-(** 我们头一次尝试这个确定性证明时并不太成功：
-    先前的自动化没能处理 [E_RepeatEnd] 与 [E_RepeatLoop] 情形。 *)
+(** 我们首次尝试证明确定性时并不算完全成功：
+    先前的自动化未能处理 [E_RepeatEnd] 与 [E_RepeatLoop] 这两种情形。 *)
 
 Theorem ceval_deterministic: forall c st st1 st2,
   st =[ c ]=> st1  ->
@@ -842,14 +840,14 @@ End Repeat.
 
 (** 这些示例只是让人领略 Rocq 中的「超级自动化」能走多远。
     [match goal] 的细节有点棘手（说实话，调试使用它的脚本并不
-    怎么愉快）。但至少把一些简单用法用到证明里还是很值得：
-    既能避免繁琐，也能让证明日后更经得起改动。 *)
+    怎么愉快）。但至少在证明中运用一些简单用法依然非常值得：
+    既能省去繁琐步骤，也能让证明在日后改动时更具韧性。 *)
 
 (* ################################################################# *)
 (** * [eapply] 与 [eauto] 策略 *)
 
 (** 本章最后，再看 Rocq 的一项便利特性：推迟量词的
-    实例化。为说明它的用处，先回忆[Imp]中的这个示例： *)
+    实例化。为说明它的用处，先回忆 [Imp] 一章中的这个示例： *)
 
 Example ceval_example1:
   empty_st =[
@@ -898,8 +896,8 @@ Example ceval'_example1:
   ]=> (Z !-> 4 ; X !-> 2).
 Proof.
   (* 1 *) eapply E_Seq. (* 引入存在性变量 [?st'] *)
-  - (* 2 *) apply E_Asgn. (* 用 [X !-> ?n] 实例化 [?st']；
-                       用一个全新的存在性变量 [?n] *)
+  - (* 2 *) apply E_Asgn. (* 用 [X !-> ?n] 实例化 [?st']，
+                       其中 [?n] 是全新的存在性变量 *)
     (* 3 *) simpl. reflexivity. (* 用 [2] 实例化 [?n] *)
   - (* 4 *) apply E_IfFalse.
     + reflexivity.
@@ -907,15 +905,14 @@ Proof.
 Qed.
 
 (** [eapply H] 与 [apply H] 的行为相同，只有一点不同：
-    把目标与 [H] 的结论统一之后，它不再检查统一过程中引入的
-    变量在统一时是否都已得到具体取值。
+    把目标与 [H] 的结论统一之后，它不会检查此过程中引入的变量
+    是否都已得到具体取值。
 
-    若逐步执行上面的证明，就会看到：位置 [1] 的目标在两个
-    子目标中都提到【存在性变量】[?st']。下一步（位置 [2]）
-    把 [?st'] 换成具体值。这个新值又含有新的存在性变量 [?n]，
-    它接着由随后的 [reflexivity] 步（位置 [3]）实例化。开始
-    处理第二个子目标（位置 [4]）时，我们会发现其中的 [?st']
-    已换成它在第一个子目标中得到的取值。 *)
+    若逐步执行上面的证明，就会看到：位置 [1] 处生成的两个子目标
+    都包含【存在性变量】[?st']。下一步（位置 [2]）把 [?st']
+    换成具体值。这个新值又含有新的存在性变量 [?n]，随后在位置 [3]
+    由 [reflexivity] 实例化。开始处理第二个子目标（位置 [4]）时，
+    我们会发现其中的 [?st'] 已替换为它在第一个子目标中获得的取值。 *)
 
 (** 我们迄今见过的若干策略，包括 [exists]、[constructor] 与 [auto]，
     都有类似 [eapply] 的变体。 *)
@@ -923,8 +920,8 @@ Qed.
 (** 例如，除 [exists] 外，Rocq 还提供 [eexists] 策略。
     为证明形如 [exists x, P x] 的目标，[exists t] 策略要求我们
     给出一个具体的项 [t]，把目标改成 [P t]。而 [eexists] 策略
-    则改为引入一个全新的存在性变量 [?x]，留下目标 [P ?x]。
-    [?x] 的值须在随后某个证明步骤中由统一确定。 *)
+    则引入一个全新的存在性变量 [?x]，使目标变为 [P ?x]。
+    [?x] 的值须在后续证明步骤中通过统一确定。 *)
 
 Example eexists_example : exists s',
   (Y !-> 1 ; X !-> 2) =[
@@ -943,7 +940,7 @@ Qed.
     之于 [apply]。在 [ceval'_example1] 的证明中，本可以写
     [econstructor] 代替 [eapply E_Seq]：Rocq 会选出匹配的
     构造子（[E_Seq]），并把中间状态留作存在性变量，由后续
-    步骤确定。下面是用 [econstructor] 再写一遍该证明。 *)
+    步骤确定。下面是用 [econstructor] 重写的同一证明。 *)
 
 Example econstructor_example :
   empty_st =[
@@ -1006,9 +1003,9 @@ Proof.
     用 [Qed] 结束证明会报错。（试试看！） *)
 Abort.
 
-(** 另一项约束是：存在性变量不能用含有普通变量的项来实例化，
-    这些普通变量在该存在性变量创建时还不存在。（这一技术性
-    限制的理由是：允许这种实例化会使 Rocq 的逻辑不一致。） *)
+(** 另一项约束是：若某些普通变量在存在性变量创建时还不存在，
+    则不能用包含这些变量的项来实例化该存在性变量。（这一技术
+    限制的原因在于：允许这种实例化会破坏 Rocq 的逻辑一致性。） *)
 
 Lemma silly2 :
   forall (P : nat -> nat -> Prop) (Q : nat -> Prop),
@@ -1023,7 +1020,7 @@ Proof.
 
       cannot instantiate "?y" because "y" is not in its scope
 
-    这种情形有个简单的修法：在做 [eapply HQ] 【之前】先做
+    这种情形的修复很简单：在调用 [eapply HQ] 【之前】先执行
     [destruct HP]。 *)
 Abort.
 
@@ -1042,8 +1039,8 @@ Qed.
 
     注意：[assumption] 在此情形下不起作用，因为它不能处理
     存在性变量。不过 Rocq 还提供 [eassumption]：只要某个前提
-    能与目标匹配（匹配时允许对存在性变量做实例化），它就
-    解决目标。若愿意，可以用它代替 [apply HP']。 *)
+    能与目标匹配（匹配时允许对存在性变量做实例化），它就能
+    解决目标。需要时可以用它代替 [apply HP']。 *)
 
 Lemma silly2_eassumption : forall (P : nat -> nat -> Prop) (Q : nat -> Prop),
   (exists y, P 42 y) ->
@@ -1098,8 +1095,8 @@ Qed.
     若 [a = b]，则 [f a = f b]。（[ProofObjects] 一章以
     「莱布尼茨相等」之名进一步探讨了这一思想。） *)
 
-(** [congruence] 策略是处理带未解释函数与其他符号的相等问题的
-    判定过程。 *)
+(** [congruence] 策略是一个判定过程，用于处理含未解释函数与
+    其他符号的相等问题。 *)
 
 Theorem eq_example1' :
   forall (A B C : Type) (f : A -> B) (g : B -> C) (x : A) (y : B),
@@ -1141,16 +1138,15 @@ Proof.
   - (* E_Seq *)
     rewrite (IHE1_1 st'0 H1) in *.
     auto.
-  - (* E_WhileTrue, with b true *)
+  - (* E_WhileTrue，b 为真 *)
     rewrite (IHE1_1 st'0 H3) in *.
     auto.
 Qed.
 
 (** **** 练习： 2 stars，标准 (automatic_solvers)
 
-    下列练习若用（相对）长的手工证明脚本也能证出，
-    但每个都只需调用一次我们学过的自动求解器
-    （[congruence] 或 [lia]）即可解决。 *)
+    下列练习虽可用（相对）较长的手工证明脚本证出，但每道题只需
+    调用一次我们学过的自动求解器（[congruence] 或 [lia]）即可解决。 *)
 
 Theorem cons_equal : forall {X} (n m: X) (l: list X),
     n = m -> n :: l = m :: l.
@@ -1172,4 +1168,4 @@ Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 
-(* 2026-12-05 18:49 *)
+(* 2026-12-06 05:43 *)

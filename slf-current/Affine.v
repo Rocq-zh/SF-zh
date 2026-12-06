@@ -1234,4 +1234,4 @@ End FromPreToPostGC.
     approach to controlling linearity was introduced in the context of CFML, in
     work by [Guéneau, Jourdan, Charguéraud, and Pottier 2019] (in Bib.v). *)
 
-(* 2026-12-05 18:53 *)
+(* 2026-12-06 05:46 *)

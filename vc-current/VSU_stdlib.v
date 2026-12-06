@@ -7,27 +7,21 @@ Require Import VC.Spec_stdlib.
 
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 
-(** 为外部公理化函数构造的
-  【经验证软件单元|Verified Software Unit】（VSU）
-  与其他 VSU 大体相同。
-  唯一的区别是：这里用 [Axiom] 而非
-  [Definition] 与 [Lemma]。
+(** 为外部公理化函数构造的【经验证软件单元|Verified Software Unit】（VSU）
+  与其他 VSU 大体相同，唯一区别在于这里使用 [Axiom] 而非 [Definition] 和 [Lemma]。
 
-  由于这个 VSU 不导入任何
-  【抽象谓词声明|Abstract Predicate Declaration】（APD），
-  我们不需要 [Section]。
+  由于这个 VSU 不导入任何【抽象谓词声明|Abstract Predicate Declaration】（APD），
+  因此不需要 [Section]。
 
-  通常在此时，我们会构造一个 [M]，
-  说明 [mem_mgr] 谓词是如何实现的。
-  但这里我们直接公理化： *)
+  通常在此处，我们会构造一个 [M] 来说明 [mem_mgr] 谓词如何实现；
+  但这里我们直接将其公理化： *)
 
 Axiom M: MallocFreeAPD.
 
 Axiom make_mem_mgr: forall gv, emp |-- mem_mgr M gv.
 
-(** 通常在此时，我们会为模块导出的每个函数
-  证明一条 [semax_body] 引理。但这里我们对外部函数
-  使用 [body_lemma_of_funspec]；并把它写成一条公理： *)
+(** 通常在此处，我们会为模块导出的每个函数证明一条 [semax_body] 引理。
+  但这里针对外部函数，我们使用 [body_lemma_of_funspec] 并将其写作公理： *)
 
 Axiom body_malloc:
  forall {Espec: OracleKind} {cs: compspecs} ,
@@ -46,14 +40,10 @@ Axiom body_exit:
 (* ================================================================= *)
 (** ** 内部函数 *)
 
-(** 模块有一个内部（不导出的）函数。
-  因此照例我们必须为它写一个【函数规约|funspec】。
-  它就是 [placeholder]，一个无用的函数，
-  唯一的目的是迫使 [clightgen] 保留
-  [malloc]、[free]、[exit] 的外部声明。
-  没有人会调用 [placeholder()]。
-  我们可以给它一个平凡的函数规约：
-  前置条件为 [False]。 *)
+(** 本模块有一个内部（不导出）函数，因此照例须为它编写一个【函数规约|funspec】。
+  该函数即 [placeholder]，它本身并无实际用途，唯一目的是迫使 [clightgen] 保留
+  [malloc]、[free]、[exit] 的外部声明。由于没有人会调用 [placeholder()]，
+  我们可以为它赋予一个前置条件为 [False] 的平凡函数规约。 *)
 
 Notation placeholder_spec :=
   (* 这里用 Notation 而非 Definition 是为了绕过 VST bug #814 *)
@@ -74,11 +64,10 @@ Notation placeholder_spec :=
 (* ################################################################# *)
 (** * 构造组件与 VSU *)
 
-(** 下面的 [solve_SF_external (body_malloc)] 需要这条引理。
-     它要保证兼容：外部函数后置条件给出的返回值，
-     必须符合该函数 C 语言返回类型规定的调用约定。
-     这条引理的具体形式由下面
-     solve_SF_external 的证明目标导出。
+(** 下文的 [solve_SF_external (body_malloc)] 需要这条引理。
+     其基本作用是确保外部函数后置条件所保证的返回值，与该函数
+     C 语言返回类型规定的调用约定严格兼容。
+     这条引理的具体形式由下文 solve_SF_external 的证明目标导出。
  *)
 
 Lemma semax_func_cons_malloc_aux {cs: compspecs} (gv: globals)
@@ -109,13 +98,10 @@ Qed.
 
   Definition MF_E : funspecs := MF_ASI.
 
-(**  每个 VSU 都可以有一些私有全局变量，
-  构成它的「局部状态」。这条 [VSU_initializer] 引理
-  给出推理这些变量初始值的方法。
-  但模块 stdlib.c 没有任何全局变量，
-  所以这里的 [initialize] 引理相当平凡。
-  更有趣的例子见 [VSU_stdlib2.v] 中的
-  [initialize] 引理。 *)
+(**  每个 VSU 都可以拥有私有全局变量，构成其「局部状态」。
+  这条 [VSU_initializer] 引理指明了如何推理这些变量的初始值。
+  不过 stdlib.c 模块不含任何全局变量，因此这里的 [initialize] 引理相当平凡。
+  更有趣的例子见 [VSU_stdlib2.v] 中的 [initialize] 引理。 *)
 
 Lemma initialize: VSU_initializer prog MF_globals.
 Proof.
@@ -139,4 +125,4 @@ Qed.
 (* ================================================================= *)
 (** ** 下一章：[VSU_main] *)
 
-(* 2026-12-05 18:57 *)
+(* 2026-12-06 05:50 *)

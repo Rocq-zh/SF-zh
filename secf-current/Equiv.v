@@ -1451,7 +1451,7 @@ Inductive ceval : com -> state -> state -> Prop :=
 
   where "st =[ c ]=> st'" := (ceval c st st').
 
-(** 作为健全性检查，以下性质在你的定义下应当可证： *)
+(** 作为合理性检查，以下性质在你的定义下应当可证： *)
 
 Example havoc_example1 : empty_st =[ havoc X ]=> (X !-> 0).
 Proof.
@@ -1692,4 +1692,4 @@ Theorem zprop_preserving : forall c c',
 Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-12-05 18:56 *)
+(* 2026-12-06 05:49 *)
