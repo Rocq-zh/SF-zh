@@ -124,4 +124,4 @@ Fixpoint insert x l :=
     Finally, the [Postscript] chapter gives some suggestions for
     further reading. *)
 
-(* 2026-12-06 05:52 *)
+(* 2026-12-06 15:14 *)

@@ -687,4 +687,4 @@ Definition manual_grade_for_prog_pres_bigstep : option (nat*string) := None.
 (** [] *)
 End TM.
 
-(* 2026-12-06 05:44 *)
+(* 2026-12-06 15:05 *)

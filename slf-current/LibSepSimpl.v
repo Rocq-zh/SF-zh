@@ -1,41 +1,36 @@
-(** * LibSepSimpl: Appendix - Simplification Tactic for Entailments *)
+(** * LibSepSimpl: 附录：蕴含式的化简策略 *)
 
 Set Implicit Arguments.
 From SLF Require Export LibCore.
 From SLF Require Export LibSepTLCbuffer.
 
 (* ################################################################# *)
-(** * A Functor for Separation Logic Entailment *)
+(** * 用于分离逻辑蕴含式的函子 *)
 
-(** This file consists of a functor that provides a tactic for simplifying
-    entailment relations. This tactic is somewhat generic in that it can
-    be used for several variants of Separation Logic, hence the use of a
-    functor to implement the tactic with respect to abstract definitions of
-    heap predicates.
+(** 本文件包含一个【函子|Functor】，用于提供化简【蕴含式|Entailment】关系的【策略|Tactic】。
+    该策略具有一定通用性，可用于【分离逻辑|Separation Logic】的多种变体，因此采用函子，
+    基于【堆谓词|Heap Predicate】的抽象定义来实现这一策略。
 
-    The file provides a number of lemmas that hold in any variant of
-    Separation Logic satisfying the requirements of the functor.
-    It also provides the following key tactics:
+    本文件提供若干【引理|Lemma】，在任何满足该函子要求的分离逻辑变体中均成立。
+    同时还提供以下核心策略：
 
-    - [xsimpl] simplifies heap entailments.
-    - [xpull] is a restricted version of [xsimpl] that only act over the
-      left-hand side of the entailment, leaving the right-hand side unmodified.
-    - [xchange] performs transitivity steps in entailments, it enables
-      replacing a subset of the heap predicates on the right-hand side with
-      another set of heap predicates entailed by the former. *)
+    - [xsimpl] 化简堆蕴含式。
+    - [xpull] 是 [xsimpl] 的受限版本，仅作用于蕴含式左侧，保持右侧不变。
+    - [xchange] 在蕴含式中执行传递步骤，可将右侧堆谓词的一个子集替换为由其蕴含的
+      另一组堆谓词。 *)
 
-(** Bonus: the tactic [rew_heap] normalizes heap predicate expressions;
-    it is not used in the course. *)
+(** 附加内容：策略 [rew_heap] 用于对堆谓词表达式进行【正规化|Normalization】；
+    本课程中不会用到该策略。 *)
 
 (* ################################################################# *)
-(** * Assumptions of the functor *)
+(** * 函子的假定 *)
 
 Module Type XsimplParams.
 
 (* ================================================================= *)
-(** ** Operators *)
+(** ** 算子 *)
 
-(** The notion of heap predicate and entailment must be provided. *)
+(** 必须提供堆谓词与蕴含式的概念。 *)
 
 Parameter hprop : Type.
 
@@ -44,7 +39,7 @@ Parameter himpl : hprop -> hprop -> Prop.
 Definition qimpl A (Q1 Q2:A->hprop) :=
   forall r, himpl (Q1 r) (Q2 r).
 
-(** The core operators of Separation Logic must be provided. *)
+(** 必须提供分离逻辑的核心算子。 *)
 
 Parameter hempty : hprop.
 
@@ -64,16 +59,15 @@ Parameter hexists : forall A, (A->hprop) -> hprop.
 
 Parameter hforall : forall A, (A->hprop) -> hprop.
 
-(** The predicate [haffine] must be provided. For a fully linear logic, use
-    the always-false predicate. For a fully affine logic, use the always-true
-    predicate. *)
+(** 必须提供谓词 [haffine]。对于完全线性逻辑，使用恒假谓词；对于完全仿射逻辑，
+    使用恒真谓词。 *)
 
 Parameter haffine : hprop -> Prop.
 
 (* ================================================================= *)
-(** ** Notation *)
+(** ** 记法 *)
 
-(** The following notation is used for stating the required properties. *)
+(** 以下【记法|Notation】用于陈述所需性质。 *)
 
 Declare Scope heap_scope.
 
@@ -118,14 +112,14 @@ Notation "'\forall' x1 .. xn , H" :=
 Local Open Scope heap_scope.
 
 (* ================================================================= *)
-(** ** Properties Assumed by the Functor *)
+(** ** 函子假定的性质 *)
 
-(** The following properties must be satisfied. *)
+(** 必须满足以下性质。 *)
 
 Implicit Types P : Prop.
 Implicit Types H : hprop.
 
-(** Entailment must be an order. *)
+(** 蕴含式必须是序关系。 *)
 
 Parameter himpl_refl : forall H,
   H ==> H.
@@ -140,7 +134,7 @@ Parameter himpl_antisym : forall H1 H2,
   (H2 ==> H1) ->
   (H1 = H2).
 
-(** The star and the empty heap predicate must form a commutative monoid. *)
+(** 星号与空堆谓词必须构成一个【交换幺半群|Commutative Monoid】。 *)
 
 Parameter hstar_hempty_l : forall H,
   \[] \* H = H.
@@ -154,7 +148,7 @@ Parameter hstar_comm : forall H1 H2,
 Parameter hstar_assoc : forall H1 H2 H3,
   (H1 \* H2) \* H3 = H1 \* (H2 \* H3).
 
-(** The frame property for entailment must hold. *)
+(** 蕴含式的【框架|Frame】性质必须成立。 *)
 
 Parameter himpl_frame_lr : forall H1 H1' H2 H2',
   H1 ==> H1' ->
@@ -166,7 +160,7 @@ Parameter himpl_hstar_trans_l : forall H1 H2 H3 H4,
   H2 \* H3 ==> H4 ->
   H1 \* H3 ==> H4.
 
-(** Characterization of hpure *)
+(** hpure 的【刻画|Characterization】 *)
 
 Parameter himpl_hempty_hpure : forall P,
   P ->
@@ -176,7 +170,7 @@ Parameter himpl_hstar_hpure_l : forall P H H',
   (P -> H ==> H') ->
   (\[P] \* H) ==> H'.
 
-(** Characterization of [hexists] *)
+(** [hexists] 的刻画 *)
 
 Parameter himpl_hexists_l : forall A H (J:A->hprop),
   (forall x, J x ==> H) ->
@@ -189,7 +183,7 @@ Parameter himpl_hexists_r : forall A (x:A) H J,
 Parameter hstar_hexists : forall A (J:A->hprop) H,
   (hexists J) \* H = hexists (fun x => (J x) \* H).
 
-(** Characterization of [hforall] *)
+(** [hforall] 的刻画 *)
 
 Parameter himpl_hforall_r : forall A (J:A->hprop) H,
   (forall x, H ==> J x) ->
@@ -198,7 +192,7 @@ Parameter himpl_hforall_r : forall A (J:A->hprop) H,
 Parameter hstar_hforall : forall H A (J:A->hprop),
   (hforall J) \* H ==> hforall (J \*+ H).
 
-(** Characterization of [hwand] *)
+(** [hwand] 的刻画 *)
 
 Parameter hwand_equiv : forall H0 H1 H2,
   (H0 ==> H1 \-* H2) <-> (H1 \* H0 ==> H2).
@@ -209,7 +203,7 @@ Parameter hwand_curry_eq : forall H1 H2 H3,
 Parameter hwand_hempty_l : forall H,
   (\[] \-* H) = H.
 
-(** Characterization of [qwand] *)
+(** [qwand] 的刻画 *)
 
 Parameter qwand_equiv : forall H A (Q1 Q2:A->hprop),
   H ==> (Q1 \--* Q2) <-> (Q1 \*+ H) ===> Q2.
@@ -220,7 +214,7 @@ Parameter hwand_cancel : forall H1 H2,
 Parameter qwand_specialize : forall A (x:A) (Q1 Q2:A->hprop),
   (Q1 \--* Q2) ==> (Q1 x \-* Q2 x).
 
-(** Characterization of [htop] *)
+(** [htop] 的刻画 *)
 
 Parameter himpl_htop_r : forall H,
   H ==> \Top.
@@ -228,7 +222,7 @@ Parameter himpl_htop_r : forall H,
 Parameter hstar_htop_htop :
   \Top \* \Top = \Top.
 
-(** Characterization of [hgc] *)
+(** [hgc] 的刻画 *)
 
 Parameter haffine_hempty :
   haffine \[].
@@ -243,10 +237,10 @@ Parameter hstar_hgc_hgc :
 End XsimplParams.
 
 (* ################################################################# *)
-(** * Body of the Functor *)
+(** * 函子主体 *)
 
-(** When all the assumptions of the functor are statisfied, all the lemmas
-    stated below hold, and all the tactics defined below may be used. *)
+(** 当函子的所有假定均得到满足时，下文陈述的所有引理均成立，且下文定义的所有策略
+    均可使用。 *)
 
 Module XsimplSetup (HP : XsimplParams).
 Import HP.
@@ -260,7 +254,7 @@ Implicit Types P : Prop.
 Hint Resolve himpl_refl.
 
 (* ================================================================= *)
-(** ** Properties of [himpl] *)
+(** ** [himpl] 的性质 *)
 
 Lemma himpl_of_eq : forall H1 H2,
   H1 = H2 ->
@@ -281,7 +275,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Properties of [qimpl] *)
+(** ** [qimpl] 的性质 *)
 
 Lemma qimpl_refl : forall A (Q:A->hprop),
   Q ===> Q.
@@ -302,7 +296,7 @@ Lemma qimpl_antisym : forall A (Q1 Q2:A->hprop),
 Proof using. introv M1 M2. apply fun_ext_1. intros v. applys* himpl_antisym. Qed.
 
 (* ================================================================= *)
-(** ** Properties of [hstar] *)
+(** ** [hstar] 的性质 *)
 
 Lemma hstar_comm_assoc : forall H1 H2 H3,
   H1 \* H2 \* H3 = H2 \* H1 \* H3.
@@ -312,12 +306,10 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Representation Predicates *)
+(** ** 表示谓词 *)
 
-(** The arrow notation typically takes the form [x ~> R x],
-   to indicate that [X] is the logical value that describes the
-   heap structure [x], according to the representation predicate [R].
-   It is just a notation for the heap predicate [R X x]. *)
+(** 箭头记法通常写作 [x ~> R x]，表示依据【表示谓词|Representation Predicate】[R]，
+   逻辑值 [X] 描述了堆结构 [x]。这只是堆谓词 [R X x] 的一种记法。 *)
 
 Definition repr (A:Type) (S:A->hprop) (x:A) : hprop :=
   S x.
@@ -329,17 +321,14 @@ Lemma repr_eq : forall (A:Type) (S:A->hprop) (x:A),
   (x ~> S) = (S x).
 Proof using. auto. Qed.
 
-(** [x ~> Id X] holds when [x] is equal to [X] in the empty heap.
-   [Id] is called the identity representation predicate. *)
+(** 当 [x] 在空堆中等于 [X] 时，[x ~> Id X] 成立。
+   [Id] 称为恒等表示谓词。 *)
 
 Definition Id {A:Type} (X:A) (x:A) :=
   \[ X = x ].
 
-(** [xrepr_clean] simplifies instances of
-   [p ~> (fun _ => _)] by unfolding the arrow,
-   but only when the body does not captures
-   mklocally bound variables. This tactic should
-   normally not be used directly *)
+(** [xrepr_clean] 通过展开箭头来化简 [p ~> (fun _ => _)] 形式的实例，
+   但仅当函数体不捕获局部绑定变量时才会执行。该策略通常不应直接使用。 *)
 
 Ltac xrepr_clean_core tt :=
   repeat match goal with |- context C [?p ~> ?E] =>
@@ -357,13 +346,12 @@ Lemma repr_id : forall A (x X:A),
 Proof using. intros. unfold Id. xrepr_clean. auto. Qed.
 
 (* ================================================================= *)
-(** ** [rew_heap] Tactic to Normalize Expressions with [hstar] *)
+(** ** 用于正规化含 [hstar] 表达式的 [rew_heap] 策略 *)
 
-(** [rew_heap] removes empty heap predicates, and normalizes w.r.t.
-    associativity of star.
+(** [rew_heap] 会移除空堆谓词，并依据星号的结合律进行正规化。
 
-    [rew_heap_assoc] only normalizes w.r.t. associativity.
-    (It should only be used internally for tactic implementation. *)
+    [rew_heap_assoc] 仅依据结合律进行正规化。
+    （它应仅用于策略实现的内部。） *)
 
 Lemma star_post_empty : forall B (Q:B->hprop),
   Q \*+ \[] = Q.
@@ -401,7 +389,7 @@ Tactic Notation "rew_heap_assoc" :=
   autorewrite with rew_heap_assoc.
 
 (* ================================================================= *)
-(** ** Auxiliary Tactics Used by [xpull] and [xsimpl] *)
+(** ** 供 [xpull] 与 [xsimpl] 使用的辅助策略 *)
 
 Ltac remove_empty_heaps_from H :=
   match H with context[ ?H1 \* \[] ] =>
@@ -424,23 +412,22 @@ Ltac remove_empty_heaps_right tt :=
 
 
 (* ================================================================= *)
-(** ** Tactics [xsimpl] and [xpull] for Heap Entailments *)
+(** ** 用于堆蕴含式的策略 [xsimpl] 与 [xpull] *)
 
-(** The implementation of the tactics is fairly involved. The high-level
-    specification of the tactic appears in the last appendix of:
-    http://www.chargueraud.org/research/2020/seq_seplogic/seq_seplogic.pdf . *)
+(** 这些策略的实现相当复杂。其高层【规约|Specification】见于以下论文的最后一个附录：
+    http://www.chargueraud.org/research/2020/seq_seplogic/seq_seplogic.pdf 。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** [xaffine] placeholder *)
+(** *** [xaffine] 占位符 *)
 
-Ltac xaffine_core tt := (* to be generalized lated *)
+Ltac xaffine_core tt := (* 稍后泛化 *)
   try solve [ assumption | apply haffine_hempty ].
 
 Tactic Notation "xaffine" :=
   xaffine_core tt.
 
 (* ----------------------------------------------------------------- *)
-(** *** Hints for tactics such as [xsimpl] *)
+(** *** 供 [xsimpl] 等策略使用的提示 *)
 
 Inductive Xsimpl_hint : list Boxer -> Type :=
   | xsimpl_hint : forall (L:list Boxer), Xsimpl_hint L.
@@ -457,12 +444,11 @@ Ltac xsimpl_hint_remove tt :=
   match goal with H: Xsimpl_hint _ |- _ => clear H end.
 
 (* ----------------------------------------------------------------- *)
-(** *** Lemmas [hstars_reorder_..] to flip an iterated [hstar]. *)
+(** *** 用于翻转迭代 [hstar] 的引理 [hstars_reorder_..] *)
 
-(** [hstars_flip tt] applies to a goal of the form [H1 \* .. \* Hn \* \[]= ?H]
-    and instantiates [H] with [Hn \* ... \* H1 \* \[]].
-    If [n > 9], the maximum arity supported, the tactic unifies [H] with
-    the original LHS. *)
+(** [hstars_flip tt] 适用于形如 [H1 \* .. \* Hn \* \[]= ?H] 的目标，
+    并将 [H] 实例化为 [Hn \* ... \* H1 \* \[]]。
+    若 [n > 9]（超过支持的最大【元数|Arity】），该策略会将 [H] 与原左侧【归一|Unification】。 *)
 
 Lemma hstars_flip_0 :
   \[] = \[].
@@ -520,7 +506,7 @@ Ltac hstars_flip_lemma i :=
   | 7%nat => constr:(hstars_flip_7)
   | 8%nat => constr:(hstars_flip_8)
   | 9%nat => constr:(hstars_flip_9)
-  | _ => constr:(hstars_flip_1) (* unsupported *)
+  | _ => constr:(hstars_flip_1) (* 不支持 *)
   end.
 
 Ltac hstars_arity i Hs :=
@@ -538,15 +524,12 @@ Ltac hstars_flip tt :=
   eapply L.
 
 (* ----------------------------------------------------------------- *)
-(** *** Lemmas [hstars_pick_...] to extract hyps in depth. *)
+(** *** 用于深层提取假设的引理 [hstars_pick_...] *)
 
-(** [hstars_search Hs test] applies to an expression [Hs]
-    of the form either [H1 \* ... \* Hn \* \[]]
-    or [H1 \* ... \* Hn]. It invokes the function [test i Hi]
-    for each of the [Hi] in turn until the tactic succeeds.
-    In the particular case of invoking [test n Hn] when there
-    is no trailing [\[]], the call is of the form [test (hstars_last n) Hn]
-    where [hstars_last] is an identity tag. *)
+(** [hstars_search Hs test] 适用于形如 [H1 \* ... \* Hn \* \[]]
+    或 [H1 \* ... \* Hn] 的表达式 [Hs]。它依次对每个 [Hi] 调用函数 [test i Hi]，
+    直至策略成功。在没有末尾 [\[]] 且调用 [test n Hn] 的特殊情况下，
+    调用形式为 [test (hstars_last n) Hn]，其中 [hstars_last] 是恒等标记。 *)
 
 Definition hstars_last (A:Type) (X:A) := X.
 
@@ -557,9 +540,8 @@ Ltac hstars_search Hs test :=
           | match Hs with ?H => test (hstars_last i) H end ] in
   aux 1%nat Hs.
 
-(** [hstars_pick_lemma i] returns one of the lemma below,
-    which enables reordering in iterated stars, by extracting
-    the i-th item to bring it to the front. *)
+(** [hstars_pick_lemma i] 返回下文中的某个引理，用于重排迭代星号，
+    即将第 i 项提取到最前面。 *)
 
 Lemma hstars_pick_1 : forall H1 H,
   H1 \* H = H1 \* H.
@@ -671,64 +653,53 @@ Ltac hstars_pick_lemma i :=
   end.
 
 (* ----------------------------------------------------------------- *)
-(** *** Documentation for the Tactic [xsimpl] *)
+(** *** 策略 [xsimpl] 的文档 *)
 
-(** ... doc for [xsimpl] to update
+(** …… [xsimpl] 文档待更新
 
-   At the end, there remains a heap entailment with a simplified
-   LHS and a simplified RHS, with items not cancelled out.
-   At this point, if the goal is of the form [H ==> \GC] or [H ==> \Top] or
-   [H ==> ?H'] for some evar [H'], then [xsimpl] solves the goal.
-   Else, it leaves whatever remains.
+   最终会剩下一个左侧与右侧均已化简的堆蕴含式，其中包含未能消去的项。
+   此时，若目标形如 [H ==> \GC]、[H ==> \Top] 或 [H ==> ?H']（其中 [H'] 为某个
+   存在性变量），则 [xsimpl] 会直接解决该目标；否则保留剩余部分。
 
-   For the cancellation part, [xsimpl] cancels out [H] from the LHS
-   with [H'] from the RHS if either [H'] is syntactically equal to [H],
-   or if [H] and [H'] both have the form [x ~> ...] for the same [x].
-   Note that, in case of a mismatch with [x ~> R X] on the LHS and
-   [x ~> R' X'] on the RHS, [xsimpl] will produce a goal of the form
-   [(x ~> R X) = (x ~> R' X')] which will likely be unsolvable.
-   It is the user's responsability to perform the appropriate conversion
-   steps prior to calling [xsimpl].
+   在消去阶段，若右侧的 [H'] 与左侧的 [H] 语法相等，或 [H] 与 [H'] 对同一个 [x]
+   均具有 [x ~> ...] 的形式，[xsimpl] 便会将两者消去。注意，若左侧为 [x ~> R X]
+   而右侧为 [x ~> R' X'] 导致不匹配，[xsimpl] 将生成形如
+   [(x ~> R X) = (x ~> R' X')] 的目标，该目标通常无法求解。
+   用户需负责在调用 [xsimpl] 前完成适当的转换步骤。
 
-   Remark: the reason for the special treatment of [x ~> ...] is that
-   it is very useful to be able to automatically cancel out
-   [x ~> R X] from the LHS with [x ~> R ?Y], for some evar [?Y] which
-   typically is introduced from an existential, e.g. [\exists Y, x ~> R Y].
+   注：之所以对 [x ~> ...] 做特殊处理，是因为自动将左侧的 [x ~> R X] 与右侧的
+   [x ~> R ?Y] 消去非常有用；其中存在性变量 [?Y] 通常由存在量词引入，
+   例如 [\exists Y, x ~> R Y]。
 
-   Remark: importantly, [xsimpl] does not attempt any simplification on
-   a representation predicate of the form [?x ~> ...], when the [?x]
-   is an uninstantiated evar. Such situation may arise for example
-   with the following RHS: [\exists p, (r ~> Ref p) \* (p ~> Ref 3)].
+   注：重要的一点是，当 [?x] 为未实例化的存在性变量时，[xsimpl] 不会尝试化简形如
+   [?x ~> ...] 的表示谓词。此类情形可能出现在例如如下右侧中：
+   [\exists p, (r ~> Ref p) \* (p ~> Ref 3)]。
 
-   As a special feature, [xsimpl] may be provided optional arguments
-   for instantiating the existentials (instead of introducing evars).
-   These optional arguments need to be given in left-right order,
-   and are used on a first-match basis: the head value is used if its
-   type matches the type expected by the existential, else an evar
-   is introduced for that existential. *)
+   作为一项特殊功能，可向 [xsimpl] 提供可选实参以实例化存在量词（而非引入存在性变量）。
+   这些可选实参须按从左到右的顺序给出，并按首次匹配原则使用：若头部值的类型与存在量词
+   期望的类型匹配，则使用该值；否则为该存在量词引入一个存在性变量。 *)
 
-(** [Xsimpl (Hla, Hlw, Hlt) (Hra, Hrg, Hrt)] is interepreted as
-    the entailment [Hla \* Hlw \* Hlt ==> Hra \* Hrg \* Hrt] where
-    - [Hla] denotes "cleaned up" items from the left hand side
-    - [Hlw] denotes the [H1 \-* H2] and [Q1 \--* Q2] items from the left hand side
-    - [Hlt] denotes the remaining items to process  items from the left hand side
-    - [Hra] denotes "cleaned up" items from the right hand side
-    - [Hrg] denotes the [\GC] and [\Top] items from the right hand side
-    - [Hrt] denotes the remaining items to process from the right hand side
+(** [Xsimpl (Hla, Hlw, Hlt) (Hra, Hrg, Hrt)] 解释为蕴含式
+    [Hla \* Hlw \* Hlt ==> Hra \* Hrg \* Hrt]，其中：
+    - [Hla] 表示左侧已「清理完毕」的项
+    - [Hlw] 表示左侧的 [H1 \-* H2] 与 [Q1 \--* Q2] 项
+    - [Hlt] 表示左侧尚待处理的其余项
+    - [Hra] 表示右侧已「清理完毕」的项
+    - [Hrg] 表示右侧的 [\GC] 与 [\Top] 项
+    - [Hrt] 表示右侧尚待处理的其余项
 
-    Note: we assume that all items consist of iterated hstars, and are
-    always terminated by an empty heap. *)
+    注意：我们假定所有项均由迭代的 hstar 构成，且始终以空堆结尾。 *)
 
 Definition Xsimpl (HL HR:hprop*hprop*hprop) :=
   let '(Hla,Hlw,Hlt) := HL in
   let '(Hra,Hrg,Hrt) := HR in
   Hla \* Hlw \* Hlt ==> Hra \* Hrg \* Hrt.
 
-(** [protect X] is use to prevent [xsimpl] from investigating inside [X] *)
+(** [protect X] 用于阻止 [xsimpl] 深入检查 [X] 内部。 *)
 
 Definition protect (A:Type) (X:A) : A := X.
 
-(** Auxiliary lemmas to prove lemmas for [xsimpl] implementation. *)
+(** 用于证明 [xsimpl] 实现所需引理的辅助引理。 *)
 
 Lemma Xsimpl_trans_l : forall Hla1 Hlw1 Hlt1 Hla2 Hlw2 Hlt2 HR,
   Xsimpl (Hla2,Hlw2,Hlt2) HR ->
@@ -756,7 +727,7 @@ Lemma Xsimpl_trans : forall Hla1 Hlw1 Hlt1 Hla2 Hlw2 Hlt2 Hra1 Hrg1 Hrt1 Hra2 Hr
 Proof using. introv M1 E. unfolds Xsimpl. eauto. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Basic cancellation tactic used to establish lemmas used by [xsimpl] *)
+(** *** 用于确立 [xsimpl] 所需引理的基本消去策略 *)
 
 Lemma hstars_simpl_start : forall H1 H2,
   H1 \* \[] ==> \[] \* H2 \* \[] ->
@@ -780,7 +751,7 @@ Lemma hstars_simpl_pick_lemma : forall H1 H1' H2,
 Proof using. introv M. subst~. Qed.
 
 Ltac hstars_simpl_pick i :=
-  (* Remark: the [hstars_pick_last] lemmas should never be needed here *)
+  (* 注：此处绝不需要用到 [hstars_pick_last] 引理 *)
   let L := hstars_pick_lemma i in
   eapply hstars_simpl_pick_lemma; [ apply L | ].
 
@@ -810,9 +781,9 @@ Tactic Notation "hstars_simpl" :=
   hstars_simpl_core tt.
 
 (* ----------------------------------------------------------------- *)
-(** *** Transition lemmas *)
+(** *** 转移引理 *)
 
-(** Transition lemmas to start the process *)
+(** 用于启动过程的转移引理 *)
 
 Lemma xpull_protect : forall H1 H2,
   H1 ==> protect H2 ->
@@ -823,9 +794,9 @@ Lemma xsimpl_start : forall H1 H2,
   Xsimpl (\[], \[], (H1 \* \[])) (\[], \[], (H2 \* \[])) ->
   H1 ==> H2.
 Proof using. introv M. unfolds Xsimpl. rew_heap~ in *. Qed.
-(* Note: [repeat rewrite hstar_assoc] after applying this lemma *)
+(* 注：应用此引理后执行 [repeat rewrite hstar_assoc] *)
 
-(** Transition lemmas for LHS extraction operations *)
+(** 用于左侧提取操作的转移引理 *)
 
 Ltac xsimpl_l_start M :=
   introv M;
@@ -865,8 +836,7 @@ Lemma xsimpl_l_acc_other : forall H Hla Hlw Hlt HR,
   Xsimpl (Hla, Hlw, (H \* Hlt)) HR.
 Proof using. xsimpl_l_start' M. Qed.
 
-(** Transition lemmas for LHS cancellation operations
-    ---Hlt is meant to be empty there *)
+(** 用于左侧消去操作的转移引理（此时 Hlt 应为空） *)
 
 Lemma xsimpl_l_cancel_hwand_hempty : forall H2 Hla Hlw Hlt HR,
   Xsimpl (Hla, Hlw, (H2 \* Hlt)) HR ->
@@ -909,7 +879,7 @@ Lemma xsimpl_l_cancel_hwand_hstar_hempty : forall H2 H3 Hla Hlw Hlt HR,
   Xsimpl (Hla, (((\[] \* H2) \-* H3) \* Hlw), Hlt) HR.
 Proof using. xsimpl_l_start' M. Qed.
 
-(** Transition lemmas for RHS extraction operations *)
+(** 用于右侧提取操作的转移引理 *)
 
 Ltac xsimpl_r_start M :=
   introv M;
@@ -961,9 +931,9 @@ Lemma xsimpl_r_keep : forall H Hra Hrg Hrt HL,
   Xsimpl HL (Hra, Hrg, (H \* Hrt)).
 Proof using. xsimpl_r_start' M. Qed.
 
-(** Transition lemmas for [\Top] and [\GC] cancellation *)
+(** 用于 [\Top] 与 [\GC] 消去的转移引理 *)
 
-  (* [H] meant to be [\GC] or [\Top] *)
+  (* [H] 预期为 [\GC] 或 [\Top] *)
 Lemma xsimpl_r_hgc_or_htop : forall H Hra Hrg Hrt HL,
   Xsimpl HL (Hra, (H \* Hrg), Hrt) ->
   Xsimpl HL (Hra, Hrg, (H \* Hrt)).
@@ -984,8 +954,7 @@ Lemma xsimpl_r_htop_drop : forall Hra Hrg Hrt HL,
   Xsimpl HL (Hra, Hrg, (\Top \* Hrt)).
 Proof using. xsimpl_r_start' M. applys himpl_htop_r. Qed.
 
-(** Transition lemmas for LHS/RHS cancellation
-    --- meant to be applied when Hlw and Hlt are empty *)
+(** 用于左右两侧消去的转移引理（应在 Hlw 与 Hlt 为空时应用） *)
 
 Ltac xsimpl_lr_start M :=
   introv M; unfolds Xsimpl; rew_heap in *.
@@ -1100,7 +1069,7 @@ Lemma xsimpl_lr_exit : forall Hla Hra Hrg,
   Xsimpl (Hla, \[], \[]) (Hra, Hrg, \[]).
 Proof using. introv M. unfolds Xsimpl. hstars_simpl. rewrite~ hstar_comm. Qed.
 
-(** Lemmas to flip accumulators back in place *)
+(** 用于将累加器翻转回原位的引理 *)
 
 Lemma xsimpl_flip_acc_l : forall Hla Hra Hla' Hrg,
   Hla = Hla' ->
@@ -1124,11 +1093,11 @@ Ltac xsimpl_flip_acc_lr tt :=
   xsimpl_flip_acc_l tt; xsimpl_flip_acc_r tt.
 
 (* ----------------------------------------------------------------- *)
-(** *** Lemmas to pick the hypothesis to cancel *)
+(** *** 用于选取待消去假设的引理 *)
 
-(** [xsimpl_pick i] applies to a goal of the form
-    [Xsimpl ((H1 \* .. \* Hi \* .. \* Hn), Hlw, Hlt) HR] and turns it into
-    [Xsimpl ((Hi \* H1 .. \* H{i-1} \* H{i+1} \* .. \* Hn), Hlw, Hlt) HR]. *)
+(** [xsimpl_pick i] 适用于形如
+    [Xsimpl ((H1 \* .. \* Hi \* .. \* Hn), Hlw, Hlt) HR] 的目标，并将其转换为
+    [Xsimpl ((Hi \* H1 .. \* H{i-1} \* H{i+1} \* .. \* Hn), Hlw, Hlt) HR]。 *)
 
 Lemma xsimpl_pick_lemma : forall Hla1 Hla2 Hlw Hlt HR,
   Hla1 = Hla2 ->
@@ -1140,10 +1109,10 @@ Ltac xsimpl_pick i :=
   let L := hstars_pick_lemma i in
   eapply xsimpl_pick_lemma; [ apply L | ].
 
-(** [xsimpl_pick_st f] applies to a goal of the form
-    [Xsimpl ((H1 \* .. \* Hi \* .. \* Hn), Hlw, Hlt) HR] and turns it into
-    [Xsimpl ((Hi \* H1 .. \* H{i-1} \* H{i+1} \* .. \* Hn), Hlw, Hlt) HR]
-    for the first [i] such that [f Hi] returns [true]. *)
+(** [xsimpl_pick_st f] 适用于形如
+    [Xsimpl ((H1 \* .. \* Hi \* .. \* Hn), Hlw, Hlt) HR] 的目标，
+    针对首个使 [f Hi] 返回 [true] 的 [i]，将其转换为
+    [Xsimpl ((Hi \* H1 .. \* H{i-1} \* H{i+1} \* .. \* Hn), Hlw, Hlt) HR]。 *)
 
 Ltac xsimpl_pick_st f :=
   match goal with |- Xsimpl (?Hla, ?Hlw, ?Hlt) ?HR =>
@@ -1151,18 +1120,16 @@ Ltac xsimpl_pick_st f :=
       match f H with true => xsimpl_pick i end)
   end.
 
-(** [xsimpl_pick_syntactically H] is a variant of the above that only
-    checks for syntactic equality, not unifiability. *)
+(** [xsimpl_pick_syntactically H] 是上述策略的变体，仅检查语法相等性，
+    而不检查可归一性。 *)
 
 Ltac xsimpl_pick_syntactically H :=
   xsimpl_pick_st ltac:(fun H' =>
     match H' with H => constr:(true) end).
 
-(** [xsimpl_pick_unifiable H] applies to a goal of the form
-    [Xsimpl (Hla, Hlw, Hlt) HR], where [Hla] is of the form
-    [H1 \* .. \* Hn \* \[]]. It searches for [H] among the [Hi].
-    If it finds it, it moves this [Hi] to the front, just before [H1].
-    Else, it fails. *)
+(** [xsimpl_pick_unifiable H] 适用于形如 [Xsimpl (Hla, Hlw, Hlt) HR] 的目标，
+    其中 [Hla] 形如 [H1 \* .. \* Hn \* \[]]。它在 [Hi] 中搜索 [H]。
+    若找到，则将该 [Hi] 移至最前（紧接在 [H1] 之前）；否则失败。 *)
 
 Ltac xsimpl_pick_unifiable H :=
   match goal with |- Xsimpl (?Hla, ?Hlw, ?Hlt) ?HR =>
@@ -1170,35 +1137,29 @@ Ltac xsimpl_pick_unifiable H :=
       unify H H'; xsimpl_pick i)
   end.
 
-(** [xsimpl_pick_same H] is a choice for one of the above two,
-    it is the default version used by [xsimpl].
-    Syntactic matching is faster but less expressive. *)
+(** [xsimpl_pick_same H] 在上述两者中择一使用，是 [xsimpl] 采用的默认版本。
+    语法匹配速度更快，但表达能力较弱。 *)
 
 Ltac xsimpl_pick_same H :=
   xsimpl_pick_unifiable H.
 
-(** [xsimpl_pick_applied Q] applies to a goal of the form
-    [Xsimpl (Hla, Hlw, Hlt) HR], where [Hla] is of the form
-    [H1 \* .. \* Hn \* \[]]. It searches for [Q ?x] among the [Hi].
-    If it finds it, it moves this [Hi] to the front, just before [H1].
-    Else, it fails. *)
+(** [xsimpl_pick_applied Q] 适用于形如 [Xsimpl (Hla, Hlw, Hlt) HR] 的目标，
+    其中 [Hla] 形如 [H1 \* .. \* Hn \* \[]]。它在 [Hi] 中搜索 [Q ?x]。
+    若找到，则将该 [Hi] 移至最前（紧接在 [H1] 之前）；否则失败。 *)
 
 Ltac xsimpl_pick_applied Q :=
   xsimpl_pick_st ltac:(fun H' =>
     match H' with Q _ => constr:(true) end).
 
-(** [repr_get_predicate H] applies to a [H] of the form [p ~> R _ ... _]
-    and it returns [R]. *)
+(** [repr_get_predicate H] 适用于形如 [p ~> R _ ... _] 的 [H]，并返回 [R]。 *)
 
 Ltac repr_get_predicate H :=
   match H with ?p ~> ?E => get_head E end.
 
-(** [xsimpl_pick_repr H] applies to a goal of the form
-    [Xsimpl (Hla, Hlw, Hlt) HR], where [Hla] is of the form
-    [H1 \* .. \* Hn \* \[]], and where [H] is of the form [p ~> R _]
-    (same as [repr _ p]). It searches for [p ~> R _] among the [Hi].
-    If it finds it, it moves this [Hi] to the front, just before [H1].
-    Else, it fails. *)
+(** [xsimpl_pick_repr H] 适用于形如 [Xsimpl (Hla, Hlw, Hlt) HR] 的目标，
+    其中 [Hla] 形如 [H1 \* .. \* Hn \* \[]]，且 [H] 形如 [p ~> R _]
+    （即 [repr _ p]）。它在 [Hi] 中搜索 [p ~> R _]。
+    若找到，则将该 [Hi] 移至最前（紧接在 [H1] 之前）；否则失败。 *)
 
 Ltac xsimpl_pick_repr H :=
   match H with ?p ~> ?E =>
@@ -1210,7 +1171,7 @@ Ltac xsimpl_pick_repr H :=
   end.
 
 (* ----------------------------------------------------------------- *)
-(** *** Tactic start and stop *)
+(** *** 策略的启动与终止 *)
 
 Opaque Xsimpl.
 
@@ -1266,7 +1227,7 @@ Ltac gen_until_mark_with_processing_and_cleaning cont :=
   | _ => cont H;
          let T := type of H in
          generalize H; clear H;
-         (* discard non-dependent hyps that are not of type Prop *)
+         (* 丢弃类型不为 Prop 的非依赖假设 *)
          try (match goal with |- _ -> _ =>
               match type of T with
               | Prop => idtac
@@ -1292,21 +1253,20 @@ Ltac xpull_post tt :=
   xsimpl_generalize tt.
 
 (* ----------------------------------------------------------------- *)
-(** *** Auxiliary functions step *)
+(** *** 步骤辅助函数 *)
 
-(** [xsimpl_lr_cancel_eq_repr_post tt] is meant to simplify goals of the form [E1 = E2]
-   that arises from cancelling [p ~> E1] with [p ~> E2] in the case where [E1] and [E2]
-   share the same head symbol, that is, the same representation predicate [R]. *)
+(** [xsimpl_lr_cancel_eq_repr_post tt] 用于化简形如 [E1 = E2] 的目标；
+   此类目标源于在 [E1] 与 [E2] 具有相同头符号（即相同的表示谓词 [R]）时，
+   消去 [p ~> E1] 与 [p ~> E2]。 *)
 
 Ltac xsimpl_lr_cancel_eq_repr_post tt :=
   try fequal; try reflexivity.
-  (* Later refined for records *)
+  (* 稍后针对记录体进行细化 *)
 
-(** [xsimpl_r_hexists_apply tt] is a tactic to apply [xsimpl_r_hexists]
-    by exploiting a hint if one is available (see the hint section above)
-    to specify the instantiation of the existential. *)
+(** [xsimpl_r_hexists_apply tt] 用于应用 [xsimpl_r_hexists]，若有可用提示
+    （见上文提示一节），则利用提示来指定存在量词的实例化。 *)
 
-(* Note: need to use [nrapply] instead of [eapply] to correctly handle [\exists (EA:Enc ?A)] *)
+(* 注：需使用 [nrapply] 而非 [eapply]，以正确处理 [\exists (EA:Enc ?A)] *)
 Ltac xsimpl_r_hexists_apply tt :=
   first [
     xsimpl_hint_next ltac:(fun x =>
@@ -1316,13 +1276,12 @@ Ltac xsimpl_r_hexists_apply tt :=
       end)
   | nrapply xsimpl_r_hexists ].
 
-(** [xsimpl_hook H] can be customize to handle cancellation of specific
-    kind of heap predicates (e.g., [hsingle]). *)
+(** [xsimpl_hook H] 可自定义，用于处理特定种类堆谓词（例如 [hsingle]）的消去。 *)
 
 Ltac xsimpl_hook H := fail.
 
 (* ----------------------------------------------------------------- *)
-(** *** Tactic step *)
+(** *** 策略单步执行 *)
 
 Ltac xsimpl_hwand_hstars_l tt :=
   match goal with |- Xsimpl (?Hla, ((?H1s \-* ?H2) \* ?Hlw), \[]) ?HR =>
@@ -1338,7 +1297,7 @@ Ltac xsimpl_hwand_hstars_l tt :=
   end.
 
 Ltac xsimpl_step_l cancel_wands :=
-  (* next line is for backward compatibility for calls to [xsimpl_step_l tt]. *)
+  (* 下一行用于向后兼容对 [xsimpl_step_l tt] 的调用。 *)
   let cancel_wands := match cancel_wands with tt => constr:(true) | ?x => x end in
   match goal with |- Xsimpl ?HL ?HR =>
   match HL with
@@ -1358,19 +1317,19 @@ Ltac xsimpl_step_l cancel_wands :=
       | (_ \* _) => xsimpl_hwand_hstars_l tt
       | _ =>
         match cancel_wands with
-        | true => xsimpl_pick_same H1; eapply xsimpl_l_cancel_hwand (* else continue *)
+        | true => xsimpl_pick_same H1; eapply xsimpl_l_cancel_hwand (* 否则继续 *)
         | _ => eapply xsimpl_l_keep_wand
         end
       end
   | (?Hla, ((?Q1 \--* ?Q2) \* ?Hlw), \[]) =>
         match cancel_wands with
-        | true => xsimpl_pick_applied Q1; eapply xsimpl_l_cancel_qwand (* else continue *)
+        | true => xsimpl_pick_applied Q1; eapply xsimpl_l_cancel_qwand (* 否则继续 *)
         | _ => eapply xsimpl_l_keep_wand
         end
   end end.
 
 Ltac xsimpl_hgc_or_htop_cancel cancel_item cancel_lemma :=
-  (* Applies to goal of the form:
+  (* 适用于如下形式的目标：
      [match goal with |- Xsimpl (?Hla, \[], \[]) (?Hra, (?H \* ?Hrg), ?Hrt) =>] *)
   repeat (xsimpl_pick_same cancel_item; apply cancel_lemma).
 
@@ -1395,17 +1354,17 @@ Ltac xsimpl_cancel_same H :=
 Ltac xsimpl_step_r tt :=
   match goal with |- Xsimpl (?Hla, \[], \[]) (?Hra, ?Hrg, (?H \* ?Hrt)) =>
   match H with
-  | ?H' => xsimpl_hook H (* else continue *)
+  | ?H' => xsimpl_hook H (* 否则继续 *)
   | \[] => apply xsimpl_r_hempty
   | \[?P] => apply xsimpl_r_hpure
   | ?H1 \* ?H2 => rewrite (@hstar_assoc H1 H2)
   | ?H \-* ?H'eqH =>
       match H with
-      | \[?P] => fail 1 (* don't cancel out cause [P] might contain a contradiction *)
+      | \[?P] => fail 1 (* 不消去，因为 [P] 可能包含矛盾 *)
       | _ =>
         match H'eqH with
         | H => eapply xsimpl_r_hwand_same
-     (* | protect H => we purposely refuse to unify if proetcted*)
+     (* | protect H => 若受保护，则有意拒绝归一 *)
         end
       end
   | hexists ?J => xsimpl_r_hexists_apply tt
@@ -1413,9 +1372,9 @@ Ltac xsimpl_step_r tt :=
   | \Top => xsimpl_hgc_or_htop_step tt
   | protect ?H' => eapply xsimpl_r_keep
   | protect ?Q' _ => eapply xsimpl_r_keep
-  | ?H' => is_not_evar H;  xsimpl_cancel_same H (* else continue *)
+  | ?H' => is_not_evar H;  xsimpl_cancel_same H (* 否则继续 *)
   | ?p ~> _ => xsimpl_pick_repr H; eapply xsimpl_lr_cancel_eq_repr;
-               [ xsimpl_lr_cancel_eq_repr_post tt | ]  (* else continue *)
+               [ xsimpl_lr_cancel_eq_repr_post tt | ]  (* 否则继续 *)
   | ?x ~> Id ?X => has_no_evar x; eapply xsimpl_r_id
     | ?x ~> ?T_evar ?X_evar => has_no_evar x; is_evar T_evar; is_evar X_evar;
                            eapply xsimpl_r_id_unify
@@ -1429,7 +1388,7 @@ Ltac xsimpl_step_lr tt :=
        match Hra with
        | ?H1 \* \[] =>
          match H1 with
-         | ?Hra_evar => is_evar Hra_evar; rew_heap; eapply himpl_lr_refl (* else continue *)
+         | ?Hra_evar => is_evar Hra_evar; rew_heap; eapply himpl_lr_refl (* 否则继续 *)
          | ?Q1 \--* ?Q2 => is_evar Q2; eapply himpl_lr_qwand_unify
          | \[False] \-* ?H2 => apply xsimpl_lr_hwand_hfalse
          | ?H1 \-* ?H2 => xsimpl_flip_acc_l tt; apply xsimpl_lr_hwand
@@ -1456,7 +1415,7 @@ Ltac xsimpl_step cancel_wands :=
         | xsimpl_step_lr tt ].
 
 (* ----------------------------------------------------------------- *)
-(** *** Tactic Notation *)
+(** *** 策略记法 *)
 
 Ltac xpull_core tt :=
   xpull_start tt;
@@ -1472,10 +1431,10 @@ Ltac xsimpl_core_mode cancel_wands :=
   repeat (xsimpl_step cancel_wands);
   xsimpl_post tt.
 
-Ltac xsimpl_core tt := (* cancel wands *)
+Ltac xsimpl_core tt := (* 消去魔杖 *)
   xsimpl_core_mode constr:(true).
 
-Ltac xsimpl_no_cancel_wand tt := (* don't cancel wands *)
+Ltac xsimpl_no_cancel_wand tt := (* 不消去魔杖 *)
   xsimpl_core_mode constr:(false).
 
 Tactic Notation "xsimpl" := xsimpl_core tt.
@@ -1525,23 +1484,19 @@ Tactic Notation "xsimpl" "*" constr(X1) constr(X2) constr(X3) constr(X4) constr(
   xsimpl X1 X2 X3 X4 X5 X6; auto_star.
 
 (* ----------------------------------------------------------------- *)
-(** *** Tactic [xchange] *)
+(** *** 策略 [xchange] *)
 
-(** [xchange] performs rewriting on the LHS of an entailment.
-  Essentially, it applies to a goal of the form [H1 \* H2 ==> H3],
-  and exploits an entailment [H1 ==> H1'] to replace the goal with
-  [H1' \* H2 ==> H3].
+(** [xchange] 在蕴含式左侧执行改写。
+  本质上，它适用于形如 [H1 \* H2 ==> H3] 的目标，
+  并利用蕴含式 [H1 ==> H1'] 将目标替换为 [H1' \* H2 ==> H3]。
 
-  The tactic is actually a bit more flexible in two respects:
-  - it does not force the LHS to be exactly of the form [H1 \* H2]
-  - it takes as argument any lemma, whose instantiation result in
-    a heap entailment of the form [H1 ==> H1'].
+  该策略实际上在两方面更为灵活：
+  - 不要求左侧严格形如 [H1 \* H2]；
+  - 可接受任意引理作为实参，只要其实例化结果是形如 [H1 ==> H1'] 的堆蕴含式。
 
-  Concretely, the tactic is just a wrapper around an application
-  of the lemma called [xchange_lemma], which appears below.
+  具体而言，该策略只是对下文引理 [xchange_lemma] 的一层封装。
 
-  [xchanges] combines a call to [xchange] with calls to [xsimpl]
-  on the subgoals. *)
+  [xchanges] 则将一次 [xchange] 调用与对子目标的 [xsimpl] 调用结合起来。 *)
 
 Lemma xchange_lemma : forall H1 H2 H3 H4,
   H1 ==> H2 ->
@@ -1555,8 +1510,7 @@ Qed.
 Ltac xchange_apply L :=
   eapply xchange_lemma; [ eapply L | ].
 
-(* Below, the modifier is either [__] or [himpl_of_eq]
-   or [himpl_of_eq_sym] *)
+(* 下文中，修饰符为 [__]、[himpl_of_eq] 或 [himpl_of_eq_sym] *)
 
 Ltac xchange_build_entailment modifier K :=
   match modifier with
@@ -1571,7 +1525,7 @@ Ltac xchange_build_entailment modifier K :=
 Ltac xchange_perform L modifier cont :=
   forwards_nounfold_then L ltac:(fun K =>
     let X := fresh "TEMP" in
-    set (X := K); (* intermediate [set] seems necessary *)
+    set (X := K); (* 似乎需要中间的 [set] *)
     let M := xchange_build_entailment modifier K in
     clear X;
     xchange_apply M;
@@ -1587,7 +1541,7 @@ Ltac xchange_core L modifier cont :=
   xchange_perform L modifier cont;
   gen_until_mark.
 
-(** Error reporting support for [xchange] (not for [xchanges]) *)
+(** 针对 [xchange] 的报错支持（不适用于 [xchanges]） *)
 
 Definition xchange_hidden (P:Type) (e:P) := e.
 
@@ -1603,7 +1557,7 @@ Ltac xchange_xpull_cont tt :=
   [ xchange_report_error tt
   | unfold protect; try solve [ apply himpl_refl ] ].
 
-Ltac xchange_xpull_cont_basic tt := (* version without error reporting *)
+Ltac xchange_xpull_cont_basic tt := (* 不带报错的版本 *)
   xsimpl; unfold protect; try solve [ apply himpl_refl ].
 
 Ltac xchange_xsimpl_cont tt :=
@@ -1676,10 +1630,10 @@ Tactic Notation "xchange" constr(E1) "," constr(E2) "," constr(E3) "," constr(E4
 
 
 (* ################################################################# *)
-(** * Demos *)
+(** * 演示 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** [rew_heap] demos *)
+(** *** [rew_heap] 演示 *)
 
 Lemma rew_heap_demo_with_evar : forall H1 H2 H3,
   (forall H, H1 \* (H \* H2) \* \[] = H3 -> True) -> True.
@@ -1691,7 +1645,7 @@ Proof using.
 Abort.
 
 (* ----------------------------------------------------------------- *)
-(** *** [hstars] demos *)
+(** *** [hstars] 演示 *)
 
 Lemma hstars_flip_demo : forall H1 H2 H3 H4,
   (forall H, H1 \* H2 \* H3 \* H4 \* \[] = H -> H = H -> True) -> True.
@@ -1706,7 +1660,7 @@ Proof using.
 Abort.
 
 (* ----------------------------------------------------------------- *)
-(** *** [xsimpl_hint] demos *)
+(** *** [xsimpl_hint] 演示 *)
 
 Lemma xsimpl_demo_hints : exists n, n = 3.
 Proof using.
@@ -1716,7 +1670,7 @@ Proof using.
 Abort.
 
 (* ----------------------------------------------------------------- *)
-(** *** [hstars_pick] demos *)
+(** *** [hstars_pick] 演示 *)
 
 Lemma demo_hstars_pick_1 : forall H1 H2 H3 H4 Hresult,
   (forall H, H1 \* H2 \* H3 \* H4 = H -> H = Hresult -> True) -> True.
@@ -1727,7 +1681,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** [hstars_simpl] demos *)
+(** *** [hstars_simpl] 演示 *)
 
 Lemma demo_hstars_simpl_1 : forall H1 H2 H3 H4 H5,
   H2 ==> H5 ->
@@ -1750,7 +1704,7 @@ Proof using.
 Abort.
 
 (* ----------------------------------------------------------------- *)
-(** *** [xsimpl_pick] demos *)
+(** *** [xsimpl_pick] 演示 *)
 
 Lemma xsimpl_pick_demo : forall (Q:bool->hprop) (P:Prop) H1 H2 H3 Hlw Hlt Hra Hrg Hrt,
   (forall HX HY,
@@ -1771,7 +1725,7 @@ Proof using.
 Abort.
 
 (* ----------------------------------------------------------------- *)
-(** *** [xpull] and [xsimpl] demos *)
+(** *** [xpull] 与 [xsimpl] 演示 *)
 
 Tactic Notation "xpull0" := xpull_start tt.
 Tactic Notation "xsimpl0" := xsimpl_start tt.
@@ -1914,7 +1868,7 @@ Proof using. intros. xsimpl. Abort.
 Lemma xsimpl_demo_hwand_hstar_hempty : forall H0 H1 H2 H3,
   ((H0 \* \[]) \-* \[] \-* H1) \* H2 ==> H3.
 Proof using. intros. xsimpl. rew_heap. Abort.
-(* [xsimpl] does not simplify inner [\[] \-* H1], known limitation. *)
+(* [xsimpl] 不会化简内层的 [\[] \-* H1]，这是已知限制。 *)
 
 Lemma xsimpl_demo_hwand_iter : forall H1 H2 H3 H4 H5,
   H1 \* H2 \* ((H1 \* H3) \-* (H4 \-* H5)) \* H4 ==> ((H2 \-* H3) \-* H5).
@@ -1972,8 +1926,8 @@ Abort.
 Lemma xsimpl_demo_gc_2 : forall H1 H2 H3,
   H1 \* H2 \* \Top \* \GC \* \Top ==> H3 \* \GC \* \GC.
 Proof using. intros. xsimpl. Abort.
-  (* Note that no attempt to collapse [\Top] or [\GC] on the RHS is performed,
-     they are dealt with only by cancellation from the LHS *)
+  (* 注意，不会尝试合并右侧的 [\Top] 或 [\GC]，
+     它们仅通过与左侧消去来处理 *)
 
 Lemma xsimpl_demo_gc_3 : forall H1 H2,
   H1 \* H2 \* \GC \* \GC ==> H2 \* \GC \* \GC \* \GC.
@@ -1984,7 +1938,7 @@ Lemma xsimpl_demo_gc_4 : forall H1 H2,
 Proof using. intros. xsimpl. Abort.
 
 (* ----------------------------------------------------------------- *)
-(** *** [xchange] demos *)
+(** *** [xchange] 演示 *)
 
 Lemma xchange_demo_1 : forall H1 H2 H3 H4 H5 H6,
   H1 ==> H2 \* H3 ->
@@ -2031,4 +1985,4 @@ Qed.
 
 End XsimplSetup.
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

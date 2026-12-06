@@ -211,4 +211,4 @@ idtac "---------- cct_fixed_load_spec ---------".
 Print Assumptions cct_fixed_load_spec.
 Abort.
 
-(* 2026-12-06 05:49 *)
+(* 2026-12-06 15:11 *)

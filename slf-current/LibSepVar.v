@@ -1,4 +1,4 @@
-(** * LibSepVar: Appendix - Program Variables *)
+(** * LibSepVar: 附录 - 程序变量 *)
 
 Set Implicit Arguments.
 From SLF Require LibListExec.
@@ -8,25 +8,23 @@ Open Scope string_scope.
 Generalizable Variables A.
 
 (* ################################################################# *)
-(** * Representation of Program Variables *)
+(** * 程序变量的表示 *)
 
-(** This file contains definitions, lemmas, tactics and notations for
-    manipulating program variables and list of program variables. *)
+(** 本文件包含用于操作程序变量及其列表的定义、引理、策略和记法。 *)
 
 (* ================================================================= *)
-(** ** Representation of Variables *)
+(** ** 变量的表示 *)
 
-(** Variables are represented as strings *)
+(** 变量用字符串表示。 *)
 
 Definition var : Type := string.
 
-(** The boolean function [var_eq s1 s2] compares two variables. *)
+(** 布尔函数 [var_eq s1 s2] 用于比较两个变量。 *)
 
 Definition var_eq (s1:var) (s2:var) : bool :=
   if String.string_dec s1 s2 then true else false.
 
-(** The boolean function [var_eq s1 s2] returns [true] iff the
-    equality [v1 = v2] holds. *)
+(** 布尔函数 [var_eq s1 s2] 返回 [true] 当且仅当等式 [v1 = v2] 成立。 *)
 
 Lemma var_eq_spec : forall s1 s2,
   var_eq s1 s2 = isTrue (s1 = s2).
@@ -37,10 +35,10 @@ Qed.
 Global Opaque var.
 
 (* ================================================================= *)
-(** ** Tactic [case_var] *)
+(** ** 策略 [case_var] *)
 
-(** The tactic [case_var] performs case analysis on expressions of the
-    form [if var_eq x y then .. else ..] that appear in the goal. *)
+(** 策略 [case_var] 对目标中形如 [if var_eq x y then .. else ..] 的表达式
+    进行分类讨论。 *)
 
 Tactic Notation "case_var" :=
   repeat rewrite var_eq_spec in *; repeat case_if.
@@ -52,22 +50,22 @@ Tactic Notation "case_var" "*" :=
   case_var; auto_star.
 
 (* ################################################################# *)
-(** * Representation of List of Variables *)
+(** * 变量列表的表示 *)
 
 (* ================================================================= *)
-(** ** Definition of Distinct Variables *)
+(** ** 互异变量的定义 *)
 
-(** [vars] is the type of a list of variables *)
+(** [vars] 是变量列表的类型。 *)
 
 Definition vars : Type := list var.
 
-(** [var_fresh y xs] asserts that [y] does not belong to the list [xs] *)
+(** [var_fresh y xs] 断言 [y] 不属于列表 [xs]。 *)
 
 Definition var_fresh (y:var) (xs:vars) : Prop :=
   ~ mem y xs.
 
-(** The following lemma asserts that if [x] is a variable in the list [xs],
-    and [y] is fresh from this list [xs], then [y] is not equal to [x]. *)
+(** 以下引理断言：若 [x] 是列表 [xs] 中的变量，且 [y] 对列表 [xs] 而言是新鲜的，
+    则 [y] 不等于 [x]。 *)
 
 Lemma var_fresh_mem_inv : forall y x xs,
   var_fresh x xs ->
@@ -76,9 +74,9 @@ Lemma var_fresh_mem_inv : forall y x xs,
 Proof using. introv H M N. unfolds var_fresh. subst*. Qed.
 
 (* ================================================================= *)
-(** ** Generation of [n] Distinct Variables *)
+(** ** 生成 [n] 个互异变量 *)
 
-(** [nat_to_var n] converts [nat] values into distinct [name] values. *)
+(** [nat_to_var n] 将 [nat] 值转换为互不相同的 [name] 值。 *)
 
 Definition dummy_char :=
   Ascii.ascii_of_nat 0%nat.
@@ -97,8 +95,8 @@ Proof using.
   { inverts E. fequals~. }
 Qed.
 
-(** [var_seq i n] generates a list of variables [x1;x2;..;xn] with [x1=i] and
-    [xn=i+n-1]. The ability to start at a given offset is sometimes useful. *)
+(** [var_seq i n] 生成变量列表 [x1;x2;..;xn]，其中 [x1=i] 且 [xn=i+n-1]。
+    能够从给定偏移量开始生成有时很有用。 *)
 
 Fixpoint var_seq (start:nat) (nb:nat) : vars :=
   match nb with
@@ -106,9 +104,8 @@ Fixpoint var_seq (start:nat) (nb:nat) : vars :=
   | S nb' => (nat_to_var start) :: var_seq (S start) nb'
   end.
 
-(** The properties of [var_seq] are stated next. They assert that this
-    function produce the expected number of variables, that the variables
-    are pairwise distinct *)
+(** 下面陈述 [var_seq] 的性质，断言该函数生成预期数量的变量，
+    且这些变量两两互异。 *)
 
 Section Var_seq.
 Implicit Types start nb : nat.
@@ -155,20 +152,18 @@ Qed.
 End Var_seq.
 
 (* ################################################################# *)
-(** * Notation for Program Variables *)
+(** * 程序变量的记法 *)
 
-(** When writing deeply-embedded programs, it is nice to write identifiers
-    (program variables) without quotes. In the future, the "Custom Entry"
-    mechanism might allow for this in a generic manner. In the meantime,
-    we need one definition or one notation for each identifier *)
+(** 编写【深层嵌入|Deeply-Embedded】程序时，不带引号直接书写标识符（程序变量）
+    会很方便。未来【自定义入口|Custom Entry】机制或许能以通用方式支持这一点；
+    在此之前，我们需要为每个标识符提供一个定义或一条记法。 *)
 
 (* ================================================================= *)
-(** ** Program Variables Expressed Using Definitions *)
+(** ** 用定义表示程序变量 *)
 
-(** These definitions allowing to use the string notation ["x"] without
-    any double quote or quotes. However, the scope of these definitions
-    should be wrapped in a module to avoid clashes with local variables.
-    E.g. [Module Export Foo. Import DefinitionsForVariables. (...) End Foo.] *)
+(** 这些定义使我们无需双引号或单引号即可使用字符串记法 ["x"]。然而，
+    这些定义的作用域应封装在模块中，以避免与局部变量冲突。
+    例如 [Module Export Foo. Import DefinitionsForVariables. (...) End Foo.]。 *)
 
 Module DefinitionsForVariables.
 
@@ -280,8 +275,7 @@ Definition x3 := ("x3":var).
 Definition y3 := ("y3":var).
 Definition z3 := ("z3":var).
 
-(** Tactic to unfold these definitions. Useful to avoid the definitions
-    to get in the way of [simpl]. *)
+(** 用于展开这些定义的策略，有助于避免这些定义妨碍 [simpl] 的化简。 *)
 
 Ltac libsepvar_unfold :=
   unfold
@@ -293,11 +287,10 @@ Ltac libsepvar_unfold :=
 End DefinitionsForVariables.
 
 (* ================================================================= *)
-(** ** Program Variables Expressed Using Notation, with a Quote Symbol *)
+(** ** 用带引号的记法表示程序变量 *)
 
-(** To avoid using the string notation ["x"] for refering to a
-    variable called [x], one can use the notation ['x], available
-    by importing the following module. *)
+(** 为避免使用字符串记法 ["x"] 来指代名为 [x] 的变量，可以导入以下模块，
+    从而使用记法 ['x]。 *)
 
 Declare Custom Entry trm.
 
@@ -417,16 +410,15 @@ End NotationForVariables.
 
 
 (* ################################################################# *)
-(** * Optional Material *)
+(** * 可选材料 *)
 
 (* ================================================================= *)
-(** ** Bonuse: the Tactic [var_neq] *)
+(** ** 附加内容：策略 [var_neq] *)
 
-(** This tactic is not used in the SLF volume. *)
+(** 本策略在 SLF 卷中未使用。 *)
 
-(** The tactic [var_neq] helps prove calls of the form [x <> y],
-    where [x] and [y] are two concrete program variables.
-    This tactic is registered as hint for [auto] *)
+(** 策略 [var_neq] 用于辅助证明形如 [x <> y] 的目标，其中 [x] 和 [y]
+    为两个具体的程序变量。该策略已注册为 [auto] 的提示。 *)
 
 Ltac var_neq :=
   match goal with |- ?x <> ?y :> var =>
@@ -437,4 +429,4 @@ Ltac var_neq :=
 #[global]
 Hint Extern 1 (?x <> ?y) => var_neq.
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

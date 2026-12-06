@@ -145,4 +145,4 @@ Proof. proveWholeProgSafe. Qed.
 
 Eval red in WholeProgSafeType WholeComp tt.
 
-(* 2026-12-06 05:50 *)
+(* 2026-12-06 15:12 *)

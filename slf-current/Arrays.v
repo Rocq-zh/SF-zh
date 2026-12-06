@@ -1,4 +1,4 @@
-(** * Arrays: Reasoning about Arrays *)
+(** * Arrays: 数组推理 *)
 
 Set Implicit Arguments.
 From SLF Require Import LibSepReference LibSepTLCbuffer.
@@ -15,54 +15,40 @@ Implicit Type v : val.
 Implicit Types z : nat.
 
 (* ################################################################# *)
-(** * First Pass *)
+(** * 第一遍 *)
 
-(** This chapter explains how to specify operations on ML-style arrays in
-    Separation Logic. In ML-like languages, an array of size [n] is an allocated
-    block of size [n+1] with a header field that stores the length of the array.
-    To perform a [get] or a [set] operation on an array, the programmer provides
-    the pointer to the array object -- that is, the address of the header cell
-    -- as well as the index on which to operate.
+(** 本章介绍如何在【分离逻辑|Separation Logic】中为 ML 风格的数组操作编写【规约|Specification】。
+    在类 ML 语言中，大小为 [n] 的数组是一个大小为 [n+1] 的已分配块，其头字段存储数组长度。
+    要对数组执行 [get] 或 [set] 操作，程序员需提供指向数组对象的指针（即头单元的地址）
+    以及待操作的索引。
 
-    The chapter starts with a presentation of _large-footprint_ operations for
-    arrays, expressed with respect to a representation predicate of the form
-    [harray L p]. Then it presents _small-footprint_ specifications for the same
-    operations, involving a representation predicate of the form [hcell v p i]
-    for representing each cell, as well as a predicate, written [hheader p n]
-    for representing the header field. Interestingly, the header cell predicate
-    alone suffices for reading the length of an array.
+    本章首先介绍数组的【大足迹|Large-Footprint】操作，它通过形如 [harray L p] 的
+    【表示谓词|Representation Predicate】来刻画。随后我们为相同操作给出
+    【小足迹|Small-Footprint】规约，其中涉及表示单个单元的表示谓词 [hcell v p i]，
+    以及表示头字段的谓词 [hheader p n]。有趣的是，仅凭头单元谓词就足以读取数组长度。
 
-    We will illustrate the benefits of small-footprint specifications for
-    reasoning about the recursive function [quicksort], which operates on array
-    segments. Segments are described using the heap predicate [harray_seg L p i]
-    . Array segments allow "framing" the parts of arrays that are not involved
-    in a recursive call.
+    我们将通过操作数组段的递归函数 [quicksort]，展示小足迹规约在推理中的优势。
+    数组段由【堆谓词|Heap Predicate】 [harray_seg L p i] 描述。
+    利用数组段，我们可以对递归调用未涉及的数组部分进行「框架化」。
 
-    The "More Details" part of the chapter explains how to define the predicates
-    [hheader], [hcell], [hseg], and [harray] with respect to the representation
-    of heaps as a finite map from locations to values. The "optional material"
-    part of the chapter shows how to implement and verify [make], [length],
-    [get], and [set] in terms of block allocation and pointer arithmetic. *)
+    本章的「更多细节」部分解释如何基于「将堆表示为从位置到值的有限映射」这一模型，
+    定义谓词 [hheader]、[hcell]、[hseg] 和 [harray]。「可选内容」部分则展示如何利用
+    块分配与【指针算术|Pointer Arithmetic】来实现并验证 [make]、[length]、[get] 和 [set]。 *)
 
 (* ================================================================= *)
-(** ** Large-Footprint Specifications for Array Operations *)
+(** ** 数组操作的大足迹规约 *)
 
-(** The heap predicate [harray L p] asserts that an array is allocated at
-    address [p] and that its elements are described by the list [L]. At this
-    stage, let us axiomatize this predicate. *)
+(** 堆谓词 [harray L p] 断言地址 [p] 处分配了一个数组，且其元素由列表 [L] 描述。
+    在此阶段，我们先将该谓词公理化。 *)
 
 Parameter harray : forall (L:list val) (p:loc), hprop.
 
-(** The primitive operation [val_array_make n v] allocates a fresh array of
-    length [n], with each of its cells containing the value [v]. *)
+(** 原始操作 [val_array_make n v] 分配一个长度为 [n] 的新数组，每个单元均存放值 [v]。 *)
 
 Parameter val_array_make : val.
 
-(** The specification of [val_array_make] requires the length [n] to be
-    nonnegative. The output array is described as a list made of [n] copies of
-    the value [v]. This list is built by the utility function
-    [LibList.make (abs n) v], where [abs] converts the integer [n] into a
-    natural number. *)
+(** [val_array_make] 的规约要求长度 [n] 非负。输出数组被描述为由 [n] 个 [v] 组成的列表，
+    该列表由辅助函数 [LibList.make (abs n) v] 构造，其中 [abs] 将整数 [n] 转换为自然数。 *)
 
 Parameter triple_array_make : forall n v,
   n >= 0 ->
@@ -70,9 +56,8 @@ Parameter triple_array_make : forall n v,
     \[]
     (funloc p => harray (LibList.make (abs n) v) p).
 
-(** Alternatively, the array produced by [make n v] can be described
-    extensionally, as a list [L] of length [n] such that all its elements are
-    equal to [v]. *)
+(** 或者，也可以【外延|Extensional】地描述 [make n v] 所生成的数组，
+    即将其刻画为一个长度为 [n] 且所有元素均等于 [v] 的列表 [L]。 *)
 
 Parameter triple_array_make' : forall n v,
   n >= 0 ->
@@ -82,35 +67,29 @@ Parameter triple_array_make' : forall n v,
                  \* \[n = length L]
                  \* \[forall i, 0 <= i < n -> LibList.nth (abs i) L = v]).
 
-(** We'll come back shortly afterwards on the benefits of using the first
-    presentation, expressed using [LibList.make]. *)
+(** 稍后我们会回过头讨论采用第一种表述（即使用 [LibList.make]）的优势。 *)
 
-(** The operation [val_array_length p] returns the length of the array allocated
-    at location [p]. *)
+(** 操作 [val_array_length p] 返回分配在位置 [p] 处的数组长度。 *)
 
 Parameter val_array_length : val.
 
-(** The specification for [val_array_length] expects a heap predicate of the
-    form [harray L p] and asserts that the return value is the length of the
-    logical list [L]. The postcondition repeats [harray L p] to capture the fact
-    that the array is not modified during the operation. *)
+(** [val_array_length] 的规约期望一个形如 [harray L p] 的堆谓词，并断言返回值等于
+    逻辑列表 [L] 的长度。【后置条件|Postcondition】中重复出现 [harray L p]，
+    以表明数组在该操作期间未被修改。 *)
 
 Parameter triple_array_length : forall L p,
   triple (val_array_length p)
     (harray L p)
     (fun r => \[r = length L] \* harray L p).
 
-(** The operation [val_array_get p i] returns the contents of the [i]-th cell of
-    the array at location [p]. *)
+(** 操作 [val_array_get p i] 返回位于位置 [p] 的数组中第 [i] 个单元的内容。 *)
 
 Parameter val_array_get : val.
 
-(** The specification of [val_array_get] is as follows. The precondition
-    describes the array in the form [harray L p], with a premise that requires
-    the index [i] to be in the valid range, that is, between zero (inclusive)
-    and the length of [L] (exclusive). The postcondition asserts that the result
-    value is the [i]-th element of the list [L], written [nth (abs i) L]. The
-    postcondition again repeats [harray L p] because the array is unchanged. *)
+(** [val_array_get] 的规约如下。【前置条件|Precondition】以 [harray L p] 的形式描述数组，
+    并附带前提要求索引 [i] 处于有效范围内，即大于等于零且严格小于 [L] 的长度。
+    后置条件断言结果值为列表 [L] 的第 [i] 个元素，记作 [nth (abs i) L]。
+    由于数组未发生变化，后置条件再次重复 [harray L p]。 *)
 
 Parameter triple_array_get : forall L p i,
   0 <= i < length L ->
@@ -118,16 +97,13 @@ Parameter triple_array_get : forall L p i,
     (harray L p)
     (fun r => \[r = LibList.nth (abs i) L] \* harray L p).
 
-(** The operation [val_array_set p i v] updates the contents of the [i]-th cell
-    of the array at location [p]. *)
+(** 操作 [val_array_set p i v] 更新位于位置 [p] 的数组中第 [i] 个单元的内容。 *)
 
 Parameter val_array_set : val.
 
-(** The specification of [val_array_set] admits the same precondition as
-    [val_array_get], with [harray L p] and the constraint [0 <= i < length L].
-    Its postcondition describes the updated array using a predicate of the form
-    [harray L' p], where [L'] corresponds to the update of the [i]-th item of
-    the list [L] with the value [v], written [update (abs i) v L]. *)
+(** [val_array_set] 的规约具有与 [val_array_get] 相同的前置条件，即 [harray L p]
+    以及约束 [0 <= i < length L]。其后置条件用形如 [harray L' p] 的谓词描述更新后的数组，
+    其中 [L'] 是将列表 [L] 第 [i] 项更新为值 [v] 所得的列表，记作 [update (abs i) v L]。 *)
 
 Parameter triple_array_set : forall L p i v,
   0 <= i < length L ->
@@ -138,21 +114,14 @@ Parameter triple_array_set : forall L p i v,
 #[global] Hint Resolve triple_array_get triple_array_set
                        triple_array_make triple_array_length : triple.
 
-(** Above, we saw two ways of stating the postcondition of the [array_make]
-    operation: either describing the result using a corresponding logical
-    operation, like in [triple_array_make]; or describing the result
-    extensionally by specifying the value of each cell, as in
-    [triple_array_make']. A question of this kind appears not only here for
-    [array_make], but for numerous other operations involving arrays. There is
-    no definite rule, but the following considerations motivate our preference
-    for the first style.
+(** 上文展示了陈述 [array_make] 后置条件的两种方式：要么如 [triple_array_make] 那样，
+    使用对应的逻辑操作来描述结果；要么如 [triple_array_make'] 那样，通过指定每个单元的值
+    来外延地描述结果。类似的选择不仅出现在 [array_make] 中，也广泛存在于诸多数组操作里。
+    对此并无绝对定则，但以下两点考量促使我们更偏好第一种风格。
 
-    A first aspect to take into account is that expressing the postcondition in
-    terms of a logical operation like in [triple_array_make] leads to a more
-    concise specification.
+    第一点是，如 [triple_array_make] 那样借助逻辑操作表达后置条件，得到的规约更为简洁。
 
-    A second aspect to consider is how to reason about a sequence of operations
-    involving arrays. For example, consider the following program fragment.
+    第二点涉及如何对一系列数组操作进行推理。例如，考虑如下程序片段：
 
 OCaml:
 
@@ -160,78 +129,57 @@ OCaml:
     t.(i) <- w;
     t.(j)
 
-    When using logical operations, the resulting array may be described as
-    [nth (abs j) (update (abs i) w (make n v))]. If [i <> j], this expression
-    can be simplified by rewriting into [v]. In other words, all the reasoning
-    is carried out by in-place rewriting without involving any hypothesis.
+    采用逻辑操作时，最终读取的值可表示为 [nth (abs j) (update (abs i) w (make n v))]。
+    若 [i <> j]，则该表达式可直接通过改写化简为 [v]。换言之，全部推理均通过就地改写完成，
+    无需借助额外假设。
 
-    When using extensional characterization, the operation [Array.make n v] is
-    described as an array [L] such that [nth (abs k) L = v] holds for any valid
-    index [k]. In that same style, the operation [Array.set t i w] would be
-    described as returning an array [L'] such that [nth (abs i) L' = w] and
-    [nth (abs k) L' = nth (abs k) L] for any valid index [k] such that [k <> i].
-    Then, the final value is described as [nth (abs j) L']. To prove this value
-    equal to [v] under the assumption [i <> j], we would need to perform two
-    rewriting steps using each of the two hypotheses: [nth (abs j) L'] is equal
-    to [nth (abs j) L], hence equal to [v].
+    若采用外延刻画，则操作 [Array.make n v] 被描述为一个满足「对任意有效索引 [k] 均有
+    [nth (abs k) L = v]」的数组 [L]。沿用同一风格，操作 [Array.set t i w] 将被描述为
+    返回满足「[nth (abs i) L' = w] 且对任意满足 [k <> i] 的有效索引 [k] 均有
+    [nth (abs k) L' = nth (abs k) L]」的数组 [L']。于是，最终值被描述为 [nth (abs j) L']。
+    要在假设 [i <> j] 下证明该值等于 [v]，我们必须分别利用上述两条假设执行两步改写：
+    [nth (abs j) L'] 等于 [nth (abs j) L]，进而等于 [v]。
 
-    In summary, both approach work. But when a logical function corresponding to
-    the program function can be used, hypotheses are more concise and tend to be
-    better suited for automated simplification by rewriting. Of course, there
-    might be overheads to defining this logical function, but if it already
-    exists in the library of our theorem prover, then the overhead is null. *)
+    总之，两种方法皆可行。但只要能使用与程序函数对应的逻辑函数，假设便会更简洁，
+    也更适合通过改写进行自动化化简。当然，定义此类逻辑函数可能带来一定开销，
+    但若定理证明器的库中已有现成定义，则该开销为零。 *)
 
 (* ================================================================= *)
-(** ** Small-Footprint Specifications for Array Operations *)
+(** ** 数组操作的小足迹规约 *)
 
-(** The large-footprint specifications presented above are sufficently
-    expressive for verifying sequential programs manipulating arrays, but they
-    are too limited for verifying a parallel program that concurrently updates
-    two independent segments of an array. Indeed, even the verification of
-    certain sequential programs can benefit from the use of smaller-footprint
-    specifications, which require the ownership not of the whole array but only
-    of a specific subset of the array cells.
+(** 上文给出的大足迹规约足以验证操纵数组的顺序程序，但在验证并发更新同一数组中两个独立段的
+    并行程序时就显得力不从心。事实上，即便对于某些顺序程序的验证，使用小足迹规约也同样有益，
+    因为小足迹规约并不要求拥有整个数组，而只需拥有数组中特定子集的单元。
 
-    For example, the divide-and-conquer [quicksort] function sorts the elements
-    in a given range of cells. Even though [quicksort] is not a concurrent
-    function, using a small-footprint specification avoids the need to
-    explicitly state the fact that cells of the array outside of the segment
-    targeted by a recursive call remain unmodified.
+    例如，分治函数 [quicksort] 对给定范围内的单元进行排序。尽管 [quicksort] 并非并发函数，
+    但使用小足迹规约后，我们就不必显式声明递归调用目标段之外的数组单元保持不变。
 
-    In what follows, we present small-footprint specifications for operating on
-    individual cells and for operating on array segments, then present the proof
-    of quicksort. *)
+    接下来，我们给出操作单个单元与操作数组段的小足迹规约，随后展示快速排序的证明。 *)
 
-(** Small-footprint specifications are expressed using heap predicates for
-    individual array and header cells.
+(** 小足迹规约借助针对单个数组单元与头单元的堆谓词来表达。
 
-    The heap predicate [hcell v p i] asserts that the cell at index [i] in the
-    array [p] stores the value [v].
+    堆谓词 [hcell v p i] 断言数组 [p] 中索引为 [i] 的单元存储值 [v]。
 
-    Internally, as explained below, [hcell v p i] can be defined as
-    [(p+1+i) ~~> v], with the [+1] corresponding to the header cell. *)
+    在内部实现上（下文将详述），[hcell v p i] 可定义为 [(p+1+i) ~~> v]，
+    其中的 [+1] 对应于头单元。 *)
 
 Parameter hcell : forall (v:val) (p:loc) (i:int), hprop.
 
-(** The heap predicate [hheader n p] asserts that the header cell of the array
-    at address [p] stores the length [n]. Internally, [hheader n p] can be
-    defined as [p ~~> n]. *)
+(** 堆谓词 [hheader n p] 断言地址 [p] 处数组的头单元存储长度 [n]。
+    在内部实现上，[hheader n p] 可定义为 [p ~~> n]。 *)
 
 Parameter hheader : forall (n:int) (p:loc), hprop.
 
-(** To read the length of an array, it is sufficient to provide the heap
-    predicate associated with the header field of that array. In other words,
-    there is no need to have the ownership of any cell of an array for reading
-    its length. *)
+(** 要读取数组长度，只需提供该数组头字段对应的堆谓词即可。
+    换言之，读取数组长度并不需要拥有该数组的任何元素单元。 *)
 
 Parameter triple_array_length_hheader : forall n p,
   triple (val_array_length p)
     (hheader n p)
     (fun r => \[r = (n:int)] \* hheader n p).
 
-(** To read or write in a given array cell, it is sufficient to provide the
-    [hcell] predicate associated with that cell. There is no need to own the
-    header cell or other cells of the array. *)
+(** 要读写给定的数组单元，只需提供与该单元关联的 [hcell] 谓词即可，
+    无需拥有头单元或数组中的其他单元。 *)
 
 Parameter triple_array_get_hcell : forall p i v,
   triple (val_array_get p i)
@@ -243,36 +191,26 @@ Parameter triple_array_set_hcell : forall p i v w,
     (hcell w p i)
     (fun _ => hcell v p i).
 
-(** Note: technically, an ML runtime performs bound checks on [get] and [set]
-    operations, to ensure that the indices provided fall within the array. These
-    bound-checks operations do involve a read to the header field. Thus, it may
-    appear that the header cell ought to be involved in the specification of
-    [get] and [set]. However, providing the [hheader] predicate is not actually
-    required for verifying the correctness a program. If one wanted to formally
-    verify a _runtime system_, on the other hand, one would argue instead that
-    headers are read-only cells, and that the access permissions over such cells
-    can be "divided" among the client code and the runtime system. The
-    realization of this "division" mechanism is based on the use of "fractional
-    permissions", a Separation Logic concept that is just beyond the scope of
-    the present course. *)
+(** 注：从技术上讲，ML 运行时会在 [get] 和 [set] 操作上执行【边界检查|Bound Check】，
+    以确保提供的索引落在数组范围内。这些边界检查操作确实会读取头字段。因此，乍看之下
+    [get] 和 [set] 的规约似乎应当包含头单元。然而，验证程序正确性时实际上并不需要提供
+    [hheader] 谓词。另一方面，若要形式化验证一个【运行时系统|Runtime System】，则可以论证
+    头单元是只读单元，其访问权限可在客户代码与运行时系统之间「拆分」。这种「拆分」机制的
+    实现依赖于【分数权限|Fractional Permissions】，这一分离逻辑概念略超出本课程范围。 *)
 
 (* ================================================================= *)
-(** ** Heap Predicate for Array Segments *)
+(** ** 数组段的堆谓词 *)
 
-(** So far, we have presented small-footprint specifications expressed in terms
-    of [hheader] and [hcell]. But the creation of an array via
-    [val_array_make n v] produces a heap predicate of the form [harray L p].
-    Thus, it remains to explain how to convert an [harray] predicate into the
-    separating conjunction of an [hheader] predicate and a set of [hcell]
-    predicates. *)
+(** 至此，我们已介绍了用 [hheader] 与 [hcell] 表达的小足迹规约。但通过
+    [val_array_make n v] 创建数组时，产生的是形如 [harray L p] 的堆谓词。
+    因此，我们还需说明如何将 [harray] 谓词转换为一个 [hheader] 谓词与一组 [hcell]
+    谓词的【分离合取|Separating Conjunction】。 *)
 
-(** The auxiliary predicate [hseg L p j] describes an "array segment": it
-    describes the iterated separating conjunction of the predicate [hcell] over
-    a set of consecutive cells starting at index [j], with elements described by
-    the list [L]. For example, [hseg (x0::x1::x2::nil) p j] corresponds to
-    [hcell x0 p (j+0) \* hcell x1 p (j+1) \* hcell x2 p (j+2)]. Internally, this
-    corresponds to the cells at address [p+1+j], [p+2+j], and [p+3+j], skipping
-    the header cell located at address [p+j]. *)
+(** 辅助谓词 [hseg L p j] 描述一个【数组段|Array Segment】：它刻画谓词 [hcell]
+    在从索引 [j] 开始的一组连续单元上的【迭代分离合取|Iterated Separating Conjunction】，
+    各单元元素由列表 [L] 描述。例如，[hseg (x0::x1::x2::nil) p j] 对应于
+    [hcell x0 p (j+0) \* hcell x1 p (j+1) \* hcell x2 p (j+2)]。在内部，这对应于
+    地址 [p+1+j]、[p+2+j] 和 [p+3+j] 处的单元，跳过了位于地址 [p+j] 的头单元。 *)
 
 Fixpoint hseg (L:list val) (p:loc) (j:int) : hprop :=
   match L with
@@ -280,34 +218,27 @@ Fixpoint hseg (L:list val) (p:loc) (j:int) : hprop :=
   | x::L' => (hcell x p j) \* (hseg L' p (j+1))
   end.
 
-(** If the list [L] is empty, then [hseg nil p j] is equivalent to the empty
-    heap predicate. In particular, it does not assert that [j] is a valid index
-    in the array. (The proofs of this lemma and the following one appear further
-    in the file.) *)
+(** 若列表 [L] 为空，则 [hseg nil p j] 等价于空堆谓词。特别地，它并不断言 [j] 是数组中的
+    有效索引。（本引理及下一引理的证明出现在文件后文。） *)
 
 Parameter hseg_nil : forall p j,
   hseg nil p j = \[].
 
-(** If the list [L] is a singleton, then [hseg (v::nil) p j] is equivalent to
-    [hcell v p j]. *)
+(** 若列表 [L] 为单元素列表，则 [hseg (v::nil) p j] 等价于 [hcell v p j]。 *)
 
 Parameter hseg_one : forall v p j,
   hseg (v::nil) p j = hcell v p j.
 
-(** A key result captures how a range of consecutive cells may be split in two
-    parts. Concretely, a heap predicate describing a segment with elements
-    [(L1++L2)] can be split into a predicate describing a first segment with
-    elements [L1] and another predicate describing a second segment with
-    elements [L2]. The two parts can be merged back into the original form at
-    any time, as captured by the equality symbol in the statement below. *)
+(** 一项关键结果刻画了如何将一段连续单元拆分为两部分。具体而言，描述元素为 [(L1++L2)] 的
+    段的堆谓词，可拆分为描述前段元素 [L1] 的谓词与描述后段元素 [L2] 的谓词。
+    这两部分随时可以重新合并为原形式，如下方陈述中的等号所示。 *)
 
 Parameter hseg_app : forall p j L1 L2,
     hseg (L1 ++ L2) p j
   = hseg L1 p j \* hseg L2 p (j + length L1).
 
-(** For verifying programs, two corollaries are convenient. The lemma
-    [hseg_cons] isolates the first cell of a segment, whereas the lemma
-    [hseg_last] isolates the last cell of a segment. *)
+(** 在程序验证中，有两个推论十分实用。引理 [hseg_cons] 分离出数组段的首个单元，
+    而引理 [hseg_last] 分离出数组段的末尾单元。 *)
 
 Lemma hseg_cons : forall v p j L,
   hseg (v::L) p j = hcell v p j \* hseg L p (j+1).
@@ -317,12 +248,10 @@ Lemma hseg_last : forall v p j L,
   hseg (L&v) p j = hseg L p j \* hcell v p (j+length L).
 Proof using. intros. rewrite hseg_app. rewrite hseg_cons, hseg_nil. xsimpl. Qed.
 
-(** These two corollaries themselves admit additional reformulations that help
-    merge back the isolated head and tail cells. *)
+(** 这两条推论本身还有进一步的等价改写形式，便于将分离出的头尾单元重新合并回去。 *)
 
-(** Their statements do not constraint the offsets to be syntactically of the
-    form [j + 1] or [j + length L1], but instead introduce arithmetic equalities
-    that the tactic [math] can generally handle. *)
+(** 它们的陈述并不要求偏移量在语法上严格形如 [j + 1] 或 [j + length L1]，
+    而是引入算术等式，这类等式通常可由 [math] 【策略|Tactic】处理。 *)
 
 Lemma hseg_cons_r : forall L v p j1 j2,
   j2 = j1 + 1 ->
@@ -340,14 +269,11 @@ Lemma hseg_last_r : forall v p j L j',
 Proof using. intros. subst. rewrite* hseg_last. Qed.
 
 (* ================================================================= *)
-(** ** Derived Segment-Based Specifications for Array Operations *)
+(** ** 基于段的数组操作派生规约 *)
 
-(** For reasoning about programs that operate over array segments, such as
-    [quicksort], it is convenient to specify the functions [make], [length],
-    [get] and [set] exclusively in terms of [hheader] and [hseg]. The lemma
-    [triple_array_length_header], already stated earlier, specifies [length] in
-    terms of [hheader]. For the other operations, we consider the following
-    derived specifications. *)
+(** 在推理操作数组段的程序（如 [quicksort]）时，完全使用 [hheader] 与 [hseg] 来规约
+    [make]、[length]、[get] 和 [set] 会很方便。前文已给出的引理 [triple_array_length_header]
+    用 [hheader] 规约了 [length]。对于其他操作，我们考虑如下派生规约。 *)
 
  Parameter triple_array_make_hseg : forall n v,
   n >= 0 ->
@@ -368,31 +294,25 @@ Parameter triple_array_set_hseg : forall L p i j v,
     (fun _ => hseg (LibList.update (abs (i-j)) v L) p j).
 
 (* ================================================================= *)
-(** ** Verification of the Safety of QuickSort *)
+(** ** 快速排序的安全性验证 *)
 
 Module QuickSort.
 Export NotationForVariables.
 
-(** Let us illustrate the benefits of these segment-based specifications by
-    reasoning about the divide-and-conquer [quicksort] function. For simplicity,
-    let us consider an array that stores integer values. The implementation of
-    quicksort is standard, using an auxiliary [pivot] function. The operation
-    [pivot p i n] processes the segment of array [p] that starts at index [i]
-    and is made of [n] elements. It first chooses an arbitrary element from that
-    segment as pivot. It then reorders the elements from the segment, separating
-    the values less than or equal to the pivot value from the values greater
-    than the pivot value. It returns the index at which the pivot value ends up
-    being stored in the segment.
+(** 下面我们通过对分治函数 [quicksort] 进行推理，来展示这些基于段的规约的优势。
+    为简化起见，假设数组存储的是整数值。快速排序的实现采用标准做法，借助辅助函数 [pivot]。
+    操作 [pivot p i n] 处理数组 [p] 中从索引 [i] 开始、包含 [n] 个元素的数组段。
+    它首先从该段中任选一个元素作为枢轴，随后重排段内元素，将小于等于枢轴的值与大于枢轴的值
+    分隔开，并返回枢轴值最终在该段中存放的索引。
 
     OCaml:
 
   let pivot p i n = ...
-    (* [pivot] modifies an array [p], and returns the index [j] of a pivot
-       value [x], with [j] in the range [i <= j < i+n], such that elements
-       in the range [i .. j-1] are smaller than or equal to [x], and elements
-       in the range [j+1 .. i+n-1] are greater than [x]. *)
+    (* [pivot] 修改数组 [p]，并返回枢轴值 [x] 的索引 [j]（满足 [i <= j < i+n]），
+       使得范围 [i .. j-1] 内的元素小于等于 [x]，
+       而范围 [j+1 .. i+n-1] 内的元素大于 [x]。 *)
 
-  (* [quicksort] sorts an array [p] on the range of indices [i .. i+n-1]. *)
+  (* [quicksort] 对数组 [p] 中索引范围 [i .. i+n-1] 内的元素排序。 *)
   let rec quicksort p i n =
     if n > 1 then begin
       let j = pivot p i n in
@@ -402,25 +322,20 @@ Export NotationForVariables.
     end
 *)
 
-(** As a warm-up before establishing the full functional correctness of
-    [quicksort], we begin by establishing its safety and termination. The core
-    of this argument is proving that every array access is valid, through the
-    use of array-segment specifications. The safety proof captures the essence
-    of the ownership reasoning at play, including the framing process over
-    recursive calls. In the "More Details" section, we generalize the proof to
-    show that [quicksort] also correctly sorts its input array. *)
+(** 在确立 [quicksort] 的完整【功能正确性|Functional Correctness】之前，
+    我们先作为热身确立其【安全性|Safety】与【停机|Termination】。
+    该论证的核心是借助数组段规约证明每次数组访问均有效。安全性证明抓住了其中涉及的
+    所有权推理本质，包括跨越递归调用的框架化过程。在「更多细节」一节中，
+    我们将推广该证明，进一步表明 [quicksort] 确实正确地排序了输入数组。 *)
 
-(** First, [pivot].
+(** 首先看 [pivot]。
 
-    Its safety specification asserts that [pivot p i n] operates on a range of
-    size [n], starting at index [i] of the array [p]. This range is described in
-    the precondition by a list [L], and in the postcondition by a list [L'].
-    This list [L'] decomposes as [L1 ++ x :: L2], where [x] denotes the pivot
-    value. *)
+    其安全性规约断言 [pivot p i n] 操作数组 [p] 中从索引 [i] 开始、长度为 [n] 的区间。
+    该区间在前置条件中由列表 [L] 描述，在后置条件中由列表 [L'] 描述。
+    列表 [L'] 分解为 [L1 ++ x :: L2]，其中 [x] 表示枢轴值。 *)
 
-(** In the full correctness proof, we will further assert that [L1] contains
-    only values smaller than [x] and [L2] only values at least as large as [x],
-    but for establishing safety these assertions are not needed. *)
+(** 在完整正确性证明中，我们还会进一步断言 [L1] 仅包含不大于 [x] 的值，而 [L2] 仅包含
+    大于 [x] 的值；不过为了确立安全性，这些断言尚不需要。 *)
 
 Parameter val_pivot : val.
 
@@ -435,8 +350,7 @@ Parameter triple_pivot_safety : forall p i n L,
                /\ L' = L1 ++ val_int x :: L2
                /\ j - i = length L1 ]).
 
-(** Now, the recursive function [quicksort p i n] sorts an segment of length
-    [n], starting at index [i], in the array [p]. *)
+(** 接下来，递归函数 [quicksort p i n] 对数组 [p] 中从索引 [i] 开始、长度为 [n] 的段排序。 *)
 
 Definition val_quicksort : val :=
   <{ fix 'f 'p 'i 'n =>
@@ -453,10 +367,8 @@ Definition val_quicksort : val :=
 
 (** **** 练习： 4 stars，标准，特别有用 (triple_quicksort_safety)
 
-    Prove that [quicksort] operates on the targeted array segment without
-    interfering with the other cells of the array. This property is captured by
-    the specification shown below. Hint: use [xapp triple_pivot_safety] to
-    reason about the call to [pivot]. *)
+    证明 [quicksort] 仅在目标数组段上操作，而不干扰数组的其他单元。
+    这一性质由下方规约刻画。提示：使用 [xapp triple_pivot_safety] 来对 [pivot] 的调用进行推理。 *)
 
 Lemma triple_quicksort_safety : forall p i n L,
   n = length L ->
@@ -471,17 +383,16 @@ Proof using.
 (** [] *)
 
 (* ################################################################# *)
-(** * More Details *)
+(** * 更多细节 *)
 
 (* ================================================================= *)
-(** ** Formalization of Sorted Lists *)
+(** ** 有序列表的形式化 *)
 
 Section SortedLists.
 
-(** To refine the above safety proof into a functional correctness proof, we
-    first need to formalize the notations of permutation and sortedness.
+(** 为将上述安全性证明精化为功能正确性证明，我们首先需要形式化【排列|Permutation】与有序性的概念。
 
-    The predicate [permut L L'] asserts that [L'] is a permutation of [L]. *)
+    谓词 [permut L L'] 断言 [L'] 是 [L] 的一个排列。 *)
 
 Inductive permut (A:Type) : list A -> list A -> Prop :=
   | permut_mid : forall L1 L2 L3 L4,
@@ -491,7 +402,7 @@ Inductive permut (A:Type) : list A -> list A -> Prop :=
       permut L2 L3 ->
       permut L1 L3.
 
-(** The predicate [permut] is reflexive and symmetric. *)
+(** 谓词 [permut] 具有自反性与对称性。 *)
 
 Lemma permut_refl : forall A (L:list A),
   permut L L.
@@ -508,15 +419,14 @@ Qed.
 
 #[local] Hint Resolve permut_refl.
 
-(** If [L'] is a permutation of [L], then it has the same length as [L]. *)
+(** 若 [L'] 是 [L] 的排列，则两者长度相同。 *)
 
 Lemma permut_length : forall A (L L':list A),
   permut L L' ->
   length L = length L'.
 Proof using. introv M. induction M; rew_list in *; try math. Qed.
 
-(** If [L1'] is a permutation of [L1] and [L2'] is a permutation of [L2], then
-    [L1' ++ L2'] is a permutation of [L1 ++ L2]. *)
+(** 若 [L1'] 是 [L1] 的排列且 [L2'] 是 [L2] 的排列，则 [L1' ++ L2'] 是 [L1 ++ L2] 的排列。 *)
 
 Lemma permut_app : forall A (L1 L2 L1' L2':list A),
   permut L1 L1' ->
@@ -532,7 +442,7 @@ Proof using.
     { applys* permut_trans IHM2_2. } }
 Qed.
 
-(** Useful corollaries for [cons] and [last]: *)
+(** 关于 [cons] 与 [last] 的实用推论： *)
 
 Lemma permut_cons : forall A (x:A) L1 L1',
   permut L1 L1' ->
@@ -544,8 +454,7 @@ Lemma permut_last : forall A (x:A) L1 L1',
   permut (L1 & x) (L1' & x).
 Proof using. intros. applys* permut_app L1 (x::nil) L1' (x::nil). Qed.
 
-(** Swapping of consecutive elements or moving the first element to the last
-    position yield valid permutations. *)
+(** 交换相邻元素或将首元素移至末尾均得到有效排列。 *)
 
 Lemma permut_swap_first_two : forall A (x y : A) (L:list A),
   permut (x :: y :: L) (y :: x :: L).
@@ -559,8 +468,7 @@ Proof using.
   intros. applys_eq (>> permut_mid (@nil A) (x::nil) L (@nil A)). rew_list*.
 Qed.
 
-(** If a property [P] holds for all elements of a list [L], it also holds for
-    all the elements of any permutation of [L]. *)
+(** 若性质 [P] 对列表 [L] 的所有元素成立，则它对 [L] 的任意排列的所有元素也成立。 *)
 
 Lemma permut_Forall : forall A (P:A->Prop) L L',
   Forall P L ->
@@ -571,7 +479,7 @@ Proof using.
   { repeat rewrite Forall_app_eq in *. autos*. }
 Qed.
 
-(** The predicate [sorted L] asserts that [L] is a sorted list of integers. *)
+(** 谓词 [sorted L] 断言 [L] 是一个有序的整数列表。 *)
 
 Inductive sorted : list int -> Prop :=
   | sorted_nil :
@@ -583,9 +491,8 @@ Inductive sorted : list int -> Prop :=
      sorted (y :: L) ->
      sorted (x :: y :: L).
 
-(** The proposition [list_of_gt x L] asserts that all elements in [L] are
-    greater than [x]. Symmetrically, the proposition [list_of_le x L] asserts
-    that all elements in [L] is no greater than [x]. *)
+(** 命题 [list_of_gt x L] 断言 [L] 中的所有元素均大于 [x]。对称地，
+    命题 [list_of_le x L] 断言 [L] 中的所有元素均不大于 [x]。 *)
 
 Definition list_of_gt (x:int) (L:list int) : Prop :=
   Forall (fun y => y > x) L.
@@ -593,10 +500,9 @@ Definition list_of_gt (x:int) (L:list int) : Prop :=
 Definition list_of_le (x:int) (L:list int) : Prop :=
   Forall (fun y => y <= x) L.
 
-(** Two key lemmas for verifying sorting algorithms are stated below.
+(** 下面给出验证排序算法的两条关键引理。
 
-    First, if [L] is sorted, then adding an element [x] no greater than elements
-    in [L] to the front of [L] yields a sorted list. *)
+    第一，若 [L] 有序，则在 [L] 头部添加一个不大于 [L] 中各元素的元素 [x]，所得列表仍有序。 *)
 
 Lemma sorted_cons_gt : forall x L,
   list_of_gt x L ->
@@ -608,8 +514,8 @@ Proof using.
   { lets (Hv&_): Forall_cons_inv N. applys* sorted_cons. math. }
 Qed.
 
-(** Second, if [L1] is a sorted list, [x] is no less than the elements in [L1],
-    and [x::L2] is a sorted list, then [L1 ++ x :: L2] is sorted. *)
+(** 第二，若 [L1] 有序、[x] 不小于 [L1] 中的各元素，且 [x::L2] 有序，
+    则 [L1 ++ x :: L2] 有序。 *)
 
 Lemma sorted_app_le : forall x L1 L2,
   list_of_le x L1 ->
@@ -625,27 +531,22 @@ Qed.
 End SortedLists.
 
 (* ================================================================= *)
-(** ** Formalization of Arrays of Integer Values *)
+(** ** 整数值数组的形式化 *)
 
-(** To specify [quicksort] and other functions manipulating lists of integers,
-    it is useful to introduce a conversion function [vals_int], which converts a
-    list of integers (type [list int]) into a list of values (type [list val]).
+(** 为给 [quicksort] 及其他操纵整数列表的函数编写规约，引入转换函数 [vals_int] 会很方便，
+    它将整数列表（类型 [list int]）转换为值列表（类型 [list val]）。
 
-    In particular, [hseg (vals_int L) p i] describes an array segment containing
-    integer values. *)
+    特别地，[hseg (vals_int L) p i] 描述一个存放整数值的数组段。 *)
 
 Definition vals_int (L:list int) : list val :=
   LibList.map val_int L.
 
-(** To ease the reasoning about [vals_int], we add the rewriting rules, stated
-    below, to the tactics [rew_list] and [rew_listx]. These tactics perform
-    normalization by means of Rocq's [autorewrite] tactic. In an ideal world, we
-    would use a single tactic [rew_list] to handle all rewriting rules related
-    to lists. Unfortunately, [autorewrite] is undesirably slow when handling a
-    large the data base of rewriting rules. The TLC library therefore relies on
-    a 2-layer design: the tactic [rew_list] covers only the most frequently used
-    rewriting rules, whereas the tactic [rew_listx] is slower but covers all
-    rewriting rules. *)
+(** 为便于对 [vals_int] 进行推理，我们将下方给出的改写规则加入 [rew_list] 和 [rew_listx] 策略。
+    这两个策略借助 Rocq 的 [autorewrite] 策略执行【正规化|Normalization】。
+    理想情况下，我们会用单一策略 [rew_list] 处理所有列表相关的改写规则。
+    遗憾的是，当改写规则数据库过于庞大时，[autorewrite] 会变得很慢。
+    因此，TLC 库采用了双层设计：策略 [rew_list] 仅包含最常用的改写规则，
+    而策略 [rew_listx] 较慢但涵盖全部改写规则。 *)
 
 Lemma vals_int_nil :
   vals_int nil = nil.
@@ -673,15 +574,12 @@ Proof using. intros. unfold vals_int. rew_listx*. Qed.
     vals_int_last length_vals_int : rew_listx.
 
 (* ================================================================= *)
-(** ** Functional Correctness of Quicksort *)
+(** ** 快速排序的功能正确性 *)
 
-(** In order to verify [quicksort], we need to refine the specification of the
-    [pivot] function to include functional correctness properties.
+(** 为验证 [quicksort]，我们需要精化 [pivot] 函数的规约以纳入功能正确性性质。
 
-    The postcondition of the pivot operation describes the elements in the
-    segment as the list [L']. This list decomposes as [L1 ++ x :: L2], where [x]
-    corresponds to the pivot. This time, the assertions [list_of_le x L1] and
-    [list_of_gt x L2] are included. *)
+    枢轴操作的后置条件将段内元素描述为列表 [L']。该列表分解为 [L1 ++ x :: L2]，
+    其中 [x] 对应枢轴。这一次，规约中包含了断言 [list_of_le x L1] 与 [list_of_gt x L2]。 *)
 
 Parameter triple_pivot : forall n p i L,
   n = length L ->
@@ -698,8 +596,7 @@ Parameter triple_pivot : forall n p i L,
 
 (** **** 练习： 5 stars，标准，可选 (triple_quicksort)
 
-    Prove that [quicksort] sorts the array segment targeted by its arguments.
-    Hint: use [xapp triple_pivot]. *)
+    证明 [quicksort] 对其参数指定的数组段进行排序。提示：使用 [xapp triple_pivot]。 *)
 
 Lemma triple_quicksort : forall p i n L,
   n = length L ->
@@ -712,26 +609,23 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** The function [quicksort_full p] sorts all the elements stored in the array
-    at address [p]. *)
+(** 函数 [quicksort_full p] 对地址 [p] 处数组中存储的所有元素进行排序。 *)
 
 Definition val_quicksort_full : val :=
   <{ fun 'p =>
        let 'n = val_array_length 'p in
        val_quicksort 'p 0 'n }>.
 
-(** The predicate [harray L p] is defined as the conjunction of
-    [hheader (length L) p], which captures the fact that the header stores the
-    length of the list [L], and of [hseg L p 0], which describes "full" array
-    segment, ranging from the first to the last cell of the array. *)
+(** 谓词 [harray L p] 定义为 [hheader (length L) p] 与 [hseg L p 0] 的合取，
+    前者表明头单元存储列表 [L] 的长度，后者描述从数组首个单元到末尾单元的「完整」数组段。 *)
 
 Parameter harray_eq : forall p L,
   harray L p = \exists n, \[n = length L] \* hheader n p \* hseg L p 0.
 
 (** **** 练习： 2 stars，标准，可选 (triple_quicksort_full)
 
-    Prove that [val_quicksort_full] sorts an array. Hint: use [xchange] and
-    [xchange <-] on [harray_eq] to convert between [harray] and [hseg]. *)
+    证明 [val_quicksort_full] 对数组进行排序。提示：对 [harray_eq] 使用 [xchange] 与
+    [xchange <-]，以在 [harray] 和 [hseg] 之间转换。 *)
 
 Lemma triple_quicksort_full : forall p L,
   triple (val_quicksort_full p)
@@ -745,67 +639,57 @@ Proof using. (* 在这里填写 *) Admitted.
 End QuickSort.
 
 (* ================================================================= *)
-(** ** Realization of [hheader] and [hcell] *)
+(** ** [hheader] 与 [hcell] 的实现 *)
 
 Module Realization.
 
-(** So far, the predicates [hheader] and [hcell] were axiomatized. Let us show
-    how they can be realized with respect to the concrete representation of the
-    memory state, of type [heap]. The predicates [hseg] and [harray] can then be
-    defined on top of [hheader] and [hcell].
+(** 至此，谓词 [hheader] 与 [hcell] 都是公理化的。下面我们展示如何基于类型为 [heap] 的
+    具体内存状态表示来实现它们。随后，谓词 [hseg] 与 [harray] 便可在 [hheader] 与
+    [hcell] 之上定义。
 
-    Following the standard memory layout of allocated blocks in ML programs, we
-    represent ML-style array of size [n] as a memory block of size [n+1]. The
-    first cell, called the "header cell", stores the length of the array. The
-    remaining cells store the elements from the array.
+    遵循 ML 程序中已分配块的标准内存布局，我们将大小为 [n] 的 ML 风格数组表示为大小为
+    [n+1] 的内存块。首个单元称为「头单元」，用于存储数组长度；其余单元存储数组元素。
 
-    The heap predicate [hheader n p] describes a cell at location [p] with
-    contents [n]. Recall that the definition of [hheader] is opaque when
-    reasoning about array-using programs, so there is no risk that the
-    programmer attempts to reason about code that modifies header fields. *)
+    堆谓词 [hheader n p] 描述位置 [p] 处内容为 [n] 的单元。请记住，在对使用数组的程序
+    进行推理时，[hheader] 的定义是不透明的，因此不存在程序员试图对修改头字段的代码进行
+    推理的风险。 *)
 
 Definition hheader (n:int) (p:loc) : hprop :=
   p ~~> (val_int n).
 
-(** Because Rocq's [fold] operation rarely applys as the user expects, we state a
-    lemma that reformulates the definition of [hheader] as an equality.
-    Performing a [rewrite] using this lemma corresponds either to an [unfold] or
-    to a [fold] operation, depending on the direction. More generally,
-    reformulating a definition as an equality is strongly recommended for every
-    representation predicate. *)
+(** 由于 Rocq 的 [fold] 操作很少按用户预期的方式生效，我们给出一条引理将 [hheader]
+    的定义改写为等式。根据方向不同，用该引理执行 [rewrite] 分别对应于 [unfold] 或
+    [fold] 操作。更一般地，强烈建议为每个表示谓词都提供等式形式的重述引理。 *)
 
 Lemma hheader_eq : forall p n,
   (hheader n p) = (p ~~> (val_int n)).
 Proof using. auto. Qed.
 
-(** The predicate [hcell v p i] asserts that the cell at index [i] from the
-    array at address [p] stores the value [p]. We defined this predicate
-    informally by asserting that the cell in memory at address [p+1+i] stores
-    the value [v]. Thus, as first approximation, the predicate [hcell v p i]
-    could be defined as [(p + 1 + abs i) ~~> v]. The actual definition also
-    embeds the assertion [i >= 0] to guarantee that [i] refers to a valid index
-    and [p + 1 + abs i] computes the expected offset. *)
+(** 谓词 [hcell v p i] 断言地址 [p] 处数组中索引为 [i] 的单元存储值 [v]。
+    我们此前非形式化地将其定义为断言内存中地址 [p+1+i] 处的单元存储值 [v]。
+    因此，作为初步近似，谓词 [hcell v p i] 可定义为 [(p + 1 + abs i) ~~> v]。
+    实际定义还内嵌了断言 [i >= 0]，以确保 [i] 指向有效索引且 [p + 1 + abs i]
+    计算出预期的偏移量。 *)
 
 Definition hcell (v:val) (p:loc) (i:int) : hprop :=
   ((p + 1 + abs i)%nat ~~> v) \* \[i >= 0].
 
-(** The following lemma is useful for folding or unfolding the definition. *)
+(** 下方引理便于折叠或展开该定义。 *)
 
 Lemma hcell_eq : forall v p i,
   (hcell v p i) = ((p + 1 + abs i)%nat ~~> v) \* \[i >= 0].
 Proof using. auto. Qed.
 
-(** This one extracts the property [i >= 0] from [hcell v p i] . *)
+(** 下方引理从 [hcell v p i] 中提取性质 [i >= 0]。 *)
 
 Lemma hcell_nonneg : forall v p i,
   hcell v p i ==> hcell v p i \* \[i >= 0].
 Proof using. unfold hcell. xsimpl*. Qed.
 
 (* ================================================================= *)
-(** ** Realization of [hseg] and [harray] *)
+(** ** [hseg] 与 [harray] 的实现 *)
 
-(** The heap predicate [hseg] for array segments can be defined in terms of
-    [hcell] as suggested earlier. *)
+(** 表示数组段的堆谓词 [hseg] 可如前所述基于 [hcell] 定义。 *)
 
 Fixpoint hseg (L:list val) (p:loc) (j:int) : hprop :=
   match L with
@@ -813,23 +697,21 @@ Fixpoint hseg (L:list val) (p:loc) (j:int) : hprop :=
   | x::L' => (hcell x p j) \* (hseg L' p (j+1))
   end.
 
-(** The predicate for full arrays, [harray], can be defined as the pair of an
-    [hheader] predicate describing the header cell and a [hseg] covering the
-    full contents of the array. *)
+(** 表示完整数组的谓词 [harray] 可定义为描述头单元的 [hheader] 谓词与覆盖数组全部内容的
+    [hseg] 谓词的组合。 *)
 
 Definition harray (L:list val) (p:loc) : hprop :=
   hheader (length L) p \* hseg L p 0.
 
-(** The lemma [harray_eq] can be used for folding or unfolding [harray]. *)
+(** 引理 [harray_eq] 可用于折叠或展开 [harray]。 *)
 
 Lemma harray_eq : forall p L,
   harray L p = \exists n, \[n = length L] \* hheader n p \* hseg L p 0.
 Proof using. unfold harray. xsimpl*. { intros; subst*. } Qed.
 
-(** When proving properties about [hseg L p j], one frequently faces a mismatch
-    between [hseg L p j1] and [hseg L p j2], where [j1] and [j2] are provably
-    equal yet do not unify. To avoid cluttering proofs, the following lemma and
-    associated hint are very useful. *)
+(** 在证明关于 [hseg L p j] 的性质时，经常会遇到 [hseg L p j1] 与 [hseg L p j2]
+    不匹配的情况，其中 [j1] 与 [j2] 可证相等却无法直接归一。为避免证明变得冗杂，
+    下方引理及其关联提示非常有用。 *)
 
 Lemma hseg_start_eq : forall L p j1 j2,
   j1 = j2 ->
@@ -839,8 +721,7 @@ Proof using. intros. subst*. Qed.
 #[local] Hint Extern 1 (hseg ?L ?p ?j1 ==> hseg ?L ?p ?j2) =>
   apply hseg_start_eq; math.
 
-(** We now prove the lemmas [hseg_nil] and [hseg_one] and [hseg_cons], which we
-    presented and used earlier in the chapter. *)
+(** 现在我们证明本章前面介绍并使用过的引理 [hseg_nil]、[hseg_one] 与 [hseg_cons]。 *)
 
 Lemma hseg_nil : forall p j,
   hseg nil p j = \[].
@@ -856,9 +737,8 @@ Proof using. intros. simpl. xsimpl*. Qed.
 
 (** **** 练习： 3 stars，标准，特别有用 (hseg_app)
 
-    Prove the splitting lemma for array segments. Hint: [rew_list] is helpful
-    for simplifying list operations. Recall that [xsimpl] helps proving
-    equalities on [hprop]. *)
+    证明数组段的拆分引理。提示：[rew_list] 有助于化简列表操作；请记住 [xsimpl]
+    可用于证明 [hprop] 上的等式。 *)
 
 Lemma hseg_app : forall L1 L2 p j,
     hseg (L1 ++ L2) p j
@@ -868,13 +748,11 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Focus Lemmas for Array Segments *)
+(** ** 数组段的聚焦引理 *)
 
-(** With a predicate [harray L p] at hand, it may be useful to isolate the cell
-    at an index [i], that is, to extract the predicate [hcell v p i], where
-    [0 <= i < length L] and [v = LibList.nth (abs i) L]. By "giving back" the
-    predicate [hcell v p i], we can get back to the original predicate
-    [harray L p]. *)
+(** 手头已有谓词 [harray L p] 时，分离出索引 [i] 处的单元往往很有用，即提取谓词
+    [hcell v p i]，其中 [0 <= i < length L] 且 [v = LibList.nth (abs i) L]。
+    通过「归还」谓词 [hcell v p i]，我们可以恢复原来的谓词 [harray L p]。 *)
 
 Parameter harray_focus_read' : forall i L p,
   0 <= i < length L ->
@@ -882,16 +760,12 @@ Parameter harray_focus_read' : forall i L p,
   ==> let v := LibList.nth (abs i) L in
       (hcell v p i) \* (hcell v p i \-* harray L p).
 
-(** The lemma above, called a "focus" lemma or "borrowing" lemma in Rust's
-    terminology, only supports reading into the "focused" cell at index [i]; it
-    does not allow modifying the contents of the cell. Indeed, if [hcell v p i]
-    is updated to [hcell w p i], then the magic wand
-    [hcell v p i \-* harray L p] can no longer be exploited.
+(** 上述引理称为【聚焦引理|Focus Lemma】（在 Rust 术语中也称【借用引理|Borrowing Lemma】），
+    它仅支持读取索引 [i] 处的「聚焦」单元，而不允许修改该单元的内容。事实上，若 [hcell v p i]
+    被更新为 [hcell w p i]，则【魔杖|Magic Wand】 [hcell v p i \-* harray L p] 便无法再使用。
 
-    Fortunately, it is straightforward to generalize the focus lemma into a form
-    that supports updates. The general focus lemma shown below makes use of a
-    universal quantification over the value [w] that the cell [i] may contain
-    after potential update operations. *)
+    幸运的是，我们可以直接将聚焦引理推广为支持更新的形式。下方给出的一般聚焦引理对更新操作后
+    单元 [i] 可能包含的值 [w] 进行了【全称量化|Universal Quantification】。 *)
 
 Parameter harray_focus' : forall i L p,
   0 <= i < length L ->
@@ -900,15 +774,13 @@ Parameter harray_focus' : forall i L p,
          (hcell v p i)
       \* (\forall w, hcell w p i \-* harray (LibList.update (abs i) w L) p).
 
-(** The focus lemmas are critically useful. Without them, we would need to
-    repeat a number of tedious splitting and merging steps. *)
+(** 聚焦引理至关重要。没有它们，我们就必须反复执行大量繁琐的拆分与合并步骤。 *)
 
 (** **** 练习： 4 stars，标准，特别有用 (hseg_focus)
 
-    Prove the following focus lemma for array _segments_. Hint: although a proof
-    by induction is possible, a simpler proof can be achieved by exploiting
-    [LibList.list_middle_inv], [LibList.nth_middle] and [LibList.update_middle].
-    Also, recall that lemma [Inhab_val] proves [Inhab val]. *)
+    证明以下针对数组【段】的聚焦引理。提示：虽然可以用归纳法证明，但借助
+    [LibList.list_middle_inv]、[LibList.nth_middle] 与 [LibList.update_middle]
+    可以得到更简洁的证明。此外，请记住引理 [Inhab_val] 证明了 [Inhab val]。 *)
 
 Lemma hseg_focus_relative : forall (k:nat) L p j,
   0 <= k < length L ->
@@ -922,9 +794,8 @@ Proof using. (* 在这里填写 *) Admitted.
 
 Arguments hseg_focus_relative : clear implicits.
 
-(** In the statement above, [k] is an index relative to the start of the
-    segment. The focus lemma can also be expressed in terms of absolute indices.
-    Below, [i] denotes a valid array index within the targeted segment. *)
+(** 在上述陈述中，[k] 是相对于数组段起始位置的索引。聚焦引理也可以用绝对索引来表述。
+    下文中的 [i] 表示目标段内的有效数组索引。 *)
 
 Lemma hseg_focus : forall i L p j,
   0 <= i-j < length L ->
@@ -939,7 +810,7 @@ Qed.
 
 Arguments hseg_focus : clear implicits.
 
-(** We can derive the final focus lemma for [harray] from the one for [hseg]. *)
+(** 我们可以从 [hseg] 的聚焦引理推导出 [harray] 的最终聚焦引理。 *)
 
 Lemma harray_focus : forall i L p,
   0 <= i < length L ->
@@ -958,9 +829,8 @@ Arguments harray_focus : clear implicits.
 
 (** **** 练习： 3 stars，标准，可选 (harray_focus_read)
 
-    Prove that the "focus-read" lemma is a direct consequence of the general
-    version of the focus lemma [harray_focus]. Hint: use
-    [LibList.update_nth_same]. *)
+    证明「只读聚焦」引理是一般聚焦引理 [harray_focus] 的直接推论。提示：使用
+    [LibList.update_nth_same]。 *)
 
 Lemma harray_focus_read : forall i L p,
   0 <= i < length L ->
@@ -974,24 +844,20 @@ Proof using. (* 在这里填写 *) Admitted.
 Arguments harray_focus_read : clear implicits.
 
 (* ################################################################# *)
-(** * Optional Material *)
+(** * 可选内容 *)
 
-(** In this section, we show how to implement array operations in terms of
-    lower-level primitive operations such as block allocation and pointer
-    arithmetic. *)
+(** 本节展示如何借助块分配与指针算术等更底层的原始操作来实现数组操作。 *)
 
 (* ================================================================= *)
-(** ** Semantics of Pointer Arithmetic *)
+(** ** 指针算术的语义 *)
 
-(** The operation [val_ptr_add p n] applies to a pointer [p] and an integer [n],
-    and returns the address [p+n]. In other words, it computes the address of
-    the [n]-th cell past the cell at location [p]. We assume [val_ptr_add] to be
-    a primitive of the language. *)
+(** 操作 [val_ptr_add p n] 作用于指针 [p] 与整数 [n]，返回地址 [p+n]。
+    换言之，它计算位置 [p] 处单元之后第 [n] 个单元的地址。
+    我们假定 [val_ptr_add] 是语言的一个原始操作。 *)
 
 Parameter val_ptr_add : prim.
 
-(** The evaluation rule and the general specification for pointer addition are
-    shown below. They both require [p+n] to be a nonnegative integer. *)
+(** 下方给出指针加法的求值规则与一般规约，两者均要求 [p+n] 为非负整数。 *)
 
 Parameter eval_ptr_add : forall p n s Q,
   p + n >= 0 ->
@@ -1008,19 +874,17 @@ Proof using.
   applys hpure_intro. auto.
 Qed.
 
-(** For the [math] tactic provided by the TLC library to behave well on goals
-    involving expressions of the form [p+n] involved in calls to [val_ptr_add],
-    we need a small tweak. We instantiate a hook of the [math] tactic to
-    registier [loc] as transparent type for this tactic. *)
+(** 为使 TLC 库提供的 [math] 策略能够良好处理调用 [val_ptr_add] 时出现的形如 [p+n]
+    的表达式，我们需要做一点微调：实例化 [math] 策略的一个钩子，将 [loc] 注册为该策略的
+    透明类型。 *)
 
 Ltac is_additional_arith_type T ::=
   match T with
   | loc => constr:(true)
   end.
 
-(** For the purpose of this course, we only need to shift pointers by a
-    nonnegative number of cells. We show below a simplified specification
-    featuring the premise [n >= 0] instead of [p+n >= 0]. *)
+(** 就本课程而言，我们只需将指针向后偏移非负个单元。下方给出简化后的规约，
+    其前提为 [n >= 0] 而非 [p+n >= 0]。 *)
 
 Lemma triple_ptr_add_nonneg : forall (p:loc) (n:int),
   n >= 0 ->
@@ -1035,15 +899,12 @@ Qed.
 #[export]Hint Resolve triple_ptr_add_nonneg : triple.
 
 (* ================================================================= *)
-(** ** Semantics of Low-Level Block Allocation *)
+(** ** 底层块分配的语义 *)
 
-(** The operation [val_alloc n] allocates a block of [n] consecutive cells.
-    Starting from a state [sa], it produces a state described as the union of
-    [sb] and [sa], where [sb] consists of consecutive of [n] consecutive cells.
-    In the evaluation rule shown below, [Fmap.conseq ... p] builds a state with
-    a range of cells starting a location [p] and with contents described by the
-    list [L]. Each of these cells is specified as having the special value
-    [val_uninit] as contents. *)
+(** 操作 [val_alloc n] 分配一个包含 [n] 个连续单元的块。从状态 [sa] 出发，它产生一个
+    可表示为 [sb] 与 [sa] 并集的状态，其中 [sb] 由 [n] 个连续单元组成。在下方求值规则中，
+    [Fmap.conseq ... p] 构造一个状态，包含从位置 [p] 开始、内容由列表 [L] 描述的一段单元。
+    这些单元的内容均被指定为特殊值 [val_uninit]。 *)
 
 Parameter val_alloc : val.
 
@@ -1056,10 +917,8 @@ Parameter eval_alloc : forall n sa Q,
     Q (val_loc p) (sb \u sa)) ->
   eval sa (val_alloc (val_int n)) Q.
 
-(** The specification of [val_alloc] is expressed using the heap predicate
-    [hrange L p] to describe a range of consecutive cells -- a heap produced by
-    [Fmap.conseq L p]. The structure of the recursive definition of [hrange]
-    resembles that of [hseg]. *)
+(** [val_alloc] 的规约使用堆谓词 [hrange L p] 来描述一段连续单元，即由
+    [Fmap.conseq L p] 生成的堆。[hrange] 的递归定义结构与 [hseg] 类似。 *)
 
 Fixpoint hrange (L:list val) (p:loc) : hprop :=
   match L with
@@ -1078,10 +937,9 @@ Proof using.
     { applys Fmap.disjoint_single_conseq. left. math. } }
 Qed.
 
-(** The allocation operation [val_alloc] is then specified as producing a heap
-    described using [hrange] for a list of uninitialized values. Note: in ML,
-    uninitialized values are never exposed to the programmer; [val_alloc] is
-    only meant to be invoked internally by the runtime system. *)
+(** 于是，分配操作 [val_alloc] 的规约描述其产生一个由 [hrange] 刻画、内容为未初始化值
+    列表的堆。注：在 ML 中，未初始化值绝不会暴露给程序员；[val_alloc] 仅供运行时系统在
+    内部调用。 *)
 
 Lemma triple_alloc : forall n,
   n >= 0 ->
@@ -1098,24 +956,20 @@ Qed.
 #[export]Hint Resolve triple_alloc : triple.
 
 (* ================================================================= *)
-(** ** Low-Level Implementation of Arrays *)
+(** ** 数组的底层实现 *)
 
-(** We are now ready to explain how a runtime system could implement the
-    operations [length], [get], [set], and [make] on arrays, in terms of
-    [val_alloc] and [val_ptr_add] for allocating memory blocks and computing
-    pointer offsets, as well as [val_get] and [val_set] for reading and writing
-    into individual memory cells. *)
+(** 现在我们可以说明运行时系统如何借助 [val_alloc]、[val_ptr_add]（用于分配内存块与
+    计算指针偏移）以及 [val_get]、[val_set]（用于读写单个内存单元）来实现数组的
+    [length]、[get]、[set] 与 [make] 操作。 *)
 
 Import NotationForVariables.
 
-(** The operation that obtains the [length] of an array is implemented by
-    reading the integer stored into the header field of that array. *)
+(** 获取数组 [length] 的操作通过读取存储在该数组头字段中的整数来实现。 *)
 
 Definition val_array_length : val :=
   <{ fun 'p => val_get 'p }>.
 
-(** The operation that reads into an array cell, written [val_array_get p i], is
-    implemented as a read at the location [p + 1 + abs i]. *)
+(** 读取数组单元的操作 [val_array_get p i] 实现为读取位置 [p + 1 + abs i] 处的值。 *)
 
 Definition val_array_get : val :=
   <{ fun 'p 'i =>
@@ -1123,8 +977,7 @@ Definition val_array_get : val :=
        let 'q = val_ptr_add 'p1 'i in
        val_get 'q }>.
 
-(** The operation that reads into an array cell, written [val_array_set p i v],
-    is implemented as a write of [v] at the location [p + 1 + abs i]. *)
+(** 向数组单元写入的操作 [val_array_set p i v] 实现为在位置 [p + 1 + abs i] 处写入 [v]。 *)
 
 Definition val_array_set : val :=
   <{ fun 'p 'i 'v =>
@@ -1132,10 +985,8 @@ Definition val_array_set : val :=
        let 'q = val_ptr_add 'p1 'i in
        val_set 'q 'v }>.
 
-(** The auxiliary function [fill] is used to implement [make]. The operation
-    [fill p i n v] fills the range of the array [p], starting at index [i], with
-    [n] copies of the value [v]. The code below provides a naive recursive
-    implementation of [fill]. *)
+(** 辅助函数 [fill] 用于实现 [make]。操作 [fill p i n v] 将数组 [p] 中从索引 [i]
+    开始的区间用 [n] 个值 [v] 填充。下方代码给出了 [fill] 的一个朴素递归实现。 *)
 
 Definition val_array_fill : val :=
   <{ fix 'f 'p 'i 'n 'v =>
@@ -1147,11 +998,9 @@ Definition val_array_fill : val :=
          'f 'p 'j 'm 'v
        end }>.
 
-(** The operation [val_array_make n v] creates an array of length [n] filled
-    with copies of the value [v]. It is implemented as the allocation of a block
-    of length [n+1] at a fresh address [p], followed by the write of the value
-    [n] in the header, and with a call to [fill p 0 n v] for filling the [n]
-    cells of the array [p] with copies of the value [v]. *)
+(** 操作 [val_array_make n v] 创建一个长度为 [n] 且填充了值 [v] 的数组。
+    其实现过程为：先在新地址 [p] 处分配一个长度为 [n+1] 的块，接着在头单元写入值 [n]，
+    最后调用 [fill p 0 n v] 将数组 [p] 的 [n] 个单元均填充为值 [v]。 *)
 
 Definition val_array_make : val :=
   <{ fun 'n 'v =>
@@ -1162,27 +1011,24 @@ Definition val_array_make : val :=
        'p }>.
 
 (* ================================================================= *)
-(** ** Verification of Low-Level Operations for Arrays *)
+(** ** 数组底层操作的验证 *)
 
-(** Now we can prove that the implementations presented above for [length],
-    [get], [set], and [make] indeed satisfy the specifications axiomatized for
-    them earlier in this chapter. For these proofs, we need to set the
-    definition of [hheader] as transparent. *)
+(** 现在我们可以证明上文给出的 [length]、[get]、[set] 与 [make] 的实现确实满足本章前面
+    公理化的规约。为完成这些证明，我们需要将 [hheader] 的定义设为透明。 *)
 
 Global Transparent hheader.
 
-(** We also add a hint for [xapp], to automatically handle the arithmetic
-    preconditions arising from calls to [val_ptr_add] and [val_alloc]. *)
+(** 我们还为 [xapp] 添加一条提示，以自动处理调用 [val_ptr_add] 与 [val_alloc]
+    时产生的算术前置条件。 *)
 
 #[local] Hint Extern 1 (_ >= _) => math : triple.
 
-(** Moreover, we customize the behavior of the "*" suffix that appears in next
-    to Rocq tactics, for this symbol to trigger not a call to [eauto] but instead
-    a call to [eauto with maths]. *)
+(** 此外，我们自定义紧跟在 Rocq 策略之后的「*」后缀的行为，使该符号触发对
+    [eauto with maths] 的调用，而非 [eauto]。 *)
 
 Local Ltac auto_star ::= eauto with maths.
 
-(** Here are the proofs for the small-footprint specifications. *)
+(** 以下是小足迹规约的证明。 *)
 
 Lemma triple_array_length_hheader : forall n p,
   triple (val_array_length p)
@@ -1206,7 +1052,7 @@ Proof using.
   xwp. unfold hcell. xpull. intros Hi. xapp. xapp. xapp. xsimpl*.
 Qed.
 
-(** Then, the proofs of specifications operating on array segments ([hseg]). *)
+(** 接着是操作数组段（[hseg]）的规约证明。 *)
 
 Lemma triple_array_get_hseg : forall L p i j,
   0 <= i - j < length L ->
@@ -1276,7 +1122,7 @@ Proof using.
   applys himpl_of_eq; fequals_rec; math.
 Qed.
 
-(** Finally, the proofs of specifications expressed in terms of [harray]. *)
+(** 最后是用 [harray] 表述的规约的证明。 *)
 
 Lemma triple_array_get : forall L p i,
   0 <= i < length L ->
@@ -1319,23 +1165,21 @@ Qed.
 End Realization.
 
 (* ################################################################# *)
-(** * Appendix *)
+(** * 附录 *)
 
 (* ================================================================= *)
-(** ** Verification of the Pivot Function *)
+(** ** 枢轴函数的验证 *)
 
 Module Pivot.
 Import QuickSort.
 Local Ltac auto_star ::= eauto with maths.
 
-(** For completeness, we include the formal verification of the [pivot]
-    function. The proof is unfortunately rather cluttered with reasoning about
-    the [vals_int] conversion function. The need for it stems from the fact that
-    we are reasoning on untyped code. The actual CFML tool provides reasoning
-    rule for well-typed code, and is thereby avoids all this kind of clutter.
+(** 为求完整，我们在此收录 [pivot] 函数的形式化验证。遗憾的是，该证明中混杂了大量关于
+    [vals_int] 转换函数的推理，其根源在于我们正在对无类型代码进行推理。
+    实际的 CFML 工具为良型代码提供了专门的推理规则，从而完全避免了这类繁琐细节。
 
-    We consider a simple, unoptimized implementation of the [pivot] function.
-    This implementation is recursive and performs a series of [swap] operations.
+    我们考虑 [pivot] 函数的一个简单、未优化的实现。该实现采用递归方式，并执行一系列
+    [swap] 操作。
 
 OCaml:
 
@@ -1386,8 +1230,7 @@ Definition val_pivot : val :=
            val_array_swap 'p 'j 'k;
            'f 'p 'i 'm }>.
 
-(** We first state a specialized version of [array_get] for array segments
-    storing integer values. *)
+(** 我们首先给出针对存储整数值的数组段的特化版 [array_get] 规约。 *)
 
 Lemma triple_array_get_hseg_vals_int : forall (L:list int) p i j,
   0 <= i - j < length L ->
@@ -1399,8 +1242,7 @@ Proof using.
   xsimpl. unfolds vals_int. rewrite nth_map.   fequals. math.
 Qed.
 
-(** Next, we verify the [swap] function, which permutes elements at two indices
-    inside a given array segment. *)
+(** 接下来验证 [swap] 函数，它交换给定数组段中两个索引处的元素。 *)
 
 Lemma triple_array_swap_seg : forall p i j1 j2 (L:list val),
   0 <= j1-i < length L ->
@@ -1418,8 +1260,7 @@ Proof using.
   xapp triple_array_set_hseg. { rew_listx. math. } xsimpl.
 Qed.
 
-(** We derive a specification for [swap] specialized for the case where the
-    elements appear in array segments. *)
+(** 我们推导一条针对元素出现在数组段中这一情形的特化 [swap] 规约。 *)
 
 Lemma triple_array_swap_seg_lists : forall L1 L2 L3 x y p i j1 j2,
   j1 = i + length L1 ->
@@ -1442,8 +1283,7 @@ Proof using.
   rewrite* update_middle; rew_list*.
 Qed.
 
-(** We also derive a specification for [swap] specialized for the case where it
-    permutes an element with itself. *)
+(** 我们还推导一条针对元素与自身交换这一情形的特化 [swap] 规约。 *)
 
 Lemma triple_array_swap_seg_self : forall L p i j1 j2,
   0 <= j1 - i < length L ->
@@ -1456,12 +1296,9 @@ Proof using.
   do 2 rewrite* LibList.update_nth_same.
 Qed.
 
-(** We are now ready to prove the [pivot] function. For the recursion, we need
-    to furthermore assert in the postcondition that the pivot value [x] is, at
-    each recursive call, located at the head of the segment on which the
-    recursive call is performed. This property is captured by the additional
-    assertion [x = LibList.nth 0%nat L]. This assertion was not needed for the
-    verification of [quicksort]. *)
+(** 现在我们可以证明 [pivot] 函数了。为支持递归，我们还需在后置条件中进一步断言：
+    在每次递归调用中，枢轴值 [x] 都位于所操作数组段的头部。该性质由附加断言
+    [x = LibList.nth 0%nat L] 刻画。在验证 [quicksort] 时并不需要这条断言。 *)
 
 Lemma triple_pivot' : forall n p i L,
   n = length L ->
@@ -1542,10 +1379,9 @@ Proof using.
          { subst L'. rew_listx*. } } } }
 Qed.
 
-(** As mentioned earlier, the proof is longer than we would like it to be. (It
-    would be much simpler in the CFML tool, where invariants need not mention
-    the [vals_int] conversion function.) *)
+(** 如前所述，该证明比我们期望的要长。（在 CFML 工具中该证明会简洁得多，
+    因为在那里不变式无需提及 [vals_int] 转换函数。） *)
 
 End Pivot.
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

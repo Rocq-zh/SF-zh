@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Affine: Affine Separation Logic</title>
+<title>Affine: 仿射分离逻辑</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,7 +31,7 @@
 
 <div id="main">
 
-<h1 class="libtitle">Affine<span class="subtitle">Affine Separation Logic</span></h1>
+<h1 class="libtitle">Affine<span class="subtitle">仿射分离逻辑</span></h1>
 
 
 <div class="code">
@@ -49,77 +49,64 @@
 </div>
 
 <div class="doc">
-<a id="lab387"></a><h1 class="section">First Pass</h1>
+<a id="lab387"></a><h1 class="section">第一遍</h1>
 
 <div class="paragraph"> </div>
 
- The Separation Logic framework that we have constructed is well suited for a
-    language with explicit deallocation, but cannot be used as-is for a language
-    equipped with a garbage collector. As pointed out in chapter <a href="Basic.html"><span class="inlineref">Basic</span></a>,
-    there is no rule in our basic Separation Logic that allows discarding a heap
-    predicate from the precondition or the postcondition. From a theoretical
-    perspective, discarding predicates from the postcondition is sufficient.
-    From a practical perspective, however, the user may wish to clarify the
-    proof obligations by discarding predicates appearing in the precondition as
-    soon as they are no longer useful.
+ 我们此前构建的【分离逻辑|Separation Logic】框架非常适用于支持【显式释放|Explicit
+    Deallocation】的语言，但无法直接用于配备【垃圾回收器|Garbage Collector】的语言。
+    正如 <a href="Basic.html"><span class="inlineref">Basic</span></a> 一章所指出的，我们的基础分离逻辑中没有规则允许从【前置条件|
+    Precondition】或【后置条件|Postcondition】中丢弃一个【堆谓词|Heap Predicate】。
+    从理论视角看，仅能从后置条件中丢弃谓词便已足够；然而从实践视角看，用户可能希望
+    在前置条件中的谓词不再有用时就立即将其丢弃，从而使【证明义务|Proof Obligation】
+    更加清晰。
 
 <div class="paragraph"> </div>
 
-    In this chapter, we explain how to generalize the Separation Logic framework
-    to support a "discard rule", which one may invoke to discard heap predicates
-    from the precondition or postcondition.
+    本章将介绍如何泛化分离逻辑框架，以支持一条「【丢弃规则|Discard Rule】」，供我们
+    调用以从前置条件或后置条件中丢弃堆谓词。
 
 <div class="paragraph"> </div>
 
-    The framework extended with the discard rule corresponds to an "affine"
-    logic, where heap predicates may be freely discarded, as opposed to a
-    "linear" logic, where heap predicates cannot be thrown away. As we argue, it
-    may be interesting for a program logic to accomodate both "affine"
-    predicates and "linear" predicates. We will explain how to fine tune which
-    heap predicates may be freely discarded.
+    扩展了丢弃规则的框架对应于一种「【仿射逻辑|Affine Logic】」，其中堆谓词可以自由
+    丢弃；与之相对的是「【线性逻辑|Linear Logic】」，其中堆谓词不可随意丢弃。正如
+    我们将要论证的，让一个【程序逻辑|Program Logic】同时容纳「仿射」谓词与「线性」
+    谓词会非常有意义。我们将说明如何精细地控制哪些堆谓词可以自由丢弃。
 
 <div class="paragraph"> </div>
 
-    For example, even in a programming language featuring a garbage collector,
-    it may be useful to ensure that every file handle opened eventually gets
-    closed, or that every lock acquired is eventually released. File handles and
-    locks are example of resources that may be described in Separation Logic,
-    yet that one should not be allowed to discard freely.
+    例如，即使在具备垃圾回收器的编程语言中，确保每个打开的文件句柄最终都会被关闭，
+    或每个获取的锁最终都会被释放，也仍然很有用。文件句柄与锁正是可以在分离逻辑中
+    描述、但不应允许自由丢弃的【资源|Resource】示例。
 
 <div class="paragraph"> </div>
 
-    Regarding garbage-collected data, another possible approach is to require
-    the programmer to integrate "free" operations defined as no-ops, to
-    materialize the places where memory cells can and should be discarded. This
-    approach, however, is cumbersome for freeing recursive data structures. For
-    example, to free a mutable list, the programmer would need to iterate over
-    the list to free its cells one by one. In contrast, with a "discard rule" in
-    the program logic, the user can discard at once the representation predicate
-    for the full list, without involving any form of iteration. 
+    对于受垃圾回收管理的数据，另一种可行方案是要求程序员插入定义为空操作的「释放」
+    操作，以显式标出内存单元可以且应当被丢弃的位置。然而，这种方式在释放递归数据
+    结构时十分繁琐。例如，为了释放一个可变列表，程序员需要遍历整个列表，逐个释放
+    其中的单元。相比之下，在程序逻辑中引入「丢弃规则」后，用户无需任何形式的遍历，
+    即可一次性丢弃整个列表的【表示谓词|Representation Predicate】。 
 <div class="paragraph"> </div>
 
- The chapter is organized as follows:
+ 本章结构如下：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> first, we recall the example illustrating the limitation of a logic
-      without a discard rule for a garbage-collected language;
+<li> 首先，回顾说明在带垃圾回收的语言中缺乏丢弃规则之局限性的示例；
 
 </li>
-<li> second, we present several versions of the "discard rule";
+<li> 其次，给出「丢弃规则」的若干种形式；
 
 </li>
-<li> third, we show how to refine the definition of Separation Logic
-      triples in such a way that the discard rules are satisfied
-      for certain classes of heap predicates. 
+<li> 第三，展示如何精化分离逻辑三元组的定义，使特定类别的堆谓词满足丢弃规则。 
 
 </li>
 </ul>
 </div>
 
 <div class="doc">
-<a id="lab388"></a><h2 class="section">Motivation for the Discard Rule</h2>
+<a id="lab388"></a><h2 class="section">丢弃规则的动机</h2>
 
 </div>
 <div class="code">
@@ -129,12 +116,9 @@
 </div>
 
 <div class="doc">
-Recall the example of the function <span class="inlinecode"><span class="id" title="var">succ_using_incr_attempt</span></span> from chapter
-    <a href="Basic.html"><span class="inlineref">Basic</span></a>. This function allocates a reference with contents <span class="inlinecode"><span class="id" title="var">n</span></span>, then
-    increments that reference, and finally returning its contents, that is,
-    <span class="inlinecode"><span class="id" title="var">n</span>+1</span>. Let us revisit this example, this time with the intention of
-    establishing for it a postcondition that does not leak the existence of a
-    left-over reference cell. 
+回顾 <a href="Basic.html"><span class="inlineref">Basic</span></a> 一章中的函数 <span class="inlinecode"><span class="id" title="var">succ_using_incr_attempt</span></span> 示例。该函数分配一个
+    内容为 <span class="inlinecode"><span class="id" title="var">n</span></span> 的引用，随后递增该引用，最后返回其内容，即 <span class="inlinecode"><span class="id" title="var">n</span>+1</span>。让我们重新审视这一
+    示例，这次旨在为其确立一个不会泄漏残留引用单元的后置条件。 
 </div>
 <div class="code">
 
@@ -146,12 +130,9 @@ Recall the example of the function <span class="inlinecode"><span class="id" tit
 </div>
 
 <div class="doc">
-In the framework developed so far, the heap predicate describing the
-    reference cell allocated by the function cannot be discarded, because the
-    code does not include a deallocation operation. Thus, we are forced to
-    include in the postcondition the description of a left-over reference with a
-    heap predicate, e.g., <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">p</span>,</span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode">~~&gt;</span> <span class="inlinecode">(<span class="id" title="var">n</span>+1)</span>, or <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode">~~&gt;</span> <span class="inlinecode"><span class="id" title="var">m</span></span>.
-    
+在目前构建的框架中，由于代码不包含释放操作，描述该函数所分配引用单元的堆谓词
+    无法被丢弃。因此，我们不得不在后置条件中用堆谓词描述这一残留引用，例如
+    <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">p</span>,</span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode">~~&gt;</span> <span class="inlinecode">(<span class="id" title="var">n</span>+1)</span>，或 <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode"><span class="id" title="var">m</span>,</span> <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode">~~&gt;</span> <span class="inlinecode"><span class="id" title="var">m</span></span>。 
 </div>
 <div class="code">
 
@@ -165,9 +146,8 @@ In the framework developed so far, the heap predicate describing the
 </div>
 
 <div class="doc">
-If we try to prove a specification that does not mention the left-over
-    reference, then we get stuck with a proof obligation of the form
-    <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode">~~&gt;</span> <span class="inlinecode">(<span class="id" title="var">n</span>+1)</span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class='gray-font'>\</span>[]</span>. 
+若我们尝试证明一条不提及该残留引用的【规约|Specification】，则会卡在形如
+    <span class="inlinecode"><span class="id" title="var">p</span></span> <span class="inlinecode">~~&gt;</span> <span class="inlinecode">(<span class="id" title="var">n</span>+1)</span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class='gray-font'>\</span>[]</span> 的证明义务上。 
 </div>
 <div class="code">
 
@@ -176,13 +156,13 @@ If we try to prove a specification that does not mention the left-over
 &nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="LibSepReference.html#0a700e54c124035039013e87e1a2bcaa"><span class="id" title="notation"><span class='gray-font'>\</span>[]</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="keyword">fun</span> <a id="r:5" class="idref" href="#r:5"><span class="id" title="binder">r</span></a> ⇒ <a class="idref" href="LibSepReference.html#d090ebaffe5a082b6a27552ccf013e<sub>09</sub>"><span class="id" title="notation"><span class='gray-font'>\</span>[</span></a><a class="idref" href="Affine.html#r:5"><span class="id" title="variable">r</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Affine.html#n:4"><span class="id" title="variable">n</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#46584eddd5fdb16176a10a2843177d3a"><span class="id" title="notation">+</span></a>1<a class="idref" href="LibSepReference.html#d090ebaffe5a082b6a27552ccf013e<sub>09</sub>"><span class="id" title="notation">]</span></a>).<br/>
 <span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>.<br/>
-&nbsp;&nbsp;<span class="id" title="var">xwp</span>. <span class="id" title="var">xapp</span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">p</span>. <span class="id" title="var">xapp</span>. <span class="id" title="var">xapp</span>. <span class="id" title="var">xsimpl</span>. { <span class="id" title="tactic">auto</span>. } <span class="comment">(*&nbsp;stuck&nbsp;here&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="var">xwp</span>. <span class="id" title="var">xapp</span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">p</span>. <span class="id" title="var">xapp</span>. <span class="id" title="var">xapp</span>. <span class="id" title="var">xsimpl</span>. { <span class="id" title="tactic">auto</span>. } <span class="comment">(*&nbsp;卡在这里&nbsp;*)</span><br/>
 <span class="id" title="keyword">Abort</span>.<br/>
 </div>
 
 <div class="doc">
-In what follows, we extend our Separation Logic with a "discard rule" that
-    allows proving the above specification for <span class="inlinecode"><span class="id" title="var">succ_using_incr</span></span>. 
+接下来，我们将用一条「丢弃规则」扩展我们的分离逻辑，从而能够证明上述关于
+    <span class="inlinecode"><span class="id" title="var">succ_using_incr</span></span> 的规约。 
 </div>
 <div class="code">
 
@@ -190,19 +170,17 @@ In what follows, we extend our Separation Logic with a "discard rule" that
 </div>
 
 <div class="doc">
-<a id="lab389"></a><h2 class="section">Statement of The Discard Rule</h2>
+<a id="lab389"></a><h2 class="section">丢弃规则的陈述</h2>
 
 <div class="paragraph"> </div>
 
- There are several ways to state the "discard rule". Let us begin with two
-    variants: one that discards a heap predicate <span class="inlinecode"><span class="id" title="var">H'</span></span> from the postcondition,
-    and one that discards a heap predicate <span class="inlinecode"><span class="id" title="var">H'</span></span> from the precondition.
+ 「丢弃规则」有多种陈述方式。我们先看两种变体：一种用于从后置条件中丢弃堆谓词
+    <span class="inlinecode"><span class="id" title="var">H'</span></span>，另一种用于从前置条件中丢弃堆谓词 <span class="inlinecode"><span class="id" title="var">H'</span></span>。
 
 <div class="paragraph"> </div>
 
-    The first rule, named <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span>, asserts that an arbitrary heap
-    predicate <span class="inlinecode"><span class="id" title="var">H'</span></span> can be dropped from the postcondition, simplifying it from
-    <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode"><span class="id" title="var">H'</span></span> to <span class="inlinecode"><span class="id" title="var">Q</span></span>. 
+    第一条规则名为 <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span>，断言可以从后置条件中丢弃任意堆谓词 <span class="inlinecode"><span class="id" title="var">H'</span></span>，
+    将后置条件从 <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode"><span class="id" title="var">H'</span></span> 化简为 <span class="inlinecode"><span class="id" title="var">Q</span></span>。 
 </div>
 <div class="code">
 
@@ -212,9 +190,8 @@ In what follows, we extend our Separation Logic with a "discard rule" that
 </div>
 
 <div class="doc">
-Let us show that, using the rule <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span>, we can derive the
-    desired specification for the motivating example from the specification that
-    mentions the left-over postcondition. 
+下面展示如何利用规则 <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span>，从提及残留后置条件的规约推导出动机示例
+    所期望的规约。 
 </div>
 <div class="code">
 
@@ -231,9 +208,8 @@ Let us show that, using the rule <span class="inlinecode"><span class="id" title
 </div>
 
 <div class="doc">
-A symmetric rule, named <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span>, asserts that an arbitrary heap
-    predicate <span class="inlinecode"><span class="id" title="var">H'</span></span> can be dropped from the precondition, simplifying it from
-    <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H'</span></span> to <span class="inlinecode"><span class="id" title="var">H</span></span>. 
+一条对称的规则名为 <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span>，断言可以从前置条件中丢弃任意堆谓词 <span class="inlinecode"><span class="id" title="var">H'</span></span>，
+    将前置条件从 <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H'</span></span> 化简为 <span class="inlinecode"><span class="id" title="var">H</span></span>。 
 </div>
 <div class="code">
 
@@ -243,48 +219,43 @@ A symmetric rule, named <span class="inlinecode"><span class="id" title="var">tr
 </div>
 
 <div class="doc">
-Observe the difference between the two rules. In <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span>, the
-    discarded predicate <span class="inlinecode"><span class="id" title="var">H'</span></span> appears in the premise, reflecting the fact that we
-    discard it after the evaluation of the term <span class="inlinecode"><span class="id" title="var">t</span></span>.
+观察这两条规则的区别。在 <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span> 中，被丢弃的谓词 <span class="inlinecode"><span class="id" title="var">H'</span></span> 出现在前提里，
+    反映了我们在【项|Term】 <span class="inlinecode"><span class="id" title="var">t</span></span> 求值之后才将其丢弃。
 
 <div class="paragraph"> </div>
 
-    Conversely, in <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span>, the discarded predicate <span class="inlinecode"><span class="id" title="var">H'</span></span> appears in
-    the conclusion, reflecting the fact that we discard it before the evaluation
-    of <span class="inlinecode"><span class="id" title="var">t</span></span>. 
+    相反，在 <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span> 中，被丢弃的谓词 <span class="inlinecode"><span class="id" title="var">H'</span></span> 出现在结论里，反映了我们在项 <span class="inlinecode"><span class="id" title="var">t</span></span>
+    求值之前就将其丢弃。 
 <div class="paragraph"> </div>
 
- The rules <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span> and <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span> can be derived from each
-    other. As we will establish further on, <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span> is derivable from
-    <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span> by a simple application of the frame rule. Reciprocally,
-    <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span> is derivable from <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span>, though the proof is
-    slightly more involved. This proof appears in lemma
-    <span class="inlinecode"><span class="id" title="var">triple_hgc_post_from_hgc_pre</span></span> in the "optional material" section. 
+ 规则 <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span> 与 <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span> 可以相互推导。正如后文将确立的，
+    只需简单应用【框架规则|Frame Rule】，即可由 <span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span> 推导出
+    <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span>。反之，<span class="inlinecode"><span class="id" title="var">triple_hany_post</span></span> 也可由 <span class="inlinecode"><span class="id" title="var">triple_hany_pre</span></span> 推导得出，
+    不过证明略微复杂一些。该证明见「可选材料」一节中的引理
+    <span class="inlinecode"><span class="id" title="var">triple_hgc_post_from_hgc_pre</span></span>。 
 </div>
 
 <div class="doc">
-<a id="lab390"></a><h2 class="section">Fine-grained Control of Collectable Predicates</h2>
+<a id="lab390"></a><h2 class="section">可回收谓词的细粒度控制</h2>
 
 </div>
 
 <div class="doc">
-<a id="lab391"></a><h3 class="section">Axiomatization of <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> and <span class="inlinecode"><span class="id" title="var">haffine</span></span></h3>
+<a id="lab391"></a><h3 class="section"><span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 与 <span class="inlinecode"><span class="id" title="var">haffine</span></span> 的公理化</h3>
 
 <div class="paragraph"> </div>
 
- As suggested in the introduction, it may be useful to constrain the discard
-    rule in such a way that it can be used to discard only certain types of heap
-    predicates, not arbitrary ones.
+ 正如引言所建议的，将丢弃规则限制为仅能丢弃特定类型的堆谓词、而非任意堆谓词，
+    往往很有用。
 
 <div class="paragraph"> </div>
 
-    The idea is to restrict the discard rules so that only predicates satisfying
-    a predicate called <span class="inlinecode"><span class="id" title="var">haffine</span></span> may be discarded.
+    其思路在于限制丢弃规则，使得只有满足名为 <span class="inlinecode"><span class="id" title="var">haffine</span></span> 的谓词的堆谓词才可以被丢弃。
 
 <div class="paragraph"> </div>
 
-    The two discard rules should thus feature an extra premise: to discard a
-    heap predicate <span class="inlinecode"><span class="id" title="var">H'</span></span>, the proposition <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H'</span></span> must hold. 
+    因此，两条丢弃规则都应带有一条额外前提：要丢弃堆谓词 <span class="inlinecode"><span class="id" title="var">H'</span></span>，命题 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H'</span></span>
+    必须成立。 
 </div>
 <div class="code">
 
@@ -302,14 +273,10 @@ Observe the difference between the two rules. In <span class="inlinecode"><span 
 </div>
 
 <div class="doc">
-The predicate <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> is defined in terms of a lower-level predicate
-    <span class="inlinecode"><span class="id" title="var">heap_affine</span></span>. The proposition <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span> asserts that the piece of
-    heap <span class="inlinecode"><span class="id" title="var">h</span></span> may be freely discarded, in the sense that it does not have to be
-    accounted for in the program logic. The question of whether a heap or a heap
-    predicate should be affine or not is to be decided on a case-by-case basis.
-    It depends on the intention of the designer of the program logic. For the
-    moment, we leave the predicate <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> abstract, and allow it to be
-    customized later on. 
+谓词 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 基于更底层的谓词 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 定义。命题 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span>
+    断言【堆|Heap】片 <span class="inlinecode"><span class="id" title="var">h</span></span> 可以自由丢弃，即它在程序逻辑中不必再被追踪。至于某个堆或
+    堆谓词应当是仿射的还是非仿射的，需视具体情况而定，取决于程序逻辑设计者的意图。
+    目前，我们先将谓词 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 保持抽象，留待后续自定义。 
 </div>
 <div class="code">
 
@@ -317,8 +284,8 @@ The predicate <span class="inlinecode"><span class="id" title="var">haffine</spa
 </div>
 
 <div class="doc">
-The only assumptions we need to make about <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> is that it holds of
-    the empty heap and that it is preserved by a disjoint union operation. 
+我们对 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 唯一需要作出的假设是：它对空堆成立，且在【不交并|Disjoint
+    Union】操作下保持不变。 
 </div>
 <div class="code">
 
@@ -332,22 +299,21 @@ The only assumptions we need to make about <span class="inlinecode"><span class=
 </div>
 
 <div class="doc">
-We will later show two extreme instantiations: one that leads to a logic
-    where all predicates are affine (i.e. can be freely discarded), and one that
-    leads to a logic where all predicates are linear (i.e. none can be freely
-    discarded, like in our previous set up). 
+稍后我们将展示两种极端的【实例化|Instantiation】：一种得到所有谓词均为仿射的逻辑
+    （即可自由丢弃），另一种得到所有谓词均为线性的逻辑（即均不可自由丢弃，与我们
+    此前的设定相同）。 
 </div>
 
 <div class="doc">
-<a id="lab392"></a><h3 class="section">Definition and Properties of <span class="inlinecode"><span class="id" title="var">heap_affine</span></span></h3>
+<a id="lab392"></a><h3 class="section"><span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 的定义与性质</h3>
 
 <div class="paragraph"> </div>
 
- The predicate <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> captures the notion of "affine heap predicate".
+ 谓词 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 刻画了「【仿射堆谓词|Affine Heap Predicate】」这一概念。
 
 <div class="paragraph"> </div>
 
-    A heap predicate is affine iff it holds only of affine heaps. 
+    一个堆谓词是仿射的，当且仅当它只对仿射堆成立。 
 </div>
 <div class="code">
 
@@ -356,43 +322,39 @@ We will later show two extreme instantiations: one that leads to a logic
 </div>
 
 <div class="doc">
-The predicate <span class="inlinecode"><span class="id" title="var">haffine</span></span> distributes in a natural way over each of the
-    operators of Separation Logic -- i.e., the combination of affine heap
-    predicates yields affine heap predicates. In particular:
+谓词 <span class="inlinecode"><span class="id" title="var">haffine</span></span> 自然地分配到分离逻辑的各个算子上，即仿射堆谓词的组合仍然产生仿射
+    堆谓词。具体而言：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <span class="inlinecode"><span class='gray-font'>\</span>[]</span> and <span class="inlinecode"><span class='gray-font'>\</span>[<span class="id" title="var">P</span>]</span>, which describe empty heaps, can always be discarded;
+<li> 描述空堆的 <span class="inlinecode"><span class='gray-font'>\</span>[]</span> 与 <span class="inlinecode"><span class='gray-font'>\</span>[<span class="id" title="var">P</span>]</span> 总是可以丢弃；
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> can be discarded if both <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> can be discarded;
+<li> 若 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 均可丢弃，则 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 可以丢弃；
 
 </li>
-<li> <span class="inlinecode">\<span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>,</span> <span class="inlinecode"><span class="id" title="var">H</span></span> can be discarded if <span class="inlinecode"><span class="id" title="var">H</span></span> can be discarded for at least one
-      <span class="inlinecode"><span class="id" title="var">x</span></span>;
+<li> 若至少存在一个 <span class="inlinecode"><span class="id" title="var">x</span></span> 使 <span class="inlinecode"><span class="id" title="var">H</span></span> 可丢弃，则 <span class="inlinecode">\<span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>,</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 可以丢弃；
 
 </li>
-<li> <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">x</span>,</span> <span class="inlinecode"><span class="id" title="var">H</span></span> can be discarded if <span class="inlinecode"><span class="id" title="var">H</span></span> can be discarded for every <span class="inlinecode"><span class="id" title="var">x</span></span>.
+<li> 若对每个 <span class="inlinecode"><span class="id" title="var">x</span></span>，<span class="inlinecode"><span class="id" title="var">H</span></span> 均可丢弃，则 <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">x</span>,</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 可以丢弃。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    The treatment of universal quantifiers can be explained as follows. Consider
-    a heap <span class="inlinecode"><span class="id" title="var">h</span></span> that satisfies <span class="inlinecode">\<span class="id" title="keyword">∀</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">A</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span>, and consider a particular
-    value <span class="inlinecode"><span class="id" title="var">v</span></span> of type <span class="inlinecode"><span class="id" title="var">A</span></span>. The heap <span class="inlinecode"><span class="id" title="var">h</span></span> also satisfies <span class="inlinecode">[<span class="id" title="var">x</span>:=<span class="id" title="var">v</span>]<span class="id" title="var">H</span></span>. Thus, if the
-    heap predicate <span class="inlinecode">[<span class="id" title="var">x</span>:=<span class="id" title="var">v</span>]<span class="id" title="var">H</span></span> can be discarded, the stronger predicate
-    <span class="inlinecode">\<span class="id" title="keyword">∀</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">A</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span> can also be discarded.
+    【全称量词|Universal Quantifier】的处理可以解释如下。考虑一个满足
+    <span class="inlinecode">\<span class="id" title="keyword">∀</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">A</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 的堆 <span class="inlinecode"><span class="id" title="var">h</span></span>，再考虑类型 <span class="inlinecode"><span class="id" title="var">A</span></span> 的某个特定值 <span class="inlinecode"><span class="id" title="var">v</span></span>。堆 <span class="inlinecode"><span class="id" title="var">h</span></span> 同样满足
+    <span class="inlinecode">[<span class="id" title="var">x</span>:=<span class="id" title="var">v</span>]<span class="id" title="var">H</span></span>。因此，若堆谓词 <span class="inlinecode">[<span class="id" title="var">x</span>:=<span class="id" title="var">v</span>]<span class="id" title="var">H</span></span> 可以丢弃，则更强的谓词 <span class="inlinecode">\<span class="id" title="keyword">∀</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">A</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span>
+    也可以丢弃。
 
 <div class="paragraph"> </div>
 
-    Existential quantifiers can be explained as follows. Consider a heap <span class="inlinecode"><span class="id" title="var">h</span></span>
-    that satisfies <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">A</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span>. We know that there exists a value <span class="inlinecode"><span class="id" title="var">v</span></span> of
-    type <span class="inlinecode"><span class="id" title="var">A</span></span> such that <span class="inlinecode"><span class="id" title="var">h</span></span> satisfies <span class="inlinecode">[<span class="id" title="var">x</span>:=<span class="id" title="var">v</span>]<span class="id" title="var">H</span></span>. However, we know nothing about
-    this value <span class="inlinecode"><span class="id" title="var">v</span></span>. Therefore, to discard <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">A</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span>, we need to know
-    that <span class="inlinecode">[<span class="id" title="var">x</span>:=<span class="id" title="var">v</span>]<span class="id" title="var">H</span></span> can be discarded for every possible <span class="inlinecode"><span class="id" title="var">v</span></span>. 
+    【存在量词|Existential Quantifier】则可以解释如下。考虑一个满足
+    <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">A</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 的堆 <span class="inlinecode"><span class="id" title="var">h</span></span>。我们知道存在类型 <span class="inlinecode"><span class="id" title="var">A</span></span> 的某个值 <span class="inlinecode"><span class="id" title="var">v</span></span> 使 <span class="inlinecode"><span class="id" title="var">h</span></span> 满足
+    <span class="inlinecode">[<span class="id" title="var">x</span>:=<span class="id" title="var">v</span>]<span class="id" title="var">H</span></span>，但我们对这个值 <span class="inlinecode"><span class="id" title="var">v</span></span> 一无所知。因此，要丢弃 <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>:<span class="id" title="var">A</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span>，我们
+    需要知道对每一个可能的 <span class="inlinecode"><span class="id" title="var">v</span></span>，<span class="inlinecode">[<span class="id" title="var">x</span>:=<span class="id" title="var">v</span>]<span class="id" title="var">H</span></span> 都可以丢弃。 
 </div>
 <div class="code">
 
@@ -428,14 +390,11 @@ The predicate <span class="inlinecode"><span class="id" title="var">haffine</spa
 </div>
 
 <div class="doc">
-The rule <span class="inlinecode"><span class="id" title="var">haffine_hforall'</span></span> requires the user to provide evidence that there
-    exists at least one value <span class="inlinecode"><span class="id" title="var">x</span></span> of type <span class="inlinecode"><span class="id" title="var">A</span></span> for which <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode">(<span class="id" title="var">J</span></span> <span class="inlinecode"><span class="id" title="var">x</span>)</span> is true.
-    In practice, the user is generally not interested in proving properties of a
-    specific value <span class="inlinecode"><span class="id" title="var">x</span></span>, but is happy to justify that <span class="inlinecode"><span class="id" title="var">J</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> is affine for any
-    <span class="inlinecode"><span class="id" title="var">x</span></span>. The corresponding statement appears below, with an assumption <span class="inlinecode"><span class="id" title="var">Inhab</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span>
-    asserting that the type <span class="inlinecode"><span class="id" title="var">A</span></span> is inhabited. In practice, the <span class="inlinecode">\<span class="id" title="keyword">∀</span></span>
-    quantifier is always invoked on inhabited types, so this is a benign
-    restriction. 
+规则 <span class="inlinecode"><span class="id" title="var">haffine_hforall'</span></span> 要求用户提供证据，证明至少存在一个类型为 <span class="inlinecode"><span class="id" title="var">A</span></span> 的值 <span class="inlinecode"><span class="id" title="var">x</span></span> 使
+    <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode">(<span class="id" title="var">J</span></span> <span class="inlinecode"><span class="id" title="var">x</span>)</span> 为真。在实践中，用户通常不愿去证明某个特定值 <span class="inlinecode"><span class="id" title="var">x</span></span> 的性质，而更
+    乐意证明对任意 <span class="inlinecode"><span class="id" title="var">x</span></span> 而言 <span class="inlinecode"><span class="id" title="var">J</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 都是仿射的。对应的陈述如下所示，其中附加了假设
+    <span class="inlinecode"><span class="id" title="var">Inhab</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span>，断言类型 <span class="inlinecode"><span class="id" title="var">A</span></span> 是【非空的|Inhabited】。实践中 <span class="inlinecode">\<span class="id" title="keyword">∀</span></span> 量词总是作用在
+    非空类型上，因此这是一个无伤大雅的限制。 
 </div>
 <div class="code">
 
@@ -448,9 +407,8 @@ The rule <span class="inlinecode"><span class="id" title="var">haffine_hforall'<
 </div>
 
 <div class="doc">
-Another useful fact about <span class="inlinecode"><span class="id" title="var">haffine</span></span> is that to prove <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode">(<span class='gray-font'>\</span>[<span class="id" title="var">P</span>]</span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H</span>)</span>
-    it is sufficient to prove <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> under the hypothesis that <span class="inlinecode"><span class="id" title="var">P</span></span> is true.
-    Formally: 
+关于 <span class="inlinecode"><span class="id" title="var">haffine</span></span> 的另一条有用事实是：要证明 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode">(<span class='gray-font'>\</span>[<span class="id" title="var">P</span>]</span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H</span>)</span>，只需在 <span class="inlinecode"><span class="id" title="var">P</span></span> 为真
+    的假设下证明 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>。形式化表述如下： 
 </div>
 <div class="code">
 
@@ -461,36 +419,31 @@ Another useful fact about <span class="inlinecode"><span class="id" title="var">
 </div>
 
 <div class="doc">
-<a id="lab393"></a><h2 class="section">The Affine-Top Heap Predicate: <span class="inlinecode">\<span class="id" title="var">GC</span></span></h2>
+<a id="lab393"></a><h2 class="section">仿射顶堆谓词：<span class="inlinecode">\<span class="id" title="var">GC</span></span></h2>
 
 </div>
 
 <div class="doc">
-<a id="lab394"></a><h3 class="section">Definition of The Affine-Top Predicate</h3>
+<a id="lab394"></a><h3 class="section">仿射顶谓词的定义</h3>
 
 <div class="paragraph"> </div>
 
- We next introduce a new heap predicate, called "affine top", that is very
-    handy for describing "the possibility to discard a heap predicate". We use
-    this predicate to reformulate the discard rules in a more concise and usable
-    manner. This predicate is written <span class="inlinecode">\<span class="id" title="var">GC</span></span> and named <span class="inlinecode"><span class="id" title="var">hgc</span></span> in the
-    formalization. The predicate <span class="inlinecode">\<span class="id" title="var">GC</span></span> holds of any affine heap.
+ 接下来我们引入一个新的堆谓词，称为「【仿射顶|Affine Top】」，用于非常方便地描述
+    「丢弃某个堆谓词的可能性」。我们借助该谓词以更简洁、更易用的方式重新表述丢弃
+    规则。该谓词写作 <span class="inlinecode">\<span class="id" title="var">GC</span></span>，在形式化中命名为 <span class="inlinecode"><span class="id" title="var">hgc</span></span>。谓词 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 对任意仿射堆成立。
 
 <div class="paragraph"> </div>
 
-    The reason <span class="inlinecode">\<span class="id" title="var">GC</span></span> is named "affine top" is because it refines a
-    representation predicate called "top", and written <span class="inlinecode">\<span class="id" title="var">Top</span></span>. The predicate
-    <span class="inlinecode">\<span class="id" title="var">Top</span></span> is the heap predicate that holds of any heap. It can be defined as
-    <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode">(<span class="id" title="var">h</span>:<span class="id" title="var">heap</span>)</span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">True</span></span>, or, equivalently, as <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode">(<span class="id" title="var">H</span>:<span class="id" title="var">hprop</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span>. The
-    characteristic property of <span class="inlinecode">\<span class="id" title="var">Top</span></span> is the entailment
-    <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">H</span>,</span> <span class="inlinecode">(<span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">Top</span>)</span>.
+    <span class="inlinecode">\<span class="id" title="var">GC</span></span> 之所以称为「仿射顶」，是因为它精化了一个名为「顶」（写作 <span class="inlinecode">\<span class="id" title="var">Top</span></span>）的表示
+    谓词。谓词 <span class="inlinecode">\<span class="id" title="var">Top</span></span> 对任意堆都成立，它可以定义为 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode">(<span class="id" title="var">h</span>:<span class="id" title="var">heap</span>)</span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">True</span></span>，或等价地
+    定义为 <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode">(<span class="id" title="var">H</span>:<span class="id" title="var">hprop</span>),</span> <span class="inlinecode"><span class="id" title="var">H</span></span>。<span class="inlinecode">\<span class="id" title="var">Top</span></span> 的特征性质是【蕴含式|Entailment】
+    <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">H</span>,</span> <span class="inlinecode">(<span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">Top</span>)</span>。
 
 <div class="paragraph"> </div>
 
-    The affine top predicate <span class="inlinecode">\<span class="id" title="var">GC</span></span> can be defined as
-    <span class="inlinecode"><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">H</span>,</span> <span class="inlinecode"><span class='gray-font'>\</span>[<span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span>]</span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H</span></span>. As we prove further on, it could be
-    equivalently defined as <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span>. We prefer the former
-    definition as it is easier to manipulate using the <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> tactic. 
+    仿射顶谓词 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 可以定义为 <span class="inlinecode"><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">H</span>,</span> <span class="inlinecode"><span class='gray-font'>\</span>[<span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span>]</span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H</span></span>。正如后文将证明的，
+    它也可以等价地定义为 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span>。我们更偏爱前一种定义，因为用
+    <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 【策略|Tactic】操纵它更加容易。 
 </div>
 <div class="code">
 
@@ -502,12 +455,11 @@ Another useful fact about <span class="inlinecode"><span class="id" title="var">
 </div>
 
 <div class="doc">
-The following introduction lemma asserts that <span class="inlinecode">\<span class="id" title="var">GC</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span> holds when <span class="inlinecode"><span class="id" title="var">h</span></span>
-    satisfies <span class="inlinecode"><span class="id" title="var">heap_affine</span></span>. 
+下面的引入引理断言：当 <span class="inlinecode"><span class="id" title="var">h</span></span> 满足 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 时，<span class="inlinecode">\<span class="id" title="var">GC</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span> 成立。 
 <div class="paragraph"> </div>
 
 <a id="lab395"></a><h4 class="section">练习： 2 stars，标准，特别有用 (triple_frame)</h4>
- Prove that the affine heap predicate holds of any affine heap. 
+ 证明仿射顶堆谓词对任意仿射堆成立。 
 </div>
 <div class="code">
 
@@ -521,11 +473,11 @@ The following introduction lemma asserts that <span class="inlinecode">\<span cl
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- The elimination lemma asserts the converse. 
+ 消去引理断言其逆命题。 
 <div class="paragraph"> </div>
 
 <a id="lab396"></a><h4 class="section">练习： 2 stars，标准，可选 (hgc_inv)</h4>
- Prove the elimination lemma for <span class="inlinecode">\<span class="id" title="var">GC</span></span> expressed using <span class="inlinecode"><span class="id" title="var">heap_affine</span></span>. 
+ 证明以 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 表述的 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 消去引理。 
 </div>
 <div class="code">
 
@@ -539,8 +491,7 @@ The following introduction lemma asserts that <span class="inlinecode">\<span cl
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- Together, the introduction and the elimination rule justify the fact that
-    <span class="inlinecode"><span class="id" title="var">hgc</span></span> could equivalently have been defined as <span class="inlinecode"><span class="id" title="var">heap_affine</span></span>. 
+ 引入规则与消去规则合在一起，说明 <span class="inlinecode"><span class="id" title="var">hgc</span></span> 本可以等价地定义为 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span>。 
 </div>
 <div class="code">
 
@@ -554,13 +505,12 @@ The following introduction lemma asserts that <span class="inlinecode">\<span cl
 </div>
 
 <div class="doc">
-<a id="lab397"></a><h3 class="section">Properties of the Affine-Top Predicate</h3>
+<a id="lab397"></a><h3 class="section">仿射顶谓词的性质</h3>
 
 <div class="paragraph"> </div>
 
- One fundamental property of <span class="inlinecode">\<span class="id" title="var">GC</span></span> that is useful in the soundness proofs is
-    that the conjunction of two occurences of <span class="inlinecode">\<span class="id" title="var">GC</span></span> may be merged into a single
-    <span class="inlinecode">\<span class="id" title="var">GC</span></span>. 
+ <span class="inlinecode">\<span class="id" title="var">GC</span></span> 有一条在【可靠性|Soundness】证明中十分有用的基本性质：两个 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的合取
+    可以合并为单个 <span class="inlinecode">\<span class="id" title="var">GC</span></span>。 
 </div>
 <div class="code">
 
@@ -574,8 +524,7 @@ The following introduction lemma asserts that <span class="inlinecode">\<span cl
 </div>
 
 <div class="doc">
-Another useful property is that the heap predicate <span class="inlinecode">\<span class="id" title="var">GC</span></span> itself satisifes
-    <span class="inlinecode"><span class="id" title="var">haffine</span></span>. 
+另一条有用性质是，堆谓词 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 本身满足 <span class="inlinecode"><span class="id" title="var">haffine</span></span>。 
 </div>
 <div class="code">
 
@@ -587,9 +536,8 @@ Another useful property is that the heap predicate <span class="inlinecode">\<sp
 </div>
 
 <div class="doc">
-The process of exploiting <span class="inlinecode">\<span class="id" title="var">GC</span></span> to "absorb" affine heap predicates is
-    captured by the following lemma, which asserts that a heap predicate <span class="inlinecode"><span class="id" title="var">H</span></span>
-    entails <span class="inlinecode">\<span class="id" title="var">GC</span></span> whenever <span class="inlinecode"><span class="id" title="var">H</span></span> is affine. 
+利用 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 来「吸收」仿射堆谓词的过程由下述引理刻画：每当堆谓词 <span class="inlinecode"><span class="id" title="var">H</span></span> 为仿射时，
+    <span class="inlinecode"><span class="id" title="var">H</span></span> 蕴含 <span class="inlinecode">\<span class="id" title="var">GC</span></span>。 
 </div>
 <div class="code">
 
@@ -600,8 +548,7 @@ The process of exploiting <span class="inlinecode">\<span class="id" title="var"
 </div>
 
 <div class="doc">
-In particular, the empty heap predicate <span class="inlinecode"><span class='gray-font'>\</span>[]</span> entails <span class="inlinecode">\<span class="id" title="var">GC</span></span>, because the
-    empty heap predicate is affine (lemma <span class="inlinecode"><span class="id" title="var">haffine_hempty</span></span>). 
+特别地，空堆谓词 <span class="inlinecode"><span class='gray-font'>\</span>[]</span> 蕴含 <span class="inlinecode">\<span class="id" title="var">GC</span></span>，因为空堆谓词是仿射的（引理 <span class="inlinecode"><span class="id" title="var">haffine_hempty</span></span>）。 
 </div>
 <div class="code">
 
@@ -612,7 +559,7 @@ In particular, the empty heap predicate <span class="inlinecode"><span class='gr
 
 <div class="doc">
 <a id="lab398"></a><h4 class="section">练习： 3 stars，标准，特别有用 (himpl_hgc_absorb)</h4>
- Show that <span class="inlinecode">\<span class="id" title="var">GC</span></span> <span class="inlinecode">*</span> <span class="inlinecode"><span class="id" title="var">H</span></span> entails <span class="inlinecode">\<span class="id" title="var">GC</span></span> for any <span class="inlinecode"><span class="id" title="var">H</span></span> satisfying <span class="inlinecode"><span class="id" title="var">haffine</span></span>. 
+ 证明对任意满足 <span class="inlinecode"><span class="id" title="var">haffine</span></span> 的 <span class="inlinecode"><span class="id" title="var">H</span></span>，<span class="inlinecode">\<span class="id" title="var">GC</span></span> <span class="inlinecode">*</span> <span class="inlinecode"><span class="id" title="var">H</span></span> 蕴含 <span class="inlinecode">\<span class="id" title="var">GC</span></span>。 
 </div>
 <div class="code">
 
@@ -626,8 +573,7 @@ In particular, the empty heap predicate <span class="inlinecode"><span class='gr
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- Using the predicate <span class="inlinecode">\<span class="id" title="var">GC</span></span>, we can reformulate the constrained discard rule
-    <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span> as follows. 
+ 借助谓词 <span class="inlinecode">\<span class="id" title="var">GC</span></span>，我们可以将受限的丢弃规则 <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span> 重新表述如下。 
 </div>
 <div class="code">
 
@@ -637,20 +583,18 @@ In particular, the empty heap predicate <span class="inlinecode"><span class='gr
 </div>
 
 <div class="doc">
-This rule is more concise than <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span>. Moreover, the piece of
-    heap being discarded, previously described by <span class="inlinecode"><span class="id" title="var">H'</span></span>, no longer needs to be
-    provided up front, at the moment of applying the rule. Instead, it can be
-    provided further on in the reasoning, by exploiting <span class="inlinecode"><span class="id" title="var">himpl_hgc_r</span></span> to prove
-    an entailment of the form <span class="inlinecode"><span class="id" title="var">H'</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span>. 
+该规则比 <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span> 更为简洁。此外，此前用 <span class="inlinecode"><span class="id" title="var">H'</span></span> 描述的待丢弃堆片不再
+    需要在应用规则时预先给出，而是可以在后续推理中，通过利用 <span class="inlinecode"><span class="id" title="var">himpl_hgc_r</span></span> 证明形如
+    <span class="inlinecode"><span class="id" title="var">H'</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的蕴含式来确定。 
 </div>
 
 <div class="doc">
-<a id="lab399"></a><h2 class="section">Example Instantiations of <span class="inlinecode"><span class="id" title="var">heap_affine</span></span></h2>
+<a id="lab399"></a><h2 class="section"><span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 的实例化示例</h2>
 
 </div>
 
 <div class="doc">
-<a id="lab400"></a><h3 class="section">Instantiation of <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> for a Fully Affine Logic</h3>
+<a id="lab400"></a><h3 class="section">完全仿射逻辑的 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 实例化</h3>
 
 </div>
 <div class="code">
@@ -659,8 +603,7 @@ This rule is more concise than <span class="inlinecode"><span class="id" title="
 </div>
 
 <div class="doc">
-To set up a fully affine logic, we consider a definition of <span class="inlinecode"><span class="id" title="var">heap_affine</span></span>
-    that holds of any heap. 
+为了建立一种完全仿射逻辑，我们考虑一种对任意堆都成立的 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 定义。 
 </div>
 <div class="code">
 
@@ -669,8 +612,7 @@ To set up a fully affine logic, we consider a definition of <span class="inlinec
 </div>
 
 <div class="doc">
-It is trivial to check that <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> satisfies the required
-    distribution properties on the empty heap and the union of heaps. 
+很容易验证 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 满足空堆与堆并集所需的分配性质。 
 </div>
 <div class="code">
 
@@ -686,7 +628,7 @@ It is trivial to check that <span class="inlinecode"><span class="id" title="var
 </div>
 
 <div class="doc">
-With that instantiation, <span class="inlinecode"><span class="id" title="var">haffine</span></span> holds of any heap predicate. 
+在该实例化下，<span class="inlinecode"><span class="id" title="var">haffine</span></span> 对任意堆谓词成立。 
 </div>
 <div class="code">
 
@@ -700,8 +642,8 @@ With that instantiation, <span class="inlinecode"><span class="id" title="var">h
 </div>
 
 <div class="doc">
-Moreover, the affine top predicate <span class="inlinecode">\<span class="id" title="var">GC</span></span> is equivalent to the top predicate
-    <span class="inlinecode"><span class="id" title="var">htop</span></span>, defined as <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">True</span></span> or equivalently as <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">H</span>,</span> <span class="inlinecode"><span class="id" title="var">H</span></span>. 
+此外，仿射顶谓词 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 等价于顶谓词 <span class="inlinecode"><span class="id" title="var">htop</span></span>，后者定义为 <span class="inlinecode"><span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">h</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">True</span></span>，或等价地
+    定义为 <span class="inlinecode"><span class='gray-font'>\</span><span class="id" title="tactic">∃</span></span> <span class="inlinecode"><span class="id" title="var">H</span>,</span> <span class="inlinecode"><span class="id" title="var">H</span></span>。 
 </div>
 <div class="code">
 
@@ -717,7 +659,7 @@ Moreover, the affine top predicate <span class="inlinecode">\<span class="id" ti
 </div>
 
 <div class="doc">
-<a id="lab401"></a><h3 class="section">Instantiation of <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> for a Fully Linear Logic</h3>
+<a id="lab401"></a><h3 class="section">完全线性逻辑的 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 实例化</h3>
 
 </div>
 <div class="code">
@@ -726,8 +668,7 @@ Moreover, the affine top predicate <span class="inlinecode">\<span class="id" ti
 </div>
 
 <div class="doc">
-To set up a fully affine logic, we consider a definition of <span class="inlinecode"><span class="id" title="var">heap_affine</span></span>
-    that holds only of empty heaps. 
+为了建立一种完全线性逻辑，我们考虑一种仅对空堆成立的 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 定义。 
 </div>
 <div class="code">
 
@@ -736,8 +677,7 @@ To set up a fully affine logic, we consider a definition of <span class="inlinec
 </div>
 
 <div class="doc">
-Again, it is not hard to check that <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> satisfies the required
-    distributivity properties. 
+同样，不难验证 <span class="inlinecode"><span class="id" title="var">heap_affine</span></span> 满足所需的分配性质。 
 </div>
 <div class="code">
 
@@ -756,9 +696,8 @@ Again, it is not hard to check that <span class="inlinecode"><span class="id" ti
 </div>
 
 <div class="doc">
-With that instantiation, the predicate <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> is equivalent to
-    <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class='gray-font'>\</span>[]</span>, that is, it characterizes heap predicates that hold of the
-    empty heap. 
+在该实例化下，谓词 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 等价于 <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class='gray-font'>\</span>[]</span>，即它刻画了仅对空堆成立的
+    堆谓词。 
 </div>
 <div class="code">
 
@@ -774,8 +713,7 @@ With that instantiation, the predicate <span class="inlinecode"><span class="id"
 </div>
 
 <div class="doc">
-Moreover, the affine top predicate <span class="inlinecode">\<span class="id" title="var">GC</span></span> is equivalent to the empty heap
-    predicate <span class="inlinecode"><span class="id" title="var">hempty</span></span>. 
+此外，仿射顶谓词 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 等价于空堆谓词 <span class="inlinecode"><span class="id" title="var">hempty</span></span>。 
 </div>
 <div class="code">
 
@@ -789,12 +727,12 @@ Moreover, the affine top predicate <span class="inlinecode">\<span class="id" ti
 </div>
 
 <div class="doc">
-<a id="lab402"></a><h2 class="section">Definition of a Partially Affine Separation Logic</h2>
+<a id="lab402"></a><h2 class="section">部分仿射分离逻辑的定义</h2>
 
 </div>
 
 <div class="doc">
-<a id="lab403"></a><h3 class="section">Refined Definition of Triples</h3>
+<a id="lab403"></a><h3 class="section">精化后的三元组定义</h3>
 
 </div>
 <div class="code">
@@ -803,16 +741,14 @@ Moreover, the affine top predicate <span class="inlinecode">\<span class="id" ti
 </div>
 
 <div class="doc">
-We now explain how to refine the notion of Separation Logic triple so as to
-    accomodate the discard rule. Recall the previous definition of triples,
-    capturing a linear logic.
+现在我们说明如何精化分离逻辑三元组的概念，以容纳丢弃规则。回顾此前刻画线性逻辑的
+    三元组定义：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <span class="id" title="var">triple</span> (<span class="id" title="var">t</span>:<span class="id" title="var">trm</span>) (<span class="id" title="var">H</span>:<span class="id" title="var">hprop</span>) (<span class="id" title="var">Q</span>:<span class="id" title="var">val</span>→<span class="id" title="var">hprop</span>) : <span class="id" title="keyword">Prop</span> :=<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <span class="id" title="var">s</span>, <span class="id" title="var">H</span> <span class="id" title="var">s</span> → <span class="id" title="tactic">eval</span> <span class="id" title="var">s</span> <span class="id" title="var">t</span> <span class="id" title="var">Q</span>.
-</span>    The new discard rule <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span> asserts that postconditions may be
-    freely extended with the <span class="inlinecode">\<span class="id" title="var">GC</span></span> predicate. To support this rule, it suffices
-    to modify the definition of <span class="inlinecode"><span class="id" title="var">triple</span></span> to include the predicate <span class="inlinecode">\<span class="id" title="var">GC</span></span> in the
-    postcondition of the underlying Hoare triple, as follows. 
+</span>    新的丢弃规则 <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span> 断言后置条件可以用 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 谓词自由扩展。为了支持
+    这条规则，只需修改 <span class="inlinecode"><span class="id" title="var">triple</span></span> 的定义，在底层【霍尔三元组|Hoare Triple】的后置条件中
+    加入 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 谓词，如下所示。 
 </div>
 <div class="code">
 
@@ -821,32 +757,29 @@ We now explain how to refine the notion of Separation Logic triple so as to
 </div>
 
 <div class="doc">
-Next, for the updated definition of <span class="inlinecode"><span class="id" title="var">triple</span></span> using <span class="inlinecode">\<span class="id" title="var">GC</span></span>, we establish:
+接下来，对于使用 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 更新后的 <span class="inlinecode"><span class="id" title="var">triple</span></span> 定义，我们将确立：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> that all the existing reasoning rules of Separation Logic remain sound,
-      and
+<li> 分离逻辑所有既有的推理规则仍然可靠；
 
 </li>
-<li> that the new discard rules <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span>, <span class="inlinecode"><span class="id" title="var">triple_haffine_hpost</span></span>, and
-      <span class="inlinecode"><span class="id" title="var">triple_haffine_hpre</span></span> are provable. 
+<li> 新的丢弃规则 <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span>、<span class="inlinecode"><span class="id" title="var">triple_haffine_hpost</span></span> 与
+      <span class="inlinecode"><span class="id" title="var">triple_haffine_hpre</span></span> 均可证明。 
 
 </li>
 </ul>
 </div>
 
 <div class="doc">
-<a id="lab404"></a><h3 class="section">Soundness of the Existing Rules</h3>
+<a id="lab404"></a><h3 class="section">既有规则的可靠性</h3>
 
 <div class="paragraph"> </div>
 
- Let us update the soundness proof of the rules of Separation Logic to
-    account for the addition of <span class="inlinecode">\<span class="id" title="var">GC</span></span> in the definition of <span class="inlinecode"><span class="id" title="var">triples</span></span>. All the
-    rules are proved using exactly the same proof scripts as before, with
-    <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> possibly performing extra work for cancelling out occurrences of
-    <span class="inlinecode">\<span class="id" title="var">GC</span></span> on both sides of an entailment. 
+ 让我们更新分离逻辑规则的可靠性证明，以适应 <span class="inlinecode"><span class="id" title="var">triple</span></span> 定义中新加入的 <span class="inlinecode">\<span class="id" title="var">GC</span></span>。所有
+    规则都使用与之前完全相同的证明脚本即可得证，只是 <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 可能会做一些额外工作，
+    以消去蕴含式两侧出现的 <span class="inlinecode">\<span class="id" title="var">GC</span></span>。 
 </div>
 <div class="code">
 
@@ -880,8 +813,7 @@ Next, for the updated definition of <span class="inlinecode"><span class="id" ti
 </div>
 
 <div class="doc">
-We also need to update the reasoning rules for terms. We present one
-    representative example: the proof rule for sequences. 
+我们还需要更新针对项的推理规则。这里给出一个代表性示例：顺序执行的证明规则。 
 </div>
 <div class="code">
 
@@ -893,8 +825,7 @@ We also need to update the reasoning rules for terms. We present one
 </div>
 
 <div class="doc">
-The proof is structured like in lemma <span class="inlinecode"><span class="id" title="var">triple_seq</span></span> from chapter
-    <a href="Rules.html"><span class="inlineref">Rules</span></a>. 
+证明结构与 <a href="Rules.html"><span class="inlineref">Rules</span></a> 一章中的引理 <span class="inlinecode"><span class="id" title="var">triple_seq</span></span> 相同。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="tactic">unfold</span> <a class="idref" href="Affine.html#NewTriples.triple"><span class="id" title="definition">triple</span></a>. <span class="id" title="var">introv</span> <span class="id" title="var">M<sub>1</sub></span> <span class="id" title="var">M<sub>2</sub></span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">s</span> <span class="id" title="var">Hs</span>. <span class="id" title="var">applys</span> <a class="idref" href="LibSepReference.html#eval_seq"><span class="id" title="constructor">eval_seq</span></a>.<br/>
@@ -904,9 +835,8 @@ The proof is structured like in lemma <span class="inlinecode"><span class="id" 
 </div>
 
 <div class="doc">
-The main difference is the need to to invoke the lemma <span class="inlinecode"><span class="id" title="var">hstar_hgc_hgc</span></span> for
-    merging the left-over that originates from <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> with the <span class="inlinecode">\<span class="id" title="var">GC</span></span> that
-    originates from <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> into a single <span class="inlinecode">\<span class="id" title="var">GC</span></span>. 
+主要区别在于需要调用引理 <span class="inlinecode"><span class="id" title="var">hstar_hgc_hgc</span></span>，将源自 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 的残留部分与源自 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 的
+    <span class="inlinecode">\<span class="id" title="var">GC</span></span> 合并为单个 <span class="inlinecode">\<span class="id" title="var">GC</span></span>。 
 </div>
 <div class="code">
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">asserts</span> <span class="id" title="var">R</span>: (<a class="idref" href="LibSepReference.html#c7ebd77e939e3f02c508e57b470dc021"><span class="id" title="notation">(</span></a><span class="id" title="notation">=</span> <span class="id" title="var">h<sub>2</sub></span><a class="idref" href="LibSepReference.html#c7ebd77e939e3f02c508e57b470dc021"><span class="id" title="notation">)</span></a> <a class="idref" href="LibSepReference.html#c7ebd77e939e3f02c508e57b470dc021"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="Affine.html#60de723b3758066ad921153335e0c677"><span class="id" title="notation">\</span></a><a class="idref" href="Affine.html#60de723b3758066ad921153335e0c677"><span class="id" title="notation">GC</span></a>). { <span class="id" title="tactic">intros</span> ? →. <span class="id" title="tactic">auto</span>. } <span class="id" title="var">xchange</span> (<span class="id" title="definition">rm</span> <span class="id" title="var">R</span>).<br/>
@@ -915,18 +845,16 @@ The main difference is the need to to invoke the lemma <span class="inlinecode">
 </div>
 
 <div class="doc">
-<a id="lab405"></a><h3 class="section">Soundness of the Discard Rules</h3>
+<a id="lab405"></a><h3 class="section">丢弃规则的可靠性</h3>
 
 <div class="paragraph"> </div>
 
- Let us first establish the soundness of the discard rule <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span>.
-    
+ 首先我们确立丢弃规则 <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span> 的可靠性。 
 <div class="paragraph"> </div>
 
 <a id="lab406"></a><h4 class="section">练习： 3 stars，标准，特别有用 (triple_hgc_post)</h4>
- Prove <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> with respect to the refined definition of <span class="inlinecode"><span class="id" title="var">triple</span></span>
-    that includes <span class="inlinecode">\<span class="id" title="var">GC</span></span> in the postcondition. Hint: exploit <span class="inlinecode"><span class="id" title="var">hstar_hgc_hgc</span></span>,
-    with help from the tactics <span class="inlinecode"><span class="id" title="var">xchange</span></span> and <span class="inlinecode"><span class="id" title="var">xsimpl</span></span>. 
+ 针对在后置条件中包含 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的精化 <span class="inlinecode"><span class="id" title="var">triple</span></span> 定义，证明 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span>。
+    提示：借助 <span class="inlinecode"><span class="id" title="var">xchange</span></span> 与 <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 策略，利用 <span class="inlinecode"><span class="id" title="var">hstar_hgc_hgc</span></span>。 
 </div>
 <div class="code">
 
@@ -941,8 +869,8 @@ The main difference is the need to to invoke the lemma <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab407"></a><h4 class="section">练习： 1 star，标准，特别有用 (triple_haffine_post)</h4>
- Prove that <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span> is derivable from <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span>. Hint:
-    use the property <span class="inlinecode"><span class="id" title="var">himpl_hgc_r</span></span>, which asserts <span class="inlinecode"><span class="id" title="var">H'</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span>. 
+ 证明 <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span> 可由 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> 推导得出。提示：使用断言
+    <span class="inlinecode"><span class="id" title="var">H'</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的性质 <span class="inlinecode"><span class="id" title="var">himpl_hgc_r</span></span>。 
 </div>
 <div class="code">
 
@@ -958,8 +886,7 @@ The main difference is the need to to invoke the lemma <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab408"></a><h4 class="section">练习： 1 star，标准，可选 (triple_hgc_post_from_triple_haffine_post)</h4>
- Conversely, prove that <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> is derivable from
-    <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span>. 
+ 反之，证明 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> 可由 <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span> 推导得出。 
 </div>
 <div class="code">
 
@@ -974,9 +901,8 @@ The main difference is the need to to invoke the lemma <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab409"></a><h4 class="section">练习： 1 star，标准，可选 (triple_haffine_pre)</h4>
- Prove that <span class="inlinecode"><span class="id" title="var">triple_haffine_pre</span></span> is derivable from <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span>. Hint:
-    exploit the frame rule, and leverage <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> either directly or by
-    invoking its corollary <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span>. 
+ 证明 <span class="inlinecode"><span class="id" title="var">triple_haffine_pre</span></span> 可由 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> 推导得出。提示：利用框架规则，
+    并直接使用 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> 或调用其推论 <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span>。 
 </div>
 <div class="code">
 
@@ -990,14 +916,13 @@ The main difference is the need to to invoke the lemma <span class="inlinecode">
 
 
 <div class="doc">
-<a id="lab410"></a><h3 class="section">Combined Structural Rules</h3>
+<a id="lab410"></a><h3 class="section">组合结构规则</h3>
 
 <div class="paragraph"> </div>
 
 <a id="lab411"></a><h4 class="section">练习： 2 stars，标准，可选 (triple_conseq_frame_hgc)</h4>
- Prove the combined structural rule <span class="inlinecode"><span class="id" title="var">triple_conseq_frame_hgc</span></span>, which extends
-    <span class="inlinecode"><span class="id" title="var">triple_conseq_frame</span></span> with the discard rule, replacing <span class="inlinecode"><span class="id" title="var">Q<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> <span class="inlinecode">===&gt;</span> <span class="inlinecode"><span class="id" title="var">Q</span></span>
-    with <span class="inlinecode"><span class="id" title="var">Q<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> <span class="inlinecode">===&gt;</span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span>. 
+ 证明组合【结构规则|Structural Rules】 <span class="inlinecode"><span class="id" title="var">triple_conseq_frame_hgc</span></span>，它用丢弃规则扩展了
+    <span class="inlinecode"><span class="id" title="var">triple_conseq_frame</span></span>，将 <span class="inlinecode"><span class="id" title="var">Q<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> <span class="inlinecode">===&gt;</span> <span class="inlinecode"><span class="id" title="var">Q</span></span> 替换为 <span class="inlinecode"><span class="id" title="var">Q<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> <span class="inlinecode">===&gt;</span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span>。 
 </div>
 <div class="code">
 
@@ -1014,9 +939,8 @@ The main difference is the need to to invoke the lemma <span class="inlinecode">
 <div class="paragraph"> </div>
 
 <a id="lab412"></a><h4 class="section">练习： 1 star，标准，可选 (triple_ramified_frame_hgc)</h4>
- Prove the following generalization of the ramified frame rule that includes
-    the discard rule. Hint: take inspiration from the proof of
-    <span class="inlinecode"><span class="id" title="var">triple_ramified_frame</span></span> presented in the chapter <a href="Wand.html"><span class="inlineref">Wand</span></a>. 
+ 证明下面这条包含丢弃规则的【分支框架规则|Ramified Frame Rule】泛化版本。
+    提示：参考 <a href="Wand.html"><span class="inlineref">Wand</span></a> 一章中 <span class="inlinecode"><span class="id" title="var">triple_ramified_frame</span></span> 的证明。 
 </div>
 <div class="code">
 
@@ -1030,22 +954,22 @@ The main difference is the need to to invoke the lemma <span class="inlinecode">
 
 
 <div class="doc">
-<a id="lab413"></a><h1 class="section">More Details</h1>
+<a id="lab413"></a><h1 class="section">更多细节</h1>
 
 </div>
 
 <div class="doc">
-<a id="lab414"></a><h2 class="section">Discard Rules in WP Style</h2>
+<a id="lab414"></a><h2 class="section">最弱前置条件风格的丢弃规则</h2>
 
 </div>
 
 <div class="doc">
-<a id="lab415"></a><h3 class="section">Definition of WP for a Partially Affine Separation Logic</h3>
+<a id="lab415"></a><h3 class="section">部分仿射分离逻辑的最弱前置条件定义</h3>
 
 <div class="paragraph"> </div>
 
- In chapter <a href="WPsem.html"><span class="inlineref">WPsem</span></a>, we defined <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> as <span class="inlinecode"><span class="id" title="tactic">eval</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span>. To account
-    for affine heaps, we refine the definition to <span class="inlinecode"><span class="id" title="tactic">eval</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">(<span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode">\<span class="id" title="var">GC</span>)</span>. 
+ 在 <a href="WPsem.html"><span class="inlineref">WPsem</span></a> 一章中，我们将 <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> 定义为 <span class="inlinecode"><span class="id" title="tactic">eval</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span>。为了适应仿射堆，
+    我们将其精化为 <span class="inlinecode"><span class="id" title="tactic">eval</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">(<span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode">\<span class="id" title="var">GC</span>)</span>。 
 </div>
 <div class="code">
 
@@ -1054,9 +978,8 @@ The main difference is the need to to invoke the lemma <span class="inlinecode">
 </div>
 
 <div class="doc">
-The characteristic equivalence of <span class="inlinecode"><span class="id" title="var">wp</span></span> remains valid, with respect to the
-    definition of <span class="inlinecode"><span class="id" title="var">wp</span></span> extended with <span class="inlinecode">\<span class="id" title="var">GC</span></span> and the definition of <span class="inlinecode"><span class="id" title="var">triple</span></span>
-    extended with <span class="inlinecode">\<span class="id" title="var">GC</span></span>. 
+相对于扩展了 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的 <span class="inlinecode"><span class="id" title="var">wp</span></span> 定义与扩展了 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的 <span class="inlinecode"><span class="id" title="var">triple</span></span> 定义，<span class="inlinecode"><span class="id" title="var">wp</span></span> 的特征等价性
+    依然成立。 
 </div>
 <div class="code">
 
@@ -1066,7 +989,7 @@ The characteristic equivalence of <span class="inlinecode"><span class="id" titl
 </div>
 
 <div class="doc">
-The structural reasoning rules also remain valid. 
+结构推理规则同样依然成立。 
 </div>
 <div class="code">
 
@@ -1088,8 +1011,8 @@ The structural reasoning rules also remain valid.
 </div>
 
 <div class="doc">
-In weakest precondition style, the discard rule <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> translates
-    into the entailment <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">(<span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode">\<span class="id" title="var">GC</span>)</span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span>. 
+在【最弱前置条件|Weakest Precondition】风格下，丢弃规则 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> 转化为
+    蕴含式 <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">(<span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode">\<span class="id" title="var">GC</span>)</span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span>。 
 <div class="paragraph"> </div>
 
 <a id="lab416"></a><h4 class="section">练习： 1 star，标准，可选 (wp_hgc_post)</h4>
@@ -1105,14 +1028,12 @@ In weakest precondition style, the discard rule <span class="inlinecode"><span c
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- The wp-style presentation of the rule <span class="inlinecode"><span class="id" title="var">triple_hgc_pre</span></span> is captured by the
-    lemma <span class="inlinecode"><span class="id" title="var">wp_haffine_pre</span></span> shown below. 
+ 规则 <span class="inlinecode"><span class="id" title="var">triple_hgc_pre</span></span> 的 wp 风格表述由下面的引理 <span class="inlinecode"><span class="id" title="var">wp_haffine_pre</span></span> 刻画。 
 <div class="paragraph"> </div>
 
 <a id="lab417"></a><h4 class="section">练习： 3 stars，标准，可选 (wp_haffine_pre)</h4>
- Prove <span class="inlinecode"><span class="id" title="var">wp_haffine_pre</span></span>. Hint: one possibility is to use <span class="inlinecode"><span class="id" title="var">eval_conseq</span></span> and
-    <span class="inlinecode"><span class="id" title="var">wp_frame</span></span>, as well as <span class="inlinecode"><span class="id" title="var">himpl_hgc_r</span></span> and <span class="inlinecode"><span class="id" title="var">hstar_hgc_hgc</span></span>. Another
-    possibility is to refine the proof of <span class="inlinecode"><span class="id" title="var">wp_frame</span></span>. 
+ 证明 <span class="inlinecode"><span class="id" title="var">wp_haffine_pre</span></span>。提示：一种方式是使用 <span class="inlinecode"><span class="id" title="var">eval_conseq</span></span>、<span class="inlinecode"><span class="id" title="var">wp_frame</span></span> 以及
+    <span class="inlinecode"><span class="id" title="var">himpl_hgc_r</span></span> 与 <span class="inlinecode"><span class="id" title="var">hstar_hgc_hgc</span></span>；另一种方式是精化 <span class="inlinecode"><span class="id" title="var">wp_frame</span></span> 的证明。 
 </div>
 <div class="code">
 
@@ -1126,13 +1047,12 @@ In weakest precondition style, the discard rule <span class="inlinecode"><span c
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- The revised presentation of the wp-style ramified frame rule includes an
-    extra <span class="inlinecode">\<span class="id" title="var">GC</span></span> predicate. This rule captures at once all the structural
-    properties of Separation Logic, including the discard rule. 
+ wp 风格分支框架规则的修订版包含了一个额外的 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 谓词。这条规则一次性刻画了分离
+    逻辑的所有结构性质，包括丢弃规则。 
 <div class="paragraph"> </div>
 
 <a id="lab418"></a><h4 class="section">练习： 3 stars，标准，可选 (wp_haffine_pre)</h4>
- Prove <span class="inlinecode"><span class="id" title="var">wp_ramified</span></span> with support for <span class="inlinecode">\<span class="id" title="var">GC</span></span>. 
+ 证明支持 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的 <span class="inlinecode"><span class="id" title="var">wp_ramified</span></span>。 
 </div>
 <div class="code">
 
@@ -1144,52 +1064,42 @@ In weakest precondition style, the discard rule <span class="inlinecode"><span c
 
 
 <div class="doc">
-<a id="lab419"></a><h3 class="section">Exploiting the Discard Rule in Proofs</h3>
+<a id="lab419"></a><h3 class="section">在证明中运用丢弃规则</h3>
 
 <div class="paragraph"> </div>
 
- In a practical verification proof, there are two useful ways to discard heap
-    predicates that are no longer needed:
+ 在实际的验证证明中，有两种有用的方式可以丢弃不再需要的堆谓词：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> by invoking <span class="inlinecode"><span class="id" title="var">triple_haffine_pre</span></span> to remove a specific
-      predicate from the current state, i.e., the precondition; or
+<li> 调用 <span class="inlinecode"><span class="id" title="var">triple_haffine_pre</span></span> 从当前状态（即前置条件）中移除特定谓词；或
 
 </li>
-<li> by invoking <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span> to add a <span class="inlinecode">\<span class="id" title="var">GC</span></span> into the
-      current postcondition and allow subsequent removal of any
-      predicate that may be left-over in the final entailment
-      justifying that the final state satisfies the postcondition.
+<li> 调用 <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span> 在当前后置条件中加入一个 <span class="inlinecode">\<span class="id" title="var">GC</span></span>，从而允许在最终用于
+      证明终态满足后置条件的蕴含式中，移除任何可能残留的谓词。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    Eager removal of predicates from the current state is never necessary: one
-    can always be lazy and postpone the application of the discard rule until
-    the last step of reasoning.
+    及早从当前状态移除谓词从来都不是必需的：人们总是可以采取惰性方式，将丢弃规则的
+    应用推迟到推理的最后一步。
 
 <div class="paragraph"> </div>
 
-    It is cumbersome for the user to anticipate, right from the beginning of the
-    proof of a function, the need to discard heap predicates at the last line of
-    the function body. To ease the work of the user, it suffices to
-    systematically apply the rule <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span> as very first step of the
-    proof of every function. The effect is to extend the postcondition of the
-    function with a <span class="inlinecode">\<span class="id" title="var">GC</span></span> predicate. This predicate may be used to absorb any
-    garbage left-over at the end of the proof of the function body. If there is
-    no such garbage, the tactic <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> automatically discards the <span class="inlinecode">\<span class="id" title="var">GC</span></span>
-    predicate.
+    要求用户在开始证明一个函数之初就预见到函数体最后一行需要丢弃堆谓词，未免过于
+    繁琐。为了减轻用户的负担，只需在每个函数证明的最第一步系统地应用规则
+    <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span>。其效果是在函数的后置条件中扩展一个 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 谓词，用来吸收
+    函数体证明末尾可能残留的任何垃圾。若没有此类垃圾，<span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 策略会自动消去这个
+    <span class="inlinecode">\<span class="id" title="var">GC</span></span> 谓词。
 
 <div class="paragraph"> </div>
 
-    We implement this strategy by integrating the rule <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span> into
-    the tactic <span class="inlinecode"><span class="id" title="var">xwp</span></span>, which sets up the verification proof by computing the
-    characteristic formula. To that end, we generalize the lemma <span class="inlinecode"><span class="id" title="var">xwp_lemma</span></span>,
-    which the tactic <span class="inlinecode"><span class="id" title="var">xwp</span></span> applies. Its original statement is as follows. 
+    我们将规则 <span class="inlinecode"><span class="id" title="var">triple_htop_post</span></span> 集成到通过计算【特征公式|Characteristic Formula】
+    来建立验证证明的策略 <span class="inlinecode"><span class="id" title="var">xwp</span></span> 中，从而实现上述概略。为此，我们泛化 <span class="inlinecode"><span class="id" title="var">xwp</span></span> 所应用的
+    引理 <span class="inlinecode"><span class="id" title="var">xwp_lemma</span></span>，其原始陈述如下。 
 </div>
 <div class="code">
 
@@ -1200,8 +1110,7 @@ In weakest precondition style, the discard rule <span class="inlinecode"><span c
 </div>
 
 <div class="doc">
-Its generalized form extends the postcondition from <span class="inlinecode"><span class="id" title="var">Q</span></span> to <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span>, as
-    shown below. 
+其泛化形式将后置条件从 <span class="inlinecode"><span class="id" title="var">Q</span></span> 扩展为 <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode"><span class='gray-font'>\</span>*+</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span>，如下所示。 
 </div>
 <div class="code">
 
@@ -1213,8 +1122,7 @@ Its generalized form extends the postcondition from <span class="inlinecode"><sp
 </div>
 
 <div class="doc">
-We update the tactic <span class="inlinecode"><span class="id" title="var">xwp</span></span> to exploit the lemma <span class="inlinecode"><span class="id" title="var">xwp_lemma'</span></span> instead of
-    <span class="inlinecode"><span class="id" title="var">xwp_lemma</span></span>. 
+我们更新策略 <span class="inlinecode"><span class="id" title="var">xwp</span></span>，使其使用引理 <span class="inlinecode"><span class="id" title="var">xwp_lemma'</span></span> 而非 <span class="inlinecode"><span class="id" title="var">xwp_lemma</span></span>。 
 </div>
 <div class="code">
 
@@ -1224,13 +1132,12 @@ We update the tactic <span class="inlinecode"><span class="id" title="var">xwp</
 </div>
 
 <div class="doc">
-<a id="lab420"></a><h3 class="section">Example Proof in an Affine Separation Logic</h3>
+<a id="lab420"></a><h3 class="section">仿射分离逻辑中的证明示例</h3>
 
 <div class="paragraph"> </div>
 
- Using the updated version of <span class="inlinecode"><span class="id" title="var">xwp</span></span>, let us revisite the proof of our
-    motivating example <span class="inlinecode"><span class="id" title="var">succ_using_incr</span></span> in a fully affine logic where any
-    predicate can be discarded. 
+ 使用更新后的 <span class="inlinecode"><span class="id" title="var">xwp</span></span>，让我们在一个可以丢弃任意谓词的完全仿射逻辑中，重新审视动机
+    示例 <span class="inlinecode"><span class="id" title="var">succ_using_incr</span></span> 的证明。 
 </div>
 <div class="code">
 
@@ -1239,7 +1146,7 @@ We update the tactic <span class="inlinecode"><span class="id" title="var">xwp</
 </div>
 
 <div class="doc">
-Assume a fully affine logic. 
+假定处于完全仿射逻辑中。 
 </div>
 <div class="code">
 
@@ -1248,8 +1155,7 @@ Assume a fully affine logic.
 </div>
 
 <div class="doc">
-Observe, in the proof below, the <span class="inlinecode">\<span class="id" title="var">GC</span></span> introduced in the postcondition by
-    the call to <span class="inlinecode"><span class="id" title="var">xwp</span></span>. 
+观察下方证明中，调用 <span class="inlinecode"><span class="id" title="var">xwp</span></span> 在后置条件中引入的 <span class="inlinecode">\<span class="id" title="var">GC</span></span>。 
 </div>
 <div class="code">
 
@@ -1259,15 +1165,14 @@ Observe, in the proof below, the <span class="inlinecode">\<span class="id" titl
 &nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="keyword">fun</span> <a id="r:176" class="idref" href="#r:176"><span class="id" title="binder">r</span></a> ⇒ <a class="idref" href="LibSepReference.html#d090ebaffe5a082b6a27552ccf013e<sub>09</sub>"><span class="id" title="notation"><span class='gray-font'>\</span>[</span></a><a class="idref" href="Affine.html#r:176"><span class="id" title="variable">r</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Affine.html#n:175"><span class="id" title="variable">n</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.ZArith.BinInt.html#46584eddd5fdb16176a10a2843177d3a"><span class="id" title="notation">+</span></a>1<a class="idref" href="LibSepReference.html#d090ebaffe5a082b6a27552ccf013e<sub>09</sub>"><span class="id" title="notation">]</span></a>).<br/>
 <span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="var">xwp</span>. <span class="id" title="var">xapp</span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">r</span>. <span class="id" title="var">xapp</span>. <span class="id" title="var">xapp</span>. <span class="id" title="var">xsimpl</span>. { <span class="id" title="tactic">auto</span>. }<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;It&nbsp;remains&nbsp;to&nbsp;absorb&nbsp;the&nbsp;left-over&nbsp;reference&nbsp;into&nbsp;the&nbsp;<span class="inlinecode">\<span class="id" title="var">GC</span></span>&nbsp;predicate&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;只需将残留引用吸收进&nbsp;<span class="inlinecode">\<span class="id" title="var">GC</span></span>&nbsp;谓词中&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">applys</span> <a class="idref" href="Affine.html#himpl_hgc_r"><span class="id" title="lemma">himpl_hgc_r</span></a>. <span class="id" title="var">applys</span> <a class="idref" href="Affine.html#NewTriples.MotivatingExampleWithUpdatedXwp.haffine_hany"><span class="id" title="axiom">haffine_hany</span></a>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/>
 </div>
 
 <div class="doc">
-We will show further on how to automate the work from the last line of the
-    proof above, by setting up <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> to automatically resolve goals of the
-    form <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span>. 
+稍后我们将展示如何自动化上述证明最后一行的工作，即配置 <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 使其自动解决形如
+    <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的目标。 
 </div>
 <div class="code">
 
@@ -1275,18 +1180,16 @@ We will show further on how to automate the work from the last line of the
 </div>
 
 <div class="doc">
-<a id="lab421"></a><h2 class="section">Revised Definition of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span></h2>
+<a id="lab421"></a><h2 class="section"><span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的修订定义</h2>
 
 <div class="paragraph"> </div>
 
- Recall the definition <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>, which is key to implementing <span class="inlinecode"><span class="id" title="var">wpgen</span></span> and
-    the x-tactics.
+ 回顾 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的定义，它是实现 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 与 x 系列策略的关键：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <span class="id" title="var">mkstruct</span> (<span class="id" title="var">F</span>:<span class="id" title="var">formula</span>) : <span class="id" title="var">formula</span> :=<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">fun</span> <span class="id" title="var">Q</span> ⇒ <span class='gray-font'>\</span><span class="id" title="tactic">∃</span> <span class="id" title="var">Q'</span>, (<span class="id" title="var">F</span> <span class="id" title="var">Q'</span>) <span class='gray-font'>\</span>* (<span class="id" title="var">Q'</span> <span class='gray-font'>\</span><span class="nowrap">&minus;&minus;&lowast;</span> <span class="id" title="var">Q</span>).
-</span>    This definition can be generalized to handle not just the consequence and
-    frame rules, but also the discard rule. To that end, <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> is extended
-    with an additional <span class="inlinecode">\<span class="id" title="var">GC</span></span>, as follows. 
+</span>    这一定义可以进一步泛化，不仅处理后果规则与框架规则，也处理丢弃规则。为此，我们
+    在 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 中扩展一个额外的 <span class="inlinecode">\<span class="id" title="var">GC</span></span>，如下所示。 
 </div>
 <div class="code">
 
@@ -1295,9 +1198,8 @@ We will show further on how to automate the work from the last line of the
 </div>
 
 <div class="doc">
-Let us prove that this revised definition of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> does indeed satisfy
-    the <span class="inlinecode"><span class="id" title="var">wp</span></span>-style statement of the discard rule, which is stated in a way
-    similar to <span class="inlinecode"><span class="id" title="var">wp_hgc_post</span></span>. 
+下面证明这一修订后的 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 定义确实满足 <span class="inlinecode"><span class="id" title="var">wp</span></span> 风格的丢弃规则，其陈述形式与
+    <span class="inlinecode"><span class="id" title="var">wp_hgc_post</span></span> 类似。 
 </div>
 <div class="code">
 
@@ -1310,9 +1212,8 @@ Let us prove that this revised definition of <span class="inlinecode"><span clas
 </div>
 
 <div class="doc">
-Further, let us prove that the revised definition of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> still
-    satisfies the four originally required properties: erasure, consequence,
-    frame, and monoticity. 
+此外，我们来证明修订后的 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 定义依然满足原先所需的四条性质：擦除、后果、
+    框架与单调性。 
 </div>
 <div class="code">
 
@@ -1342,8 +1243,8 @@ Further, let us prove that the revised definition of <span class="inlinecode"><s
 
 <div class="doc">
 <a id="lab422"></a><h4 class="section">练习： 2 stars，标准，可选 (mkstruct_haffine_post)</h4>
- Prove the reformulation of <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span> adapted to <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>, for
-    discarding an affine piece of postcondition. 
+ 证明适用于 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的 <span class="inlinecode"><span class="id" title="var">triple_haffine_post</span></span> 改写版本，用于丢弃后置条件中的
+    仿射部分。 
 </div>
 <div class="code">
 
@@ -1358,8 +1259,8 @@ Further, let us prove that the revised definition of <span class="inlinecode"><s
 <div class="paragraph"> </div>
 
 <a id="lab423"></a><h4 class="section">练习： 2 stars，标准，可选 (mkstruct_haffine_pre)</h4>
- Prove the reformulation of <span class="inlinecode"><span class="id" title="var">triple_haffine_pre</span></span> adapted to <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>, for
-    discarding an affine piece of postcondition. 
+ 证明适用于 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的 <span class="inlinecode"><span class="id" title="var">triple_haffine_pre</span></span> 改写版本，用于丢弃前置条件中的
+    仿射部分。 
 </div>
 <div class="code">
 
@@ -1376,7 +1277,7 @@ Further, let us prove that the revised definition of <span class="inlinecode"><s
 </div>
 
 <div class="doc">
-<a id="lab424"></a><h2 class="section">The Tactic <span class="inlinecode"><span class="id" title="var">xaffine</span></span> and the Behavior of <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> on <span class="inlinecode">\<span class="id" title="var">GC</span></span></h2>
+<a id="lab424"></a><h2 class="section">策略 <span class="inlinecode"><span class="id" title="var">xaffine</span></span> 与 <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 在 <span class="inlinecode">\<span class="id" title="var">GC</span></span> 上的行为</h2>
 
 </div>
 <div class="code">
@@ -1385,11 +1286,9 @@ Further, let us prove that the revised definition of <span class="inlinecode"><s
 </div>
 
 <div class="doc">
-The tactic <span class="inlinecode"><span class="id" title="var">xaffine</span></span> applies to a goal of the form <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>. It
-    simplifies the goal using all the distributivity rules associated with
-    <span class="inlinecode"><span class="id" title="var">haffine</span></span>. Ultimately, it invokes <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="var">haffine</span></span>, which can leverage
-    knowledge specific to the definition of <span class="inlinecode"><span class="id" title="var">haffine</span></span> from the Separation Logic
-    setup at hand. 
+策略 <span class="inlinecode"><span class="id" title="var">xaffine</span></span> 作用于形如 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 的目标。它利用与 <span class="inlinecode"><span class="id" title="var">haffine</span></span> 相关的所有
+    分配规则来化简目标，最终调用 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="var">haffine</span></span>，从而可以借助当前分离逻辑配置
+    下针对 <span class="inlinecode"><span class="id" title="var">haffine</span></span> 定义的特定知识。 
 </div>
 <div class="code">
 
@@ -1410,29 +1309,27 @@ The tactic <span class="inlinecode"><span class="id" title="var">xaffine</span><
 &nbsp;&nbsp;<a class="idref" href="Affine.html#haffine"><span class="id" title="definition">haffine</span></a> <a class="idref" href="Affine.html#H<sub>1</sub>:200"><span class="id" title="variable">H<sub>1</sub></span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
 &nbsp;&nbsp;<a class="idref" href="Affine.html#haffine"><span class="id" title="definition">haffine</span></a> <a class="idref" href="Affine.html#H<sub>3</sub>:202"><span class="id" title="variable">H<sub>3</sub></span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
 &nbsp;&nbsp;<a class="idref" href="Affine.html#haffine"><span class="id" title="definition">haffine</span></a> (<a class="idref" href="Affine.html#H<sub>1</sub>:200"><span class="id" title="variable">H<sub>1</sub></span></a> <a class="idref" href="LibSepReference.html#6e7aeeae3643da4efcca62b993bbca40"><span class="id" title="notation"><span class='gray-font'>\</span>*</span></a> <a class="idref" href="Affine.html#H<sub>2</sub>:201"><span class="id" title="variable">H<sub>2</sub></span></a> <a class="idref" href="LibSepReference.html#6e7aeeae3643da4efcca62b993bbca40"><span class="id" title="notation"><span class='gray-font'>\</span>*</span></a> <a class="idref" href="Affine.html#H<sub>3</sub>:202"><span class="id" title="variable">H<sub>3</sub></span></a>).<br/>
-<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>. <span class="id" title="var">introv</span> <span class="id" title="var">K<sub>1</sub></span> <span class="id" title="var">KJ</span>. <span class="id" title="var">xaffine</span>. <span class="comment">(*&nbsp;remains&nbsp;<span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>&nbsp;*)</span> <span class="id" title="keyword">Abort</span>.<br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>. <span class="id" title="var">introv</span> <span class="id" title="var">K<sub>1</sub></span> <span class="id" title="var">KJ</span>. <span class="id" title="var">xaffine</span>. <span class="comment">(*&nbsp;剩余&nbsp;<span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>&nbsp;*)</span> <span class="id" title="keyword">Abort</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">End</span> <a class="idref" href="Affine.html#Xaffine"><span class="id" title="module">Xaffine</span></a>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Module</span> <a id="XsimplExtended" class="idref" href="#XsimplExtended"><span class="id" title="module">XsimplExtended</span></a>.<br/>
 <span class="id" title="keyword">Import</span> <a class="idref" href="LibSepReference.html#"><span class="id" title="module">LibSepReference</span></a>.<br/>
 </div>
 
 <div class="doc">
-The tactic <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> is extended with support for simplifying goals of the
-    form <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span> into <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>, using lemma <span class="inlinecode"><span class="id" title="var">himpl_hgc_r</span></span>. For example,
-    <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> can simplify the goal <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span> into just
-    <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>. 
+策略 <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 经过扩展，支持借助引理 <span class="inlinecode"><span class="id" title="var">himpl_hgc_r</span></span> 将形如 <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span> 的目标
+    化简为 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>。例如，<span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 可将目标 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode">\<span class="id" title="var">GC</span></span> 直接化简为
+    <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Lemma</span> <a id="XsimplExtended.xsimpl_xgc_demo" class="idref" href="#XsimplExtended.xsimpl_xgc_demo"><span class="id" title="lemma">xsimpl_xgc_demo</span></a> : <span class="id" title="keyword">∀</span> <a id="H<sub>1</sub>:203" class="idref" href="#H<sub>1</sub>:203"><span class="id" title="binder">H<sub>1</sub></span></a> <a id="H<sub>2</sub>:204" class="idref" href="#H<sub>2</sub>:204"><span class="id" title="binder">H<sub>2</sub></span></a>,<br/>
 &nbsp;&nbsp;<a class="idref" href="Affine.html#H<sub>1</sub>:203"><span class="id" title="variable">H<sub>1</sub></span></a> <a class="idref" href="LibSepReference.html#6e7aeeae3643da4efcca62b993bbca40"><span class="id" title="notation"><span class='gray-font'>\</span>*</span></a> <a class="idref" href="Affine.html#H<sub>2</sub>:204"><span class="id" title="variable">H<sub>2</sub></span></a> <a class="idref" href="LibSepReference.html#c7ebd77e939e3f02c508e57b470dc021"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="Affine.html#H<sub>2</sub>:204"><span class="id" title="variable">H<sub>2</sub></span></a> <a class="idref" href="LibSepReference.html#6e7aeeae3643da4efcca62b993bbca40"><span class="id" title="notation"><span class='gray-font'>\</span>*</span></a> <a class="idref" href="LibSepReference.html#5e7f0b24a844c8e20e7e8da54b64a002"><span class="id" title="notation">\</span></a><a class="idref" href="LibSepReference.html#5e7f0b24a844c8e20e7e8da54b64a002"><span class="id" title="notation">GC</span></a>.<br/>
-<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>. <span class="id" title="tactic">intros</span>. <span class="id" title="var">xsimpl</span>. <span class="comment">(*&nbsp;remains&nbsp;<span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>&nbsp;*)</span> <span class="id" title="keyword">Abort</span>.<br/>
+<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>. <span class="id" title="tactic">intros</span>. <span class="id" title="var">xsimpl</span>. <span class="comment">(*&nbsp;剩余&nbsp;<span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>&nbsp;*)</span> <span class="id" title="keyword">Abort</span>.<br/>
 </div>
 
 <div class="doc">
-In addition, <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> invokes the tactic <span class="inlinecode"><span class="id" title="var">xaffine</span></span> to simplify
-    side-conditions of the form <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span>. For example, <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> can prove the
-    following lemma. 
+此外，<span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 还会调用策略 <span class="inlinecode"><span class="id" title="var">xaffine</span></span> 来化简形如 <span class="inlinecode"><span class="id" title="var">haffine</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 的附加条件。例如，
+    <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 可以直接证明以下引理。 
 </div>
 <div class="code">
 
@@ -1444,7 +1341,7 @@ In addition, <span class="inlinecode"><span class="id" title="var">xsimpl</span>
 </div>
 
 <div class="doc">
-<a id="lab425"></a><h2 class="section">Tactics for Applying the Discard Rules</h2>
+<a id="lab425"></a><h2 class="section">应用丢弃规则的策略</h2>
 
 </div>
 <div class="code">
@@ -1454,9 +1351,8 @@ In addition, <span class="inlinecode"><span class="id" title="var">xsimpl</span>
 </div>
 
 <div class="doc">
-This section presents the discard tactics <span class="inlinecode"><span class="id" title="var">xgc</span></span>, <span class="inlinecode"><span class="id" title="var">xc_keep</span></span>, and <span class="inlinecode"><span class="id" title="var">xgc_post</span></span>.
-    Their implementation leverages the discard property of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>,
-    reproduced below. 
+本节介绍丢弃策略 <span class="inlinecode"><span class="id" title="var">xgc</span></span>、<span class="inlinecode"><span class="id" title="var">xc_keep</span></span> 与 <span class="inlinecode"><span class="id" title="var">xgc_post</span></span>。它们的实现依赖于 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的
+    丢弃性质，重述如下。 
 </div>
 <div class="code">
 
@@ -1465,12 +1361,10 @@ This section presents the discard tactics <span class="inlinecode"><span class="
 </div>
 
 <div class="doc">
-The tactic <span class="inlinecode"><span class="id" title="var">xgc</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> removes <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> from the precondition (i.e., from the
-    current state), in the course of a proof exploiting a formula produced by
-    <span class="inlinecode"><span class="id" title="var">wpgen</span></span>. More precisely, the tactic <span class="inlinecode"><span class="id" title="var">xgc</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> removes <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> from the current
-    precondition <span class="inlinecode"><span class="id" title="var">H</span></span>. It leverages <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> to simplify the entailment
-    <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> and infer <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>, which describes what remains after removing
-    <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> from <span class="inlinecode"><span class="id" title="var">H</span></span>. 
+在使用 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 生成的公式进行证明的过程中，策略 <span class="inlinecode"><span class="id" title="var">xgc</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> 从前置条件（即当前状态）
+    中移除 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>。更确切地说，<span class="inlinecode"><span class="id" title="var">xgc</span></span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> 从当前前置条件 <span class="inlinecode"><span class="id" title="var">H</span></span> 中移除 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>，它借助
+    <span class="inlinecode"><span class="id" title="var">xsimpl</span></span> 化简蕴含式 <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 并推导出 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>，后者描述从 <span class="inlinecode"><span class="id" title="var">H</span></span> 中移除 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>
+    后剩余的部分。 
 </div>
 <div class="code">
 
@@ -1490,17 +1384,15 @@ The tactic <span class="inlinecode"><span class="id" title="var">xgc</span></spa
 <span class="id" title="keyword">Lemma</span> <a id="XGC.xgc_demo" class="idref" href="#XGC.xgc_demo"><span class="id" title="lemma">xgc_demo</span></a> : <span class="id" title="keyword">∀</span> <a id="H<sub>1</sub>:216" class="idref" href="#H<sub>1</sub>:216"><span class="id" title="binder">H<sub>1</sub></span></a> <a id="H<sub>2</sub>:217" class="idref" href="#H<sub>2</sub>:217"><span class="id" title="binder">H<sub>2</sub></span></a> <a id="H<sub>3</sub>:218" class="idref" href="#H<sub>3</sub>:218"><span class="id" title="binder">H<sub>3</sub></span></a> <a id="F:219" class="idref" href="#F:219"><span class="id" title="binder">F</span></a> <a id="Q:220" class="idref" href="#Q:220"><span class="id" title="binder">Q</span></a>,<br/>
 &nbsp;&nbsp;<a class="idref" href="LibSepReference.html#SepSimplArgs.haffine"><span class="id" title="definition">haffine</span></a> <a class="idref" href="Affine.html#H<sub>2</sub>:217"><span class="id" title="variable">H<sub>2</sub></span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
 &nbsp;&nbsp;<a class="idref" href="LibSepReference.html#c7ebd77e939e3f02c508e57b470dc021"><span class="id" title="notation">(</span></a><a class="idref" href="Affine.html#H<sub>1</sub>:216"><span class="id" title="variable">H<sub>1</sub></span></a> <a class="idref" href="LibSepReference.html#6e7aeeae3643da4efcca62b993bbca40"><span class="id" title="notation"><span class='gray-font'>\</span>*</span></a> <a class="idref" href="Affine.html#H<sub>2</sub>:217"><span class="id" title="variable">H<sub>2</sub></span></a> <a class="idref" href="LibSepReference.html#6e7aeeae3643da4efcca62b993bbca40"><span class="id" title="notation"><span class='gray-font'>\</span>*</span></a> <a class="idref" href="Affine.html#H<sub>3</sub>:218"><span class="id" title="variable">H<sub>3</sub></span></a><a class="idref" href="LibSepReference.html#c7ebd77e939e3f02c508e57b470dc021"><span class="id" title="notation">)</span></a> <a class="idref" href="LibSepReference.html#c7ebd77e939e3f02c508e57b470dc021"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="LibSepReference.html#mkstruct"><span class="id" title="definition">mkstruct</span></a> <a class="idref" href="Affine.html#F:219"><span class="id" title="variable">F</span></a> <a class="idref" href="Affine.html#Q:220"><span class="id" title="variable">Q</span></a>.<br/>
-<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>. <span class="id" title="var">introv</span> <span class="id" title="var">K<sub>2</sub></span>. <span class="id" title="var">xgc</span> <span class="id" title="var">H<sub>2</sub></span>. <span class="comment">(*&nbsp;clears&nbsp;<span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>&nbsp;*)</span> <span class="id" title="keyword">Abort</span>.<br/>
+<span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>. <span class="id" title="var">introv</span> <span class="id" title="var">K<sub>2</sub></span>. <span class="id" title="var">xgc</span> <span class="id" title="var">H<sub>2</sub></span>. <span class="comment">(*&nbsp;清除&nbsp;<span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>&nbsp;*)</span> <span class="id" title="keyword">Abort</span>.<br/>
 </div>
 
 <div class="doc">
-The tactic <span class="inlinecode"><span class="id" title="var">xgc_keep</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> is a variant of <span class="inlinecode"><span class="id" title="var">xgc</span></span> that enables discarding
-    everything but <span class="inlinecode"><span class="id" title="var">H</span></span> from the precondition.
+策略 <span class="inlinecode"><span class="id" title="var">xgc_keep</span></span> <span class="inlinecode"><span class="id" title="var">H</span></span> 是 <span class="inlinecode"><span class="id" title="var">xgc</span></span> 的变体，用于从前置条件中丢弃除 <span class="inlinecode"><span class="id" title="var">H</span></span> 以外的所有部分。
 
 <div class="paragraph"> </div>
 
-    The implementation of the tactic leverages the same lemma <span class="inlinecode"><span class="id" title="var">xgc_lemma</span></span>, but
-    providing <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> instead of <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>. 
+    该策略的实现复用了同一个引理 <span class="inlinecode"><span class="id" title="var">xgc_lemma</span></span>，只是传入 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 而非 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span>。 
 </div>
 <div class="code">
 
@@ -1514,8 +1406,8 @@ The tactic <span class="inlinecode"><span class="id" title="var">xgc_keep</span>
 </div>
 
 <div class="doc">
-The tactic <span class="inlinecode"><span class="id" title="var">xgc_post</span></span> simply extends the postcondition with a <span class="inlinecode">\<span class="id" title="var">GC</span></span>, to
-    enable subsequent discarding of heap predicates in the final entailment. 
+策略 <span class="inlinecode"><span class="id" title="var">xgc_post</span></span> 只是向后置条件扩展一个 <span class="inlinecode">\<span class="id" title="var">GC</span></span>，以便在后续的最终蕴含式中丢弃
+    堆谓词。 
 </div>
 <div class="code">
 
@@ -1528,7 +1420,7 @@ The tactic <span class="inlinecode"><span class="id" title="var">xgc_post</span>
 </div>
 
 <div class="doc">
-The example below illustrates a usage of the <span class="inlinecode"><span class="id" title="var">xgc_post</span></span> tactic. 
+下面的示例展示了 <span class="inlinecode"><span class="id" title="var">xgc_post</span></span> 策略的用法。 
 </div>
 <div class="code">
 
@@ -1539,7 +1431,7 @@ The example below illustrates a usage of the <span class="inlinecode"><span clas
 &nbsp;&nbsp;<a class="idref" href="Affine.html#H<sub>1</sub>:229"><span class="id" title="variable">H<sub>1</sub></span></a> <a class="idref" href="LibSepReference.html#c7ebd77e939e3f02c508e57b470dc021"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="LibSepReference.html#mkstruct"><span class="id" title="definition">mkstruct</span></a> <a class="idref" href="Affine.html#F:232"><span class="id" title="variable">F</span></a> <a class="idref" href="Affine.html#Q:233"><span class="id" title="variable">Q</span></a>.<br/>
 <span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="var">introv</span> <span class="id" title="var">K<sub>1</sub></span> <span class="id" title="var">K<sub>3</sub></span> <span class="id" title="var">M</span>.<br/>
-&nbsp;&nbsp;<span class="id" title="var">xgc_post</span>. <span class="comment">(*&nbsp;add&nbsp;<span class="inlinecode">\<span class="id" title="var">GC</span></span>&nbsp;to&nbsp;the&nbsp;postcondition&nbsp;<span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="var">xgc_post</span>. <span class="comment">(*&nbsp;向后置条件&nbsp;<span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;添加&nbsp;<span class="inlinecode">\<span class="id" title="var">GC</span></span>&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">xchange</span> <span class="id" title="var">M</span>. <span class="id" title="var">applys</span> <a class="idref" href="LibSepReference.html#mkstruct_conseq"><span class="id" title="lemma">mkstruct_conseq</span></a>.<br/>
 &nbsp;&nbsp;<span class="id" title="var">xsimpl</span>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
@@ -1547,12 +1439,12 @@ The example below illustrates a usage of the <span class="inlinecode"><span clas
 </div>
 
 <div class="doc">
-<a id="lab426"></a><h1 class="section">Optional Material</h1>
+<a id="lab426"></a><h1 class="section">可选材料</h1>
 
 </div>
 
 <div class="doc">
-<a id="lab427"></a><h2 class="section">Alternative Statement for Distribution of <span class="inlinecode"><span class="id" title="var">haffine</span></span> on Quantifiers</h2>
+<a id="lab427"></a><h2 class="section"><span class="inlinecode"><span class="id" title="var">haffine</span></span> 在量词上分配的另一种表述</h2>
 
 </div>
 <div class="code">
@@ -1561,7 +1453,7 @@ The example below illustrates a usage of the <span class="inlinecode"><span clas
 </div>
 
 <div class="doc">
-Recall the lemmas <span class="inlinecode"><span class="id" title="var">haffine_hexists</span></span> and <span class="inlinecode"><span class="id" title="var">haffine_hforall</span></span>.
+回顾引理 <span class="inlinecode"><span class="id" title="var">haffine_hexists</span></span> 与 <span class="inlinecode"><span class="id" title="var">haffine_hforall</span></span>：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Lemma</span> <span class="id" title="var">haffine_hexists</span> : <span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> (<span class="id" title="var">J</span>:<span class="id" title="var">A</span>→<span class="id" title="var">hprop</span>),<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="keyword">∀</span> <span class="id" title="var">x</span>, <span class="id" title="var">haffine</span> (<span class="id" title="var">J</span> <span class="id" title="var">x</span>)) →<br/>
@@ -1569,12 +1461,11 @@ Recall the lemmas <span class="inlinecode"><span class="id" title="var">haffine_
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Lemma</span> <span class="id" title="var">haffine_hforall</span> : <span class="id" title="keyword">∀</span> <span class="id" title="var">A</span> `{<span class="id" title="var">Inhab</span> <span class="id" title="var">A</span>} (<span class="id" title="var">J</span>:<span class="id" title="var">A</span>→<span class="id" title="var">hprop</span>),<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<span class="id" title="keyword">∀</span> <span class="id" title="var">x</span>, <span class="id" title="var">haffine</span> (<span class="id" title="var">J</span> <span class="id" title="var">x</span>)) →<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">haffine</span> (\<span class="id" title="keyword">∀</span> <span class="id" title="var">x</span>, (<span class="id" title="var">J</span> <span class="id" title="var">x</span>)).
-</span>    They can be reformulated in a more concise way, as explained next. 
+</span>    它们可以以更简洁的方式重新表述，如下所示。 
 <div class="paragraph"> </div>
 
- First, to smoothly handle the distribution on the quantifiers, let us extend
-    the notion of "affinity" to postconditions. The predicate <span class="inlinecode"><span class="id" title="var">haffine_post</span></span> <span class="inlinecode"><span class="id" title="var">J</span></span>
-    asserts that <span class="inlinecode"><span class="id" title="var">haffine</span></span> holds of <span class="inlinecode"><span class="id" title="var">J</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> for any <span class="inlinecode"><span class="id" title="var">x</span></span>. 
+ 首先，为了更顺畅地处理在量词上的分配，我们将「仿射性」的概念推广到后置条件。
+    谓词 <span class="inlinecode"><span class="id" title="var">haffine_post</span></span> <span class="inlinecode"><span class="id" title="var">J</span></span> 断言对任意 <span class="inlinecode"><span class="id" title="var">x</span></span>，<span class="inlinecode"><span class="id" title="var">haffine</span></span> 对 <span class="inlinecode"><span class="id" title="var">J</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 成立。 
 </div>
 <div class="code">
 
@@ -1583,7 +1474,7 @@ Recall the lemmas <span class="inlinecode"><span class="id" title="var">haffine_
 </div>
 
 <div class="doc">
-The rules then reformulate as follows. 
+于是这两条规则可重新表述如下。 
 </div>
 <div class="code">
 
@@ -1601,7 +1492,7 @@ The rules then reformulate as follows.
 </div>
 
 <div class="doc">
-<a id="lab428"></a><h2 class="section">Deriving the Rule GC-Post from the Rule GC-Pre</h2>
+<a id="lab428"></a><h2 class="section">由规则 GC-Pre 推导规则 GC-Post</h2>
 
 </div>
 <div class="code">
@@ -1611,12 +1502,10 @@ The rules then reformulate as follows.
 </div>
 
 <div class="doc">
-Earlier on, we proved that <span class="inlinecode"><span class="id" title="var">triple_hgc_pre</span></span> is derivable from
-    <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span>, through a simple application of the frame rule. We wrote
-    that, reciprocally, the rule <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> is derivable from
-    <span class="inlinecode"><span class="id" title="var">triple_hgc_pre</span></span>, yet with a slightly more involved proof. Let us present
-    this proof. Concretely, assume <span class="inlinecode"><span class="id" title="var">triple_hgc_pre</span></span> and let us prove the result
-    <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span>. 
+前面我们通过简单应用框架规则，证明了 <span class="inlinecode"><span class="id" title="var">triple_hgc_pre</span></span> 可由 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span>
+    推导得出。我们也曾提到，反之规则 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span> 亦可由 <span class="inlinecode"><span class="id" title="var">triple_hgc_pre</span></span> 推导
+    得出，只是证明略为复杂。下面给出这一证明。具体而言，假定 <span class="inlinecode"><span class="id" title="var">triple_hgc_pre</span></span> 成立，
+    我们来证明 <span class="inlinecode"><span class="id" title="var">triple_hgc_post</span></span>。 
 </div>
 <div class="code">
 
@@ -1629,10 +1518,8 @@ Earlier on, we proved that <span class="inlinecode"><span class="id" title="var"
 </div>
 
 <div class="doc">
-The key idea of the proof is that a term <span class="inlinecode"><span class="id" title="var">t</span></span> admits the same behavior as
-    <span class="inlinecode"><span class="id" title="keyword">let</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>. Recall from chapter <a href="Rules.html"><span class="inlineref">Rules</span></a> the lemma
-    <span class="inlinecode"><span class="id" title="var">eta_same_triples</span></span> which asserts the equivalence of <span class="inlinecode"><span class="id" title="var">t</span></span> and
-    <span class="inlinecode"><span class="id" title="keyword">let</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>. 
+证明的核心思路在于，项 <span class="inlinecode"><span class="id" title="var">t</span></span> 与 <span class="inlinecode"><span class="id" title="keyword">let</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 具有相同的行为。回顾 <a href="Rules.html"><span class="inlineref">Rules</span></a>
+    一章中确立 <span class="inlinecode"><span class="id" title="var">t</span></span> 与 <span class="inlinecode"><span class="id" title="keyword">let</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 等价性的引理 <span class="inlinecode"><span class="id" title="var">eta_same_triples</span></span>。 
 </div>
 <div class="code">
 
@@ -1641,10 +1528,9 @@ The key idea of the proof is that a term <span class="inlinecode"><span class="i
 </div>
 
 <div class="doc">
-To discard a predicate from the postcondition of <span class="inlinecode"><span class="id" title="var">t</span></span> if we only have at hand
-    a rule for discarding predicates from preconditions, we replace <span class="inlinecode"><span class="id" title="var">t</span></span> with
-    <span class="inlinecode"><span class="id" title="keyword">let</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> and apply the discard rule after evaluating <span class="inlinecode"><span class="id" title="var">t</span></span> but before
-    returning the variable <span class="inlinecode"><span class="id" title="var">x</span></span>. 
+若我们手头只有用于从前置条件丢弃谓词的规则，而需要从 <span class="inlinecode"><span class="id" title="var">t</span></span> 的后置条件中丢弃谓词，
+    则可以将 <span class="inlinecode"><span class="id" title="var">t</span></span> 替换为 <span class="inlinecode"><span class="id" title="keyword">let</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>，并在求值 <span class="inlinecode"><span class="id" title="var">t</span></span> 之后、返回变量 <span class="inlinecode"><span class="id" title="var">x</span></span> 之前应用
+    丢弃规则。 
 </div>
 <div class="code">
 
@@ -1660,29 +1546,24 @@ To discard a predicate from the postcondition of <span class="inlinecode"><span 
 </div>
 
 <div class="doc">
-<a id="lab429"></a><h2 class="section">Historical Notes</h2>
+<a id="lab429"></a><h2 class="section">历史注记</h2>
 
 <div class="paragraph"> </div>
 
- The seminal presentation of Separation Logic concerned a linear logic for a
-    programming language with explicit deallocation. More recent works on
-    Separation Logic for ML-style languages equipped with a garbage collector
-    consider affine logics. For example, the original presentation of the Iris
-    framework provides an affine entailment, for which <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class='gray-font'>\</span>[]</span> is always
-    true. Follow-up work on Iris provides encodings for supporting linear
-    resources, i.e., resources that cannot be dropped on the floor.
+ 分离逻辑的开创性工作关注的是针对带显式释放的编程语言的线性逻辑。较近期面向配备
+    垃圾回收器的 ML 风格语言的分离逻辑研究则采用仿射逻辑。例如，Iris 框架的最初版本
+    提供了一种仿射蕴含式，使得 <span class="inlinecode"><span class="id" title="var">H</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class='gray-font'>\</span>[]</span> 恒为真。Iris 的后续工作则提供了编码机制，
+    以支持线性资源，即不可随意丢弃的资源。
 
 <div class="paragraph"> </div>
 
-    The present chapter gives a presentation of Separation Logic featuring a
-    customizable predicate <span class="inlinecode"><span class="id" title="var">haffine</span></span> for controlling which resources should be
-    treated as affine, and which ones should be treated as linear. This direct
-    approach to controlling linearity was introduced in the context of CFML, in
-    work by <a href="Bib.html#Guéneau,-Jourdan, Charguéraud, and Pottier 2019"><span class="inlineref">[Guéneau, Jourdan, Charguéraud, and Pottier 2019]</span></a>. 
+    本章给出了一种配备可自定义谓词 <span class="inlinecode"><span class="id" title="var">haffine</span></span> 的分离逻辑表述，用于控制哪些资源应当
+    按仿射方式处理、哪些应当按线性方式处理。这种直接控制线性性的方式是在 CFML 的
+    语境下提出的，见 <a href="Bib.html#Guéneau,-Jourdan, Charguéraud, and Pottier 2019"><span class="inlineref">[Guéneau, Jourdan, Charguéraud, and Pottier 2019]</span></a>。 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-06&nbsp;05:46&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-06&nbsp;15:08&nbsp;*)</span><br/>
 </div>
 </div>
 

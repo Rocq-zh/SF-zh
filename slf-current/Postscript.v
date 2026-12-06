@@ -1,120 +1,99 @@
-(** * Postscript: Conclusion and Perspectives *)
+(** * Postscript: 结语与展望 *)
 
 (* ################################################################# *)
-(** * Beyond the Scope of This Course *)
+(** * 本课程范围之外 *)
 
-(** This course has focused on the foundations of Separation Logic for
-    sequential programs, and discussed the set up of tooling for computing
-    weakest preconditions.
+(** 本课程聚焦于顺序程序的【分离逻辑|Separation Logic】基础，
+    并探讨了用于计算【最弱前置条件|Weakest Precondition】的工具搭建。
 
-    There are numerous aspects of Separation Logic that were not covered in this
-    course, including:
+    分离逻辑还有诸多方面未在本课程中涵盖，包括：
 
-    - Concurrent Separation Logic, for reasoning about concurrent programs.
-    - Automated reasoning using Separation Logic, typically for a restricted
-      fragment of Separation Logic.
-    - Separation Logic for low-level programs, at the byte level, and with
-      assembly-style code written in continuation-passing style.
-    - Separation Logic for object-oriented programs.
-    - Reasoning about I/O, integer overflows, floatting-point arithmetics,
-      etc. *)
+    - 用于推理并发程序的【并发分离逻辑|Concurrent Separation Logic】。
+    - 使用分离逻辑的自动推理，通常针对分离逻辑的某个受限片段。
+    - 面向底层程序的分离逻辑，涵盖字节层面以及以【续延传递风格|Continuation-Passing Style】
+      编写的汇编风格代码。
+    - 面向对象程序的分离逻辑。
+    - 关于 I/O、整数溢出、浮点算术等方面的推理。 *)
 
 (* ################################################################# *)
-(** * Tools Leveraging Separation Logic *)
+(** * 运用分离逻辑的工具 *)
 
-(** Ideas of Separation Logic have had significant influence on the field of
-    programming languages from various perspectives. For a broad survey of
-    Separation Logic, we refer to Peter O'Hearn's CACM paper [2019].
-    https://dl.acm.org/doi/10.1145/3211968 (Make sure to also download the
-    "supplementary material" link at the bottom of the page.)
+(** 分离逻辑的思想从多个角度对编程语言领域产生了深远影响。若想全面了解分离逻辑，
+    可参阅 Peter O'Hearn 发表在 CACM 上的综述论文 [2019]：
+    https://dl.acm.org/doi/10.1145/3211968（请务必同时下载页面底部的
+    「supplementary material」补充材料链接。）
 
-    Here is a non-exhaustive list of active projects leveraging Separation
-    Logic.
+    以下不完全列举了若干运用分离逻辑的活跃项目。
 
-    - The tool "Infer" leverages for static analysis, that is, fully automated
-      program analysis to produce a list of potential bugs.
+    - 「Infer」工具将分离逻辑用于【静态分析|Static Analysis】，即通过全自动程序分析
+      生成潜在缺陷列表。
       https://fbinfer.com/
       https://fbinfer.com/docs/separation-logic-and-bi-abduction/
 
-    - The programming language "Rust" features a type system with "borrows", a
-      notion directly inspired by Separation Logic.
+    - 「Rust」编程语言拥有支持【借用|Borrow】的类型系统，这一概念直接受分离逻辑启发。
 
-    - The tool "VeriFast" targets C and Java programs.
-      https://people.cs.kuleuven.be/~bart.jacobs/verifast and
+    - 「VeriFast」工具面向 C 和 Java 程序。
+      https://people.cs.kuleuven.be/~bart.jacobs/verifast 与
       https://github.com/verifast/verifast
 
-    - The tool "Verifiable C" tool, from the VST project, targets the
-      verification of C code, using interactive Rocq proofs based on Separation
-      Logic.
+    - 来自 VST 项目的「Verifiable C」工具面向 C 代码验证，采用基于分离逻辑的
+      交互式 Rocq 证明。
       https://vst.cs.princeton.edu/
-      See also volume 5 of Software Foundations.
+      另见《软件基础》第 5 卷。
 
-    - The tool "Viper" is based on a variant of Separation Logic, its front-end
-      supports several languages, and its backend leverages the SMT solver Z3;
-      it also supports user annotations in the code for guiding proofs.
+    - 「Viper」工具基于分离逻辑的一种变体，其前端支持多种语言，后端借助 SMT 求解器
+      Z3；它还支持在代码中添加用户注解以引导证明。
       https://www.pm.inf.ethz.ch/research/viper.html
 
-    - The "Isabelle Refinement Framework" leverages Separation Logic is the
-      process of refining monadic high-order logic definitions into efficient
-      imperative code. It can be used to produce verified ML code, as well as
-      LLVM IR code.
+    - 「Isabelle Refinement Framework」在将单子式高阶逻辑定义精化为高效指令式代码的
+      过程中运用了分离逻辑。它既可用于生成经过验证的 ML 代码，也可用于生成 LLVM IR
+      代码。
       https://www21.in.tum.de/~lammich/pub/itp15_sepref.pdf
 
-    - The tool "CFML" targets the verification of OCaml programs. The original
-      version of CFML leverages a version of characteristic formulae slightly
-      more complicated than the one presented in this volume. The new version,
-      CFML 2.0, directly leverages all the ideas from this course, in particular
-      the weakest-precondition style [wpgen] function.
+    - 「CFML」工具面向 OCaml 程序的验证。CFML 初版使用的【特征公式|Characteristic Formula】
+      比本卷介绍的版本略为复杂。新版 CFML 2.0 则直接运用了本课程的全部思想，尤其是
+      最弱前置条件风格的 [wpgen] 函数。
 
-    - The verified compiler "CakeML" implements technology similar to that
-      of CFML, and leverages it to verify components from its standard library
-      and from its runtime.
+    - 经过验证的编译器「CakeML」实现了与 CFML 类似的技术，并借此验证其标准库和
+      运行时中的组件。
 
-    - The Iris project develops advanced logics for reasoning about concurrent
-      programs using Separation Logic. *)
+    - Iris 项目开发了若干高级逻辑，用于借助分离逻辑推理并发程序。 *)
 
 (* ################################################################# *)
-(** * Related Courses *)
+(** * 相关课程 *)
 
-(** The following courses focus on reasoning about programs, and should be of
-    interest to the reader:
+(** 以下课程均聚焦于程序推理，相信读者会感兴趣：
 
-    - Verifiable C, volume 5 of Sofware Foundations, by Andrew Appel.
+    - 《可验证 C》（Verifiable C），《软件基础》第 5 卷，Andrew Appel 著。
       https://softwarefoundations.cis.upenn.edu/vc-current/index.html
 
-    - Formal Reasoning About Programs, by Adam Chlipala.
+    - 《程序形式化推理》（Formal Reasoning About Programs），Adam Chlipala 著。
       http://adam.chlipala.net/frap/
 
-    - The Iris tutorial, by Birkedal and Bizjak, presents the core ideas of
-      Iris' concurrent Separation Logic.
+    - Iris 教程，由 Birkedal 与 Bizjak 撰写，介绍了 Iris 并发分离逻辑的核心思想。
       https://iris-project.org/tutorial-material.html
 
 *)
 
 (* ################################################################# *)
-(** * Acknowledgments *)
+(** * 致谢 *)
 
-(** The lead author of this volume, Arthur Charguéraud, wishes to thank:
+(** 本卷主笔作者 Arthur Charguéraud 谨向以下人士致谢：
 
-    - Benjamin Pierce, for demonstrating the benefits of Rocq-based teaching,
-      for coordinating the Software Foundations series, and for encouraging
-      me to write this volume.
-    - The Software Foundations (SF) community, for helping to polish the course
-      material and the tooling, and contributing to the success of teaching
-      using this material.
-    - François Pottier, with whom I developed several extensions of Separation
-      Logic, and thereby obtained a deeper understanding of this logic.
-    - Jacques-Henri Jourdan, who introduced me to a number of techniques used
-      in the Iris project, and contributed to the definition of [mkstruct].
-    - Xavier Leroy, with whom I had numerous discussions on mechanized
-      semantics.
-    - Jean-Christophe Filliâtre, for numerous discussions on program
-      verification.
-    - Andrew Appel, Lars Birkedal, Adam Chlipala, Magnus Myreen, Gerwin Klein,
-      Peter Lammich, and Zhong Shao, who kindly answered questions on related
-      work aspects.
-    - The many readers who helped fixing typos.
+    - Benjamin Pierce，他展示了基于 Rocq 开展教学的益处，协调了《软件基础》
+      系列丛书的编写，并鼓励我撰写本卷。
+    - 《软件基础》（SF）社区，协助打磨课程材料与配套工具，并助力基于本教材的
+      教学取得成功。
+    - François Pottier，我与他共同开发了分离逻辑的多项扩展，并借此对这一逻辑
+      获得了更深入的理解。
+    - Jacques-Henri Jourdan，他向我介绍了 Iris 项目中使用的多项技术，并参与了
+      [mkstruct] 的定义。
+    - Xavier Leroy，我与他就机械化语义进行了诸多探讨。
+    - Jean-Christophe Filliâtre，就程序验证进行了诸多探讨。
+    - Andrew Appel、Lars Birkedal、Adam Chlipala、Magnus Myreen、Gerwin Klein、
+      Peter Lammich 与 Zhong Shao，他们热情解答了相关工作方面的问题。
+    - 众多协助修正排印错误的读者。
 
 *)
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

@@ -622,3 +622,95 @@
 | Inductively Defined              | 归纳定义的           |
 | Inductive Type                   | 归纳类型             |
 | Equality Proposition             | 相等命题             |
+| A-Normal Form                    | A-正规形式           |
+| Affine Heap Predicate            | 仿射堆谓词           |
+| Affine Logic                     | 仿射逻辑             |
+| Affine Separation Logic          | 仿射分离逻辑         |
+| Affine Top                       | 仿射顶               |
+| Array Segment                    | 数组段               |
+| Association List                 | 关联列表             |
+| Baked-In Frame Rule              | 内嵌框架规则         |
+| Block Allocation                 | 块分配               |
+| Borrowing Lemma                  | 借用引理             |
+| Cancellation Rule                | 抵消规则             |
+| Characteristic Formula           | 特征公式             |
+| Classical Logic                  | 经典逻辑             |
+| Coercion                         | 强制转换             |
+| Combinator                       | 组合子               |
+| Commutative Monoid               | 交换幺半群           |
+| Continuation                     | 续延                 |
+| Continuation-Passing Style       | 续延传递风格         |
+| Contravariant                    | 逆变                 |
+| Covariant                        | 协变                 |
+| Custom Entry                     | 自定义入口           |
+| Deallocation                     | 释放                 |
+| Deep Embedding                   | 深嵌入               |
+| Dependent Pair                   | 依值二元组           |
+| Discard Rule                     | 丢弃规则             |
+| Entailment Relation              | 蕴含关系             |
+| Erasure Property                 | 擦除性质             |
+| Existential Quantifier           | 存在量词             |
+| Explicit Deallocation            | 显式释放             |
+| Extensionality Axiom             | 外延性公理           |
+| Extraction Rule                  | 提取规则             |
+| Finite Map                       | 有限映射             |
+| Focus Lemma                      | 聚焦引理             |
+| Fractional Permissions           | 分数权限             |
+| Frame Rule                       | 框架规则             |
+| Functor                          | 函子                 |
+| Garbage Collector                | 垃圾回收器           |
+| Ghost State                      | 幽灵状态             |
+| Ghost Variable                   | 幽灵变量             |
+| Heap Predicate                   | 堆谓词               |
+| Higher-Order Logic               | 高阶逻辑             |
+| Higher-Order Separation Logic    | 高阶分离逻辑         |
+| Idempotence                      | 幂等性               |
+| Implicit Types                   | 隐式类型             |
+| Impredicativity                  | 非直谓性             |
+| Inhabited                        | 非空                 |
+| Inlining                         | 内联                 |
+| Iterated Separating Conjunction  | 迭代分离合取         |
+| Iterated Substitution            | 迭代替换             |
+| Large-Footprint                  | 大足迹               |
+| Linear Logic                     | 线性逻辑             |
+| Local Reasoning                  | 局部推理             |
+| Logic of Bunched Implications    | 束蕴含逻辑           |
+| Minimal Footprint Specification  | 极小足迹规约         |
+| Monotone                         | 单调                 |
+| Non-Separating Conjunction       | 非分离合取           |
+| Nondeterminism                   | 非确定性             |
+| Offset                           | 偏移量               |
+| Omni-Big-Step Semantics          | 全大步语义           |
+| Overapproximation                | 过近似               |
+| Predicate Extensionality         | 谓词外延性           |
+| Predicate Transformer            | 谓词变换器           |
+| Pretty-Printing                  | 美化打印             |
+| Process Calculus                 | 进程演算             |
+| Proof Assistant                  | 证明助手             |
+| Pure Fact                        | 纯事实               |
+| Ramified Frame Rule              | 分支框架规则         |
+| Reasoning Rule                   | 推理规则             |
+| Reducible                        | 可归约               |
+| Representation Predicate         | 表示谓词             |
+| Runtime System                   | 运行时系统           |
+| SMT Solver                       | SMT 求解器           |
+| Scrutinee                        | 待检表达式           |
+| Separating Conjunction           | 分离合取             |
+| Separation Triple                | 分离三元组           |
+| Shallow Embedding                | 浅嵌入               |
+| Singleton Heap                   | 单元素堆             |
+| Small-Footprint                  | 小足迹               |
+| Small-Step Semantics             | 小步语义             |
+| Smart Constructor                | 智能构造子           |
+| Specialization                   | 特化                 |
+| Specification Triple             | 规约三元组           |
+| Static Analysis                  | 静态分析             |
+| Structural Induction             | 结构归纳             |
+| Substitution Context             | 替换语境             |
+| Symbolic Execution               | 符号执行             |
+| Texan Triple                     | 德州三元组           |
+| Variable Shadowing               | 变量遮蔽             |
+| Verification Triple              | 验证三元组           |
+| Weakest Precondition Generator   | 最弱前置条件生成器   |
+| Well-Founded Induction           | 良基归纳             |
+| Well-Founded Relation            | 良基关系             |

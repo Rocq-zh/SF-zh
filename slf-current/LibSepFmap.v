@@ -1,45 +1,39 @@
-(** * LibSepFmap: Appendix - Finite Maps *)
+(** * LibSepFmap: 附录 - 有限映射 *)
 
 Set Implicit Arguments.
 From SLF Require Import LibCore.
 
 (* ################################################################# *)
-(** * Representation of Finite Maps *)
+(** * 有限映射的表示 *)
 
-(** This file provides a representation of finite maps, which may be used
-    to represent the memory state of a program.
+(** 本文件提供了【有限映射|Finite Map】的表示，可用于表示程序的内存状态。
 
-    - It implements basic operations such as creation of a singleton map,
-       union of maps, read and update operations.
-    - It includes predicates to assert disjointness of two maps (predicate
-      [disjoint]), and coherence of two maps on the intersection of their
-      domain (predicate [agree]).
-    - It comes with a tactic for [fmap_eq] proving equalities modulo
-      commutativity and associativity of map union.
+    - 它实现了基本操作，例如创建单元素映射、映射求并，以及读取与更新操作。
+    - 它包含用于断言两个映射不相交的谓词（[disjoint]），以及断言两个映射
+      在定义域交集上一致的谓词（[agree]）。
+    - 它附带了策略 [fmap_eq]，用于在映射求并满足交换律和结合律的意义下
+      证明等式。
 
-    The definition of the type [fmap] is slightly technical in that it
-    involves a dependent pair to pack the partial function of type
-    [A -> option B] that represents the map, together with a proof of
-    finiteness of the domain of this map. One useful lemma established
-    in this file is the existence of fresh keys: for any finite map whose
-    keys are natural numbers, there exists a natural number that does not
-    already belong to the domain of that map. *)
+    类型 [fmap] 的定义稍显技术化：它使用【依值二元组|Dependent Pair】，
+    将表示映射的 [A -> option B] 类型【偏函数|Partial Function】与该映射
+    定义域有限性的证明打包在一起。本文件确立的一条有用引理是新鲜键的存在性：
+    对于任意以自然数为键的有限映射，都存在一个尚未属于该映射定义域的自然数。 *)
 
 (* ================================================================= *)
-(** ** Representation of Potentially-Infinite Maps as Partial Functions *)
+(** ** 以偏函数表示可能无限的映射 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Representation *)
+(** *** 表示 *)
 
-(** Type of partial functions from A to B *)
+(** 从 A 到 B 的偏函数类型 *)
 
 Definition map (A B : Type) : Type :=
   A -> option B.
 
 (* ----------------------------------------------------------------- *)
-(** *** Operations *)
+(** *** 操作 *)
 
-(** Disjoint union of two partial functions *)
+(** 两个偏函数的【不交并|Disjoint Union】 *)
 
 Definition map_union (A B : Type) (f1 f2 : map A B) : map A B :=
   fun (x:A) => match f1 x with
@@ -47,23 +41,23 @@ Definition map_union (A B : Type) (f1 f2 : map A B) : map A B :=
            | None => f2 x
            end.
 
-(** Removal from a partial functions *)
+(** 从偏函数中移除元素 *)
 
 Definition map_remove (A B : Type) (f : map A B) (k:A) : map A B :=
   fun (x:A) => If x = k then None else f x.
 
-(** Finite domain of a partial function *)
+(** 偏函数的有限定义域 *)
 
 Definition map_finite (A B : Type) (f : map A B) :=
   exists (L : list A), forall (x:A), f x <> None -> mem x L.
 
-(** Disjointness of domain of two partial functions *)
+(** 两个偏函数定义域的不相交性 *)
 
 Definition map_disjoint (A B : Type) (f1 f2 : map A B) :=
   forall (x:A), f1 x = None \/ f2 x = None.
 
-(** Compatibility of two partial functions on the intersection
-    of their domains (only for Separation Logic with RO-permissions) *)
+(** 两个偏函数在定义域交集上的相容性
+    （仅用于带只读权限的【分离逻辑|Separation Logic】） *)
 
 Definition map_agree (A B : Type) (f1 f2 : map A B) :=
   forall x v1 v2,
@@ -71,12 +65,12 @@ Definition map_agree (A B : Type) (f1 f2 : map A B) :=
   f2 x = Some v2 ->
   v1 = v2.
 
-(** Domain of a map (as a predicate) *)
+(** 映射的定义域（作为谓词） *)
 
 Definition map_indom (A B : Type) (f1 : map A B) : (A->Prop) :=
   fun (x:A) => f1 x <> None.
 
-(** Filter the bindings of a map *)
+(** 过滤映射中的绑定 *)
 
 Definition map_filter A B (F:A->B->Prop) (f:map A B) : map A B :=
   fun (x:A) => match f x with
@@ -84,7 +78,7 @@ Definition map_filter A B (F:A->B->Prop) (f:map A B) : map A B :=
     | Some y => If F x y then Some y else None
     end.
 
-(** Map a function on the values of a map *)
+(** 对映射中的值应用函数 *)
 
 Definition map_map A B1 B2 (F:A->B1->B2) (f:map A B1) : map A B2 :=
   fun (x:A) => match f x with
@@ -93,13 +87,13 @@ Definition map_map A B1 B2 (F:A->B1->B2) (f:map A B1) : map A B2 :=
     end.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties *)
+(** *** 性质 *)
 
 Section MapOps.
 Variables (A B : Type).
 Implicit Types f : map A B.
 
-(** Disjointness and domains *)
+(** 不相交性与定义域 *)
 
 Lemma map_disjoint_eq : forall f1 f2,
   map_disjoint f1 f2 = (forall x, map_indom f1 x -> map_indom f2 x -> False).
@@ -110,7 +104,7 @@ Proof using.
     { intros. false. applys M; auto_false. } }
 Qed.
 
-(** Symmetry of disjointness *)
+(** 不相交性的对称性 *)
 
 Lemma map_disjoint_sym :
   sym (@map_disjoint A B).
@@ -118,7 +112,7 @@ Proof using.
   introv H. unfolds map_disjoint. intros z. specializes H z. intuition.
 Qed.
 
-(** Commutativity of disjoint union *)
+(** 不交并的交换律 *)
 
 Lemma map_union_comm : forall f1 f2,
   map_disjoint f1 f2 ->
@@ -129,7 +123,7 @@ Proof using.
   specializes H x. cases (f1 x); cases (f2 x); auto. destruct H; false.
 Qed.
 
-(** Finiteness of union *)
+(** 求并的有限性 *)
 
 Lemma map_union_finite : forall f1 f2,
   map_finite f1 ->
@@ -141,7 +135,7 @@ Proof using.
   apply mem_app. destruct~ (f1 x).
 Qed.
 
-(** Finiteness of removal *)
+(** 移除操作的有限性 *)
 
 Definition map_remove_finite : forall x f,
   map_finite f ->
@@ -151,7 +145,7 @@ Proof using.
   specializes F x'. unfold map_remove in M. case_if~.
 Qed.
 
-(** Finiteness of filter *)
+(** 过滤操作的有限性 *)
 
 Definition map_filter_finite : forall (F:A->B->Prop) f,
   map_finite f ->
@@ -162,7 +156,7 @@ Proof using.
   destruct (f x'); tryfalse. case_if. applys N; auto_false.
 Qed.
 
-(** Finiteness of map *)
+(** 映射操作的有限性 *)
 
 Definition map_map_finite : forall C (F:A->B->C) f,
   map_finite f ->
@@ -176,10 +170,10 @@ Qed.
 End MapOps.
 
 (* ================================================================= *)
-(** ** Representation of Finite Maps as Dependent Pairs *)
+(** ** 以依值二元组表示有限映射 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Representation *)
+(** *** 表示 *)
 
 Inductive fmap (A B : Type) : Type := make {
   fmap_data :> map A B;
@@ -188,16 +182,16 @@ Inductive fmap (A B : Type) : Type := make {
 Arguments make [A] [B].
 
 (* ----------------------------------------------------------------- *)
-(** *** Operations *)
+(** *** 操作 *)
 
 Declare Scope fmap_scope.
 
-(** Domain of a fmap (as a predicate) *)
+(** 有限映射的定义域（作为谓词） *)
 
 Definition indom (A B: Type) (h:fmap A B) : (A->Prop) :=
   map_indom h.
 
-(** Empty fmap *)
+(** 空有限映射 *)
 
 Program Definition empty (A B : Type) : fmap A B :=
   make (fun l => None) _.
@@ -205,7 +199,7 @@ Next Obligation. exists (@nil A). auto_false. Qed.
 
 Arguments empty {A} {B}.
 
-(** Singleton fmap *)
+(** 单元素有限映射 *)
 
 Program Definition single A B (x:A) (v:B) : fmap A B :=
   make (fun x' => If x = x' then Some v else None) _.
@@ -213,7 +207,7 @@ Next Obligation.
   exists (x::nil). intros. case_if. subst~.
 Qed.
 
-(** Union of fmaps *)
+(** 有限映射的并 *)
 
 Program Definition union A B (h1 h2:fmap A B) : fmap A B :=
   make (map_union h1 h2) _.
@@ -224,13 +218,13 @@ Notation "h1 \+ h2" := (union h1 h2)
 
 Open Scope fmap_scope.
 
-(** Update of a fmap *)
+(** 有限映射的更新 *)
 
 Definition update A B (h:fmap A B) (x:A) (v:B) : fmap A B :=
   union (single x v) h.
-  (* Note: the union operation first reads in the first argument. *)
+  (* 注：求并操作会先读取第一个实参。 *)
 
-(** Read in a fmap *)
+(** 读取有限映射 *)
 
 Definition read (A B : Type) {IB:Inhab B} (h:fmap A B) (x:A) : B :=
   match fmap_data h x with
@@ -238,50 +232,50 @@ Definition read (A B : Type) {IB:Inhab B} (h:fmap A B) (x:A) : B :=
   | None => arbitrary
   end.
 
-(** Removal from a fmap *)
+(** 从有限映射中移除元素 *)
 
 Program Definition remove A B (h:fmap A B) (x:A) : fmap A B :=
   make (map_remove h x) _.
 Next Obligation. destruct h. apply~ map_remove_finite. Qed.
 
-(** Filter from a fmap *)
+(** 过滤有限映射 *)
 
 Program Definition filter A B (F:A->B->Prop) (h:fmap A B) : fmap A B :=
   make (map_filter F h) _.
 Next Obligation. destruct h. apply~ map_filter_finite. Qed.
 
-(** Map a function onto the keys of a fmap *)
+(** 对有限映射的键值应用函数 *)
 
 Program Definition map_ A B1 B2 (F:A->B1->B2) (h:fmap A B1) : fmap A B2 :=
   make (map_map F h) _.
 Next Obligation. destruct h. apply~ map_map_finite. Qed.
 
-(** Inhabited type [fmap] *)
+(** 非空类型 [fmap] *)
 
 Global Instance Inhab_fmap A B : Inhab (fmap A B).
 Proof using. intros. applys Inhab_of_val (@empty A B). Qed.
 
 (* ================================================================= *)
-(** ** Predicates on Finite Maps *)
+(** ** 有限映射上的谓词 *)
 
-(** Compatible fmaps (only for Separation Logic with RO-permissions) *)
+(** 相容的有限映射（仅用于带只读权限的分离逻辑） *)
 
 Definition agree A B (h1 h2:fmap A B) :=
   map_agree h1 h2.
 
-(** Disjoint fmaps *)
+(** 不相交的有限映射 *)
 
 Definition disjoint A B (h1 h2 : fmap A B) : Prop :=
   map_disjoint h1 h2.
 
-(** Three disjoint fmaps (not needed for basic separation logic) *)
+(** 三个两两不相交的有限映射（基础分离逻辑中无需用到） *)
 
 Definition disjoint_3 A B (h1 h2 h3 : fmap A B) :=
      disjoint h1 h2
   /\ disjoint h2 h3
   /\ disjoint h1 h3.
 
-(** Notation for disjointness *)
+(** 不相交性的记法 *)
 
 Module NotationForFmapDisjoint.
 
@@ -297,7 +291,7 @@ End NotationForFmapDisjoint.
 Import NotationForFmapDisjoint.
 
 (* ################################################################# *)
-(** * Poperties of Operations on Finite Maps *)
+(** * 有限映射操作的性质 *)
 
 Section FmapProp.
 Variables (A B : Type).
@@ -306,14 +300,14 @@ Implicit Types x : A.
 Implicit Types v : B.
 
 (* ================================================================= *)
-(** ** Equality *)
+(** ** 相等性 *)
 
 Lemma make_eq : forall (f1 f2:map A B) F1 F2,
   (forall x, f1 x = f2 x) ->
   make f1 F1 = make f2 F2.
 Proof using.
   introv H. asserts: (f1 = f2). { unfold map. extens~. }
-  subst. fequals. (* note: involves proof irrelevance *)
+  subst. fequals. (* 注：涉及证明无关性 *)
 Qed.
 
 Lemma eq_inv_fmap_data_eq : forall h1 h2,
@@ -328,7 +322,7 @@ Proof using. intros [f1 F1] [f2 F2] M. simpls. applys~ make_eq. Qed.
 
 
 (* ================================================================= *)
-(** ** Domain *)
+(** ** 定义域 *)
 
 Lemma indom_single_eq : forall x y v,
   indom (single x v) y = (x = y).
@@ -371,7 +365,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Disjoint and Domain *)
+(** ** 不相交性与定义域 *)
 
 Lemma disjoint_eq : forall h1 h2,
   disjoint h1 h2 = (forall x, indom h1 x -> indom h2 x -> False).
@@ -405,11 +399,10 @@ Proof using.
   simpl. rew_logic in N. intros l'. case_if; subst; autos*.
 Qed.
 
-(** Note that the reciprocal of the above lemma is a special instance of
-   [disjoint_inv_not_indom_both] *)
+(** 注意，上述引理的逆命题是 [disjoint_inv_not_indom_both] 的特例。 *)
 
 (* ================================================================= *)
-(** ** Disjointness *)
+(** ** 不相交性 *)
 
 Lemma disjoint_sym : forall h1 h2,
   \# h1 h2 ->
@@ -508,7 +501,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Union *)
+(** ** 求并 *)
 
 Lemma union_self : forall h,
   h \+ h = h.
@@ -593,7 +586,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Compatibility *)
+(** ** 相容性 *)
 
 Lemma agree_refl : forall h,
   agree h h.
@@ -713,7 +706,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Read *)
+(** ** 读取 *)
 
 Lemma read_single : forall {IB:Inhab B} x v,
   read (single x v) x = v.
@@ -740,7 +733,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Update *)
+(** ** 更新 *)
 
 Lemma update_eq_union_single : forall h x v,
   update h x v = union (single x v) h.
@@ -803,7 +796,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Removal *)
+(** ** 移除 *)
 
 Lemma remove_single : forall x v,
   remove (single x v) x = empty.
@@ -838,22 +831,21 @@ Qed.
 
 End FmapProp.
 
-(** Fixing arguments *)
+(** 固定参数 *)
 
 Arguments union_assoc [A] [B].
 Arguments union_comm_of_disjoint [A] [B].
 Arguments union_comm_of_agree [A] [B].
 
 (* ################################################################# *)
-(** * Tactics for Finite Maps *)
+(** * 有限映射的策略 *)
 
 (* ================================================================= *)
-(** ** Tactic [disjoint] for proving disjointness results *)
+(** ** 用于证明不相交结果的策略 [disjoint] *)
 
-(** [disjoint] proves goals of the form [\# h1 h2] and
-    [\# h1 h2 h3] by expanding all hypotheses into binary forms
-    [\# h1 h2] and then exploiting symmetry and disjointness
-    with [empty]. *)
+(** [disjoint] 用于证明形如 [\# h1 h2] 和 [\# h1 h2 h3] 的目标，
+    其做法是将所有假设展开为二元形式 [\# h1 h2]，再利用对称性以及与
+    [empty] 的不相交性完成证明。 *)
 
 Module Export DisjointHints.
 #[export]
@@ -889,7 +881,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Tactic [rew_map] for Normalizing Expressions *)
+(** ** 用于正规化表达式的策略 [rew_map] *)
 
 #[global]
 Hint Rewrite
@@ -907,16 +899,16 @@ Tactic Notation "rew_fmap" "*" :=
   rew_fmap; auto_star.
 
 (* ================================================================= *)
-(** ** Tactic [fmap_eq] for Proving Equalities *)
+(** ** 用于证明等式的策略 [fmap_eq] *)
 
 Section StateEq.
 Variables (A B : Type).
 Implicit Types h : fmap A B.
 
-(** [eq] proves equalities between unions of fmaps, of the form
-    [h1 \+ h2 \+ h3 \+ h4 = h1' \+ h2' \+ h3' \+ h4']
-    It attempts to discharge the disjointness side-conditions.
-    Disclaimer: it cancels heaps at depth up to 4, but no more. *)
+(** [eq] 用于证明有限映射之并之间的等式，形式如
+    [h1 \+ h2 \+ h3 \+ h4 = h1' \+ h2' \+ h3' \+ h4']。
+    它会尝试消除不相交性附加条件。
+    声明：该策略最多只能消去深度为 4 的堆，超过则无法处理。 *)
 
 Lemma union_eq_cancel_1 : forall h1 h2 h2',
   h2 = h2' ->
@@ -1031,13 +1023,12 @@ Proof using.
 Qed.
 
 (* ################################################################# *)
-(** * Existence of Fresh Locations *)
+(** * 新鲜位置的存在性 *)
 
 (* ================================================================= *)
-(** ** Consecutive Locations *)
+(** ** 连续位置 *)
 
-(** The notion of "consecutive locations" is useful for reasoning about
-    records and arrays. *)
+(** 「连续位置」这一概念在推理记录体和数组时非常有用。 *)
 
 Fixpoint conseq (B:Type) (vs:list B) (l:nat) : fmap nat B :=
   match vs with
@@ -1063,7 +1054,7 @@ Global Opaque conseq.
 Hint Rewrite conseq_nil conseq_cons : rew_listx.
 
 (* ================================================================= *)
-(** ** Existence of Fresh Locations *)
+(** ** 新鲜位置的存在性 *)
 
 Definition loc_fresh_gen (L : list nat) :=
   (1 + fold_right plus O L)%nat.
@@ -1085,8 +1076,7 @@ Proof using.
   lets: loc_fresh_ind M. math.
 Qed.
 
-(** For any finite list of locations (implemented as [nat]), there exists
-    one location not in that list. *)
+(** 对于任意有限的位置列表（以 [nat] 实现），都存在一个不在该列表中的位置。 *)
 
 Lemma loc_fresh_nat : forall (L:list nat),
   exists (l:nat), ~ mem l L.
@@ -1099,8 +1089,7 @@ Section FmapFresh.
 Variables (B : Type).
 Implicit Types h : fmap nat B.
 
-(** For any heap, there exists one (non-null) location not already in the
-    domain of that heap. *)
+(** 对于任意堆，都存在一个尚未在该堆定义域中的（非空）位置。 *)
 
 Lemma exists_fresh : forall null h,
   exists l, ~ indom h l /\ l <> null.
@@ -1112,8 +1101,8 @@ Proof using.
   { intro_subst. applys~ F. }
 Qed.
 
-(** For any heap [h], there exists one (non-null) location [l] such that
-    the singleton map that binds [l] to a value [v] is disjoint from [h]. *)
+(** 对于任意堆 [h]，都存在一个（非空）位置 [l]，使得将 [l] 绑定到值 [v]
+    的单元素映射与 [h] 不相交。 *)
 
 Lemma single_fresh : forall null h v,
   exists l, \# (single l v) h /\ l <> null.
@@ -1152,10 +1141,9 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Existence of a Smallest Fresh Locations *)
+(** ** 最小新鲜位置的存在性 *)
 
-(** The notion of smallest fresh location is useful for setting up
-    deterministic semantics. *)
+(** 最小新鲜位置这一概念在构建确定性语义时非常有用。 *)
 
 Definition fresh (null:nat) (h:fmap nat B) (l:nat) : Prop :=
   ~ indom h l /\ l <> null.
@@ -1179,10 +1167,9 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Existence of Nonempty Heaps *)
+(** ** 非空堆的存在性 *)
 
-(** The existence of nonempty (nat-indexed) finite maps is useful
-    for constructing counterexamples. *)
+(** 非空（以 nat 为索引的）有限映射的存在性在构造反例时非常有用。 *)
 
 Lemma exists_not_empty : forall `{IB:Inhab B},
   exists (h:fmap nat B), h <> empty.
@@ -1199,4 +1186,4 @@ Qed.
 
 End FmapFresh.
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

@@ -1,135 +1,113 @@
-(** * Hprop: Heap Predicates *)
+(** * Hprop: 堆谓词 *)
 
 Set Implicit Arguments.
 From SLF Require Export LibSepReference.
 Import ProgramSyntax.
 
 (* ################################################################# *)
-(** * First Pass *)
+(** * 初步介绍 *)
 
-(** The first two chapters have illustrated how to specify and verify programs
-    using Separation Logic. The purpose of the coming chapters is to explain how
-    to formally assign meaning to the tokens used in the statement of
-    specifications (e.g., the star operator), formally define the notion of
-    Separation Triples, and prove the reasoning rules of Separation Logic. These
-    rules are exploited by the "x-tactics" used in the first two chapters. *)
+(** 前两章展示了如何使用【分离逻辑|Separation Logic】为程序编写【规约|Specification】
+    并进行验证。接下来几章旨在说明如何为规约语句中的记号（如星号运算符）赋予形式化
+    含义，如何形式化定义【分离三元组|Separation Triple】的概念，以及如何证明分离逻辑
+    的推理规则。前两章使用的「x-策略」正是建立在这些规则之上的。 *)
 
-(** This chapter presents the formal definitions of the key heap predicate
-    operators from Separation Logic:
+(** 本章给出分离逻辑中核心【堆谓词|Heap Predicate】运算符的形式化定义：
 
-    - [\[]] denotes the empty heap predicate,
-    - [\[P]] denotes a pure fact,
-    - [p ~~> v] denotes a predicate that characterizes a singleton heap,
-    - [H1 \* H2] denotes the separating conjunction,
-    - [Q1 \*+ H2] denotes the separating conjunction between a
-                  postcondition and a heap predicate,
-    - [\exists x, H] denotes an existential quantifier. *)
+    - [\[]] 表示空堆谓词，
+    - [\[P]] 表示【纯事实|Pure Fact】，
+    - [p ~~> v] 表示刻画【单元素堆|Singleton Heap】的谓词，
+    - [H1 \* H2] 表示【分离合取|Separating Conjunction】，
+    - [Q1 \*+ H2] 表示【后置条件|Postcondition】与堆谓词之间的分离合取，
+    - [\exists x, H] 表示【存在量词|Existential Quantifier】。 *)
 
-(** To begin with, we define the types [heap], used to represent a memory state,
-    or a piece of a memory state.
+(** 首先，我们定义【堆|Heap】类型 [heap]，用于表示内存状态或内存状态的一部分。
 
-    In Separation Logic, specifications are expressed using "heap predicates",
-    predicates over heaps, of type [heap->Prop]. We define [hprop] to be a
-    shorthand for that type.
+    在分离逻辑中，规约通过「堆谓词」表达，即定义在堆上的谓词，其类型为 [heap->Prop]。
+    我们将 [hprop] 定义为该类型的简写。
 
-    By convention, throughout the course:
+    按本课程的惯例：
 
-    - [H] denotes a heap predicate of type [hprop]; it describes a
-      piece of state,
-    - [Q] denotes a postcondition, of type [val->hprop]; it describes
-      both a result value and a piece of state. *)
+    - [H] 表示类型为 [hprop] 的堆谓词，用于描述一部分状态；
+    - [Q] 表示类型为 [val->hprop] 的后置条件，用于同时描述结果值与一部分状态。 *)
 
 (* ================================================================= *)
-(** ** Description of Memory States *)
+(** ** 内存状态的描述 *)
 
-(** To reason about imperative programs, Separation Logic relies on heap
-    predicates for describing memory states. As the name suggests, a "heap
-    predicate" is a predicate over heaps, i.e., over memory states. Heap
-    predicates such as [p ~~> n], or [H1 \* H2] admit the type [heap -> Prop],
-    where the type [heap] corresponds to a finite map used to describe the
-    contents of a piece of the memory. In what follows, we give the formal
-    definition of [heap] and of the type of heap predicates. *)
+(** 为了对【指令式|Imperative】程序进行推理，分离逻辑依靠堆谓词来描述内存状态。
+    顾名思义，「堆谓词」是定义在堆（即内存状态）上的谓词。诸如 [p ~~> n] 或
+    [H1 \* H2] 的堆谓词具有类型 [heap -> Prop]，其中类型 [heap] 对应一个用于描述
+    部分内存内容的【有限映射|Finite Map】。下面我们给出 [heap] 及堆谓词类型的形式化
+    定义。 *)
 
-(** In the previous chapters, we have assumed a type [val] to range over program
-    values and a type [loc] to denote memory locations. Concrete definitions
-    will be provided later on, in chapter [Rules]. At this point, we are
-    interested in the definition of the type [heap], used to describe the
-    contents of the memory during the execution of a program. *)
+(** 在前几章中，我们假定了表示程序值的类型 [val] 和表示内存【位置|Location】的类型
+    [loc]。具体定义将在后续的 [Rules] 一章给出。此处我们关注类型 [heap] 的定义，
+    它用于描述程序执行过程中的内存内容。 *)
 
-(** A [heap] is a finite map from locations to values. The file [LibSepFmap.v]
-    provides a self-contained formalization of finite maps. An object of type
-    [fmap A B] represents a finite map binding keys of type [A] to values of
-    type [B]. We define the type [heap] as a map from locations, of type [loc],
-    to program values, of type [val]. Internally, [fmap A B] is implemented as a
-    function of type [A -> option B], like in [Maps.v] from the LF volume. *)
+(** 一个 [heap] 是从位置到值的有限映射。文件 [LibSepFmap.v] 提供了自包含的有限映射
+    形式化。类型为 [fmap A B] 的对象表示将类型为 [A] 的键绑定到类型为 [B] 的值的有限
+    映射。我们将类型 [heap] 定义为从位置（类型为 [loc]）到程序值（类型为 [val]）的
+    映射。在内部实现上，[fmap A B] 是类型为 [A -> option B] 的函数，与 LF 卷中的
+    [Maps.v] 类似。 *)
 
 Definition heap : Type := fmap loc val.
 
-(** The file [LibSepReference] introduces the module name [Fmap] as a shorthand
-    for [LibSepFmap]. The key operations associated with finite maps are:
+(** 文件 [LibSepReference] 引入了模块名 [Fmap] 作为 [LibSepFmap] 的简写。与有限映射
+    相关的主要操作包括：
 
-    - [Fmap.empty] denotes the empty state,
-    - [Fmap.single p v] denotes a singleton state, that is, a unique cell
-      at location [p] with contents [v],
-    - [Fmap.union h1 h2] denotes the union of the two states [h1] and [h2].
-    - [Fmap.disjoint h1 h2] asserts that [h1] and [h2] have disjoint domains.
+    - [Fmap.empty] 表示空状态，
+    - [Fmap.single p v] 表示单元素状态，即位置 [p] 处唯一一个内容为 [v] 的单元，
+    - [Fmap.union h1 h2] 表示两个状态 [h1] 与 [h2] 的并集，
+    - [Fmap.disjoint h1 h2] 断言 [h1] 与 [h2] 的定义域不相交。
 
-    Note that the union operation is commutative only when its arguments have
-    disjoint domains. Throughout the course, we only consider disjoint unions,
-    for which commutativity holds.
+    注意，仅当两个参数的定义域不相交时，并集运算才满足交换律。本课程中我们只考虑
+    【不交并|Disjoint Union】，因此交换律始终成立。
 
-    Hereafter, to improve readability of statements in proofs, we introduce the
-    notation [h1 \u h2] for heap union. *)
+    此后，为提高证明中语句的可读性，我们为堆的并集引入【记法|Notation】 [h1 \u h2]。 *)
 
 Notation "h1 \u h2" := (Fmap.union h1 h2) (at level 37, right associativity).
 
 (* ================================================================= *)
-(** ** Heap Predicates *)
+(** ** 堆谓词 *)
 
-(** In Separation Logic, the state is described using "heap predicates", of type
-    [hprop]. *)
+(** 在分离逻辑中，状态使用类型为 [hprop] 的「堆谓词」来描述。 *)
 
 Definition hprop := heap -> Prop.
 
-(** [H] ranges over heap predicates. *)
+(** [H] 表示堆谓词。 *)
 
 Implicit Type H : hprop.
 
-(** An essential aspect of Separation Logic is that all heap predicates defined
-    and used in practice are built using a few basic combinators. In other
-    words, except for the definition of the combinators themselves, we will
-    never define a custom heap predicate directly as a function of the state. *)
+(** 分离逻辑的一个重要特点在于，实践中定义和使用的所有堆谓词都是由少数几个基本
+    【组合子|Combinator】构造而成的。换言之，除了定义这些组合子本身外，我们永远不会
+    直接将自定义堆谓词定义为状态上的函数。 *)
 
-(** We next describe the most important combinators, which were used pervasively
-    throughout the first two chapters. *)
+(** 接下来我们介绍最重要的几个组合子，它们在前两章中已被广泛使用。 *)
 
-(** The [hempty] predicate, usually written [\[]], characterizes an empty heap.
-    *)
+(** 谓词 [hempty] 通常写作 [\[]]，用于刻画空堆。 *)
 
 Definition hempty : hprop :=
   fun (h:heap) => (h = Fmap.empty).
 
 Notation "\[]" := (hempty) (at level 0).
 
-(** The pure fact predicate, written [\[P]], characterizes an empty state and
-    moreover asserts that the proposition [P] is true. *)
+(** 纯事实谓词写作 [\[P]]，它刻画空状态，并同时断言命题 [P] 为真。 *)
 
 Definition hpure (P:Prop) : hprop :=
   fun (h:heap) => (h = Fmap.empty) /\ P.
 
 Notation "\[ P ]" := (hpure P) (at level 0, format "\[ P ]").
 
-(** The singleton heap predicate, written [p ~~> v], characterizes a state with
-    a single allocated cell, at location [p], storing the value [v]. *)
+(** 单元素堆谓词写作 [p ~~> v]，它刻画仅含单个已分配单元的状态，该单元位于位置 [p]，
+    存储值为 [v]。 *)
 
 Definition hsingle (p:loc) (v:val) : hprop :=
   fun (h:heap) => (h = Fmap.single p v).
 
 Notation "p '~~>' v" := (hsingle p v) (at level 32).
 
-(** The "separating conjunction", written [H1 \* H2], characterizes a state that
-    can be decomposed in two disjoint parts, one that satisfies [H1] and another
-    that satisfies [H2]. *)
+(** 「分离合取」写作 [H1 \* H2]，它刻画可以分解为两个不相交部分的状态，其中一部分满足
+    [H1]，另一部分满足 [H2]。 *)
 
 Definition hstar (H1 H2 : hprop) : hprop :=
   fun (h:heap) => exists h1 h2, H1 h1
@@ -139,16 +117,13 @@ Definition hstar (H1 H2 : hprop) : hprop :=
 
 Notation "H1 '\*' H2" := (hstar H1 H2) (at level 41, right associativity).
 
-(** The existential quantifier for heap predicates, written [\exists x, H]
-    characterizes a heap that satisfies [H] for some [x]. The variable [x] has
-    type [A], for some arbitrary [A]. *)
+(** 堆谓词的存在量词写作 [\exists x, H]，它刻画对某个 [x] 满足 [H] 的堆。变量 [x]
+    具有任意类型 [A]。 *)
 
-(** The notation [\exists x, H] stands for [hexists (fun x => H)]. The
-    generalized notation [\exists x1 ... xn, H] is also available.
+(** 记法 [\exists x, H] 代表 [hexists (fun x => H)]。同样也支持广义记法
+    [\exists x1 ... xn, H]。
 
-    The definition of [hexists] is a bit technical, and it is not essential to
-    master it at this point. Additional explanations are provided near the end
-    of this chapter. *)
+    [hexists] 的定义略具技术性，现阶段不必完全掌握。本章末尾会提供更多说明。 *)
 
 Definition hexists (A:Type) (J:A->hprop) : hprop :=
   fun (h:heap) => exists x, J x h.
@@ -158,122 +133,107 @@ Notation "'\exists' x1 .. xn , H" :=
   (at level 39, x1 binder, H at level 50, right associativity,
    format "'[' '\exists' '/ '  x1  ..  xn , '/ '  H ']'").
 
-(** Universal quantification in [hprop] is also possible, but it is only useful
-    for more advanced features of Separation Logic. We postpone its introduction
-    to chapter [Wand]. *)
+(** 在 [hprop] 中也可以进行【全称量化|Universal Quantification】，但它只用于分离逻辑中
+    更高级的特性。我们将其推迟到 [Wand] 一章中介绍。 *)
 
-(** All the definitions above will eventually be made [Opaque], after the
-    appropriate introduction and elimination lemmas have been established,
-    making it no longer possible to execute, say, [unfold hstar]. Opacity is
-    essential to ensure that proofs do not depend on the details of the
-    definitions. *)
+(** 上述所有定义在建立相应的引入与消去引理后，最终都会设为 [Opaque]，从而不再允许执行
+    诸如 [unfold hstar] 的操作。不透明性对于确保证明不依赖于定义细节至关重要。 *)
 
 (* ================================================================= *)
-(** ** Extensionality for Heap Predicates *)
+(** ** 堆谓词的外延性 *)
 
-(** To work in Separation Logic, it is extremely convenient to be able to state
-    equalities between heap predicates. For example, we wish to establish the
-    associativity property for the star operator in the form of an equality: *)
+(** 在分离逻辑中工作时，能够陈述堆谓词之间的相等关系极为便利。例如，我们希望以等式形式
+    确立星号运算符的结合律： *)
 
 Parameter hstar_assoc_statement : forall H1 H2 H3,
   ((H1 \* H2) \* H3) = (H1 \* (H2 \* H3)).
 
-(** How can we prove a goal of the form [H1 = H2] when [H1] and [H2] have type
-    [hprop], that is, [heap->Prop]? Intuitively, [H] and [H'] are equal if and
-    only if they characterize exactly the same set of heaps, that is, if
-    [forall (h:heap), H1 h <-> H2 h].
+(** 当 [H1] 和 [H2] 具有类型 [hprop]（即 [heap->Prop]）时，如何证明形如 [H1 = H2]
+    的目标？直观上，[H] 和 [H'] 相等当且仅当它们刻画完全相同的堆集合，即
+    [forall (h:heap), H1 h <-> H2 h]。
 
-    This reasoning principle, a specific form of extensionality property, is not
-    available by default in Rocq. But we can safely assume it if we extend the
-    logic of Rocq with a standard axiom called "predicate extensionality". *)
+    这种推理原则是一种特定形式的外延性性质，在 Rocq 中并非默认可用。但若我们用一条名为
+    「【谓词外延性|Predicate Extensionality】」的标准公理扩展 Rocq 的逻辑，便可以安全地
+    假定它。 *)
 
 Axiom predicate_extensionality : forall (A:Type) (P Q:A->Prop),
   (forall x, P x <-> Q x) ->
   P = Q.
 
-(** By specializing [P] and [Q] above to the type [hprop], we obtain exactly the
-    desired extensionality principle. *)
+(** 将上述 [P] 和 [Q] 特化为类型 [hprop]，便恰好得到所需的外延性原理。 *)
 
 Lemma hprop_eq : forall (H1 H2:hprop),
   (forall (h:heap), H1 h <-> H2 h) ->
   H1 = H2.
 Proof using. apply predicate_extensionality. Qed.
 
-(** More information about extensionality axioms may be found near the end of
-    this chapter. *)
+(** 关于外延性公理的更多信息可见本章末尾。 *)
 
 (* ================================================================= *)
-(** ** Fundamental Properties of Operators *)
+(** ** 运算符的基本性质 *)
 
-(** By exploiting extensionality, the following properties of Separation Logic
-    operators can be established (they are proved further on in the chapter). *)
+(** 利用外延性，可以确立分离逻辑运算符的以下性质（将在本章稍后证明）。 *)
 
-(** (1) The star operator is associative. *)
+(** (1) 星号运算符满足结合律。 *)
 
 Parameter hstar_assoc : forall H1 H2 H3,
   (H1 \* H2) \* H3 = H1 \* (H2 \* H3).
 
-(** (2) The star operator is commutative. *)
+(** (2) 星号运算符满足交换律。 *)
 
 Parameter hstar_comm : forall H1 H2,
    H1 \* H2 = H2 \* H1.
 
-(** (3) The empty heap predicate is a neutral element for the star.
+(** (3) 空堆谓词是星号运算符的【单位元|Neutral Element】。
 
-    Because star is commutative, it is equivalent to state that [hempty] is a
-    left or a right neutral element for [hstar]. We choose, arbitrarily, to
-    state the left-neutrality property. *)
+    由于星号满足交换律，断言 [hempty] 是 [hstar] 的左单位元与断言其为右单位元等价。
+    我们任选其一，陈述左单位元性质。 *)
 
 Parameter hstar_hempty_l : forall H,
   \[] \* H = H.
 
-(** (4) Existentials can be "extruded" out of stars, that is:
-    [(\exists x, J x) \* H] is equivalent to [\exists x, (J x \* H)]. *)
+(** (4) 存在量词可以从星号中「提取」出来，即 [(\exists x, J x) \* H] 等价于
+    [\exists x, (J x \* H)]。 *)
 
 Parameter hstar_hexists : forall A (J:A->hprop) H,
   (\exists x, J x) \* H = \exists x, (J x \* H).
 
-(** (5) Pure facts can be extruded out of stars. *)
+(** (5) 纯事实可以从星号中提取出来。 *)
 
 Parameter hstar_hpure_l : forall P H h,
   (\[P] \* H) h = (P /\ H h).
 
 (* ================================================================= *)
-(** ** Postconditions: Type, Syntax, and Extensionality *)
+(** ** 后置条件：类型、语法与外延性 *)
 
-(** A specification takes the form [triple t H Q], where [t] is a term, [H] is a
-    precondition of type [hprop], and [Q] is a postcondition.
+(** 规约采用 [triple t H Q] 的形式，其中 [t] 是项，[H] 是类型为 [hprop] 的
+    【前置条件|Precondition】，[Q] 是后置条件。
 
-    For example, a read at location [p], written [!p] in OCaml, is specified as:
-    [triple <{ !p }> (p ~~> v) (fun r => (p ~~> v) \* \[r = v])].
+    例如，对位置 [p] 的读取操作（在 OCaml 中写作 [!p]）的规约为：
+    [triple <{ !p }> (p ~~> v) (fun r => (p ~~> v) \* \[r = v])]。
 
-    In general, a postcondition has type [val -> hprop], which is equivalent to
-    [val -> heap -> Prop]. The postcondition thereby capture the properties of
-    both the output value and the output state. *)
+    一般而言，后置条件的类型为 [val -> hprop]，等价于 [val -> heap -> Prop]。因此，
+    后置条件同时刻画输出值与输出状态的性质。 *)
 
 Implicit Type Q : val -> hprop.
 
-(** One common operation is augmenting a postcondition with a description of
-    another piece of state. This operation is written as [Q \*+ H], which is
-    just a convenient notation for [fun x => (Q x \* H)]. We will use this
-    operator in particular in the statement of the frame rule in the next
-    chapter. *)
+(** 一种常见操作是用另一部分状态的描述来扩充后置条件。该操作写作 [Q \*+ H]，它只是
+    [fun x => (Q x \* H)] 的便捷记法。我们将在下一章陈述【框架规则|Frame Rule】时
+    特别用到这一运算符。 *)
 
 Notation "Q \*+ H" := (fun x => hstar (Q x) H) (at level 40).
 
-(** Intuitively, in order to prove that two postconditions [Q1] and [Q2] are
-    equal, it suffices to show that the heap predicates [Q1 v] and [Q2 v] are
-    equal for any value [v].
+(** 直观上，要证明两个后置条件 [Q1] 和 [Q2] 相等，只需证明对任意值 [v]，堆谓词
+    [Q1 v] 和 [Q2 v] 相等即可。
 
-    Again, the extensionality property that we need is not built into Rocq. We
-    need another axiom called "functional extensionality". *)
+    同样，我们需要的外延性性质并未内置于 Rocq 中，而需要另一条名为
+    「【函数外延性|Functional Extensionality】」的公理。 *)
 
 Axiom functional_extensionality : forall A B (f g:A->B),
   (forall x, f x = g x) ->
   f = g.
 
-(** The desired equality property for postconditions follows directly from this
-    axiom. *)
+(** 所需的后置条件相等性质可直接由该公理推出。 *)
 
 Lemma qprop_eq : forall (Q1 Q2:val->hprop),
   (forall (v:val), Q1 v = Q2 v) ->
@@ -281,25 +241,22 @@ Lemma qprop_eq : forall (Q1 Q2:val->hprop),
 Proof using. apply functional_extensionality. Qed.
 
 (* ================================================================= *)
-(** ** Introduction and Inversion Lemmas for Basic Operators *)
+(** ** 基本运算符的引入与反演引理 *)
 
-(** This section presents a collection of lemmas capturing the properties of the
-    definitions of heap predicates. They include "introduction lemmas" for
-    proving goals of the form [H h], and "inversion lemmas" for extracting
-    information from hypotheses of the form [H h]. These lemmas will be
-    exploited pervasively in the next chapters for establishing reasoning rules.
-    *)
+(** 本节给出一组刻画堆谓词定义性质的引理，包括用于证明形如 [H h] 目标的
+    「【引入引理|Introduction Lemma】」，以及用于从形如 [H h] 假设中提取信息的
+    「【反演引理|Inversion Lemma】」。在后续章节建立推理规则时，这些引理将被广泛
+    使用。 *)
 
 Implicit Types P : Prop.
 Implicit Types v : val.
 
-(** The introduction lemmas show how to prove goals of the form [H h], for
-    various forms of the heap predicate [H]. *)
+(** 引入引理展示了如何针对不同形式的堆谓词 [H] 证明形如 [H h] 的目标。 *)
 
 Lemma hempty_intro :
   \[] Fmap.empty.
 Proof using.
-(** The tactic [hnf], for "head normal form", unfolds the head constants. *)
+(** 【策略|Tactic】 [hnf] 意为「【头范式|Head Normal Form】」，用于展开头部常量。 *)
   hnf. auto.
 Qed.
 
@@ -324,8 +281,7 @@ Lemma hexists_intro : forall A (x:A) (J:A->hprop) h,
   (\exists x, J x) h.
 Proof using. introv M. hnf. eauto. Qed.
 
-(** The inversion lemmas show how to extract information from hypotheses of the
-    form [H h], for various forms of the heap predicate [H].*)
+(** 反演引理展示了如何针对不同形式的堆谓词 [H]，从形如 [H h] 的假设中提取信息。 *)
 
 Lemma hempty_inv : forall h,
   \[] h ->
@@ -353,43 +309,39 @@ Lemma hexists_inv : forall A (J:A->hprop) h,
 Proof using. introv M. hnf in M. eauto. Qed.
 
 (* ================================================================= *)
-(** ** Proofs of Fundamental Properties *)
+(** ** 基本性质的证明 *)
 
-(** The fundamental properties of Separation Logic operators were stated earlier
-    in this chapter. This section presents their proofs. To avoid name
-    conflicts, we wrap the new statements in a module. *)
+(** 本章前文陈述了分离逻辑运算符的基本性质，本节给出它们的证明。为避免命名冲突，
+    我们将这些新语句封装在一个模块中。 *)
 
 Module HpropProofs.
 
 (* ----------------------------------------------------------------- *)
-(** *** Extraction of Existential Quantifiers *)
+(** *** 存在量词的提取 *)
 
-(** Let us prove that [(\exists x, J x) \* H] is equivalent to
-    [\exists x, (J x \* H)].
+(** 下面证明 [(\exists x, J x) \* H] 等价于 [\exists x, (J x \* H)]。
 
-    Note that, somewhat confusingly, Rocq displays none of the parentheses. You
-    may want to use [Set Printing Parentheses] to more easily follow through the
-    proof. *)
+    注意，Rocq 默认不显示任何括号，这可能略显困惑。你可以执行
+    [Set Printing Parentheses] 来更清晰地跟进证明。 *)
 
 Lemma hstar_hexists : forall A (J:A->hprop) H,
   (\exists x, J x) \* H = \exists x, (J x \* H).
 Proof using.
-(** First, we exploit extensionality, using [hprop_eq] or [himpl_antisym]. *)
+(** 首先，我们通过 [hprop_eq] 或 [himpl_antisym] 利用外延性。 *)
   intros. apply hprop_eq. split.
-(** Then we reveal the definitions of [==>], [hexists] and [hstar]. *)
+(** 接着展开 [==>]、[hexists] 与 [hstar] 的定义。 *)
   { intros (h1&h2&M1&M2&D&U). destruct M1 as (x&M1). exists* x h1 h2. }
   { intros (x&M). destruct M as (h1&h2&M1&M2&D&U). exists h1 h2.
     splits~. exists* x. }
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Neutral of Separating Conjunction *)
+(** *** 分离合取的单位元 *)
 
 (** **** 练习： 3 stars，标准，特别有用 (hstar_hempty_l)
 
-    Prove that the empty heap predicate is a neutral element for the star. You
-    will need to exploit the fact that the union with an empty map is the
-    identity, as captured by lemma [Fmap.union_empty_l].
+    证明空堆谓词是星号运算符的单位元。你需要利用「与空映射取并集是恒等操作」这一
+    事实，它由引理 [Fmap.union_empty_l] 刻画：
 
   Check Fmap.union_empty_l : forall h,
     Fmap.empty \u h = h.
@@ -402,47 +354,43 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Commutativity of Separating Conjunction *)
+(** *** 分离合取的交换律 *)
 
-(** We next aim to prove the commutativity of the star operator, i.e., that
-    [H1 \* H2] is equivalent to [H2 \* H1]. By symmetry, it suffices to prove
-    the entailment in one direction, e.g., [H1 \* H2 ==> H2 \* H1]. The
-    symmetry argument for any binary operator on heap predicates is captured by
-    the lemma [hprop_op_comm] shown below. *)
+(** 接下来我们证明星号运算符的交换律，即 [H1 \* H2] 等价于 [H2 \* H1]。由对称性可知，
+    只需证明单方向的【蕴含式|Entailment】，例如 [H1 \* H2 ==> H2 \* H1]。对任意堆谓词
+    二元运算符的对称性论证由下方引理 [hprop_op_comm] 刻画。 *)
 
 Lemma hprop_op_comm : forall (op:hprop->hprop->hprop),
   (forall H1 H2 h, op H1 H2 h -> op H2 H1 h) ->
   (forall H1 H2, op H1 H2 = op H2 H1).
 Proof using. introv M. intros. apply hprop_eq. split; apply M. Qed.
 
-(** To prove commutativity of star, we need to exploit the fact that the union
-    of two finite maps with disjoint domains commutes. This fact is captured by
-    a lemma coming from the finite map library.
+(** 为证明星号的交换律，我们需要利用「两个定义域不相交的有限映射的并集满足交换律」
+    这一事实，它由有限映射库中的以下引理刻画：
 
     Check Fmap.union_comm_of_disjoint : forall h1 h2,
       Fmap.disjoint h1 h2 ->
       h1 \u h2 = h2 \u h1.
 
-    The commutativity result is then proved as follows. *)
+    交换律的证明如下。 *)
 
 Lemma hstar_comm : forall H1 H2,
    H1 \* H2 = H2 \* H1.
 Proof using.
-  (* Exploit symmetry. *)
+  (* 利用对称性。 *)
   apply hprop_op_comm.
-  (* Unfold the definition of [star]. *)
+  (* 展开 [star] 的定义。 *)
   introv (h1&h2&M1&M2&D&U).
   exists h2 h1. subst. splits~.
-  (* Exploit commutativity of disjoint union *)
+  (* 利用不交并的交换律。 *)
   { rewrite Fmap.union_comm_of_disjoint; auto. }
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Associativity of Separating Conjunction *)
+(** *** 分离合取的结合律 *)
 
-(** Associativity of star is slightly more tedious to derive. We need to exploit
-    the associativity of union on finite maps, as well as lemmas about the
-    disjointness of a map with the result of the union of two maps.
+(** 星号结合律的推导略显繁琐。我们需要利用有限映射上并集的结合律，以及关于单个映射与
+    两个映射之并集不相交性的引理：
 
   Check Fmap.union_assoc : forall h1 h2 h3,
     (h1 \u h2) \u h3 = h1 \u (h2 \u h3).
@@ -458,8 +406,7 @@ Qed.
 
 (** **** 练习： 1 star，标准，可选 (hstar_assoc)
 
-    Complete the right-to-left part of the proof of associativity of the star
-    operator. *)
+    补全星号运算符结合律证明中从右到左的部分。 *)
 
 Lemma hstar_assoc : forall H1 H2 H3,
   (H1 \* H2) \* H3 = H1 \* (H2 \* H3).
@@ -476,8 +423,7 @@ Proof using.
 
 (** [] *)
 
-(** The lemma showing that [hempty] is a right neutral can be derived from the
-    fact that [hempty] is a left neutral, plus commutativity. *)
+(** [hempty] 是右单位元的引理，可以由 [hempty] 是左单位元以及交换律导出。 *)
 
 Lemma hstar_hempty_r : forall H,
   H \* \[] = H.
@@ -487,8 +433,7 @@ Qed.
 
 (** **** 练习： 1 star，标准，特别有用 (hstar_comm_assoc)
 
-    The commutativity and associativity results combine into one result that is
-    sometimes convenient to exploit in proofs. *)
+    交换律与结合律可以合并为一条结论，在证明中经常十分方便。 *)
 
 Lemma hstar_comm_assoc : forall H1 H2 H3,
   H1 \* H2 \* H3 = H2 \* H1 \* H3.
@@ -497,27 +442,24 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Extracting Pure Facts from Separating Conjunctions *)
+(** *** 从分离合取中提取纯事实 *)
 
-(** The lemma [hstar_hpure_l] stated below explains how to extract a pure fact
-    from an assertion. It asserts that the proposition [(\[P] \* H) h] is
-    equivalent to [P /\ H h]. This lemma will also be used pervasively in proofs
-    in subsequent chapters. *)
+(** 下方的引理 [hstar_hpure_l] 说明如何从断言中提取纯事实。它断言命题 [(\[P] \* H) h]
+    等价于 [P /\ H h]。在后续章节的证明中，该引理同样会被广泛使用。 *)
 
 (** **** 练习： 4 stars，标准，特别有用 (hstar_hpure_l) *)
 
-(** Prove that a heap [h] satisfies [\[P] \* H] if and only if [P] is true and
-    [h] satisfies [H]. The proof requires two lemmas on finite maps from
-    [LibSepFmap.v]:
+(** 证明堆 [h] 满足 [\[P] \* H] 当且仅当 [P] 为真且 [h] 满足 [H]。该证明需要用到
+    [LibSepFmap.v] 中关于有限映射的两条引理：
 
     Check Fmap.union_empty_l : forall h,
       Fmap.empty \u h = h.
     Check Fmap.disjoint_empty_l : forall h,
       Fmap.disjoint Fmap.empty h.
 
-    Note that [auto] can apply [Fmap.disjoint_empty_l] automatically.
+    注意，[auto] 可以自动应用 [Fmap.disjoint_empty_l]。
 
-    Hint: begin the proof by appyling [propositional_extensionality]. *)
+    提示：在证明开头应用 [propositional_extensionality]。 *)
 
 Lemma hstar_hpure_l : forall P H h,
   (\[P] \* H) h = (P /\ H h).
@@ -528,18 +470,16 @@ Proof using. (* 在这里填写 *) Admitted.
 End HpropProofs.
 
 (* ################################################################# *)
-(** * More Details *)
+(** * 更多细节 *)
 
 (* ================================================================= *)
-(** ** Alternative Definitions for Heap Predicates *)
+(** ** 堆谓词的等价定义 *)
 
-(** We pause here to discuss some alternative, equivalent definitions for the
-    fundamental heap predicates. We write these equivalences using equalities of
-    the form [H1 = H2]. Recall that the lemma [hprop_eq] enables deriving such
-    equalities by invoking predicate extensionality. *)
+(** 在此我们暂停一下，讨论基本堆谓词的几种等价替代定义。我们用形如 [H1 = H2] 的等式
+    来表达这些等价关系。回顾前文，引理 [hprop_eq] 通过调用谓词外延性使我们能够推导
+    这类等式。 *)
 
-(** The empty heap predicate [\[]] is equivalent to the pure fact predicate
-    [\[True]]. *)
+(** 空堆谓词 [\[]] 等价于纯事实谓词 [\[True]]。 *)
 
 Lemma hempty_eq_hpure_true :
   \[] = \[True].
@@ -549,15 +489,13 @@ Proof using.
   { destruct Hh. auto. }
 Qed.
 
-(** Thus, [hempty] could be defined in terms of [hpure], as [hpure True],
-    written [\[True]]. *)
+(** 因此，[hempty] 可以用 [hpure] 来定义，即 [hpure True]，写作 [\[True]]。 *)
 
 Definition hempty' : hprop :=
   \[True].
 
-(** The pure fact predicate [[\P]] is equivalent to the existential
-    quantification over a proof of [P] in the empty heap, that is, to the heap
-    predicate [\exists (p:P), \[]]. *)
+(** 纯事实谓词 [[\P]] 等价于在空堆上对 [P] 的证明进行存在量化，即堆谓词
+    [\exists (p:P), \[]]。 *)
 
 Lemma hpure_eq_hexists_proof : forall P,
   \[P] = (\exists (p:P), \[]).
@@ -568,57 +506,49 @@ Proof using.
   { destruct Hh as (p&E). auto. }
 Qed.
 
-(** Thus, [hpure] could be defined in terms of [hexists] and [hempty], as
-    [hexists (fun (p:P) => hempty)], also written [\exists (p:P), \[]]. In fact,
-    this is how [hpure] is defined in the rest of the course. *)
+(** 因此，[hpure] 可以用 [hexists] 和 [hempty] 来定义，即
+    [hexists (fun (p:P) => hempty)]，也可写作 [\exists (p:P), \[]]。事实上，本课程
+    其余部分正是这样定义 [hpure] 的。 *)
 
 Definition hpure' (P:Prop) : hprop :=
   \exists (p:P), \[].
 
-(** It is useful to minimize the number of combinators, both for elegance and to
-    reduce proof effort. We cannot do without [hexists], thus there remains a
-    choice between considering either [hpure] or [hempty] as primitive, and the
-    other one as derived. The predicate [hempty] is simpler and appears as more
-    fundamental. Hence, in the subsequent chapters, we define [hpure] in terms
-    of [hexists] and [hempty], as in the definition of [hpure'] shown above. In
-    other words, we assume the definition:
+(** 尽量减少组合子的数量不仅更加优雅，也能减少证明工作量。我们离不开 [hexists]，因此
+    只需在将 [hpure] 还是 [hempty] 视为原始组合子（并将另一个作为派生组合子）之间
+    做出选择。谓词 [hempty] 更简单，也显得更为基础。因此，在后续章节中，我们按照上方
+    [hpure'] 的定义，用 [hexists] 和 [hempty] 来定义 [hpure]。换言之，我们采用如下
+    定义：
 
   Definition hpure (P:Prop) : hprop :=
     \exists (p:P), \[].
 *)
 
 (* ################################################################# *)
-(** * Optional Material *)
+(** * 选读材料 *)
 
 (* ================================================================= *)
-(** ** More on the Definition of the Existential Quantifier *)
+(** ** 深入理解存在量词的定义 *)
 
-(** The heap predicate [\exists (n:int), p ~~> (val_int n)] characterizes a
-    state that contains a single memory cell, at address [p], storing the
-    integer value [n], for "some" (unspecified) integer [n].
+(** 堆谓词 [\exists (n:int), p ~~> (val_int n)] 刻画仅含单个内存单元的状态，该单元
+    位于地址 [p]，存储「某个」（未指定的）整数值 [n]。
 
     Parameter (p:loc).
     Check (\exists (n:int), p ~~> (val_int n)) : hprop.
 
-    The type of [\exists], which operates on [hprop],is very similar to that of
-    [exists], which operates on [Prop]. The key difference is that a witness for
-    a [\exists] can depend on the current heap, whereas a witness for a [exists]
-    cannot.
+    作用于 [hprop] 的 [\exists] 与作用于 [Prop] 的 [exists] 类型极为相似。关键区别
+    在于，[\exists] 的【见证|Witness】可以依赖于当前堆，而 [exists] 的见证则不能。
 
-    The notation [exists x, P] stands for [ex (fun x => P)], where [ex] has the
-    following type:
+    记法 [exists x, P] 代表 [ex (fun x => P)]，其中 [ex] 的类型如下：
 
     Check ex : forall A : Type, (A -> Prop) -> Prop.
 
-    Likewise, [\exists x, H] stands for [hexists (fun x => H)], where [hexists]
-    has the following type:
+    类似地，[\exists x, H] 代表 [hexists (fun x => H)]，其中 [hexists] 的类型如下：
 
     Check hexists : forall A : Type, (A -> hprop) -> hprop.
 *)
 
-(** The notation for [\exists] is directly adapted from that of [exists], which
-    supports the quantification an arbitrary number of variables, and is defined
-    in [Corelib.Init.Logic] as follows.
+(** [\exists] 的记法直接改编自 [exists]，它支持对任意数量的变量进行量化，定义于
+    [Corelib.Init.Logic] 中，如下所示：
 
     Notation "'exists' x1 .. xn , p" := (ex (fun x1 => .. (ex (fun xn => p)) ..))
       (at level 200, x1 binder, right associativity,
@@ -631,23 +561,20 @@ Definition hpure' (P:Prop) : hprop :=
 *)
 
 (* ================================================================= *)
-(** ** Formulation of the Extensionality Axioms *)
+(** ** 外延性公理的表述 *)
 
 Module Extensionality.
 
-(** To establish extensionality of entailment, we have used the predicate
-    extensionality axiom. In fact, this axiom can be derived by combining the
-    axiom of "functional extensionality" with another one called "propositional
-    extensionality". The axiom of "propositional extensionality" asserts that
-    two propositions that are logically equivalent, in the sense that they imply
-    each other, can be considered equal. *)
+(** 为建立蕴含式的外延性，我们使用了谓词外延性公理。实际上，该公理可由「函数外延性」
+    公理与另一条名为「【命题外延性|Propositional Extensionality】」的公理组合导出。
+    「命题外延性」公理断言：逻辑等价（即彼此相互蕴含）的两个命题可以视为相等。 *)
 
 Axiom propositional_extensionality : forall (P Q:Prop),
   (P <-> Q) ->
   P = Q.
 
-(** The axiom of "functional extensionality", as we saw above, asserts that two
-    functions are equal if they provide equal result for every argument. *)
+(** 如前所述，「函数外延性」公理断言：若两个函数对每个实参都给出相同的结果，则这两个
+    函数相等。 *)
 
 Axiom functional_extensionality : forall A B (f g:A->B),
   (forall x, f x = g x) ->
@@ -655,8 +582,8 @@ Axiom functional_extensionality : forall A B (f g:A->B),
 
 (** **** 练习： 1 star，标准，特别有用 (predicate_extensionality_derived)
 
-    Use [propositional_extensionality] and [functional_extensionality] to derive
-    [predicate_extensionality]. *)
+    使用 [propositional_extensionality] 和 [functional_extensionality] 导出
+    [predicate_extensionality]。 *)
 
 Lemma predicate_extensionality_derived : forall A (P Q:A->Prop),
   (forall x, P x <-> Q x) ->
@@ -668,16 +595,13 @@ Proof using. (* 在这里填写 *) Admitted.
 End Extensionality.
 
 (* ================================================================= *)
-(** ** Historical Notes *)
+(** ** 历史注记 *)
 
-(** In this chapter, we have defined the Separation Logic operators, in
-    particular the "separating conjunction" operator, as a Rocq predicate. This
-    formalization style is called "shallow embedding". It has been employed in
-    the first mechanized formalizations of Separation Logic, in Rocq by
-    [Yu, Hamid, and Shao 2003] (in Bib.v), and in Isabelle/HOL by [Weber 2004] (in Bib.v).
-    These two formalizations were carried out soon after the invention of
-    Separation Logic, by researchers who were used to mechanizing Hoare logic and
-    had spotted the potential benefit of working with the separating
-    conjunction. *)
+(** 在本章中，我们将分离逻辑运算符（特别是「分离合取」运算符）定义为了 Rocq 谓词。
+    这种形式化风格称为「【浅嵌入|Shallow Embedding】」。最早的分离逻辑机械化形式化
+    便采用了这种风格，包括 [Yu, Hamid, and Shao 2003] (in Bib.v) 在 Rocq 中的工作以及
+    [Weber 2004] (in Bib.v) 在 Isabelle/HOL 中的工作。这两项形式化工作完成于分离逻辑提出
+    后不久，作者都是熟悉【霍尔逻辑|Hoare Logic】机械化的研究者，他们敏锐地察觉到了
+    使用分离合取的潜在优势。 *)
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

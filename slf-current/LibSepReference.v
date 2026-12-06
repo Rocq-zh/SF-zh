@@ -1,24 +1,24 @@
-(** * LibSepReference: Appendix - The Full Construction *)
+(** * LibSepReference: 附录：完整构造 *)
 
-(** This file provides an end-to-end construction of a weakest-precondition
-    style characteristic formula generator (the function named [wpgen] in
-    chapter [WPgen]), for a core programming language with programs assumed
-    to be in A-normal form, including support for records with up to 3 fields. *)
+(** 本文件针对一个核心编程语言，端到端地构造了【最弱前置条件|Weakest Precondition】
+    风格的【特征公式|Characteristic Formula】生成器（即第 [WPgen] 章中名为
+    [wpgen] 的函数）。该语言假定程序处于【A-正规形式|A-Normal Form】，
+    并支持最多包含 3 个【字段|Field】的【记录体|Record】。 *)
 
 Set Implicit Arguments.
 From SLF Require Export LibCore.
 From SLF Require Export LibSepTLCbuffer LibSepVar LibSepFmap.
 From SLF Require LibSepSimpl.
-Module Fmap := LibSepFmap. (* Short name for Fmap module. *)
+Module Fmap := LibSepFmap. (* Fmap 模块的简短名称。 *)
 
 (* ################################################################# *)
-(** * Imports *)
+(** * 导入 *)
 
 (* ================================================================= *)
-(** ** Extensionality Axioms *)
+(** ** 外延性公理 *)
 
-(** These standard extensionality axioms may also be found in
-    the [LibAxiom.v] file associated with the TLC library. *)
+(** 这些标准的【外延性公理|Extensionality Axiom】也可在 TLC 库附带的
+    [LibAxiom.v] 文件中找到。 *)
 
 Axiom functional_extensionality : forall A B (f g:A->B),
   (forall x, f x = g x) ->
@@ -29,32 +29,28 @@ Axiom propositional_extensionality : forall (P Q:Prop),
   P = Q.
 
 (* ================================================================= *)
-(** ** Variables *)
+(** ** 变量 *)
 
-(** The file [LibSepVar.v], whoses definitions are imported in the header to
-    the present file, defines the type [var] as an alias for [string].
-    It also provides the boolean function [var_eq x y] to compare two variables,
-    and the tactic [case_var] to perform case analysis on expressions of the
-    form [if var_eq x y then .. else ..] that appear in the goal. *)
+(** 本文件头部导入了 [LibSepVar.v] 中的定义。该文件将类型 [var] 定义为 [string]
+    的别名，并提供了用于比较两个【变量|Variable】的布尔函数 [var_eq x y]，
+    以及用于对目标中形如 [if var_eq x y then .. else ..] 的表达式执行
+    【分类讨论|Case Analysis】的【策略|Tactic】 [case_var]。 *)
 
 (* ================================================================= *)
-(** ** Finite Maps *)
+(** ** 有限映射 *)
 
-(** The file [LibSepFmap.v], which is bound by the short name [Fmap] in the
-    header, provides a formalization of finite maps. These maps are used to
-    represent heaps in the semantics. The library provides a tactic called
-    [fmap_disjoint] to automate disjointness proofs, and a tactic called
-    [fmap_eq] for proving equalities between heaps modulo associativity and
-    commutativity. Without these two tactics, proofs involving finite maps
-    would be much more tedious and fragile. *)
+(** 在文件头部以简称 [Fmap] 绑定的 [LibSepFmap.v] 提供了【有限映射|Finite Map】
+    的形式化。语义中使用这些映射来表示【堆|Heap】。该库提供了自动化不相交性证明的
+    策略 [fmap_disjoint]，以及用于在模结合律与交换律意义下证明堆相等的策略
+    [fmap_eq]。若没有这两个策略，涉及有限映射的证明会繁琐且脆弱得多。 *)
 
 (* ################################################################# *)
-(** * Source Language *)
+(** * 源语言 *)
 
 (* ================================================================= *)
-(** ** Syntax *)
+(** ** 语法 *)
 
-(** The grammar of primitive operations includes a number of operations. *)
+(** 【原始操作|Primitive Operation】的语法包含多种操作。 *)
 
 Inductive prim : Type :=
   | val_ref : prim
@@ -77,18 +73,17 @@ Inductive prim : Type :=
   | val_gt : prim
   | val_ptr_add : prim.
 
-(** Locations are defined as natural numbers. *)
+(** 【位置|Location】定义为自然数。 *)
 
 Definition loc : Type := nat.
 
-(** The null location corresponds to address zero. *)
+(** 空位置对应于地址零。 *)
 
 Definition null : loc := 0%nat.
 
-(** The grammar of closed values includes includes basic values such as [int]
-    and [bool], but also locations, closures. It also includes two special
-    values, [val_uninit] used in the formalization of arrays, and [val_error]
-    used for stating semantics featuring error-propagation. *)
+(** 闭合【值|Value】的语法包含 [int] 和 [bool] 等基本值，也包含位置和
+    【闭包|Closure】。此外还包含两个特殊值：用于数组形式化的 [val_uninit]，
+    以及用于表述带有错误传播语义的 [val_error]。 *)
 
 Inductive val : Type :=
   | val_unit : val
@@ -101,11 +96,9 @@ Inductive val : Type :=
   | val_uninit : val
   | val_error : val
 
-(** The grammar of terms includes values, variables, functions, applications,
-    sequence, let-bindings, and conditions. Sequences are redundant with
-    let-bindings, but are useful in practice to avoid binding dummy names,
-    and serve on numerous occasion as a warm-up before proving results on
-    let-bindings. *)
+(** 【项|Term】的语法包含值、变量、函数、应用、顺序执行、let 绑定和条件分支。
+    顺序执行虽与 let 绑定冗余，但在实践中可避免绑定无用名称，
+    且在证明 let 绑定的结论前常可用作热身。 *)
 
 with trm : Type :=
   | trm_val : val -> trm
@@ -117,21 +110,20 @@ with trm : Type :=
   | trm_let : var -> trm -> trm -> trm
   | trm_if : trm -> trm -> trm -> trm.
 
-(** A state, a.k.a. [heap], consists of a finite map from location to values.
-    Records and arrays are represented as sets of consecutive cells, preceeded
-    by a header field describing the length of the block. *)
+(** 状态（即 [heap]）由从位置到值的有限映射构成。记录体和数组表示为一组连续的
+    内存单元，其前附带一个描述块长度的头部字段。 *)
 
 Definition heap : Type := fmap loc val.
 
 (* ================================================================= *)
-(** ** Rocq Tweaks *)
+(** ** Rocq 辅助配置 *)
 
-(** [h1 \u h2] is a notation for union of two heaps. *)
+(** [h1 \u h2] 是两个堆的并集【记法|Notation】。 *)
 
 Notation "h1 \u h2" := (Fmap.union h1 h2)
   (at level 37, right associativity).
 
-(** Implicit types associated with meta-variables. *)
+(** 与【元变量|Metavariable】关联的隐式类型。 *)
 
 Implicit Types f : var.
 Implicit Types b : bool.
@@ -141,7 +133,7 @@ Implicit Types v w r vf vx : val.
 Implicit Types t : trm.
 Implicit Types h s : heap.
 
-(** The types of values and terms are inhabited. *)
+(** 值与项的类型均非空。 *)
 
 Global Instance Inhab_val : Inhab val.
 Proof using. apply (Inhab_of_val val_unit). Qed.
@@ -149,7 +141,7 @@ Proof using. apply (Inhab_of_val val_unit). Qed.
 Global Instance Inhab_trm : Inhab trm.
 Proof using. apply (Inhab_of_val (trm_val val_unit)). Qed.
 
-(** Coercions to improve conciseness in the statment of evaluation rules. *)
+(** 用于提高求值规则表述简洁性的【隐式转换|Coercion】。 *)
 
 Coercion val_bool : bool >-> val.
 Coercion val_int : Z >-> val.
@@ -161,14 +153,14 @@ Coercion trm_var : var >-> trm.
 Coercion trm_app : trm >-> Funclass.
 
 (* ================================================================= *)
-(** ** Values and Substitutions *)
+(** ** 值与替换 *)
 
-(** The predicate [trm_is_val t] asserts that [t] is a value. *)
+(** 谓词 [trm_is_val t] 断言 [t] 是一个值。 *)
 
 Definition trm_is_val (t:trm) : Prop :=
   match t with trm_val v => True | _ => False end.
 
-(** The standard capture-avoiding substitution, written [subst x v t]. *)
+(** 标准的【捕获避免|Capture Avoiding】【替换|Substitution】，写作 [subst x v t]。 *)
 
 Fixpoint subst (y:var) (v':val) (t:trm) : trm :=
   let aux t := subst y v' t in
@@ -185,14 +177,14 @@ Fixpoint subst (y:var) (v':val) (t:trm) : trm :=
   end.
 
 (* ================================================================= *)
-(** ** Small-Step Semantics *)
+(** ** 小步语义 *)
 
-(** The judgment [step s t s' t'] asserts that the configuration [(s,t)]
-    can take one reduction step towards the program configuration [(s',t')]. *)
+(** 判断 [step s t s' t'] 断言格局 [(s,t)] 可以向程序格局 [(s',t')] 执行一步
+    【归约|Reduction】。 *)
 
 Inductive step : heap -> trm -> heap -> trm -> Prop :=
 
-  (* Context rules *)
+  (* 语境规则 *)
   | step_seq_ctx : forall s1 s2 t1 t1' t2,
       step s1 t1 s2 t1' ->
       step s1 (trm_seq t1 t2) s2 (trm_seq t1' t2)
@@ -206,7 +198,7 @@ Inductive step : heap -> trm -> heap -> trm -> Prop :=
       step s1 t2 s2 t2' ->
       step s1 (trm_app v1 t2) s2 (trm_app v1 t2')
 
-  (* Reductions *)
+  (* 归约规则 *)
   | step_fun : forall s x t1,
       step s (trm_fun x t1) s (val_fun x t1)
   | step_fix : forall s f x t1,
@@ -224,7 +216,7 @@ Inductive step : heap -> trm -> heap -> trm -> Prop :=
   | step_let : forall s x t2 v1,
       step s (trm_let x v1 t2) s (subst x v1 t2)
 
-  (* Unary operations *)
+  (* 一元操作 *)
   | step_neg : forall s b,
       step s (val_neg (val_bool b)) s (val_bool (neg b))
   | step_opp : forall s n,
@@ -233,7 +225,7 @@ Inductive step : heap -> trm -> heap -> trm -> Prop :=
       0 <= n1 < n ->
       step s (val_rand (val_int n)) s (val_int n1)
 
-  (* Binary operations *)
+  (* 二元操作 *)
   | step_eq : forall s v1 v2,
       step s (val_eq v1 v2) s (val_bool (isTrue (v1 = v2)))
   | step_neq : forall s v1 v2,
@@ -262,7 +254,7 @@ Inductive step : heap -> trm -> heap -> trm -> Prop :=
       (p2:int) = p1 + n ->
       step s (val_ptr_add (val_loc p1) (val_int n)) s (val_loc p2)
 
-  (* Heap operations *)
+  (* 堆操作 *)
   | step_ref : forall s v p,
       ~ Fmap.indom s p ->
       step s (val_ref v) (Fmap.update s p v) (val_loc p)
@@ -276,9 +268,8 @@ Inductive step : heap -> trm -> heap -> trm -> Prop :=
       Fmap.indom s p ->
       step s (val_free (val_loc p)) (Fmap.remove s p) val_unit.
 
-(** The judgment [steps s t s' t'] corresponds to the reflexive-transitive
-  closure of [step]. Concretely, this judgment asserts that the configuration
-  [(s,t)] can reduce in zero, one, or several steps to [(s',t')]. *)
+(** 判断 [steps s t s' t'] 对应于 [step] 的【自反传递闭包|Reflexive Transitive Closure】。
+    具体而言，该判断断言格局 [(s,t)] 可经零步、一步或多步归约至 [(s',t')]。 *)
 
 Inductive steps : heap -> trm -> heap -> trm -> Prop :=
   | steps_refl : forall s t,
@@ -299,23 +290,21 @@ Lemma steps_trans : forall s1 s2 s3 t1 t2 t3,
   steps s1 t1 s3 t3.
 Proof using. introv M1. induction M1; introv M2. { auto. } { constructors*. } Qed.
 
-(** The predicate [reducible s t] asserts that the configuration [(s,t)]
-    can take a step. *)
+(** 谓词 [reducible s t] 断言格局 [(s,t)] 可以执行一步归约。 *)
 
 Definition reducible (s:heap) (t:trm) : Prop :=
   exists s' t', step s t s' t'.
 
-(** The predicate [notstuck s t] asserts that [t] is a value or is reducible. *)
+(** 谓词 [notstuck s t] 断言 [t] 要么是值，要么可归约。 *)
 
 Definition notstuck (s:heap) (t:trm) : Prop :=
   trm_is_val t \/ reducible s t.
 
 (* ================================================================= *)
-(** ** Omni-Big-Step Semantics of primitive operations *)
+(** ** 原始操作的全大步语义 *)
 
-(** Evaluation rules for unary operations are captured by the predicate
-    [evalunop op v1 P], which asserts that [op v1] evaluates to a value
-    [v2] satisfying [P]. *)
+(** 一元操作的求值规则由谓词 [evalunop op v1 P] 刻画，
+    它断言 [op v1] 求值为满足 [P] 的值 [v2]。 *)
 
 Inductive evalunop : prim -> val -> (val->Prop) -> Prop :=
   | evalunop_neg : forall b1,
@@ -326,9 +315,8 @@ Inductive evalunop : prim -> val -> (val->Prop) -> Prop :=
       n > 0 ->
       evalunop val_rand (val_int n) (fun r => exists n1, r = val_int n1 /\ 0 <= n1 < n).
 
-(** Evaluation rules for binary operations are captured by the predicate
-    [redupop op v1 v2 P], which asserts that [op v1 v2] evaluates to a
-    value [v3] satisfying [P]. *)
+(** 二元操作的求值规则由谓词 [evalbinop op v1 v2 P] 刻画，
+    它断言 [op v1 v2] 求值为满足 [P] 的值 [v3]。 *)
 
 Inductive evalbinop : val -> val -> val -> (val->Prop) -> Prop :=
   | evalbinop_eq : forall v1 v2,
@@ -360,21 +348,21 @@ Inductive evalbinop : val -> val -> val -> (val->Prop) -> Prop :=
       evalbinop val_ptr_add (val_loc p1) (val_int n) (= val_loc p2).
 
 (* ================================================================= *)
-(** ** Omni-Big-Step Semantics *)
+(** ** 全大步语义 *)
 
 Section Eval.
 
-(** The predicate [purepost s P] converts a predicate [P:val->Prop] into
-    a postcondition of type [val->heap->Prop] that holds in the state [s]. *)
+(** 谓词 [purepost s P] 将谓词 [P:val->Prop] 转换为在状态 [s] 中成立的、
+    类型为 [val->heap->Prop] 的【后置条件|Postcondition】。 *)
 
 Definition purepost (s:heap) (P:val->Prop) : val->heap->Prop :=
   fun v s' => P v /\ s' = s.
 
 Definition purepostin (s:heap) (P:val->Prop) (Q:val->heap->Prop) : Prop :=
-  (* equivalent to [purepost S P ===> Q] *)
+  (* 等价于 [purepost S P ===> Q] *)
   forall v, P v -> Q v s.
 
-(** Omni-Big-step evaluation judgement, written [eval s t Q]. *)
+(** 【全大步语义|Omni-Big-Step Semantics】求值判断，写作 [eval s t Q]。 *)
 
 Implicit Types Q : val->heap->Prop.
 
@@ -442,14 +430,14 @@ Inductive eval : heap -> trm -> (val->heap->Prop) -> Prop :=
       Q val_unit (Fmap.remove s p) ->
       eval s (val_free (val_loc p)) Q.
 
-(** Specialized rule for values, to instantiate the postcondition *)
+(** 针对值的特化规则，用于实例化后置条件。 *)
 
 Lemma eval_val_minimal : forall s v,
   eval s (trm_val v) (fun v' s' => (v' = v) /\ (s' = s)).
 Proof using. intros. applys* eval_val. Qed.
 
-(** Specialized evaluation rules for selected operations, to avoid the
-    indirection via [eval_unop] and [eval_binop] in the course. *)
+(** 针对若干特定操作的特化求值规则，以便在课程中避免经由 [eval_unop] 与
+    [eval_binop] 的间接推导。 *)
 
 Lemma eval_add : forall s n1 n2 Q,
   Q (val_int (n1 + n2)) s ->
@@ -480,8 +468,7 @@ Proof using.
   { intros ? (?&->&?). auto. }
 Qed.
 
-(** Derived rule for reasoning about an applications, without need to
-    perform a case analysis on whether the entities are already values. *)
+(** 用于推理函数应用的派生规则，无需对各项是否已为值进行分类讨论。 *)
 
 Lemma eval_app_arg1' : forall s1 t1 t2 Q1 Q,
   eval s1 t1 Q1 ->
@@ -503,8 +490,8 @@ Proof using.
   { applys* eval_app_arg2. }
 Qed.
 
-(** [eval_like t1 t2] asserts that [t2] evaluates like [t1]. In particular,
-    this relation hold whenever [t2] reduces in small-step to [t1]. *)
+(** [eval_like t1 t2] 断言 [t2] 的求值行为与 [t1] 相同。
+    特别地，每当 [t2] 经【小步语义|Small-Step Semantics】归约至 [t1] 时，该关系即成立。 *)
 
 Definition eval_like (t1 t2:trm) : Prop :=
   forall s Q, eval s t1 Q -> eval s t2 Q.
@@ -512,38 +499,36 @@ Definition eval_like (t1 t2:trm) : Prop :=
 End Eval.
 
 (* ################################################################# *)
-(** * Heap Predicates *)
+(** * 堆谓词 *)
 
-(** We next define heap predicates and establish their properties. All this
-    material is wrapped in a module, allowing us to instantiate the functor from
-    chapter [LibSepSimpl] that defines the tactic [xsimpl]. *)
+(** 接下来我们定义【堆谓词|Heap Predicate】并确立其性质。以下所有内容都封装在一个
+    模块中，以便实例化第 [LibSepSimpl] 章中定义策略 [xsimpl] 的【函子|Functor】。 *)
 Module SepSimplArgs.
 
 (* ================================================================= *)
-(** ** Hprop and Entailment *)
+(** ** Hprop 与蕴含式 *)
 
 Declare Scope hprop_scope.
 Open Scope hprop_scope.
 
-(** The type of heap predicates is named [hprop]. *)
+(** 堆谓词的类型名为 [hprop]。 *)
 
 Definition hprop := heap -> Prop.
 
-(** Implicit types for meta-variables. *)
+(** 元变量的隐式类型。 *)
 
 Implicit Types P : Prop.
 Implicit Types H : hprop.
 Implicit Types Q : val->hprop.
 
-(** Entailment for heap predicates, written [H1 ==> H2]. This entailment
-    is linear. *)
+(** 堆谓词之间的【蕴含式|Entailment】，写作 [H1 ==> H2]。该蕴含式是线性的。 *)
 
 Definition himpl (H1 H2:hprop) : Prop :=
   forall h, H1 h -> H2 h.
 
 Notation "H1 ==> H2" := (himpl H1 H2) (at level 55) : hprop_scope.
 
-(** Entailment between postconditions, written [Q1 ===> Q2]. *)
+(** 后置条件之间的蕴含式，写作 [Q1 ===> Q2]。 *)
 
 Definition qimpl A (Q1 Q2:A->hprop) : Prop :=
   forall (v:A), Q1 v ==> Q2 v.
@@ -551,21 +536,20 @@ Definition qimpl A (Q1 Q2:A->hprop) : Prop :=
 Notation "Q1 ===> Q2" := (qimpl Q1 Q2) (at level 55) : hprop_scope.
 
 (* ================================================================= *)
-(** ** Definition of Heap Predicates *)
+(** ** 堆谓词的定义 *)
 
-(** The core heap predicates are defined next, together with the
-    associated notation:
+(** 下面定义核心堆谓词及其相关记法：
 
-    - [\[]] denotes the empty heap predicate
-    - [\[P]] denotes a pure fact
-    - [\Top] denotes the true heap predicate (affine)
-    - [p ~~> v] denotes a singleton heap
-    - [H1 \* H2] denotes the separating conjunction
-    - [Q1 \*+ H2] denotes the separating conjunction extending a postcondition
-    - [\exists x, H] denotes an existential quantifier
-    - [\forall x, H] denotes a universal quantifier
-    - [H1 \-* H2] denotes a magic wand between heap predicates
-    - [Q1 \--* Q2] denotes a magic wand between postconditions. *)
+    - [\[]] 表示空堆谓词
+    - [\[P]] 表示纯事实
+    - [\Top] 表示永真堆谓词（仿射）
+    - [p ~~> v] 表示单元素堆
+    - [H1 \* H2] 表示【分离合取|Separating Conjunction】
+    - [Q1 \*+ H2] 表示扩展后置条件的分离合取
+    - [\exists x, H] 表示【存在量词|Existential Quantifier】
+    - [\forall x, H] 表示【全称量词|Universal Quantifier】
+    - [H1 \-* H2] 表示堆谓词之间的【魔杖|Magic Wand】
+    - [Q1 \--* Q2] 表示后置条件之间的魔杖。 *)
 
 Definition hempty : hprop :=
   fun h => (h = Fmap.empty).
@@ -603,9 +587,8 @@ Notation "'\forall' x1 .. xn , H" :=
   (at level 39, x1 binder, H at level 50, right associativity,
    format "'[' '\forall' '/ '  x1  ..  xn , '/ '  H ']'") : hprop_scope.
 
-(** The remaining operators are defined in terms of the preivous above,
-    rather than directly as functions over heaps. Doing so reduces the
-    amount of proofs, by allowing to better leverage the tactic [xsimpl]. *)
+(** 其余算子基于上述算子定义，而非直接定义为堆上的函数。
+    这样做能更好地借助策略 [xsimpl]，从而减少证明量。 *)
 
 Definition hpure (P:Prop) : hprop :=
   \exists (p:P), \[].
@@ -634,20 +617,20 @@ Notation "Q1 \--* Q2" := (qwand Q1 Q2)
   (at level 43) : hprop_scope.
 
 (* ================================================================= *)
-(** ** Basic Properties of Separation Logic Operators *)
+(** ** 分离逻辑算子的基本性质 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Tactic for Automation *)
+(** *** 自动化策略 *)
 
-(** We set up [auto] to process goals of the form [h1 = h2] by calling
-    [fmap_eq], which proves equality modulo associativity and commutativity. *)
+(** 我们配置 [auto]，使其通过调用 [fmap_eq] 来处理形如 [h1 = h2] 的目标，
+    [fmap_eq] 会在模结合律与交换律意义下证明相等。 *)
 
 #[global] Hint Extern 1 (_ = _ :> heap) => fmap_eq.
 
-(** We also set up [auto] to process goals of the form [Fmap.disjoint h1 h2]
-    by calling the tactic [fmap_disjoint], which essentially normalizes all
-    disjointness goals and hypotheses, split all conjunctions, and invokes
-    proof search with a base of hints specified in [LibSepFmap.v]. *)
+(** 我们还配置 [auto]，使其通过调用策略 [fmap_disjoint] 来处理形如
+    [Fmap.disjoint h1 h2] 的目标。该策略本质上会【正规化|Normalization】所有
+    不相交性目标与假设，拆分所有合取，并借助 [LibSepFmap.v] 中指定的提示库调用
+    【证明搜索|Proof Search】。 *)
 
 Import Fmap.DisjointHints.
 
@@ -657,7 +640,7 @@ Tactic Notation "fmap_disjoint_pre" :=
 #[global] Hint Extern 1 (Fmap.disjoint _ _) => fmap_disjoint_pre.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of [himpl] and [qimpl] *)
+(** *** [himpl] 与 [qimpl] 的性质 *)
 
 Lemma himpl_refl : forall H,
   H ==> H.
@@ -695,7 +678,7 @@ Proof using. intros. unfolds*. Qed.
 #[global] Hint Resolve qimpl_refl.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of [hempty] *)
+(** *** [hempty] 的性质 *)
 
 Lemma hempty_intro :
   \[] Fmap.empty.
@@ -707,7 +690,7 @@ Lemma hempty_inv : forall h,
 Proof using. auto. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of [hstar] *)
+(** *** [hstar] 的性质 *)
 
 Lemma hstar_intro : forall H1 H2 h1 h2,
   H1 h1 ->
@@ -805,7 +788,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** ***  Properties of [hpure] *)
+(** *** [hpure] 的性质 *)
 
 Lemma hpure_intro : forall P,
   P ->
@@ -880,7 +863,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of [hexists] *)
+(** *** [hexists] 的性质 *)
 
 Lemma hexists_intro : forall A (x:A) (J:A->hprop) h,
   J x h ->
@@ -910,7 +893,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of [hforall] *)
+(** *** [hforall] 的性质 *)
 
 Lemma hforall_intro : forall A (J:A->hprop) h,
   (forall x, J x h) ->
@@ -944,7 +927,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of [hwand] *)
+(** *** [hwand] 的性质 *)
 
 Lemma hwand_equiv : forall H0 H1 H2,
   (H0 ==> H1 \-* H2) <-> (H1 \* H0 ==> H2).
@@ -1033,7 +1016,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of qwand *)
+(** *** qwand 的性质 *)
 
 Lemma qwand_equiv : forall H A (Q1 Q2:A->hprop),
   H ==> (Q1 \--* Q2) <-> (Q1 \*+ H) ===> Q2.
@@ -1063,7 +1046,7 @@ Proof using. intros. applys* himpl_hforall_l x. Qed.
 Arguments qwand_specialize [ A ].
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of [htop] *)
+(** *** [htop] 的性质 *)
 
 Lemma htop_intro : forall h,
   \Top h.
@@ -1086,7 +1069,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of [hsingle] *)
+(** *** [hsingle] 的性质 *)
 
 Lemma hsingle_intro : forall p v,
   (p ~~> v) (Fmap.single p v).
@@ -1107,7 +1090,7 @@ Qed.
 Arguments hstar_hsingle_same_loc : clear implicits.
 
 (* ----------------------------------------------------------------- *)
-(** *** Definition and Properties of [haffine] and [hgc] *)
+(** *** [haffine] 与 [hgc] 的定义和性质 *)
 
 Definition haffine (H:hprop) :=
   True.
@@ -1120,7 +1103,7 @@ Lemma haffine_hempty :
   haffine \[].
 Proof using. applys haffine_hany. Qed.
 
-Definition hgc := (* equivalent to [\exists H, \[haffine H] \* H] *)
+Definition hgc := (* 等价于 [\exists H, \[haffine H] \* H] *)
   htop.
 
 Notation "\GC" := (hgc) : hprop_scope.
@@ -1139,35 +1122,31 @@ Lemma hstar_hgc_hgc :
 Proof using. applys hstar_htop_htop. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Functor Instantiation to Obtain [xsimpl] *)
+(** *** 通过实例化函子获得 [xsimpl] *)
 
 End SepSimplArgs.
 
-(** We are now ready to instantiate the functor that defines [xsimpl].
-    Demos of [xsimpl] are presented in chapter [Himpl.v]. *)
+(** 现在我们已经准备好实例化定义 [xsimpl] 的函子。
+    [xsimpl] 的演示见第 [Himpl.v] 章。 *)
 
 Module Export HS := LibSepSimpl.XsimplSetup(SepSimplArgs).
 
 Export SepSimplArgs.
 
-(** From now on, all operators have opaque definitions. *)
+(** 从现在起，所有算子都采用不透明定义。 *)
 
 Global Opaque hempty hpure hstar hsingle hexists hforall
               hwand qwand htop hgc haffine.
 
-(** At this point, the tactic [xsimpl] is defined. There remains to customize
-    the tactic so that it recognizes the predicate [p ~~> v] in a special way
-    when performing simplifications. *)
+(** 至此，策略 [xsimpl] 已定义完毕。接下来只需定制该策略，
+    使其在执行化简时以特殊方式识别谓词 [p ~~> v]。 *)
 
-(** The tactic [xsimpl_hook_hsingle p v] operates as part of [xsimpl].
-    The specification that follows makes sense only in the context of the
-    presentation of the invariants of [xsimpl] described in [LibSepSimpl.v].
-    This tactic is invoked on goals of the form [Xsimpl (Hla, Hlw, Hlt) HR],
-    where [Hla] is of the form [H1 \* .. \* Hn \* \[]]. The tactic
-    [xsimpl_hook_hsingle p v] searches among the [Hi] for a heap predicate
-    of the form [p ~~> v']. If it finds one, it moves this [Hi] to the front,
-    just before [H1]. Then, it cancels it out with the [p ~~> v] that occurs
-    in [HR]. Otherwise, the tactic fails. *)
+(** 策略 [xsimpl_hook_hsingle p v] 作为 [xsimpl] 的一部分运行。
+    以下规约仅在 [LibSepSimpl.v] 所描述的 [xsimpl] 不变式的语境下有意义。
+    该策略在形如 [Xsimpl (Hla, Hlw, Hlt) HR] 的目标上调用，其中 [Hla] 形如
+    [H1 \* .. \* Hn \* \[]]。策略 [xsimpl_hook_hsingle p v] 在 [Hi] 中搜索
+    形如 [p ~~> v'] 的堆谓词。若找到，则将该 [Hi] 移至最前端（紧邻 [H1] 之前），
+    随后与 [HR] 中出现的 [p ~~> v] 相互消去；否则策略失败。 *)
 
 Ltac xsimpl_hook_hsingle p :=
   xsimpl_pick_st ltac:(fun H' =>
@@ -1176,21 +1155,18 @@ Ltac xsimpl_hook_hsingle p :=
   apply xsimpl_lr_cancel_eq;
   [ xsimpl_lr_cancel_eq_repr_post tt | ].
 
-(** The tactic [xsimpl_hook] handles cancellation of heap predicates of the
-    form [p ~~> v]. It forces their cancellation against heap predicates of
-    the form [p ~~> w], by asserting the equality [v = w]. Note: this tactic
-    is later refined to also handle records. *)
+(** 策略 [xsimpl_hook] 处理形如 [p ~~> v] 的堆谓词消去。它通过断言等式
+    [v = w]，强制将其与形如 [p ~~> w] 的堆谓词消去。注：该策略随后还会进一步
+    细化以支持记录体。 *)
 
 Ltac xsimpl_hook H ::=
   match H with
   | hsingle ?p ?v => xsimpl_hook_hsingle p
   end.
 
-(** One last hack is to improve the [math] tactic so that it is able
-    to handle the [val_int] coercion in goals and hypotheses of the
-    form [val_int ?n = val_int ?m], and so that it is able to process
-    the well-founded relations [dowto] and [upto] for induction on
-    integers. *)
+(** 最后一项技巧是改进 [math] 策略，使其能够处理目标与假设中形如
+    [val_int ?n = val_int ?m] 的 [val_int] 隐式转换，并能处理用于整数归纳的
+    良基关系 [dowto] 和 [upto]。 *)
 
 Ltac math_0 ::=
   unfolds downto, upto;
@@ -1200,12 +1176,11 @@ Ltac math_0 ::=
   end.
 
 (* ================================================================= *)
-(** ** Properties of [haffine] *)
+(** ** [haffine] 的性质 *)
 
-(** The lemma [haffine_any] asserts
-    that [haffine H] holds for any [H]. Nevertheless, let us state corollaries
-    of [haffine_any] for specific heap predicates, to illustrate how the
-    [xaffine] tactic works in chapter [Affine]. *)
+(** 引理 [haffine_any] 断言对任意 [H] 都有 [haffine H] 成立。
+    尽管如此，我们仍为特定的堆谓词列出 [haffine_any] 的推论，
+    以说明第 [Affine] 章中 [xaffine] 策略的工作方式。 *)
 
 Lemma haffine_hempty :
   haffine \[].
@@ -1240,7 +1215,7 @@ Lemma haffine_hgc :
   haffine \GC.
 Proof using. intros. applys haffine_hany. Qed.
 
-(** Using these lemmas, we are able to configure the [xaffine] tactic. *)
+(** 借助这些引理，我们便可以配置 [xaffine] 策略。 *)
 
 Ltac xaffine_core tt ::=
   repeat match goal with |- haffine ?H =>
@@ -1256,74 +1231,65 @@ Ltac xaffine_core tt ::=
   end.
 
 (* ################################################################# *)
-(** * Reasoning Rules *)
+(** * 推理规则 *)
 
 Implicit Types P : Prop.
 Implicit Types H : hprop.
 Implicit Types Q : val->hprop.
 
 (* ================================================================= *)
-(** ** Definition of Separation Logic Triples. *)
+(** ** 分离逻辑三元组的定义 *)
 
-(** The Separation Logic triple [triple t H Q] is defined in terms of
-    the omni-big-step semantics predicate [eval s t Q]. *)
+(** 【分离逻辑|Separation Logic】三元组 [triple t H Q] 基于全大步语义谓词
+    [eval s t Q] 定义。 *)
 
 Definition triple (t:trm) (H:hprop) (Q:val->hprop) : Prop :=
   forall s, H s -> eval s t Q.
 
-(** We introduce a handy notation for postconditions of functions
-    that return a pointer:  [funloc p => H] is short for
-    [fun (r:val) => \exists (p:loc), \[r = val_loc p] \* H)]. *)
+(** 我们为返回指针的函数后置条件引入一个便捷记法：[funloc p => H] 是
+    [fun (r:val) => \exists (p:loc), \[r = val_loc p] \* H)] 的简写。 *)
 
 Notation "'funloc' p '=>' H" :=
   (fun (r:val) => \exists p, \[r = val_loc p] \* H)
   (at level 200, p name, format "'funloc'  p  '=>'  H") : hprop_scope.
 
 (* ================================================================= *)
-(** ** Soundness of Triples w.r.t. the Small-Step Semantics *)
+(** ** 三元组相对于小步语义的可靠性 *)
 
-(** If one considers the omni-big-step semantics to be the starting point
-    of a development, then the definition of [triple] is obviously sound
-    with respect to that semantics, as it concludes [eval s t Q].
-    If, however, one considers the small-step semantics to be the starting
-    point, then to establish soundness it is required to prove that
-    [triple t H Q] ensures that all possible evaluations of [t] in a
-    heap satisfy [H] are: (1) terminating, (2) always reaching a value,
-    and (3) this value and the final state obtained satisfy the postconditon [Q]. *)
+(** 若将全大步语义视为整个形式化开发的起点，则 [triple] 的定义相对于该语义显然是
+    可靠的，因为它直接得出 [eval s t Q]。然而，若将小步语义视为起点，则确立
+    【可靠性|Soundness】需要证明 [triple t H Q] 确保 [t] 在满足 [H] 的堆中的
+    所有可能求值都满足：（1）停机，（2）总能到达某个值，以及（3）所得的值与
+    终止状态满足后置条件 [Q]。 *)
 
-(** The judgment [terminates s t] is defined inductively. The execution
-    starting from [(s,t)] terminates if, for any possible step leads to
-    a configuration that terminates. Note that a configuration that has
-    reached a value cannot take a step, hence is considered terminating. *)
+(** 判断 [terminates s t] 采用归纳定义。若从 [(s,t)] 出发执行任意可能的一步都
+    到达一个停机的格局，则从 [(s,t)] 出发的执行停机。注意，已经到达值的格局无法
+    再执行步进，因此被视为停机。 *)
 
 Inductive terminates : heap->trm->Prop :=
   | terminates_step : forall s t,
       (forall s' t', step s t s' t' -> terminates s' t') ->
       terminates s t.
 
-(** The judgment [safe s t] asserts that no execution may reach a stuck
-    term. In other words, for any configuration [(s',t')] reachable from
-    [(s,t)], it is the case that the configuration [(s',t')] is either
-    a value or is reducible. *)
+(** 判断 [safe s t] 断言没有任何执行会到达【卡住|Stuck】的项。换言之，
+    对于从 [(s,t)] 可达的任意格局 [(s',t')]，[(s',t')] 要么是值，要么可归约。 *)
 
 Definition safe (s:heap) (t:trm) : Prop :=
   forall s' t', steps s t s' t' -> notstuck s' t'.
 
-(** The judgment [correct s t Q] asserts that if the execution of [(s,t)] reaches
-    a final configuration, then this final configuration satisfies [Q]. *)
+(** 判断 [correct s t Q] 断言，若 [(s,t)] 的执行到达某个终止格局，
+    则该终止格局满足 [Q]。 *)
 
 Definition correct (s:heap) (t:trm) (Q:val->hprop) : Prop :=
   forall s' v, steps s t s' v -> Q v s'.
 
-(** The aim is to show that [triple t H Q] entails that, for any [s] satisfying [H],
-   [terminates s t] and [safe s t] and [correct s t Q] holds. *)
+(** 我们的目标是证明 [triple t H Q] 蕴含：对任意满足 [H] 的 [s]，
+    [terminates s t]、[safe s t] 与 [correct s t Q] 均成立。 *)
 
-(** The judgment [seval s t Q] asserts that any execution of [(s,t)]
-    terminates and reaches a configuration satisfying [Q]. In the "base" case,
-    [seval s v Q] holds if the terminal configuration [(s,v)] satisfies [Q].
-    In the "step" case, [seval s t Q] holds if (1) the configuration [(s,t)]
-    is reducible, and (2) if for any step that [(s,t)] may take to [(s',t')],
-    the predicate [seval s' t' Q] holds. *)
+(** 判断 [seval s t Q] 断言 [(s,t)] 的任意执行都会停机并到达满足 [Q] 的格局。
+    在「基本」情况中，若终止格局 [(s,v)] 满足 [Q]，则 [seval s v Q] 成立。
+    在「步进」情况中，若（1）格局 [(s,t)] 可归约，且（2）对 [(s,t)] 可能迈向
+    [(s',t')] 的任意一步，谓词 [seval s' t' Q] 均成立，则 [seval s t Q] 成立。 *)
 
 Inductive seval : heap->trm->(val->hprop)->Prop :=
   | seval_val : forall s v Q,
@@ -1334,7 +1300,7 @@ Inductive seval : heap->trm->(val->hprop)->Prop :=
       (forall s' t', step s t s' t' -> seval s' t' Q) ->
       seval s t Q.
 
-(** The judgment [seval s t Q] satisfies the 3 targeted soundness properties. *)
+(** 判断 [seval s t Q] 满足上述 3 条目标可靠性性质。 *)
 
 Lemma seval_terminates : forall s t Q,
   seval s t Q ->
@@ -1363,8 +1329,8 @@ Proof using.
   { rename H1 into IH. inverts R. { lets (?&?&R): H. inverts R. } applys* IH. }
 Qed.
 
-(** [false_step] is a handy tactic to get rid of goals with assumptions
-    of the form [step s v s' t'] or [step s (op v) s' t'] for a binary operator [op]. *)
+(** [false_step] 是一个便捷策略，用于消除含有形如 [step s v s' t'] 或
+    [step s (op v) s' t']（其中 [op] 为二元运算符）假设的目标。 *)
 
 Ltac false_step :=
   solve [ match goal with
@@ -1375,8 +1341,7 @@ Ltac false_step :=
   | _ => false
   end ].
 
-(** The proof that [eval s t Q] entails [seval s t Q] begins with a bunch
-    of auxiliary lemmas. *)
+(** 证明 [eval s t Q] 蕴含 [seval s t Q] 首先需要若干辅助引理。 *)
 
 Lemma seval_fun : forall s x t1 Q,
   Q (val_fun x t1) s ->
@@ -1515,7 +1480,7 @@ Proof using.
     applys seval_step.
     { inverts HE; try solve [do 2 esplit; constructor; eauto]. }
     { introv R. inverts R; do 2 (try inverts_if_head step); inverts HE; applys* seval_val.
-      (* alternative: inverts HE; inverts R; try false_step; applys* seval_val. *)
+      (* 替代写法：inverts HE; inverts R; try false_step; applys* seval_val. *)
       { math_rewrite (p2 = p3). { applys eq_nat_of_eq_int. math. } eauto. } } }
   { applys seval_step.
     { forwards~ (p&D&N): (exists_fresh null s).
@@ -1532,7 +1497,7 @@ Proof using.
     { introv R. do 2 (try inverts_if_head step). applys* seval_val. } }
 Qed.
 
-(** Final soundness theorem with respect to the small-step semantics. *)
+(** 相对于小步语义的最终可靠性定理。 *)
 
 Lemma triple_sound : forall t H Q,
   triple t H Q ->
@@ -1545,12 +1510,12 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Structural Properties of the [eval] Predicate *)
+(** ** [eval] 谓词的结构性质 *)
 
 Section EvalProp.
 Hint Constructors eval.
 
-(** Covariance property *)
+(** 协变性 *)
 
 Lemma eval_conseq : forall s t Q1 Q2,
   eval s t Q1 ->
@@ -1564,7 +1529,7 @@ Proof using.
   { applys* eval_binop. unfolds* purepostin. }
 Qed.
 
-(** Frame property *)
+(** 框架性质 *)
 
 Lemma eval_frame : forall h1 h2 t Q,
   eval h1 t Q ->
@@ -1604,9 +1569,9 @@ Qed.
 End EvalProp.
 
 (* ================================================================= *)
-(** ** Structural Rules *)
+(** ** 结构规则 *)
 
-(** Consequence and frame rule. *)
+(** 【后果规则|Rule of Consequence】与【框架规则|Frame Rule】。 *)
 
 Lemma triple_conseq : forall t H' Q' H Q,
   triple t H' Q' ->
@@ -1624,7 +1589,7 @@ Proof.
   { applys eval_frame M MD. } { xsimpl. intros h' ->. applys M2. }
 Qed.
 
-(** Extraction Rules *)
+(** 提取规则 *)
 
 Lemma triple_hpure : forall t (P:Prop) H Q,
   (P -> triple t H Q) ->
@@ -1650,20 +1615,20 @@ Lemma triple_hwand_hpure_l : forall t (P:Prop) H Q,
   triple t (\[P] \-* H) Q.
 Proof using. introv HP M. applys* triple_conseq M. rewrite* hwand_hpure_l. Qed.
 
-(** A corollary of [triple_hpure] useful for the course *)
+(** [triple_hpure] 的一条推论，在课程中很有用。 *)
 
 Parameter triple_hpure' : forall t (P:Prop) Q,
   (P -> triple t \[] Q) ->
   triple t \[P] Q.
 
-(** Heap-naming rule *)
+(** 堆命名规则 *)
 
 Lemma triple_named_heap : forall t H Q,
   (forall h, H h -> triple t (= h) Q) ->
   triple t H Q.
 Proof using. introv M Hs. applys M Hs. auto. Qed.
 
-(** Combined and ramified rules. *)
+(** 组合规则与【分支框架规则|Ramified Frame Rule】。 *)
 
 Lemma triple_conseq_frame : forall H2 H1 Q1 t H Q,
   triple t H1 Q1 ->
@@ -1684,7 +1649,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Rules for Terms *)
+(** ** 项的推理规则 *)
 
 Lemma triple_eval_like : forall t1 t2 H Q,
   eval_like t1 t2 ->
@@ -1761,7 +1726,7 @@ Lemma triple_app_fix_direct : forall v2 f x t1 H Q,
 Proof using. introv N M. applys* triple_app_fix. Qed.
 
 (* ================================================================= *)
-(** ** Rules for Heap-Manipulating Primitive Operations *)
+(** ** 操纵堆的原始操作规则 *)
 
 Lemma triple_ref : forall v,
   triple (val_ref v)
@@ -1814,9 +1779,9 @@ Lemma triple_free : forall p v,
 Proof using. intros. applys triple_conseq triple_free'; xsimpl*. Qed.
 
 (* ================================================================= *)
-(** ** Rules for Other Primitive Operations *)
+(** ** 其他原始操作规则 *)
 
-Lemma triple_unop' : forall op v1 (P:val->Prop) Q, (* DEPRECATED? *)
+Lemma triple_unop' : forall op v1 (P:val->Prop) Q, (* 已弃用？ *)
   evalunop op v1 P ->
   (forall v, P v -> Q v Fmap.empty) -> (* purepostin heap_empty P Q ->*)
   triple (op v1) \[] Q.
@@ -1824,7 +1789,7 @@ Proof using.
   introv M R Hs. lets ->: hempty_inv Hs. applys eval_unop M. hnfs*.
 Qed.
 
-Lemma triple_binop' : forall op v1 v2 (P:val->Prop) Q, (* DEPRECATED? *)
+Lemma triple_binop' : forall op v1 v2 (P:val->Prop) Q, (* 已弃用？ *)
   evalbinop op v1 v2 P ->
   (forall v, P v -> Q v Fmap.empty) ->
   triple (op v1 v2) \[] Q.
@@ -1960,27 +1925,27 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Structural Rule for [wp] *)
+(** *** [wp] 的结构规则 *)
 
-(** Definition of [wp] *)
+(** [wp] 的定义 *)
 
 Definition wp (t:trm) (Q:val->hprop) : hprop :=
   fun s => eval s t Q.
 
-(** Equivalence between [wp] and [triple] *)
+(** [wp] 与 [triple] 之间的等价性 *)
 
 Lemma wp_equiv : forall t H Q,
   (H ==> wp t Q) <-> (triple t H Q).
 Proof using. intros. unfold wp, triple. iff*. Qed.
 
-(** Consequence rule for [wp]. *)
+(** [wp] 的后果规则。 *)
 
 Lemma wp_conseq : forall t Q1 Q2,
   Q1 ===> Q2 ->
   wp t Q1 ==> wp t Q2.
 Proof using. unfold wp. introv M. intros s Hs. applys* eval_conseq. Qed.
 
-(** Frame rule for [wp]. *)
+(** [wp] 的框架规则。 *)
 
 Lemma wp_frame : forall t H Q,
   (wp t Q) \* H ==> wp t (Q \*+ H).
@@ -1992,7 +1957,7 @@ Proof using.
   { xsimpl. intros h' ->. applys M2. }
 Qed.
 
-(** Corollaries, including ramified frame rule. *)
+(** 推论，包括分支框架规则。 *)
 
 Lemma wp_ramified : forall t Q1 Q2,
   (wp t Q1) \* (Q1 \--* Q2) ==> (wp t Q2).
@@ -2015,7 +1980,7 @@ Lemma wp_ramified_trans : forall t H Q1 Q2,
 Proof using. introv M. xchange M. applys wp_ramified. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Weakest-Precondition Style Reasoning Rules for Terms. *)
+(** *** 项的最弱前置条件风格推理规则 *)
 
 Lemma wp_eval_like : forall t1 t2 Q,
   eval_like t1 t2 ->
@@ -2061,38 +2026,32 @@ Lemma wp_if_case : forall b t1 t2 Q,
 Proof using. intros. applys himpl_trans_r wp_if. case_if~. Qed.
 
 (* ################################################################# *)
-(** * WP Generator *)
+(** * WP 生成器 *)
 
-(** This section defines a "weakest-precondition style characteristic
-     formula generator". This technology adapts the technique of
-     "characteristic formulae" (originally developed in CFML 1.0)
-     to produce weakest preconditions. (The formulae, their manipulation,
-     and their correctness proofs are simpler in wp-style.)
+(** 本节定义一个「最弱前置条件风格的特征公式生成器」。该技术改造了最初在
+    CFML 1.0 中开发的「特征公式」技术，使其能够生成最弱前置条件。（在 wp
+    风格下，公式本身、公式的操纵以及正确性证明都更为简洁。）
 
-    The goal of the section is to define a function [wpgen t], recursively
-    over the structure of [t], such that [wpgen t Q] entails [wp t Q].
-    Unlike [wp t Q], which is defined semantically, [wpgen t Q] is defined
-    following the syntax of [t].
+    本节的目标是对 [t] 的结构递归定义函数 [wpgen t]，使得 [wpgen t Q] 蕴含
+    [wp t Q]。与按语义定义的 [wp t Q] 不同，[wpgen t Q] 遵循 [t] 的语法定义。
 
-    Technically, we define [wpgen E t], where [E] is a list of bindings,
-    to compute a formula that entails [wp (isubst E t)], where [isubst E t]
-    denotes the iterated substitution of bindings from [E] inside [t]. *)
+    从技术上讲，我们定义 [wpgen E t]（其中 [E] 为绑定列表），以计算一个蕴含
+    [wp (isubst E t)] 的公式，其中 [isubst E t] 表示将 [E] 中的绑定迭代替换入
+    [t] 内部。 *)
 
 (* ================================================================= *)
-(** ** Definition of Context as List of Bindings *)
+(** ** 将语境定义为绑定列表 *)
 
-(** In order to define a structurally recursive and relatively
-    efficient characteristic formula generator, we need to introduce
-    contexts, that essentially serve to apply substitutions lazily. *)
+(** 为了定义结构上递归且相对高效的特征公式生成器，我们需要引入【语境|Context】，
+    其本质作用是惰性地应用替换。 *)
 
 Open Scope liblist_scope.
 
-(** A context is an association list from variables to values. *)
+(** 语境是从变量到值的关联列表。 *)
 
 Definition ctx : Type := list (var*val).
 
-(** [lookup x E] returns [Some v] if [x] is bound to a value [v],
-    and [None] otherwise. *)
+(** 若 [x] 绑定到值 [v]，则 [lookup x E] 返回 [Some v]，否则返回 [None]。 *)
 
 Fixpoint lookup (x:var) (E:ctx) : option val :=
   match E with
@@ -2102,7 +2061,7 @@ Fixpoint lookup (x:var) (E:ctx) : option val :=
                    else lookup x E1
   end.
 
-(** [rem x E] denotes the removal of bindings on [x] from [E]. *)
+(** [rem x E] 表示从 [E] 中移除关于 [x] 的绑定。 *)
 
 Fixpoint rem (x:var) (E:ctx) : ctx :=
   match E with
@@ -2112,19 +2071,17 @@ Fixpoint rem (x:var) (E:ctx) : ctx :=
       if var_eq x y then E1' else (y,v)::E1'
   end.
 
-(** [ctx_disjoint E1 E2] asserts that the two contexts have disjoint
-    domains. *)
+(** [ctx_disjoint E1 E2] 断言两个语境的定义域不相交。 *)
 
 Definition ctx_disjoint (E1 E2:ctx) : Prop :=
   forall x v1 v2, lookup x E1 = Some v1 -> lookup x E2 = Some v2 -> False.
 
-(** [ctx_equiv E1 E2] asserts that the two contexts bind same
-    keys to same values. *)
+(** [ctx_equiv E1 E2] 断言两个语境将相同的键绑定到相同的值。 *)
 
 Definition ctx_equiv (E1 E2:ctx) : Prop :=
   forall x, lookup x E1 = lookup x E2.
 
-(** Basic properties of context operations follow. *)
+(** 以下是语境操作的基本性质。 *)
 
 Section CtxOps.
 
@@ -2181,14 +2138,13 @@ Qed.
 End CtxOps.
 
 (* ================================================================= *)
-(** ** Multi-Substitution *)
+(** ** 多重替换 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Definition of Multi-Substitution *)
+(** *** 多重替换的定义 *)
 
-(** The specification of the characteristic formula generator is expressed
-    using the multi-substitution function, which substitutes a list of
-    bindings inside a term. *)
+(** 特征公式生成器的【规约|Specification】使用【多重替换|Multisubstitution】函数
+    来表述，该函数将绑定列表替换入项中。 *)
 
 Fixpoint isubst (E:ctx) (t:trm) : trm :=
   match t with
@@ -2214,23 +2170,22 @@ Fixpoint isubst (E:ctx) (t:trm) : trm :=
   end.
 
 (* ----------------------------------------------------------------- *)
-(** *** Properties of Multi-Substitution *)
+(** *** 多重替换的性质 *)
 
-(** The goal of this entire section is only to establish [isubst_nil]
-    and [isubst_rem], which assert:
+(** 整节的目标仅在于确立 [isubst_nil] 与 [isubst_rem]，它们分别断言：
 
         isubst nil t = t
     and
         isubst ((x,v)::E) t = subst x v (isubst (rem x E) t)
 *)
 
-(** [isubst_nil] explains that the empty substitution is the identity. *)
+(** [isubst_nil] 说明空替换即恒等变换。 *)
 
 Lemma isubst_nil : forall t,
   isubst nil t = t.
 Proof using. intros t. induction t; simpl; fequals. Qed.
 
-(** [subst_eq_isubst_one] relates [subst] and [isubst]. *)
+(** [subst_eq_isubst_one] 建立了 [subst] 与 [isubst] 之间的联系。 *)
 
 Lemma subst_eq_isubst_one : forall x v t,
   subst x v t = isubst ((x,v)::nil) t.
@@ -2246,8 +2201,7 @@ Proof using.
   { fequals*. }
 Qed.
 
-(** The next lemma shows that equivalent contexts produce equal
-    results for [isubst]. *)
+(** 下一条引理表明，等价的语境对 [isubst] 产生相同的结果。 *)
 
 Lemma isubst_ctx_equiv : forall t E1 E2,
   ctx_equiv E1 E2 ->
@@ -2258,7 +2212,7 @@ Proof using.
   { rewrite~ EQ. }
 Qed.
 
-(** [isubst_app] asserts that [isubst] distribute over concatenation. *)
+(** [isubst_app] 断言 [isubst] 对列表拼接满足分配律。 *)
 
 Lemma isubst_app : forall t E1 E2,
   isubst (E1 ++ E2) t = isubst E2 (isubst E1 t).
@@ -2278,7 +2232,7 @@ Proof using.
   { fequals*. }
 Qed.
 
-(** [isubst_cons] is a corollary *)
+(** [isubst_cons] 是一条推论。 *)
 
 Lemma isubst_cons : forall x v xvs t,
   isubst ((x,v)::xvs) t = isubst xvs (subst x v t).
@@ -2287,8 +2241,7 @@ Proof using.
   rewrite* <- subst_eq_isubst_one.
 Qed.
 
-(** The next lemma asserts that the concatenation order is irrelevant
-    in a substitution if the contexts have disjoint domains. *)
+(** 下一条引理断言，若两个语境的定义域不相交，则在替换中它们的拼接顺序无关紧要。 *)
 
 Lemma isubst_app_swap : forall t E1 E2,
   ctx_disjoint E1 E2 ->
@@ -2297,7 +2250,7 @@ Proof using.
   introv D. applys isubst_ctx_equiv. applys~ ctx_disjoint_equiv_app.
 Qed.
 
-(** We are ready to derive the second targeted property of [isubst]. *)
+(** 现在可以导出 [isubst] 的第二条目标性质。 *)
 
 Lemma isubst_rem : forall x v E t,
   isubst ((x, v)::E) t = subst x v (isubst (rem x E) t).
@@ -2308,7 +2261,7 @@ Proof using.
   { intros y v1 v2 K1 K2. simpls. rewrite lookup_rem in K1. case_var. }
 Qed.
 
-(** A variant useful for [trm_fix] is proved next. *)
+(** 下面证明一个适用于 [trm_fix] 的变体。 *)
 
 Lemma isubst_rem_2 : forall f x vf vx E t,
   isubst ((f,vf)::(x,vx)::E) t = subst x vx (subst f vf (isubst (rem x (rem f E)) t)).
@@ -2320,25 +2273,23 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Definition of [wpgen] *)
+(** ** [wpgen] 的定义 *)
 
-(** The definition of [wpgen E t] comes next. It depends on a predicate
-    called [mkstruct] for handling structural rules, and on one auxiliary
-    definition for each term rule. *)
+(** 接下来定义 [wpgen E t]。它依赖于用于处理结构规则的谓词 [mkstruct]，
+    以及针对每条项规则的一个辅助定义。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Definition of [mkstruct] *)
+(** *** [mkstruct] 的定义 *)
 
-(** Let [formula] denote the type of [wp t] and [wpgen t]. *)
+(** 令 [formula] 表示 [wp t] 与 [wpgen t] 的类型。 *)
 
 Definition formula := (val -> hprop) -> hprop.
 
 Implicit Type F : formula.
 
-(** [mkstruct F] transforms a formula [F] into one that satisfies structural
-    rules of Separation Logic. This predicate transformer enables integrating
-    support for the frame rule (and other structural rules), in characteristic
-    formulae. *)
+(** [mkstruct F] 将公式 [F] 转换为满足分离逻辑结构规则的公式。
+    这一【谓词变换器|Predicate Transformer】使得我们能够在特征公式中
+    集成对框架规则（及其他结构规则）的支持。 *)
 
 Definition mkstruct (F:formula) : formula :=
   fun Q => \exists Q', F Q' \* (Q' \--* Q).
@@ -2376,13 +2327,11 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Definition of Auxiliary Definition for [wpgen] *)
+(** *** [wpgen] 辅助定义的定义 *)
 
-(** we state auxiliary definitions for [wpgen], one per term construct.
-    For simplicity, we here assume the term [t] to be in A-normal form.
-    If it is not, the formula generated will be incomplete, that is,
-    useless to prove triples about the term [t]. Note that the actual
-    generator in CFML2 does support terms that are not in A-normal form. *)
+(** 我们为 [wpgen] 给出辅助定义，每种项构造对应一个。为简化起见，此处假定项 [t]
+    处于 A-正规形式。若非如此，生成的公式将不完备，即无法用来证明关于项 [t] 的
+    三元组。注意，CFML2 中的实际生成器确实支持非 A-正规形式的项。 *)
 
 Definition wpgen_fail : formula := fun Q =>
   \[False].
@@ -2418,11 +2367,10 @@ Definition wpgen_app (t:trm) : formula := fun Q =>
   \exists H, H \* \[triple t H Q].
 
 (* ----------------------------------------------------------------- *)
-(** *** Recursive Definition of [wpgen] *)
+(** *** [wpgen] 的递归定义 *)
 
-(** [wpgen E t] is structurally recursive on [t]. Note that this function does
-    not recurse through values. Note also that the context [E] gets extended
-    when traversing bindings, in the let-binding and the function cases. *)
+(** [wpgen E t] 对 [t] 结构上递归。注意该函数不会递归进入值内部。
+    另请注意，在遍历 let 绑定和函数情况中的绑定时，语境 [E] 会被扩展。 *)
 
 Fixpoint wpgen (E:ctx) (t:trm) : formula :=
   mkstruct match t with
@@ -2437,14 +2385,13 @@ Fixpoint wpgen (E:ctx) (t:trm) : formula :=
   end.
 
 (* ----------------------------------------------------------------- *)
-(** *** Soundness of [wpgen] *)
+(** *** [wpgen] 的可靠性 *)
 
-(** [formula_sound t F] asserts that, for any [Q], the Separation Logic
-    judgment [triple (F Q) t Q] is valid. In other words, it states that
-    [F] is a stronger formula than [wp t].
+(** [formula_sound t F] 断言，对任意 [Q]，分离逻辑判断 [triple (F Q) t Q]
+    均成立。换言之，它表明 [F] 是比 [wp t] 更强的公式。
 
-    The soundness theorem that we are ultimately interested in asserts that
-    [formula_sound (isubst E t) (wpgen E t)] holds for any [E] and [t]. *)
+    我们最终关心的可靠性定理断言：对任意 [E] 与 [t]，
+    [formula_sound (isubst E t) (wpgen E t)] 均成立。 *)
 
 Definition formula_sound (t:trm) (F:formula) : Prop :=
   forall Q, F Q ==> wp t Q.
@@ -2453,7 +2400,7 @@ Lemma wp_sound : forall t,
   formula_sound t (wp t).
 Proof using. intros. intros Q. applys himpl_refl. Qed.
 
-(** One soundness lemma for [mkstruct]. *)
+(** 关于 [mkstruct] 的可靠性引理。 *)
 
 Lemma mkstruct_wp : forall t,
   mkstruct (wp t) = (wp t).
@@ -2471,7 +2418,7 @@ Proof using.
   rewrite <- mkstruct_wp. applys* mkstruct_monotone M.
 Qed.
 
-(** One soundness lemma for each term construct. *)
+(** 每种项构造对应一条可靠性引理。 *)
 
 Lemma wpgen_fail_sound : forall t,
   formula_sound t wpgen_fail.
@@ -2534,7 +2481,7 @@ Proof using.
   intros t Q. unfold wpgen_app. xpull. intros H M. rewrite wp_equiv. apply M.
 Qed.
 
-(** The main inductive proof for the soundness theorem. *)
+(** 可靠性定理的主归纳证明。 *)
 
 Lemma wpgen_sound : forall E t,
   formula_sound (isubst E t) (wpgen E t).
@@ -2562,7 +2509,7 @@ Proof using.
   introv M. lets N: (wpgen_sound nil t). rewrite isubst_nil in N. applys* N.
 Qed.
 
-(** The final theorem for closed terms. *)
+(** 针对闭项的最终定理。 *)
 
 Lemma triple_of_wpgen : forall t H Q,
   H ==> wpgen nil t Q ->
@@ -2572,14 +2519,13 @@ Proof using.
 Qed.
 
 (* ################################################################# *)
-(** * Practical Proofs *)
+(** * 实用证明 *)
 
-(** This last section shows the techniques involved in setting up the lemmas
-    and tactics required to carry out verification in practice, through
-    concise proof scripts. *)
+(** 这最后一节展示了在实践中借助简洁的【证明脚本|Proof Script】开展验证时，
+    构造所需引理与策略的相关技术。 *)
 
 (* ================================================================= *)
-(** ** Lemmas for Tactics to Manipulate [wpgen] Formulae *)
+(** ** 供策略操纵 [wpgen] 公式的引理 *)
 
 Lemma xstruct_lemma : forall F H Q,
   H ==> F Q ->
@@ -2690,11 +2636,11 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Tactics to Manipulate [wpgen] Formulae *)
+(** ** 操纵 [wpgen] 公式的策略 *)
 
-(** The tactic are presented in chapter [WPgen]. *)
+(** 这些策略在第 [WPgen] 章中有所介绍。 *)
 
-(** Database of hints for [xapp]. *)
+(** 供 [xapp] 使用的提示数据库。 *)
 
 #[global] Hint Resolve triple_get triple_set triple_ref triple_free : triple.
 
@@ -2702,12 +2648,12 @@ Qed.
    triple_neq triple_sub triple_mul triple_mod triple_le triple_lt
    triple_ge triple_gt triple_ptr_add triple_ptr_add_nat : triple.
 
-(** [xstruct] removes the leading [mkstruct]. *)
+(** [xstruct] 移除前导的 [mkstruct]。 *)
 
 Tactic Notation "xstruct" :=
   applys xstruct_lemma.
 
-(** [xstruct_if_needed] removes the leading [mkstruct] if there is one. *)
+(** [xstruct_if_needed] 在存在前导 [mkstruct] 时将其移除。 *)
 
 Tactic Notation "xstruct_if_needed" :=
   try match goal with |- ?H ==> mkstruct ?F ?Q => xstruct end.
@@ -2732,8 +2678,7 @@ Tactic Notation "xif" :=
   xseq_xlet_if_needed; xstruct_if_needed;
   applys xif_lemma; rew_bool_eq.
 
-(** [xapp_try_clear_unit_result] implements some post-processing for
-    cleaning up unused variables. *)
+(** [xapp_try_clear_unit_result] 实现若干后处理步骤，用于清理未使用的变量。 *)
 
 Tactic Notation "xapp_try_clear_unit_result" :=
   try match goal with |- val -> _ => intros _ end.
@@ -2744,9 +2689,8 @@ Tactic Notation "xtriple" :=
 Tactic Notation "xtriple_if_needed" :=
   try match goal with |- triple ?t ?H ?Q => applys xtriple_lemma end.
 
-(** [xapp_simpl] performs the final step of the tactic [xapp].
-    It leverages [xsimpl_no_cancel_wand tt] which is a restricted version of
-    [xsimpl] that does not attempt to cancel out magic wands. *)
+(** [xapp_simpl] 执行策略 [xapp] 的最后一步。它借助 [xsimpl_no_cancel_wand tt]，
+    后者是 [xsimpl] 的受限版本，不会尝试消去魔杖。 *)
 
 Lemma xapp_simpl_lemma : forall F H Q,
   H ==> F Q ->
@@ -2754,55 +2698,49 @@ Lemma xapp_simpl_lemma : forall F H Q,
 Proof using. introv M. xchange M. unfold protect. xsimpl. Qed.
 
 Tactic Notation "xapp_simpl" :=
-  first [ eapply xapp_simpl_lemma (* handles specification coming from [xfun] *)
+  first [ eapply xapp_simpl_lemma (* 处理来自 [xfun] 的规约 *)
         | xsimpl_no_cancel_wand tt; unfold protect; xapp_try_clear_unit_result ].
 
 Tactic Notation "xapp_pre" :=
   xtriple_if_needed; xseq_xlet_if_needed; xstruct_if_needed.
 
-(** [xapp_nosubst E] implements the heart of [xapp E]. If the argument [E] was
-    always a triple, it would suffice to run [applys xapp_lemma E; xapp_simpl].
-    Yet, [E] might be an specification involving quantifiers. These quantifiers
-    need to be first instantiated. This instantiation is achieved by means of
-    the tactic [forwards_nounfold_then] offered by the TLC library. *)
+(** [xapp_nosubst E] 实现 [xapp E] 的核心逻辑。若参数 [E] 始终是三元组，
+    只需运行 [applys xapp_lemma E; xapp_simpl] 即可。然而 [E] 可能是包含量词的
+    规约，需要先将这些量词实例化。这一实例化借助 TLC 库提供的策略
+    [forwards_nounfold_then] 完成。 *)
 
 Tactic Notation "xapp_nosubst" constr(E) :=
   xapp_pre;
   forwards_nounfold_then E ltac:(fun K => applys xapp_lemma K; xapp_simpl).
 
-(** [xapp_apply_spec] implements the heart of [xapp], when called without
-    argument. If finds out the specification triple, either in the hint data
-    base named [triple], or in the context by looking for an induction
-    hypothesis. Disclaimer: as explained in chapter [WPgen], the simple
-    implementation of [xapp_apply_spec] which we use here does not apply when
-    the specification includes premises that cannot be solved by [eauto];
-    it such cases, the tactic [xapp E] must be called, providing the
-    specification [E] explicitly. This limitation is overcome using more
-    involved [Hint Extern] tricks in CFML 2.0. *)
+(** [xapp_apply_spec] 实现无参数调用 [xapp] 时的核心逻辑。它在名为 [triple] 的
+    提示数据库中查找规约三元组，或在语境中寻找归纳假设。说明：正如第
+    [WPgen] 章所述，此处使用的 [xapp_apply_spec] 简易实现无法处理包含
+    [eauto] 无法求解的前提的规约；在此类情况下，必须调用 [xapp E] 显式提供规约
+    [E]。CFML 2.0 使用更精巧的 [Hint Extern] 技巧克服了这一限制。 *)
 
 Tactic Notation "xapp_apply_spec" :=
   first [ solve [ eauto with triple ]
         | match goal with H: _ |- _ => eapply H end ].
 
-(** [xapp_nosubst_for_records] is place holder for implementing [xapp] on
-    records. It is implemented further on. *)
+(** [xapp_nosubst_for_records] 是用于实现对记录体执行 [xapp] 的占位符，
+    将在后文实现。 *)
 
 Ltac xapp_nosubst_for_records tt :=
  fail.
 
-(** [xapp] first calls [xtriple] if the goal is [triple t H Q] instead
-    of [H ==> wp t Q]. *)
+(** 若目标是 [triple t H Q] 而非 [H ==> wp t Q]，[xapp] 会先调用 [xtriple]。 *)
 
 Tactic Notation "xapp_nosubst" :=
   xapp_pre;
   first [ applys xapp_lemma; [ xapp_apply_spec | xapp_simpl ]
         | xapp_nosubst_for_records tt ].
 
-(** [xapp_try_subst] checks if the goal is of the form:
-    - either [forall (r:val), (r = ...) -> ...]
-    - or [forall (r:val), forall x, (r = ...) -> ...]
+(** [xapp_try_subst] 检查目标是否形如：
+    - [forall (r:val), (r = ...) -> ...]
+    - 或 [forall (r:val), forall x, (r = ...) -> ...]
 
-    in which case it substitutes [r] away. *)
+    若是，则将 [r] 替换消去。 *)
 
 Tactic Notation "xapp_try_subst" :=
   try match goal with
@@ -2820,10 +2758,10 @@ Tactic Notation "xapp" :=
 Tactic Notation "xapp_view" :=
   xseq_xlet_if_needed; xstruct_if_needed; applys xapp_lemma.
 
-(** [xapp] is essentially equivalent to
-    [ xapp_view; [ xapp_apply_spec | xapp_simpl ] ]. *)
+(** [xapp] 本质上等价于
+    [ xapp_view; [ xapp_apply_spec | xapp_simpl ] ]。 *)
 
-(** [xfun] handles local functions, only for functions of one argument. *)
+(** [xfun] 处理局部函数，仅支持单参数函数。 *)
 
 Tactic Notation "xfun" constr(S) :=
   xseq_xlet_if_needed; xstruct_if_needed;
@@ -2835,14 +2773,12 @@ Tactic Notation "xfun" :=
   first [ applys xfun_nospec_lemma
         | applys xfix_nospec_lemma ].
 
-(** [xvars] may be called for unfolding "program variables as definitions",
-    which take the form [Vars.x], and revealing the underlying string. *)
+(** 调用 [xvars] 可展开形如 [Vars.x] 的「作为定义的程序变量」，揭示其底层的字符串。 *)
 
 Tactic Notation "xvars" :=
   DefinitionsForVariables.libsepvar_unfold.
 
-(** [xwp_simpl] is a specialized version of [simpl] to be used for
-    getting the function [wp] to compute properly. *)
+(** [xwp_simpl] 是 [simpl] 的特化版本，用于让函数 [wp] 正确求值。 *)
 
 From Stdlib Require Bool.
 
@@ -2857,9 +2793,8 @@ Ltac xwp_simpl :=
      Bool.bool_dec bool_rec bool_rect ] iota zeta;
   simpl.
 
-(** [xwp] evaluates [wpgen] for the term appearing in the goal.
-    This implementation of [xwp] is for functions of arity one only,
-    refined further on for arbitrary arities. *)
+(** [xwp] 对目标中出现的项求值 [wpgen]。这里的 [xwp] 实现仅适用于元数为一的
+    函数，后文会将其细化以支持任意元数。 *)
 
 Tactic Notation "xwp_arity_one_only" :=
   intros;
@@ -2868,10 +2803,10 @@ Tactic Notation "xwp_arity_one_only" :=
   xwp_simpl.
 
 (* ================================================================= *)
-(** ** Additional Tooling for [xapp] *)
+(** ** [xapp] 的附加工具 *)
 
-(** [xapp*] is a convenient notation for [xapp; auto_star].
-    [xapp* E] is a convenient notation for [xapp E; auto_star]. *)
+(** [xapp*] 是 [xapp; auto_star] 的便捷记法。
+    [xapp* E] 是 [xapp E; auto_star] 的便捷记法。 *)
 
 Tactic Notation "xapp" "*" :=
   xapp; auto_star.
@@ -2879,7 +2814,7 @@ Tactic Notation "xapp" "*" :=
 Tactic Notation "xapp" "*" constr(E) :=
   xapp E; auto_star.
 
-(** [xapp_debug] is a tactic to help debugging a call to [xapp]. *)
+(** [xapp_debug] 是用于辅助调试 [xapp] 调用的策略。 *)
 
 Tactic Notation "xapp_debug" :=
   let step msg := (idtac msg; match goal with |- ?H => idtac H end) in
@@ -2901,11 +2836,11 @@ Tactic Notation "xapp_debug" :=
        xapp_simpl  ] ].
 
 (* ================================================================= *)
-(** ** Notations for Triples and [wpgen] *)
+(** ** 三元组与 [wpgen] 的记法 *)
 
 Declare Scope wp_scope.
 
-(** Notation for printing proof obligations arising from [wpgen]. *)
+(** 用于打印由 [wpgen] 产生的证明义务的记法。 *)
 
 Notation "'PRE' H 'CODE' F 'POST' Q" :=
   (H ==> (mkstruct F) Q)
@@ -2917,7 +2852,7 @@ Notation "` F" :=
   (at level 10,
    format "` F") : wp_scope.
 
-(** Custom grammar for the display of characteristic formulae. *)
+(** 用于显示特征公式的自定义语法。 *)
 
 Declare Custom Entry wp.
 
@@ -2957,8 +2892,7 @@ Notation "'Val' v" :=
 Notation "'Let' x ':=' F1 'in' F2" :=
   ((wpgen_let F1 (fun x => F2)))
   (in custom wp at level 69,
-   x name, (* NOTE: For compilation with Rocq 8.12, replace "name" with "ident",
-               here and in the next 3 occurrences in the rest of the section. *)
+   x name, (* 注：若使用 Rocq 8.12 编译，请将此处及本节其余 3 处的 "name" 替换为 "ident"。 *)
    F1 custom wp at level 99,
    F2 custom wp at level 99,
    right associativity,
@@ -3005,13 +2939,13 @@ Notation "'Fix' vf x '=>' F1" :=
    format "'[v' '[' 'Fix'  vf  x  '=>'  F1  ']' ']'") : wp_scope.
 
 (* ================================================================= *)
-(** ** Notation for Concrete Terms *)
+(** ** 具体项的记法 *)
 
-(** The custom grammar for [trm] is defined in [LibSepVar]. *)
+(** [trm] 的自定义语法定义于 [LibSepVar]。 *)
 
 Declare Scope val_scope.
 
-(** Terms *)
+(** 项 *)
 
 Notation "<{ e }>" :=
   e
@@ -3050,7 +2984,7 @@ Notation "'if' t0 'then' t1 'else' t2" :=
 Notation "'if' t0 'then' t1 'end'" :=
   (trm_if t0 t1 (trm_val val_unit))
   (in custom trm at level 69,
-   t0 custom trm at level 99, (* at level 0 ? *)
+   t0 custom trm at level 99, (* 优先级 0？ *)
    t1 custom trm at level 99,
    left associativity,
    format "'[v' '[' 'if'  t0  'then'  ']' '/' '['   t1 ']' '/' 'end' ']'") : trm_scope.
@@ -3071,7 +3005,7 @@ Notation "'let' x '=' t1 'in' t2" :=
    right associativity,
    format "'[v' '[' 'let'  x  '='  t1  'in' ']' '/' '[' t2 ']' ']'") : trm_scope.
 
-(* Let-functions *)
+(* Let 函数 *)
 
 Notation "'let' f x1 '=' t1 'in' t2" :=
   (trm_let f (trm_fun x1 t1) t2)
@@ -3105,7 +3039,7 @@ Notation "'let' 'rec' f x1 x2 .. xn '=' t1 'in' t2" :=
    f, x1, x2, xn at level 0,
    format "'let'  'rec'  f  x1  x2  ..  xn  '='  t1  'in'  t2") : val_scope.
 
-(* On-the-fly functions, as values *)
+(* 作为值的即时函数 *)
 
 Notation "'fun' x1 '=>' t" :=
   (val_fun x1 t)
@@ -3135,7 +3069,7 @@ Notation "'fix' f x1 x2 .. xn '=>' t" :=
    f, x1, x2, xn at level 0,
    format "'fix'  f  x1  x2  ..  xn  '=>'  t") : val_scope.
 
-(* On-the-fly functions, as terms *)
+(* 作为项的即时函数 *)
 
 Notation "'fun_' x1 '=>' t" :=
   (trm_fun x1 t)
@@ -3173,7 +3107,7 @@ Notation "()" :=
   (val_unit)
   (at level 0) : val_scope.
 
-(** Notation for Primitive Operations. *)
+(** 原始操作的记法。 *)
 
 Notation "'ref'" :=
   (trm_val (val_prim val_ref))
@@ -3319,7 +3253,7 @@ End TestingNotation.
 *)
 
 (* ================================================================= *)
-(** ** Scopes, Coercions and Notations for Concrete Programs *)
+(** ** 具体程序的作用域、隐式转换与记法 *)
 
 Module ProgramSyntax.
 
@@ -3337,10 +3271,10 @@ Coercion string_to_var (x:string) : var := x.
 End ProgramSyntax.
 
 (* ################################################################# *)
-(** * Additional Separation Logic Operators *)
+(** * 其他分离逻辑算子 *)
 
 (* ================================================================= *)
-(** ** Disjunction: Definition and Properties of [hor] *)
+(** ** 析取：[hor] 的定义与性质 *)
 
 Definition hor (H1 H2 : hprop) : hprop :=
   \exists (b:bool), if b then H1 else H2.
@@ -3381,7 +3315,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Conjunction: Definition and Properties of [hand] *)
+(** ** 合取：[hand] 的定义与性质 *)
 
 Definition hand (H1 H2 : hprop) : hprop :=
   \forall (b:bool), if b then H1 else H2.
@@ -3423,17 +3357,16 @@ Lemma triple_hand_r : forall t H1 H2 Q,
 Proof using. introv M1. unfold hand. applys~ triple_hforall false. Qed.
 
 (* ################################################################# *)
-(** * Generalization to N-ary Functions *)
+(** * 推广至 N 元函数 *)
 
 (* ================================================================= *)
-(** ** Smart Constructors for N-ary Functions and Applications *)
+(** ** N 元函数与应用的智能构造子 *)
 
 Definition vars : Type := list var.
 Definition vals : Type := list val.
 Definition trms : Type := list trm.
 
-(** [trm_apps f ts] builds the application of the function [f] to the list
-    of terms [ts]. *)
+(** [trm_apps f ts] 构造将函数 [f] 应用于项列表 [ts] 的应用项。 *)
 
 Fixpoint trm_apps (f:trm) (ts:trms) : trm :=
   match ts with
@@ -3441,8 +3374,8 @@ Fixpoint trm_apps (f:trm) (ts:trms) : trm :=
   | ti::ts' => trm_apps (trm_app f ti) ts'
   end.
 
-(** [trm_funs xs t] builds a term describing a function that expects
-    arguments with names [xs], and that has [t] for body. *)
+(** [trm_funs xs t] 构造一个描述函数的项，该函数期望名称为 [xs] 的参数，
+    其函数体为 [t]。 *)
 
 Fixpoint trm_funs (xs:vars) (t:trm) : trm :=
   match xs with
@@ -3450,7 +3383,7 @@ Fixpoint trm_funs (xs:vars) (t:trm) : trm :=
   | x1::xs' => trm_fun x1 (trm_funs xs' t)
   end.
 
-(** [val_funs xs t] is similar to [trm_funs xs t] but produces a value. *)
+(** [val_funs xs t] 与 [trm_funs xs t] 类似，但生成一个值。 *)
 
 Definition val_funs (xs:vars) (t:trm) : val :=
   match xs with
@@ -3458,9 +3391,8 @@ Definition val_funs (xs:vars) (t:trm) : val :=
   | x1::xs' => val_fun x1 (trm_funs xs' t)
   end.
 
-(** [trm_fixs f xs t] builds a term describing a recursive function
-    named [f] that expects  arguments with names [xs], and that has [t]
-    for body. *)
+(** [trm_fixs f xs t] 构造一个描述名为 [f] 的递归函数的项，
+    该函数期望名称为 [xs] 的参数，其函数体为 [t]。 *)
 
 Definition trm_fixs (f:var) (xs:vars) (t:trm) : trm :=
   match xs with
@@ -3468,7 +3400,7 @@ Definition trm_fixs (f:var) (xs:vars) (t:trm) : trm :=
   | x1::xs' => trm_fix f x1 (trm_funs xs' t)
   end.
 
-(** [val_fixs xs t] is similar to [trm_fixs xs t] but produces a value. *)
+(** [val_fixs xs t] 与 [trm_fixs xs t] 类似，但生成一个值。 *)
 
 Definition val_fixs (f:var) (xs:vars) (t:trm) : val :=
   match xs with
@@ -3476,16 +3408,15 @@ Definition val_fixs (f:var) (xs:vars) (t:trm) : val :=
   | x1::xs' => val_fix f x1 (trm_funs xs' t)
   end.
 
-(** [var_funs xs n] asserts that [xs] is a nonempty list made of
-    [n] distinct variable names. *)
+(** [var_funs xs n] 断言 [xs] 是由 [n] 个互不相同的变量名组成的非空列表。 *)
 
 Definition var_funs (xs:vars) (n:nat) : Prop :=
      LibList.noduplicates xs
   /\ length xs = n
   /\ xs <> nil.
 
-(** [trms_vals vs] converts a list of values [vs] into a list of terms
-    made of the corresponding values, each converted using [trm_val]. *)
+(** [trms_vals vs] 将值列表 [vs] 转换为由对应值组成的项列表，
+    每个值均通过 [trm_val] 转换。 *)
 
 Coercion trms_vals (vs:vals) : trms :=
   LibList.map trm_val vs.
@@ -3501,9 +3432,9 @@ Proof using. intros. unfold trms_vals. rew_listx*. Qed.
 #[local] Hint Rewrite trms_vals_nil trms_vals_cons : rew_listx.
 
 (* ================================================================= *)
-(** ** Evaluation Rules for N-ary Constructs *)
+(** ** N 元构造的求值规则 *)
 
-(** [subst_trm_funs] distributes [subst] over [trm_funs]. *)
+(** [subst_trm_funs] 将 [subst] 分配到 [trm_funs] 内部。 *)
 
 Lemma subst_trm_funs : forall xs x v t1,
   ~ mem x xs ->
@@ -3514,7 +3445,7 @@ Proof using.
   { rew_listx in N. rew_logic in N. destruct N. simpl. case_var. fequals*. }
 Qed.
 
-(** Evaluation rule for reducing [trm_funs] into [val_funs] *)
+(** 将 [trm_funs] 归约为 [val_funs] 的求值规则。 *)
 
 Lemma eval_like_trm_funs : forall xs t1,
   xs <> nil ->
@@ -3523,8 +3454,7 @@ Proof using.
   introv N M. destruct xs; tryfalse. simpls. inverts M. applys* eval_fun.
 Qed.
 
-(** Auxiliary lemma: evaluation rule for reducing the first argument
-    of a [val_funs] applied to an argument. *)
+(** 辅助引理：归约应用于某个参数的 [val_funs] 的第一个参数的求值规则。 *)
 
 Lemma eval_like_app_val_funs_cons : forall x xs t1 t0 v,
   eval_like (val_funs (x :: xs) t1) t0 ->
@@ -3538,8 +3468,7 @@ Proof using.
     rewrite* subst_trm_funs. applys* eval_like_trm_funs. }
 Qed.
 
-(** Auxiliary lemma: evaluation rule for reducing a [val_funs] applied
-    to its last argument. *)
+(** 辅助引理：归约应用于最后一个参数的 [val_funs] 的求值规则。 *)
 
 Lemma eval_like_app_val_funs_one : forall x t1 t0 v,
   eval_like ((val_funs (x::nil) t1)) t0 ->
@@ -3550,8 +3479,7 @@ Proof using.
   { simpl. intros ? ? (->&->). applys* eval_app_fun. }
 Qed.
 
-(** Evaluation rule for the application of a [val_funs] with [n] variables
-    to a list of [n] values. *)
+(** 将带有 [n] 个变量的 [val_funs] 应用于由 [n] 个值组成的列表的求值规则。 *)
 
 Lemma eval_like_trm_apps_funs : forall xs t0 vs t1,
   eval_like (val_funs xs t1) t0 ->
@@ -3569,8 +3497,8 @@ Proof using.
     { applys* IHxs. applys* eval_like_app_val_funs_cons. } }
 Qed.
 
-(** Evaluation rule for application of a recursive n-ary function of the form
-    [val_fix f (trm_funs xs t1)] to a list of values of the appropriate length. *)
+(** 将形如 [val_fix f (trm_funs xs t1)] 的递归 n 元函数应用于适当长度的值列表的
+    求值规则。 *)
 
 Lemma eval_like_trm_apps_fixs : forall f xs vs t1 v0,
   v0 = val_fixs f xs t1 ->
@@ -3597,9 +3525,9 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Tooling for N-ary Functions and Applications *)
+(** ** N 元函数与应用的辅助工具 *)
 
-(** [var_funs_exec xs n] is a computable version of [var_funs xs n]. *)
+(** [var_funs_exec xs n] 是 [var_funs xs n] 的可计算版本。 *)
 
 Section Var_funs_exec.
 Import LibListExec.RewListExec.
@@ -3620,8 +3548,8 @@ Qed.
 
 End Var_funs_exec.
 
-(** [trms_to_vals] is the reciprocal of [trms_vals], in the sense that
-    [trms_to_vals ts = Some vs] ensurse that [ts = trms_vals vs]. *)
+(** [trms_to_vals] 是 [trms_vals] 的逆运算：若 [trms_to_vals ts = Some vs]，
+    则保证 [ts = trms_vals vs]。 *)
 
 Fixpoint trms_to_vals (ts:trms) : option vals :=
   match ts with
@@ -3644,8 +3572,8 @@ Proof using.
     rename v0 into vs'. rewrite* (IHts' vs'). }
 Qed.
 
-(** [trm_apps_of_trm t] is a tactic that takes a term [t] and returns a
-    corresponding term in the form [trm_apps f ts], assuming it is possible. *)
+(** [trm_apps_of_trm t] 是一个策略，接受项 [t]，并在可能时返回形如
+    [trm_apps f ts] 的对应项。 *)
 
 Ltac trm_apps_of_trm t :=
   let rec aux acc t :=
@@ -3666,8 +3594,8 @@ Proof using.
     change t with r end.
 Abort.
 
-(** [prove_eq_trm_apps] applies to a goal of the form [t = trm_apps ?f ?vs],
-    and solve it by instantiating [f] and [vs], assuming it is possible. *)
+(** [prove_eq_trm_apps] 作用于形如 [t = trm_apps ?f ?vs] 的目标，
+    并在可能时通过实例化 [f] 与 [vs] 来求解。 *)
 
 Ltac prove_eq_trm_apps :=
   match goal with |- ?t = trm_apps _ _ =>
@@ -3679,8 +3607,8 @@ Lemma prove_eq_trm_apps_demo : forall (f x1 x2 x3:trm),
   True.
 Proof using. intros. eapply H. prove_eq_trm_apps. Abort.
 
-(** [trm_funs_of_trm t] is a tactic that takes a term [t] and returns a
-    corresponding term in the form [trm_funs xs t1], assuming it is possible. *)
+(** [trm_funs_of_trm t] 是一个策略，接受项 [t]，并在可能时返回形如
+    [trm_funs xs t1] 的对应项。 *)
 
 Ltac trm_funs_of_trm t :=
   let rec aux t :=
@@ -3695,8 +3623,8 @@ Ltac trm_funs_of_trm t :=
   let t := eval hnf in t in
   aux t.
 
-(** [val_funs_of_trm t] is a tactic that takes a term [t] and returns a
-    corresponding term in the form [val_funs xs t1], assuming it is possible. *)
+(** [val_funs_of_trm t] 是一个策略，接受项 [t]，并在可能时返回形如
+    [val_funs xs t1] 的对应项。 *)
 
 Ltac val_funs_of_trm t :=
   let t := eval hnf in t in
@@ -3709,8 +3637,8 @@ Ltac val_funs_of_trm t :=
   | _ => constr:(t)
   end.
 
-(** [prove_eq_val_funs] applies to a goal of the form [v = val_funs ?xs ?t1]
-    and solves it is possible by instantiating [xs] and [t1] *)
+(** [prove_eq_val_funs] 作用于形如 [v = val_funs ?xs ?t1] 的目标，
+    并在可能时通过实例化 [xs] 与 [t1] 来求解。 *)
 
 Ltac prove_eq_val_funs :=
   match goal with |- ?t = val_funs _ _ =>
@@ -3722,8 +3650,8 @@ Lemma prove_eq_val_funs_demo : forall (x1 x2:var) (t0:trm),
   True.
 Proof using. intros. eapply H. prove_eq_val_funs. Abort.
 
-(** [val_fixs_of_trm t] is a tactic that takes a term [t] and returns a
-    corresponding term in the form [val_fixs xs t1], if possible. *)
+(** [val_fixs_of_trm t] 是一个策略，接受项 [t]，并在可能时返回形如
+    [val_fixs xs t1] 的对应项。 *)
 
 Ltac val_fixs_of_trm t :=
   let t := eval hnf in t in
@@ -3736,8 +3664,8 @@ Ltac val_fixs_of_trm t :=
   | _ => constr:(t)
   end.
 
-(** [prove_eq_val_fix_trm_funs] applies to a goal of the form
-    [v = val_fix ?f (trm_funs ?xs ?t1)] and solves it is possible. *)
+(** [prove_eq_val_fix_trm_funs] 作用于形如 [v = val_fix ?f (trm_funs ?xs ?t1)]
+    的目标，并在可能时求解。 *)
 
 Ltac prove_eq_val_fix_trm_funs :=
   match goal with |- ?t = val_fixs _ _ _ =>
@@ -3750,7 +3678,7 @@ Lemma prove_eq_val_fix_trm_funs_demo : forall (x1 x2:var) (t0:trm),
 Proof using. intros. eapply H. prove_eq_val_fix_trm_funs. Abort.
 
 (* ================================================================= *)
-(** ** Implementation of the Tactic [xwp] *)
+(** ** 策略 [xwp] 的实现 *)
 
 Lemma xwp_lemma_funs : forall t v0 ts vs xs t1 H Q,
   t = trm_apps v0 ts ->
@@ -3803,37 +3731,35 @@ Tactic Notation "xwp" :=
   xwp_simpl.
 
 (* ================================================================= *)
-(** ** Specification of Array Operations *)
+(** ** 数组操作的规约 *)
 
-(** See chapter [Array]. *)
+(** 参见第 [Array] 章。 *)
 
 (* ================================================================= *)
-(** ** Specification of Record Operations *)
+(** ** 记录体操作的规约 *)
 
-(** The chapter [Struct] shows how to these specifications may be
-    realized. *)
+(** 第 [Struct] 章展示了如何实现这些规约。 *)
 
 Implicit Types k : nat.
 
 (* ----------------------------------------------------------------- *)
-(** *** Representation of Records *)
+(** *** 记录体的表示 *)
 
-(** A field name is implemented as a natural number *)
+(** 字段名实现为自然数。 *)
 
 Definition field : Type := nat.
 
-(** A record field is described as the pair of a field and a value stored
-    in that field. *)
+(** 记录体字段描述为字段名与该字段中所存值的二元组。 *)
 
 Definition hrecord_field : Type := (field * val).
 
-(** A record consists of a list of fields. *)
+(** 记录体由字段列表构成。 *)
 
 Definition hrecord_fields : Type := list hrecord_field.
 
 Implicit Types kvs : hrecord_fields.
 
-(** Record fields syntax, e.g., [`{ head := x; tail := q }]. *)
+(** 记录体字段语法，例如 [`{ head := x; tail := q }]。 *)
 
 Notation "`{ k1 := v1 }" :=
   ((k1,(v1:val))::nil)
@@ -3867,25 +3793,23 @@ Notation "`{ k1 := v1 ; k2 := v2 ; k3 := v3 }" :=
 
 Open Scope val_scope.
 
-(** [hrecord kvs p], written [p ~~~> kvs], describes a record at location [p],
-    with fields described by the list [kvs]. *)
+(** [hrecord kvs p]（写作 [p ~~~> kvs]）描述位于位置 [p]、
+    字段由列表 [kvs] 描述的记录体。 *)
 
 Parameter hrecord : forall (kvs:hrecord_fields) (p:loc), hprop.
 
 Notation "p '~~~>' kvs" := (hrecord kvs p)
   (at level 32) : hprop_scope.
 
-(** The heap predicate [hrecord kvs p] captures in particular the invariant
-    that the location [p] is not null. *)
+(** 堆谓词 [hrecord kvs p] 特别蕴含位置 [p] 非空这一不变式。 *)
 
 Parameter hrecord_not_null : forall p kvs,
   hrecord kvs p ==> hrecord kvs p \* \[p <> null].
 
 (* ----------------------------------------------------------------- *)
-(** *** Read Operation on Record Fields *)
+(** *** 记录体字段的读取操作 *)
 
-(** [val_get_field k p], written [p'.k], reads field [k] from the record
-    at location [p]. *)
+(** [val_get_field k p]（写作 [p'.k]）读取位于位置 [p] 的记录体的字段 [k]。 *)
 
 Parameter val_get_field : field -> val.
 
@@ -3893,7 +3817,7 @@ Notation "t1 '`.' k" :=
   (val_get_field k t1)
   (in custom trm at level 56, k at level 0, format "t1 '`.' k" ) : trm_scope.
 
-(** Generator of specifications of [val_get_field]. *)
+(** [val_get_field] 的规约生成器。 *)
 
 Fixpoint hfields_lookup (k:field) (kvs:hrecord_fields) : option val :=
   match kvs with
@@ -3903,7 +3827,7 @@ Fixpoint hfields_lookup (k:field) (kvs:hrecord_fields) : option val :=
                        else hfields_lookup k kvs'
   end.
 
-(** Specification of [val_get_field] in terms of [hrecord]. *)
+(** 基于 [hrecord] 的 [val_get_field] 规约。 *)
 
 Parameter triple_get_field_hrecord : forall kvs p k v,
   hfields_lookup k kvs = Some v ->
@@ -3912,10 +3836,10 @@ Parameter triple_get_field_hrecord : forall kvs p k v,
     (fun r => \[r = v] \* hrecord kvs p).
 
 (* ----------------------------------------------------------------- *)
-(** *** Write Operation on Record Fields *)
+(** *** 记录体字段的写入操作 *)
 
-(** [val_set_field k p v], written [Set p'.k ':= v], update the contents
-    of the field [k] from the record at location [p], with the value [v]. *)
+(** [val_set_field k p v]（写作 [Set p'.k ':= v]）将位于位置 [p] 的记录体中
+    字段 [k] 的内容更新为值 [v]。 *)
 
 Parameter val_set_field : field -> val.
 
@@ -3925,7 +3849,7 @@ Notation "t1 '`.' k ':=' t2" :=
    k at level 0, format "t1 '`.' k  ':='  t2")
    : trm_scope.
 
-(** Generator of specifications for [val_set_field]. *)
+(** [val_set_field] 的规约生成器。 *)
 
 Fixpoint hfields_update (k:field) (v:val) (kvs:hrecord_fields)
                         : option hrecord_fields :=
@@ -3939,7 +3863,7 @@ Fixpoint hfields_update (k:field) (v:val) (kvs:hrecord_fields)
                         end
   end.
 
-(** Specification of [val_set_field] in terms of [hrecord]. *)
+(** 基于 [hrecord] 的 [val_set_field] 规约。 *)
 
 Parameter triple_set_field_hrecord : forall kvs kvs' k p v,
   hfields_update k v kvs = Some kvs' ->
@@ -3948,10 +3872,9 @@ Parameter triple_set_field_hrecord : forall kvs kvs' k p v,
     (fun _ => hrecord kvs' p).
 
 (* ----------------------------------------------------------------- *)
-(** *** Allocation of Records *)
+(** *** 记录体的分配 *)
 
-(** [val_alloc_hrecord ks] allocates a record with fields [ks], storing
-    uninitialized contents. *)
+(** [val_alloc_hrecord ks] 分配一个包含字段 [ks] 且内容未初始化的记录体。 *)
 
 Parameter val_alloc_hrecord : forall (ks:list field), trm.
 
@@ -3961,12 +3884,11 @@ Parameter triple_alloc_hrecord : forall ks,
     \[]
     (funloc p => hrecord (LibListExec.map (fun k => (k,val_uninit)) ks) p).
 
-(** An arity-generic version of the definition of allocation combined with
-    initialization is beyond the scope of this course. We only include
-    constructors for arity 2 and 3. *)
+(** 将分配与初始化结合的任意元数通用版本超出本课程范围。
+    我们仅提供元数为 2 和 3 的构造子。 *)
 
-(** [val_new_record_2 k1 k2 v1 v2], written [`{ k1 := v1 ; k2 := v2 }],
-    allocates a record with two fields and initialize the fields. *)
+(** [val_new_record_2 k1 k2 v1 v2]（写作 [`{ k1 := v1 ; k2 := v2 }]）
+    分配一个包含两个字段的记录体并初始化这些字段。 *)
 
 Parameter val_new_hrecord_2 : forall (k1:field) (k2:field), val.
 
@@ -3987,9 +3909,9 @@ Parameter triple_new_hrecord_2 : forall k1 k2 v1 v2,
 
 #[global] Hint Resolve val_new_hrecord_2 : triple.
 
-(** [val_new_record_3 k1 k2 k3 v1 v2 v3], written
-    [`{ k1 := v1 ; k2 := v2 ; k3 := v3 }],
-    allocates a record with three fields and initialize the fields. *)
+(** [val_new_record_3 k1 k2 k3 v1 v2 v3]（写作
+    [`{ k1 := v1 ; k2 := v2 ; k3 := v3 }]）
+    分配一个包含三个字段的记录体并初始化这些字段。 *)
 
 Parameter val_new_hrecord_3 : forall (k1:field) (k2:field) (k3:field), val.
 
@@ -4010,10 +3932,9 @@ Parameter triple_new_hrecord_3 : forall k1 k2 k3 v1 v2 v3,
 #[global] Hint Resolve val_new_hrecord_3 : triple.
 
 (* ----------------------------------------------------------------- *)
-(** *** Deallocation of Records *)
+(** *** 记录体的释放 *)
 
-(** [val_dealloc_hrecord p], written [delete p], deallocates the record
-    at location [p]. *)
+(** [val_dealloc_hrecord p]（写作 [delete p]）释放位于位置 [p] 的记录体。 *)
 
 Parameter val_dealloc_hrecord : val.
 
@@ -4029,10 +3950,10 @@ Parameter triple_dealloc_hrecord : forall kvs p,
 #[global] Hint Resolve triple_dealloc_hrecord : triple.
 
 (* ----------------------------------------------------------------- *)
-(** *** Extending [xapp] to Support Record Access Operations *)
+(** *** 扩展 [xapp] 以支持记录体访问操作 *)
 
-(** The tactic [xapp] is refined to automatically invoke the lemmas
-    [triple_get_field_hrecord] and [triple_set_field_hrecord]. *)
+(** 细化策略 [xapp]，使其自动调用引理 [triple_get_field_hrecord] 与
+    [triple_set_field_hrecord]。 *)
 
 Parameter xapp_get_field_lemma : forall H k p Q,
   H ==> \exists kvs, (hrecord kvs p) \*
@@ -4053,10 +3974,10 @@ Ltac xapp_nosubst_for_records tt ::=
         | applys xapp_get_field_lemma; xsimpl; simpl; xapp_simpl ].
 
 (* ----------------------------------------------------------------- *)
-(** *** Extending [xsimpl] to Simplify Record Equalities *)
+(** *** 扩展 [xsimpl] 以化简记录体等式 *)
 
-(** [fequals_fields] simplifies equalities between values of types
-    [hrecord_fields], i.e. list of pairs of field names and values. *)
+(** [fequals_fields] 化简类型为 [hrecord_fields]（即字段名与值的二元组列表）
+    的值之间的等式。 *)
 
 Ltac fequals_fields :=
   match goal with
@@ -4064,10 +3985,9 @@ Ltac fequals_fields :=
   | |- cons _ _ = cons _ _ => applys args_eq_2; [ fequals | fequals_fields ]
   end.
 
-(** At this point, the tactic [xsimpl] is refined to take into account
-    simplifications of predicates of the form [p ~~~> kvs]. The idea is to find
-    a matching predicate of the form [p ~~~> kvs'] on the right-hand side of
-    the entailment, then to simplify the list equality [kvs = kvs']. *)
+(** 至此，我们细化策略 [xsimpl] 以支持形如 [p ~~~> kvs] 的谓词化简。
+    思路是在蕴含式右侧找到匹配的形如 [p ~~~> kvs'] 的谓词，
+    然后化简列表等式 [kvs = kvs']。 *)
 
 Ltac xsimpl_hook_hrecord p :=
   xsimpl_pick_st ltac:(fun H' =>
@@ -4083,25 +4003,24 @@ Ltac xsimpl_hook H ::=
   end.
 
 (* ################################################################# *)
-(** * Demo Programs *)
+(** * 演示程序 *)
 
 Module DemoPrograms.
 Export ProgramSyntax.
 
 (* ----------------------------------------------------------------- *)
-(** *** Definition and Verification of [incr]. *)
+(** *** [incr] 的定义与验证 *)
 
-(** Here is an implementation of the increment function,
-    written in A-normal form.
+(** 以下是以 A-正规形式编写的递增函数实现。
 
-OCaml:
+OCaml：
 
    let incr p =
        let n = !p in
        let m = n + 1 in
        p := m
 
-The notation ['p] stands for [("x":var)]. It is defined in [LibSepVar.v]. *)
+记法 ['p] 表示 [("x":var)]，定义于 [LibSepVar.v]。 *)
 
 Definition incr : val :=
   <{ fun 'p =>
@@ -4109,11 +4028,9 @@ Definition incr : val :=
      let 'm = 'n + 1 in
      'p := 'm }>.
 
-(** Here is the Separation Logic triple specifying increment.
-    And the proof follows. Note that the script contains explicit
-    references to the specification lemmas of the functions being
-    called (e.g. [triple_get] for the [get] operation). The actual
-    CFML2 setup is able to automatically infer those names. *)
+(** 以下是刻画递增函数的分离逻辑三元组及其证明。注意脚本中包含对被调函数规约
+    引理的显式引用（例如 [get] 操作的 [triple_get]）。实际的 CFML2 配置能够
+    自动推断这些名称。 *)
 
 Lemma triple_incr : forall (p:loc) (n:int),
   triple (incr p)
@@ -4123,13 +4040,11 @@ Proof using.
   xwp. xapp. xapp. xapp. xsimpl*.
 Qed.
 
-(** We register this specification so that it may be automatically invoked
-    in further examples. *)
+(** 我们注册该规约，以便在后续示例中自动调用。 *)
 
 #[global] Hint Resolve triple_incr : triple.
 
-(** Alternative definition using variable names without quotes, obtained
-    by importing the module [Vars] from [LibSepVar.v]. *)
+(** 通过导入 [LibSepVar.v] 中的 [Vars] 模块，可以得到不带引号变量名的替代定义。 *)
 
 Module Export Def_incr. Import Vars.
 
@@ -4150,7 +4065,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** The Decrement Function *)
+(** *** 递减函数 *)
 
 Definition decr : val :=
   <{ fun 'p =>
@@ -4179,9 +4094,9 @@ Qed.
 #[global] Hint Resolve triple_decr : triple.
 
 (* ----------------------------------------------------------------- *)
-(** *** Definition and Verification of [mysucc]. *)
+(** *** [mysucc] 的定义与验证 *)
 
-(** Another example, involving a call to [incr]. *)
+(** 另一个涉及调用 [incr] 的示例。 *)
 
 Module Export Def_mysucc. Import Vars.
 
@@ -4204,12 +4119,11 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Definition and Verification of [myrec]. *)
+(** *** [myrec] 的定义与验证 *)
 
-(** Another example, involving a function involving 3 arguments, as
-    well as record operations.
+(** 另一个示例，涉及接收 3 个参数的函数以及记录体操作。
 
-OCaml:
+OCaml：
 
    let myrec r n1 n2 =
       r.myfield := r.myfield + n1 + n2
@@ -4237,9 +4151,9 @@ Qed.
 End Def_myrec.
 
 (* ----------------------------------------------------------------- *)
-(** *** Definition and Verification of [myfun]. *)
+(** *** [myfun] 的定义与验证 *)
 
-(** Another example involving a local function definition. *)
+(** 另一个涉及局部函数定义的示例。 *)
 
 Module Export Def_myfun. Import Vars.
 
@@ -4267,7 +4181,7 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Demo of a Function with Multiple Arguments. *)
+(** *** 多参数函数演示 *)
 
 Definition project_32 : val :=
   <{ fun 'a 'b 'c => 'b }>.
@@ -4289,4 +4203,4 @@ Proof using. xwp. xif; auto_false. intros _. xval. xsimpl. Qed.
 
 End DemoPrograms.
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

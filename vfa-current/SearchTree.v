@@ -1322,4 +1322,4 @@ Proof.
 	   efficiently inside Coq.  We'll explore [extraction] in
 	   [Extract]. *)
 
-(* 2026-12-06 05:48 *)
+(* 2026-12-06 15:10 *)

@@ -368,4 +368,4 @@ Proof.
   rewrite E1 in E2. inversion E2. reflexivity.
   lia. lia.  Qed.
 
-(* 2026-12-06 05:43 *)
+(* 2026-12-06 15:03 *)

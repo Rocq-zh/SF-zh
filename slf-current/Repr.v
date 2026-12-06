@@ -1,4 +1,4 @@
-(** * Repr: Representation Predicates *)
+(** * Repr: 表示谓词 *)
 
 Set Implicit Arguments.
 From SLF Require Import LibSepReference.
@@ -11,84 +11,64 @@ Implicit Types p q s c : loc.
 Implicit Types x : val.
 
 (* ################################################################# *)
-(** * First Pass *)
+(** * 初读 *)
 
-(** The previous chapter ([Basic]) covered simple programs that manipulate
-    individual mutable cells. This chapter focuses on the specification and
-    verification of programs manipulating mutable data structures like lists and
-    trees. In Separation Logic, such data structures are specified using
-    _representation predicates_.
+(** 上一章（[Basic]）介绍了操纵单个可变单元的简单程序。本章聚焦于操纵可变数据
+    结构（如列表与树）的程序的规约与验证。在分离逻辑中，这类数据结构使用
+    【表示谓词|Representation Predicate】来规约。
 
-    A representation predicate is a heap predicate that describes a mutable data
-    structure. For example, the heap predicate [MList L p] describes a mutable
-    linked list whose head cell is at location [p] and whose elements are
-    described by the Rocq list [L]. In this chapter, we will see how to define
-    [MList] and how to use this predicate for specifying and verifying functions
-    that operate on mutable linked lists. We will also study representation
-    predicates for mutable trees, as well as for counter functions, which
-    feature an internal state.
+    表示谓词是一种描述可变数据结构的【堆谓词|Heap Predicate】。例如，堆谓词 [MList L p]
+    描述一个可变链表，其表头单元位于位置 [p]，元素由 Rocq 列表 [L] 描述。在本章中，
+    我们将学习如何定义 [MList]，以及如何使用该谓词来规约和验证操作可变链表的函数。
+    我们还将研究可变树的表示谓词，以及带有内部状态的计数器函数的表示谓词。
 
-    As explained in the [Preface], this chapter, like all the following
-    ones, is structured in three parts:
+    正如 [Preface] 中所说明的，本章与后续所有章节一样，分为三个部分：
 
-    - The _First Pass_ section presents the most important ideas only.
-    - The _More Details_ section presents additional material explaining in more
-      depth the meaning and the consequences of the key results. By default,
-      readers would eventually read all this material.
-    - The _Optional Material_ section contains more advanced material, for
-      readers who can afford to invest more time in the topic.
+    - 【初读|First Pass】部分仅介绍最核心的思想。
+    - 【更多细节|More Details】部分提供补充材料，更深入地阐释关键结果的含义与推论。
+      默认情况下，读者最终应阅读这一部分的全部内容。
+    - 【选读材料|Optional Material】部分包含更进阶的内容，面向有余力深入钻研的读者。
 
-    While going through proofs, we will introduce a few additional tactics.
+    在推导证明的过程中，我们还将引入几个新的策略：
 
-    - [xpull] to extract pure facts and quantifiers from the LHS of [==>].
-    - [xchange E] for exploiting a lemma [E] with a conclusion of the
-      form [H1 ==> H2] or [H1 = H2].
-    - [xchange <- E] for exploiting an entailment [H2 ==> H1] in the case
-      [E] is a lemma with a conclusion of the form [H1 = H2].
-    - [xchanges] is a shorthand for [xchange] followed with [xsimpl].
-    - [xfun] to reason about function definitions.
-    - [xtriple] to establish specifications for abstract functions.
-    - [introv] (a TLC tactic) like [intros] but takes as arguments
-      only the name of the hypotheses, not of all variables.
-    - [rew_list] (a TLC tactic) to normalize list expressions.
+    - [xpull]：从 [==>] 的左侧提取纯事实与量词。
+    - [xchange E]：利用结论形如 [H1 ==> H2] 或 [H1 = H2] 的引理 [E]。
+    - [xchange <- E]：当引理 [E] 的结论形如 [H1 = H2] 时，利用蕴含式 [H2 ==> H1]。
+    - [xchanges]：先执行 [xchange] 再执行 [xsimpl] 的简写。
+    - [xfun]：用于对函数定义进行推理。
+    - [xtriple]：用于为抽象函数确立规约。
+    - [introv]（TLC 策略）：类似于 [intros]，但只需为假设命名，而无需为所有变量命名。
+    - [rew_list]（TLC 策略）：用于正规化列表表达式。
 
-    Furthermore, TLC tactics and most x-tactics may be followed with a star
-    symbol to invoke [eauto]. For example, [xsimpl*] is a shorthand for
-    [xsimpl; eauto]. The star symbol is used to make proof scripts more concise,
-    yet exercises can all be solved without this feature. *)
+    此外，TLC 策略与大多数 x-策略后都可以加上星号以调用 [eauto]。例如，[xsimpl*] 是
+    [xsimpl; eauto] 的简写。星号可使证明脚本更加简洁，但所有习题都可以不使用该特性完成。 *)
 
 (* ================================================================= *)
-(** ** The List Representation Predicate *)
+(** ** 列表的表示谓词 *)
 
-(** The implementation of mutable lists and trees involves the use of records.
-    For simplicity, field names are represented as natural numbers. For example,
-    to represent a list cell with a head and a tail field, we define [head] as
-    the constant zero, and [tail] as the constant one. *)
+(** 可变列表与树的实现需要使用【记录体|Record】。为简便起见，字段名用自然数表示。例如，
+    为表示带有表头（head）与表尾（tail）字段的列表单元，我们将 [head] 定义为常量 0，
+    将 [tail] 定义为常量 1。 *)
 
 Definition head : field := 0%nat.
 Definition tail : field := 1%nat.
 
-(** The heap predicate [p ~~~>`{ head := x; tail := q }] describes a record
-    allocated at location [p], with a head field storing [x] and a tail field
-    storing [q]. The arrow [~~~>] is provided by the framework for describing
-    records. The notation [`{...}] is a handy notation for a list of pairs of
-    field names and values of arbitrary types. (Further details on the
-    formalization of records are presented in chapter [Records].)
+(** 堆谓词 [p ~~~>`{ head := x; tail := q }] 描述分配在位置 [p] 的一个记录体，其
+    head 字段存储 [x]，tail 字段存储 [q]。箭头 [~~~>] 由框架提供，用于描述记录体。
+    记法 [`{...}] 是表示「字段名与任意类型值之二元组列表」的便捷写法。（关于记录体形式化
+    的更多细节，参见 [Records]。）
 
-    A mutable list consists of a chain of cells. Each cell stores a tail pointer
-    that gives the location of the next cell in the chain. The last cell stores
-    the [null] value in its tail field.
+    可变列表由一串单元组成。每个单元存储一个表尾指针，指向链中的下一个单元。最后一个单元
+    在其 tail 字段中存储 [null] 值。
 
-    The heap predicate [MList L p] describes a list whose head cell is at
-    location [p] and whose elements are described by the list [L]. This
-    predicate is defined recursively on the structure of [L].
+    堆谓词 [MList L p] 描述表头单元位于位置 [p]、元素由列表 [L] 描述的列表。该谓词对 [L]
+    的结构递归定义如下：
 
-    - If [L] is empty, then [p] is the null pointer.
-    - If [L] is of the form [x::L'], then [p] is not null, the head field of
-      [p] contains [x], and the tail field of [p] contains a pointer [q] such
-      that [MList L' q] describes the tail of the list.
+    - 若 [L] 为空，则 [p] 为空指针。
+    - 若 [L] 形如 [x::L']，则 [p] 非空，[p] 的 head 字段包含 [x]，tail 字段包含指针 [q]，
+      且 [MList L' q] 描述该列表的表尾。
 
-    This definition is formalized as follows. *)
+    这一定义形式化如下。 *)
 
 Fixpoint MList (L:list val) (p:loc) : hprop :=
   match L with
@@ -97,13 +77,11 @@ Fixpoint MList (L:list val) (p:loc) : hprop :=
   end.
 
 (* ================================================================= *)
-(** ** Alternative Characterizations of [MList] *)
+(** ** [MList] 的替代刻画 *)
 
-(** Carrying out proofs directly with [MList] can be slightly cumbersome, mainly
-    due to Rocq's limited support for re-folding definitions. We find it more
-    practical to explicitly state equalities that paraphrase the definition of
-    [MList]. There is one equality for the [nil] case and one for the [cons]
-    case. *)
+(** 直接使用 [MList] 进行证明可能略显繁琐，这主要是因为 Rocq 对重新折叠定义的支持有限。
+    实践中，显式地陈述复述 [MList] 定义的等式更为方便：一条对应 [nil] 情况，一条对应
+    [cons] 情况。 *)
 
 Lemma MList_nil : forall p,
   (MList nil p) = \[p = null].
@@ -114,23 +92,17 @@ Lemma MList_cons : forall p x L',
   \exists q, (p ~~~> `{ head := x; tail := q}) \* (MList L' q).
 Proof using. auto. Qed.
 
-(** In addition, it is also very useful in proofs to reformulate the definition
-    of [MList L p] in the form of a case analysis on whether the pointer [p] is
-    null or not. This corresponds to the programming pattern
-    [if p == null then ... else ...]. This alternative characterization of
-    [MList L p] asserts the following.
+(** 此外，在证明中，将 [MList L p] 的定义改写为按指针 [p] 是否为空进行分类讨论的形式也
+    非常有用。这与编程模式 [if p == null then ... else ...] 相对应。这一对 [MList L p]
+    的替代刻画断言如下：
 
-    - If [p] is null, then [L] is empty.
-    - Otherwise, [L] decomposes as [x::L'], the head field of [p] contains [x],
-      and the tail field of [p] contains a pointer [q] such that [MList L' q]
-      describes the tail of the list. *)
+    - 若 [p] 为空，则 [L] 为空列表。
+    - 否则，[L] 分解为 [x::L']，[p] 的 head 字段包含 [x]，tail 字段包含指针 [q]，且
+      [MList L' q] 描述该列表的表尾。 *)
 
-(** The corresponding lemma, shown below, is stated using the
-    [If P then X else Y] construction, which generalizes Rocq's construction
-    [if b then X else Y] to discriminate over a proposition [P] as opposed to a
-    boolean value [b]. The [If] construct leverages classical logic; it is
-    provided by the TLC library. The tactic [case_if] is convenient for
-    performing the case analysis on whether [P] is true or false. *)
+(** 如下所示，对应的引理使用 [If P then X else Y] 构造来陈述。该构造推广了 Rocq 的
+    [if b then X else Y] 构造，允许基于命题 [P] 而非布尔值 [b] 进行分支判断。[If] 构造
+    借助了经典逻辑，由 TLC 库提供。策略 [case_if] 可方便地对 [P] 的真假执行分类讨论。 *)
 
 Lemma MList_if : forall (p:loc) (L:list val),
       (MList L p)
@@ -138,26 +110,21 @@ Lemma MList_if : forall (p:loc) (L:list val),
         then \[L = nil]
         else \exists x q L', \[L = x::L']
              \* (p ~~~> `{ head := x; tail := q}) \* (MList L' q)).
-(** The proof is a bit technical: it may be skipped on a first reading. *)
+(** 此证明略偏技术性，初次阅读时可以跳过。 *)
 Proof using. (* 在这里填写 *) Admitted.
 
-(** Note that the reciprocal entailment to the one stated in [MList_if] is also
-    true, but we do not need it so we do not bother proving it here. In the rest
-    of the course, we will never unfold the definition [MList], but only work
-    with [MList_nil], [MList_cons], and [MList_if]. We therefore make the
-    definition of [MList] opaque to prevent Rocq from performing undesired
-    simplifications. *)
+(** 请注意，[MList_if] 中蕴含式的反向蕴含同样成立，但我们不需要它，因此此处不作证明。
+    在本课程的其余部分，我们将不再展开 [MList] 的定义，而只使用 [MList_nil]、[MList_cons]
+    和 [MList_if]。因此我们将 [MList] 的定义设为不透明，以防止 Rocq 执行不必要的化简。 *)
 
 Global Opaque MList.
 
 (* ================================================================= *)
-(** ** In-place Concatenation of Two Mutable Lists *)
+(** ** 两个可变列表的原地拼接 *)
 
-(** The function [append] expects two arguments: a pointer [p1] to a nonempty
-    list, and a pointer [p2] to another list, possibly empty. The function
-    updates the last cell from the first list in such a way that its tail points
-    to the head cell of [p2]. After this operation, the pointer [p1] points to a
-    list that corresponds to the concatenation of the two input lists.
+(** 函数 [append] 接收两个实参：指向非空列表的指针 [p1]，以及指向另一个（可能为空的）列表的
+    指针 [p2]。该函数更新第一个列表的最后一个单元，使其 tail 指向 [p2] 的表头单元。
+    操作完成后，指针 [p1] 指向的列表即为两个输入列表拼接的结果。
 
 OCaml:
 
@@ -175,10 +142,8 @@ Definition append : val :=
          then 'p1`.tail := 'p2
          else 'f 'q1 'p2 }>.
 
-(** The append function is specified and verified as shown below. The proof
-    pattern is representative of that of many list-manipulating functions, so it
-    is essential that you take the time to play through every step of this
-    proof. Several exercises will require a very similar proof pattern. *)
+(** [append] 函数的规约与验证如下所示。这一证明模式在许多列表操作函数中都很具代表性，
+    因此请务必花时间逐行单步演练该证明。后续多道习题都会用到非常相似的证明模式。 *)
 
 Lemma triple_append : forall (L1 L2:list val) (p1 p2:loc),
   p1 <> null ->
@@ -186,59 +151,49 @@ Lemma triple_append : forall (L1 L2:list val) (p1 p2:loc),
     (MList L1 p1 \* MList L2 p2)
     (fun _ => MList (L1++L2) p1).
 Proof using.
-(** The TLC tactic [introv] is very convenient for providing explicit names for
-    hypotheses without having to provide names for the variables already named
-    in the lemma statement. *)
+(** TLC 策略 [introv] 非常实用，它允许为假设显式命名，而不必为引理陈述中已经命名的变量
+    重复命名。 *)
   introv N.
-(** The induction principle provides a hypothesis for the tail of [L1]. The
-    predicate [list_sub L1' L1] asserts that [L1] decomposes as [x::L1'] for
-    some [x]. *)
+(** 归纳原理为 [L1] 的表尾提供归纳假设。谓词 [list_sub L1' L1] 断言存在某个 [x]，使得
+    [L1] 分解为 [x::L1']。 *)
   gen p1. induction_wf IH: list_sub L1. intros. xwp.
-(** To begin the proof, we reveal the head cell of [p1], exploiting the
-    assumption that [p1 <> null]. *)
+(** 证明伊始，我们利用前提 [p1 <> null] 揭示 [p1] 的表头单元。 *)
   xchange (MList_if p1). case_if.
-(** Using [xpull], we extract the existentially quantified variables: we let
-    [q1] denote the tail of [p1], [x] the head element of [L1], and [L1'] the
-    tail of [L1]. *)
+(** 使用 [xpull] 提取存在量化的变量：令 [q1] 表示 [p1] 的表尾指针，[x] 表示 [L1] 的表头
+    元素，[L1'] 表示 [L1] 的表尾。 *)
   xpull.
-(** The tactic [intros ->] is a shorthand for [intros E; rewrite E; clear E]. *)
+(** 策略 [intros ->] 是 [intros E; rewrite E; clear E] 的简写。 *)
   intros x q1 L1' ->.
-(** We then reason about the if statement. *)
+(** 接下来对 if 语句进行推理。 *)
   xapp. xapp. xif; intros Cq1.
-(** If [q1] is null, then [L1'] is empty. *)
+(** 若 [q1] 为空，则 [L1'] 为空列表。 *)
   { xchange (MList_if q1). case_if. xpull.
     intros ->.
-(** In this case, we reason about the assignment, then we fold back the head
-    cell. To that end, we exploit the tactic [xchange <- MList_cons], which is
-    similar to [xchange MList_cons] but exploits the equality asserted by
-    [MList_cons] in the reverse direction. *)
+(** 在此情况下，我们先对赋值语句进行推理，再重新折叠表头单元。为此，我们利用策略
+    [xchange <- MList_cons]，它与 [xchange MList_cons] 类似，但以反方向使用 [MList_cons]
+    所断言的等式。 *)
     xapp. xchange <- MList_cons.
-(** Above, the tactic [xchange] discharges the goal because the LHS, after the
-    operation, matches the RHS. To see the details, change the line of script
-    to: [xapp. eapply himpl_trans. xchange <- MList_cons. apply himpl_refl.] *)
+(** 上述步骤中，[xchange] 直接消除了目标，因为操作后的左侧恰好与右侧匹配。若想查看细节，
+    可将这一行脚本改为：[xapp. eapply himpl_trans. xchange <- MList_cons. apply himpl_refl.] *)
     }
-(** Otherwise, if [q1] is not null, we reason about the recursive call using the
-    induction hypothesis; then we re-fold the head cell. *)
+(** 否则，若 [q1] 非空，我们使用归纳假设对递归调用进行推理，再重新折叠表头单元。 *)
   { xapp. xchange <- MList_cons. }
 Qed.
 
 (* ================================================================= *)
-(** ** Smart Constructors for Linked Lists *)
+(** ** 链表的智能构造子 *)
 
-(** We next introduce two smart constructors for linked lists, called [mnil] and
-    [mcons]. The operation [mnil()] creates an empty list. Its implementation
-    simply returns the value [null]. Its specification asserts that the return
-    value is a pointer [p] such that [MList nil p]. In the specification below,
-    recall that [funloc p => H] is a notation for
-    [fun (r:val) => \exists (p:loc), \[r = val_loc p] \* H]. *)
+(** 接下来我们为链表引入两个【智能构造子|Smart Constructor】，称为 [mnil] 与 [mcons]。
+    操作 [mnil()] 创建一个空列表，其实现仅返回 [null] 值。其规约断言返回值是一个满足
+    [MList nil p] 的指针 [p]。在下面的规约中，请回忆 [funloc p => H] 是
+    [fun (r:val) => \exists (p:loc), \[r = val_loc p] \* H] 的记法。 *)
 
 Definition mnil : val :=
   <{ fun 'u =>
        null }>.
 
-(** Note: in theory, we could present [mnil] as a constant rather than as a
-    function that takes unit as argument. However, viewing it as a function like
-    all the other example programs helps keep the framework minimal. *)
+(** 注：理论上我们可以将 [mnil] 表示为一个常量，而非接受单元类型实参的函数。然而，将其
+    视为与所有其他示例程序一样的函数，有助于保持框架极简。 *)
 
 Lemma triple_mnil :
   triple (mnil ())
@@ -246,31 +201,24 @@ Lemma triple_mnil :
     (funloc p => MList nil p).
 Proof using.
   xwp.
-(** We are requested to prove that, under the empty precondition, the value
-    [null] satisfies the postcondition
-    [fun (r:val) => \exists (p:loc), \[r = val_loc p] \* (MList nil p)]. As the
-    tactic [xval] shows, this is equivalent to proving that the precondition
-    [\[]] entails [exists p, \[null = val_loc p] \* (MList nil p))]. *)
+(** 我们需要证明：在空前置条件下，值 [null] 满足后置条件
+    [fun (r:val) => \exists (p:loc), \[r = val_loc p] \* (MList nil p)]。如策略 [xval]
+    所示，这等价于证明前置条件 [\[]] 蕴含 [exists p, \[null = val_loc p] \* (MList nil p)]。 *)
   xval.
-(** To conclude the proof, it suffices to instantiate [p] with [null], and to
-    argue that [MList nil null] can created out of thin air. This is indeed true
-    because [MList nil null] is equivalent to [\[]]. The first step is to obtain
-    an explicit statement of this equivalence, in the form of an hypothesis
-    named [E]. By instantiating the lemma [MList_nil], which asserts that
-    [forall p, MList nil p = \[p = null]], we obtain the equality
-    [MList nil null = \[null = null]]. *)
+(** 为完成证明，只需将 [p] 实例化为 [null]，并论证 [MList nil null] 可以凭空构造出来。
+    这确实成立，因为 [MList nil null] 等价于 [\[]]。第一步是以假设 [E] 的形式显式得到
+    这一等价关系。实例化断言 [forall p, MList nil p = \[p = null]] 的引理 [MList_nil]，
+    即可得到等式 [MList nil null = \[null = null]]。 *)
   generalize (MList_nil null). intros E.
-(** Then, we invoke [xchange <- E]. In exchange for proving [null = null], this
-    tactic replaces the empty heap predicate [\[]] with [MList nil null]. *)
+(** 接着调用 [xchange <- E]。以证明 [null = null] 为代价，该策略将空堆谓词 [\[]] 替换为
+    [MList nil null]。 *)
   xchange <- E. { auto. }
-(** At this stage, the tactic [xsimpl] is able to automatically instantiate [p]
-    with [null], and [auto] checks that [null = null]. *)
+(** 至此，策略 [xsimpl] 能够自动将 [p] 实例化为 [null]，而 [auto] 检验 [null = null]。 *)
    xsimpl. auto.
 Qed.
 
-(** The proof above can be greatly shortened by using the tactic [xchanges],
-    which is a shorthand for [xchange <- E] followed by [xsimpl]. In fact, we
-    even use [xchanges* <- E], to invoke [xchanges <- E] followed by [eauto]. *)
+(** 使用策略 [xchanges] 可大幅缩短上述证明，它是 [xchange <- E] 后接 [xsimpl] 的简写。
+    事实上，我们甚至可以使用 [xchanges* <- E] 来调用 [xchanges <- E] 后接 [eauto]。 *)
 
 Lemma triple_mnil' :
   triple (mnil ())
@@ -280,44 +228,33 @@ Proof using. xwp. xval. xchanges* <- (MList_nil null). Qed.
 
 #[global] Hint Resolve triple_mnil : triple.
 
-(** Observe that the specification [triple_mnil] does not mention the [null]
-    pointer anywhere. Hence, this specification abstracts away from the
-    implementation details of how mutable lists are represented internally. *)
+(** 请注意，规约 [triple_mnil] 在任何地方都未提及 [null] 指针。因此，该规约抽象掉了
+    可变列表内部表示的实现细节。 *)
 
-(** The operation [mcons x q] creates a fresh list cell, with [x] in the head
-    field and [q] in the tail. Its implementation allocates and initializes a
-    fresh record made of two fields. The allocation operation leverages the
-    allocation construct written [`{ head := 'x; tail := 'q }] in the code. This
-    construct is in fact a notation for a primitive operation called
-    [val_new_hrecord_2]. The details of record constructions are explained in
-    the chapter [Record]. There is no need to understand the details at
-    this stage. *)
+(** 操作 [mcons x q] 创建一个新的列表单元，其 head 字段为 [x]，tail 字段为 [q]。
+    其实现分配并初始化一个包含两个字段的新记录体。分配操作利用了代码中写作
+    [`{ head := 'x; tail := 'q }] 的分配构造，它实际上是名为 [val_new_hrecord_2] 的
+    原始操作的记法。记录体构造的细节将在 [Record] 中说明，现阶段无需了解。 *)
 
 Definition mcons : val :=
   <{ fun 'x 'q =>
        `{ head := 'x; tail := 'q } }>.
 
-(** The operation [mcons] admits two specifications. The first one says that it
-    produces a record described with a record heap predicate. *)
+(** 操作 [mcons] 有两种规约。第一种说明它产生一个由记录体堆谓词描述的记录体。 *)
 
 Lemma triple_mcons : forall x q,
   triple (mcons x q)
     \[]
     (funloc p => p ~~~> `{ head := x ; tail := q }).
 
-(** To prove this lemma, we need to know that the record allocation operation is
-    in fact a notation for a call to [val_new_hrecord_2], hence we need to
-    invoke a library lemma called [triple_new_hrecord_2] for reasoning about
-    this call. (Don't worry: this proof pattern will not appear in exercises!)
-    *)
+(** 要证明该引理，我们需要知道记录体分配操作实际上是调用 [val_new_hrecord_2] 的记法，
+    因此需要调用名为 [triple_new_hrecord_2] 的库引理来推理这次调用。（别担心：这种证明
+    模式不会出现在习题中！） *)
 Proof using. xwp. xapp triple_new_hrecord_2; auto. xsimpl*. Qed.
 
-(** The second specification asserts that [mcons] can be used to extend a
-    mutable list. It assumes that the argument [q] comes with a list
-    representation of the form [Mlist q L], and it specifies that the function
-    [mcons] produces the representation predicate [Mlist p (x::L)]. This second
-    specification is derivable from the first one, by folding the representation
-    predicate [MList] using the tactic [xchange]. *)
+(** 第二种规约断言 [mcons] 可用于扩展可变列表。它假设实参 [q] 附带形如 [Mlist q L]
+    的列表表示，并规约函数 [mcons] 产生表示谓词 [Mlist p (x::L)]。第二种规约可由第一种
+    推导得出，方法是用策略 [xchange] 折叠表示谓词 [MList]。 *)
 
 Lemma triple_mcons' : forall L x q,
   triple (mcons x q)
@@ -328,21 +265,17 @@ Proof using.
   intros p. xchange <- MList_cons. xsimpl*.
 Qed.
 
-(** In practice, this second specification is more often useful than the first
-    one, hence we register it in the database for [xapp]. It remains possible to
-    invoke [xapp triple_mcons] to exploit the first specification, where needed.
-    *)
+(** 实践中，第二种规约比第一种更常用，因此我们将其注册到 [xapp] 的提示数据库中。
+    需要时仍可调用 [xapp triple_mcons] 来使用第一种规约。 *)
 
 #[global] Hint Resolve triple_mcons' : triple.
 
-(** In what follows, we consider several classic operations on mutable lists,
-    each illustrating an idiomatic proof pattern. *)
+(** 下文将考察若干经典的可变列表操作，每个示例都展示一种惯用的证明模式。 *)
 
 (* ================================================================= *)
-(** ** Copy Function for Lists *)
+(** ** 列表的复制函数 *)
 
-(** The function [mcopy] takes a mutable linked list and builds an independent
-    copy of it, with the help of the functions [mnil] and [mcons].
+(** 函数 [mcopy] 接收一个可变链表，借助函数 [mnil] 和 [mcons] 构建它的一个独立副本。
 
 OCaml:
 
@@ -363,45 +296,39 @@ Definition mcopy : val :=
            let 'q2 = ('f 'q) in
            mcons 'x 'q2 }>.
 
-(** The precondition of [mcopy] requires a linked list described as
-    [MList L p]. The postcondition asserts that the function returns a pointer
-    [p'] and a list described as [MList L p'], in addition to the original list
-    [MList L p]. The two lists are totally disjoint and independent, as captured
-    by the separating conjunction symbol (the star). *)
+(** [mcopy] 的前置条件要求一个由 [MList L p] 描述的链表。后置条件断言该函数除保留原
+    列表 [MList L p] 外，还返回一个指针 [p'] 及由 [MList L p'] 描述的新列表。两个列表
+    完全不相交且相互独立，这一点由【分离合取|Separating Conjunction】符号（星号）刻画。 *)
 
 Lemma triple_mcopy : forall L p,
   triple (mcopy p)
     (MList L p)
     (funloc p' => (MList L p) \* (MList L p')).
 
-(** The proof structure is like the previous ones. While playing the script, try
-    to spot the places where - [mnil] produces an empty list of the form
-    [MList nil p'], - the recursive call produces a list of the form
-    [MList L' q'], and - [mcons] produces a list of the form [MList (x::L') p'].
-    *)
+(** 证明结构与前面的例子类似。单步演练脚本时，请留意以下几处：
+    - [mnil] 产生形如 [MList nil p'] 的空列表，
+    - 递归调用产生形如 [MList L' q'] 的列表，以及
+    - [mcons] 产生形如 [MList (x::L') p'] 的列表。 *)
 Proof using.
   intros. gen p. induction_wf IH: list_sub L.
   xwp. xapp. xchange MList_if. xif.
   { intros C.
-(** Note that [C] is actually [val_loc p = val_loc null], and not simply
-    [p = null]. This explains why a call to [subst] does nothing. If needed, use
-    the TLC tactic, [inverts C] or [invert C] to exploit the equality. In this
-    specific proof, though, we don't need that. *)
-    case_if. (* automatically rules out the case [p <> null] *)
+(** 请注意，[C] 实际上是 [val_loc p = val_loc null]，而非简单的 [p = null]。这解释了为何
+    调用 [subst] 毫无作用。如有需要，可使用 TLC 策略 [inverts C] 或 [invert C] 来利用该
+    等式。不过在这个具体的证明中，我们并不需要这样做。 *)
+    case_if. (* 自动排除 [p <> null] 的情况 *)
     xpull. intros E. subst L.
     xapp. xsimpl. { auto. }
     subst. xchange <- MList_nil. auto. }
-  { intros C. case_if. (* automatically rules out [p = null] *)
+  { intros C. case_if. (* 自动排除 [p = null] 的情况 *)
     xpull. intros x q L' E. subst L.
     xapp. xapp. xapp. intros q'.
     xapp. intros p'.
     xchange <- MList_cons. xsimpl. auto. }
 Qed.
 
-(** A Rocq expert would typically write the same proof script in a more compact
-    fashion, as follows. Recall that the token [->] can be provided instead of a
-    fresh name to indicate on-the-fly substitution, and that the star token
-    after a tactic indicates a call to [eauto]. *)
+(** Rocq 专家通常会以如下更紧凑的方式编写同一证明脚本。回忆一下，可以用记号 [->] 代替新
+    名称来表示即时替换，且策略后的星号表示调用 [eauto]。 *)
 
 Lemma triple_mcopy' : forall L p,
   triple (mcopy p)
@@ -416,9 +343,9 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Length Function for Lists *)
+(** ** 列表的求长函数 *)
 
-(** The function [mlength] computes the length of a mutable linked list.
+(** 函数 [mlength] 计算可变链表的长度。
 
 OCaml:
 
@@ -439,9 +366,8 @@ Definition mlength : val :=
 
 (** **** 练习： 3 stars，标准，特别有用 (triple_mlength)
 
-    Prove the correctness of the function [mlength]. Hint: use the tactic
-    [rew_list] to normalize list expressions -- in particular, to prove
-    [length L' + 1 = length (x :: L')]. *)
+    证明函数 [mlength] 的正确性。提示：使用策略 [rew_list] 正规化列表表达式，特别是用来
+    证明 [length L' + 1 = length (x :: L')]。 *)
 
 Lemma triple_mlength : forall L p,
   triple (mlength p)
@@ -452,12 +378,10 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Alternative Length Function for Lists *)
+(** ** 列表求长函数的另一种实现 *)
 
-(** In this section, we consider an alternative implementation of [mlength] that
-    uses an auxiliary reference cell to keep track of the number of cells
-    traversed so far. The list is traversed recursively, incrementing the
-    contents of the reference once for every cell.
+(** 本节考察 [mlength] 的另一种实现，它使用一个辅助引用单元记录目前遍历过的单元数。
+    该实现递归遍历列表，每经过一个单元就将引用单元的内容加一。
 
 OCaml:
 
@@ -487,19 +411,15 @@ Definition mlength' : val :=
        acclength 'c 'p;
        get_and_free 'c }>.
 
-(** (Recall that [get_and_free] was defined in chapter [Basic]. *)
+(** （回忆一下，[get_and_free] 定义于 [Basic]。） *)
 
 (** **** 练习： 3 stars，标准，特别有用 (triple_mlength')
 
-    Prove the correctness of the function [mlength']. Hint: start by stating a
-    lemma [triple_acclength] expressing the specification of the recursive
-    function [acclength]. Make sure to generalize the appropriate variables
-    before applying the well-founded induction tactic. Then complete the proof
-    of the specification [triple_mlength'], using [xapp triple_acclength] to
-    reason about the call to the auxiliary function. Recall that [rew_list] can
-    be used to simplify [length (x :: L')] into [length L' + 1] and that [math]
-    can be used to prove arithmetic equalities such as
-    [(n + 1) + m = n + (m + 1)]. *)
+    证明函数 [mlength'] 的正确性。提示：首先陈述一个引理 [triple_acclength] 以表达
+    递归函数 [acclength] 的规约。在应用良基归纳策略前，请务必泛化适当的变量。接着完成
+    规约 [triple_mlength'] 的证明，使用 [xapp triple_acclength] 对辅助函数的调用进行
+    推理。回忆一下，[rew_list] 可将 [length (x :: L')] 化简为 [length L' + 1]，而 [math]
+    可用来证明诸如 [(n + 1) + m = n + (m + 1)] 的算术等式。 *)
 
 (* 在这里填写 *)
 
@@ -512,13 +432,11 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Free Function for Lists *)
+(** ** 列表的释放函数 *)
 
-(** The operation [mfree] deallocates all the cells in a given list. Each cell
-    consists of a record that can be deallocated using the primitive operation
-    [delete]. The deallocation of a list is implemented by recursively
-    traversing the list, invoking [delete] on each cell after reading its tail
-    pointer.
+(** 操作 [mfree] 释放给定列表中的所有单元。每个单元都是一个记录体，可使用原始操作
+    [delete] 释放。释放列表的实现方式是递归遍历列表，在读取每个单元的表尾指针后对其调用
+    [delete]。
 
 OCaml:
 
@@ -539,12 +457,11 @@ Definition mfree : val :=
          'f 'q
        end }>.
 
-(** The precondition of [mfree] requires a full list [MList L p]. The
-    postcondition is empty: the entire list is destroyed. *)
+(** [mfree] 的前置条件要求一个完整列表 [MList L p]。后置条件为空：整个列表均被销毁。 *)
 
 (** **** 练习： 3 stars，标准，特别有用 (Triple_mfree)
 
-    Verify the function [mfree]. *)
+    验证函数 [mfree]。 *)
 
 Lemma triple_mfree : forall L p,
   triple (mfree p)
@@ -555,12 +472,10 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** In-Place Reversal Function for Lists *)
+(** ** 列表的原地反转函数 *)
 
-(** The function [mrev] takes as argument a pointer to a mutable list, and
-    returns a pointer on the reverse list, that is, a list with elements in the
-    reverse order. The cells from the input list are reused for constructing the
-    output list: the operation is said to be "in place".
+(** 函数 [mrev] 接收指向可变列表的指针，并返回指向反转后列表（即元素按相反顺序排列的列表）
+    的指针。输入列表的单元会被复用来构造输出列表，这种操作称为「原地」（in place）操作。
 
 OCaml:
 
@@ -591,17 +506,13 @@ Definition mrev : val :=
 
 (** **** 练习： 4 stars，标准，可选 (triple_mrev)
 
-    Prove the correctness of the functions [mrev_aux] and [mrev]. Hint: here
-    again, start by stating a lemma [triple_mrev_aux] expressing the
-    specification of the recursive function [mrev_aux]. Make sure to generalize
-    the appropriate variables before applying the well-founded induction tactic.
+    证明函数 [mrev_aux] 和 [mrev] 的正确性。提示：此处同样先陈述一个引理 [triple_mrev_aux]
+    以表达递归函数 [mrev_aux] 的规约。在应用良基归纳策略前，请务必泛化适当的变量。
 
-    Then complete the proof of [triple_mrev], using [xapp triple_mrev_aux].
-    Hint: in [triple_mrev], you will need to create an empty list out of thin
-    air, using [xchange <- (MList_nil null)]. Also, make sure to call [rew_list]
-    before [xsimpl]; otherwise [xsimpl] might not guess the right existential
-    variable. The syntax [xsimpl v] is also available if you want to specify the
-    witness [x] inside a goal of the form [H1 ==> (\exists x, H2)]. *)
+    接着使用 [xapp triple_mrev_aux] 完成 [triple_mrev] 的证明。提示：在 [triple_mrev] 中，
+    你需要使用 [xchange <- (MList_nil null)] 凭空构造一个空列表。此外，务必在 [xsimpl] 之前
+    调用 [rew_list]，否则 [xsimpl] 可能无法猜出正确的存在性变量。若想在形如
+    [H1 ==> (\exists x, H2)] 的目标中显式指定见证 [x]，也可以使用语法 [xsimpl v]。 *)
 
 (* 在这里填写 *)
 
@@ -614,31 +525,24 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
-(** * More Details *)
+(** * 更多细节 *)
 
-(** The rest of this chapter presents the formal verification of more advanced
-    data structures and algorithms. The remaining chapters in the book explain
-    how to construct the program verification framework that we have been using
-    so far.
+(** 本章其余部分展示更进阶的数据结构与算法的形式化验证。本书后续章节则讲解如何构建我们
+    迄今一直使用的程序验证框架。
 
-    The two aspects are completely orthogonal. Thus, if you have time and are
-    interested in the practical aspects of program verification, you should
-    complete the present chapter before moving on. On the other hand, if you are
-    eager to dive into the construction of Separation Logic, then you may safely
-    move on to the next chapter and come back to this later. *)
+    这两个方面完全正交。因此，若你有时间且对程序验证的实践方面感兴趣，应在继续之前完成
+    本章内容。另一方面，若你急于深入学习分离逻辑本身的构造，也可放心直接进入下一章，
+    日后再回头阅读本章。 *)
 
 (* ================================================================= *)
-(** ** A Stack Represented as a List and a Size *)
+(** ** 用列表与大小表示的栈 *)
 
 Module SizedStack.
 
-(** In this section, we consider the implementation of a mutable stack featuring
-    a constant-time access to the size of the stack. This stack structure
-    consists of a 2-field record storing a pointer to a mutable linked list plus
-    an integer recording the length of that list. The implementation includes a
-    function [create] to allocate an empty stack, a function [sizeof] for
-    reading the size, and functions [push], [top], and [pop] for manipulating
-    the top of the stack.
+(** 本节考察一种支持常数时间访问栈大小的可变栈实现。该栈结构由一个双字段记录体构成，
+    分别存储指向可变链表的指针以及记录该链表长度的整数。实现包括用于分配空栈的函数
+    [create]、用于读取大小的函数 [sizeof]，以及用于操纵栈顶的函数 [push]、[top] 和
+    [pop]。
 
 OCaml:
 
@@ -671,26 +575,21 @@ OCaml:
       x
 *)
 
-(** The constants [data] and [size] are introduced as identifiers for the record
-    fields of the type ['a stack]. *)
+(** 我们引入常量 [data] 和 [size] 作为类型 ['a stack] 的记录体字段标识符。 *)
 
 Definition data : field := 0%nat.
 Definition size : field := 1%nat.
 
-(** The representation predicate for the stack takes the form [Stack L s], where
-    [s] denotes the location of the record describing the stack and [L] denotes
-    the list of items stored in the stack. The underlying mutable list is
-    described as [MList L p], where [p] is the location [p] stored in the first
-    field of the record. The definition of [Stack] is as follows. *)
+(** 栈的表示谓词形如 [Stack L s]，其中 [s] 表示描述该栈的记录体位置，[L] 表示栈中存储的
+    元素列表。底层的可变列表由 [MList L p] 描述，其中 [p] 是记录体第一个字段所存的位置。
+    [Stack] 的定义如下。 *)
 
 Definition Stack (L:list val) (s:loc) : hprop :=
   \exists p, s ~~~>`{ data := p; size := length L } \* (MList L p).
 
-(** Observe that the predicate [Stack] does not expose the location of the
-    mutable list; this location is existentially quantified in the definition.
-    It also does not expose the size of the stack, as this value can be obtained
-    from [length L]. Let's start with the specification and verification of
-    [create] and [sizeof]. *)
+(** 请注意，谓词 [Stack] 并不暴露可变列表的位置，该位置在定义中受到存在量化。它也不暴露
+    栈的大小，因为该值可由 [length L] 得到。我们先从 [create] 和 [sizeof] 的规约与验证
+    开始。 *)
 
 Definition create : val :=
   <{ fun 'u =>
@@ -705,8 +604,7 @@ Proof using.
   unfold Stack. xsimpl*. xchange* <- (MList_nil null).
 Qed.
 
-(** The [sizeof] operation returns the contents of the [size] field of a stack.
-    *)
+(** 操作 [sizeof] 返回栈的 [size] 字段的内容。 *)
 
 Definition sizeof : val :=
   <{ fun 'p =>
@@ -720,8 +618,7 @@ Proof using.
   xwp. unfold Stack. xpull. intros p. xapp. xsimpl*.
 Qed.
 
-(** The [push] operation extends the head of the list and increments the size
-    field. *)
+(** 操作 [push] 扩展列表表头并将 [size] 字段加一。 *)
 
 Definition push : val :=
   <{ fun 's 'x =>
@@ -734,7 +631,7 @@ Definition push : val :=
 
 (** **** 练习： 3 stars，标准，特别有用 (triple_push)
 
-    Prove the following specification for the [push] operation. *)
+    证明以下 [push] 操作的规约。 *)
 
 Lemma triple_push : forall L s x,
   triple (push s x)
@@ -744,8 +641,7 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** The [pop] operation extracts the element at the head of the list, updates
-    the [data] field to the tail of the list and decrements the size field. *)
+(** 操作 [pop] 提取列表表头的元素，将 [data] 字段更新为列表表尾，并将 [size] 字段减一。 *)
 
 Definition pop : val :=
   <{ fun 's =>
@@ -761,9 +657,8 @@ Definition pop : val :=
 
 (** **** 练习： 4 stars，标准，特别有用 (triple_pop)
 
-    Prove the following specification for the [pop] operation. Hint: You'll need
-    to unfold the definition of [Stack] as in the proofs above, and at some
-    point you'll want to destruct [L]. *)
+    证明以下 [pop] 操作的规约。提示：你需要像上面的证明那样展开 [Stack] 的定义，并在
+    适当之处对 [L] 进行解构。 *)
 
 Lemma triple_pop : forall L s,
   L <> nil ->
@@ -774,7 +669,7 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** The [top] operation extracts the element at the head of the list. *)
+(** 操作 [top] 提取列表表头的元素。 *)
 
 Definition top : val :=
   <{ fun 's =>
@@ -783,7 +678,7 @@ Definition top : val :=
 
 (** **** 练习： 2 stars，标准，可选 (triple_top)
 
-    Prove the following specification for the [top] operation. *)
+    证明以下 [top] 操作的规约。 *)
 
 Lemma triple_top : forall L s,
   L <> nil ->
@@ -797,17 +692,13 @@ Proof using. (* 在这里填写 *) Admitted.
 End SizedStack.
 
 (* ================================================================= *)
-(** ** Formalization of the Tree Representation Predicate [MTree] *)
+(** ** 树表示谓词 [MTree] 的形式化 *)
 
-(** In this section, we generalize the ideas presented for linked lists to
-    binary trees that store integer values in their nodes. Just as mutable lists
-    are specified with respect to Rocq's purely functional lists, mutable binary
-    trees are specified with respect to Rocq trees.
+(** 本节将链表中介绍的思想推广到在节点中存储整数值的二叉树。正如可变列表是相对于 Rocq 的
+    纯函数式列表来规约的，可变二叉树也相对于 Rocq 树来规约。
 
-    Consider the following inductive definition of the type [tree]. A leaf is
-    represented by the constructor [Leaf], and a node takes the form
-    [Node n T1 T2], where [n] is an integer and [T1] and [T2] are its two
-    subtrees. *)
+    考虑以下类型 [tree] 的归纳定义。叶节点由构造子 [Leaf] 表示，内部节点形如
+    [Node n T1 T2]，其中 [n] 为整数，[T1] 和 [T2] 为它的两棵子树。 *)
 
 Inductive tree : Type :=
   | Leaf : tree
@@ -815,28 +706,23 @@ Inductive tree : Type :=
 
 Implicit Types T : tree.
 
-(** In a program manipulating a mutable tree, an empty tree is represented using
-    the [null] pointer, and a node is represented in memory using a three-cell
-    record. The first field, "item", stores an integer. The other two fields,
-    "left" and "right", store pointers to the left and right subtrees,
-    respectively. *)
+(** 在操纵可变树的程序中，空树使用 [null] 指针表示，节点在内存中用三单元记录体表示。
+    第一个字段「item」存储一个整数；另外两个字段「left」和「right」分别存储指向左子树和
+    右子树的指针。 *)
 
 Definition item : field := 0%nat.
 Definition left : field := 1%nat.
 Definition right : field := 2%nat.
 
-(** The heap predicate [p ~~~>`{ item := n; left := p1; right := p2 }] describes
-    a record allocated at location [p], storing the integer [n] and the two
-    pointers [p1] and [p2].
+(** 堆谓词 [p ~~~>`{ item := n; left := p1; right := p2 }] 描述分配在位置 [p] 的记录体，
+    存储整数 [n] 以及两个指针 [p1] 和 [p2]。
 
-    The representation predicate [MTree T p], of type [hprop], asserts that the
-    mutable tree structure with root at location [p] describes the logical tree
-    [T]. The predicate is defined recursively on the structure of [T].
+    类型为 [hprop] 的表示谓词 [MTree T p] 断言：根节点位于位置 [p] 的可变树结构描述了
+    逻辑树 [T]。该谓词对 [T] 的结构递归定义如下：
 
-    - If [T] is a [Leaf], then [p] is the null pointer.
-    - If [T] is a node [Node n T1 T2], then [p] is not null and at location
-      [p] one finds a record with field contents [n], [p1] and [p2], with
-      [MTree T1 p1] and [MTree T2 p2] describing the two subtrees. *)
+    - 若 [T] 为 [Leaf]，则 [p] 为空指针。
+    - 若 [T] 为节点 [Node n T1 T2]，则 [p] 非空，且在位置 [p] 处存在一个字段内容为
+      [n]、[p1] 和 [p2] 的记录体，其中 [MTree T1 p1] 和 [MTree T2 p2] 分别描述两棵子树。 *)
 
 Fixpoint MTree (T:tree) (p:loc) : hprop :=
   match T with
@@ -848,11 +734,10 @@ Fixpoint MTree (T:tree) (p:loc) : hprop :=
   end.
 
 (* ================================================================= *)
-(** ** Alternative Characterization of [MTree] *)
+(** ** [MTree] 的替代刻画 *)
 
-(** As for [MList], it is very useful for proofs to state three lemmas that
-    paraphrase the definition of [MTree]. The first two lemmas correspond to the
-    folding/unfolding rules for leaves and nodes. *)
+(** 与 [MList] 类似，在证明中陈述三条复述 [MTree] 定义的引理非常有用。前两条引理对应于
+    叶节点与内部节点的折叠/展开规则。 *)
 
 Lemma MTree_Leaf : forall p,
   (MTree Leaf p) = \[p = null].
@@ -865,9 +750,8 @@ Lemma MTree_Node : forall p n T1 T2,
     \* (MTree T1 p1) \* (MTree T2 p2).
 Proof using. auto. Qed.
 
-(** The third lemma reformulates [MTree T p] using a case analysis on whether
-    [p] is the null pointer. This formulation matches the case analysis
-    typically performed in the code of functions that operates on trees. *)
+(** 第三条引理按 [p] 是否为空指针进行分类讨论，重新表述 [MTree T p]。这种表述与操作树的
+    函数代码中通常执行的分类讨论相匹配。 *)
 
 Lemma MTree_if : forall (p:loc) (T:tree),
       (MTree T p)
@@ -883,20 +767,17 @@ Proof using.
     xchange hrecord_not_null. intros N. case_if. xsimpl*. }
 Qed.
 
-(** Beyond this point, the definition of [Mtree] not longer needs to be
-    unfolded: we make it opaque. *)
+(** 此后不再需要展开 [Mtree] 的定义：我们将其设为不透明。 *)
 
 Opaque MTree.
 
 (* ================================================================= *)
-(** ** Additional Tooling for [MTree] *)
+(** ** [MTree] 的附加工具 *)
 
-(** For reasoning about recursive functions over trees, it is useful to exploit
-    the well-founded order associated with "immediate subtrees". Concretely,
-    [tree_sub T1 T] asserts that the tree [T1] is either the left or the right
-    subtree of the tree [T]. This order may be exploited for verifying recursive
-    functions over trees using the tactic [induction_wf IH: tree_sub T]. The
-    relation [tree_sub] is defined as follows. *)
+(** 在推理关于树的递归函数时，利用与「直接子树」相关的良基序非常有用。具体而言，
+    [tree_sub T1 T] 断言树 [T1] 是树 [T] 的左子树或右子树。使用策略
+    [induction_wf IH: tree_sub T] 即可借助该序验证关于树的递归函数。关系 [tree_sub]
+    定义如下。 *)
 
 Inductive tree_sub : binary (tree) :=
   | tree_sub_1 : forall n T1 T2,
@@ -911,13 +792,12 @@ Qed.
 
 #[global] Hint Resolve tree_sub_wf : wf.
 
-(** For allocating fresh tree nodes as a 3-field record, we introduce the
-    operation [mnode n p1 p2], defined and specified as follows. *)
+(** 为将新的树节点分配为三字段记录体，我们引入操作 [mnode n p1 p2]，其定义与规约如下。 *)
 
 Definition mnode : val :=
   val_new_hrecord_3 item left right.
 
-(** A first specification of [mnode] describes the allocation of a record. *)
+(** [mnode] 的第一种规约描述记录体的分配。 *)
 
 Lemma triple_mnode : forall n p1 p2,
   triple (mnode n p1 p2)
@@ -925,17 +805,14 @@ Lemma triple_mnode : forall n p1 p2,
     (funloc p => p ~~~> `{ item := n ; left := p1 ; right := p2 }).
 Proof using. intros. apply triple_new_hrecord_3; auto. Qed.
 
-(** A second specification, derived from the first, asserts that, when provided
-    two subtrees [T1] and [T2] at locations [p1] and [p2], the operation
-    [mnode n p1 p2] builds, at a fresh location [p], a tree described by
-    [Mtree [Node n T1 T2] p]. Compared with the first specification, this second
-    specification is said to "transfer ownership" of the two subtrees. *)
+(** 第二种规约由第一种推导而来，断言当提供位于位置 [p1] 和 [p2] 的两棵子树 [T1] 和 [T2]
+    时，操作 [mnode n p1 p2] 会在新位置 [p] 构造一棵由 [Mtree [Node n T1 T2] p] 描述的树。
+    与第一种规约相比，第二种规约被称为「转移」了两棵子树的所有权。 *)
 
 (** **** 练习： 2 stars，标准，可选 (triple_mnode')
 
-    Prove the specification [triple_mnode'] for node allocation. Because this
-    specification refines the previous specification [triple_mnode], the proof
-    should begin with [xapp triple_mnode]. *)
+    证明节点分配的规约 [triple_mnode']。由于该规约精化了先前的规约 [triple_mnode]，
+    证明应以 [xapp triple_mnode] 开始。 *)
 
 Lemma triple_mnode' : forall T1 T2 n p1 p2,
   triple (mnode n p1 p2)
@@ -947,18 +824,15 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** Similarly to what we had done for [mnil], we could implement a function
-    [mleaf] that returns the [null] pointer and derive a specification for it in
-    terms of [MTree]. Instead, we will see through the next examples how one may
-    directly reason about occurrences of [null] appearing in tree- manipulating
-    code, using [xchange <- (MTree_Leaf null)] directly. *)
+(** 与前面为 [mnil] 所做的类似，我们也可以实现一个返回 [null] 指针的函数 [mleaf]，并用
+    [MTree] 为其推导规约。不过，我们将通过接下来的示例展示如何直接使用
+    [xchange <- (MTree_Leaf null)]，对操作树的代码中出现的 [null] 进行推理。 *)
 
 (* ================================================================= *)
-(** ** Deep-Copy of a Tree *)
+(** ** 树的深拷贝 *)
 
-(** The operation [tree_copy] takes as argument a pointer [p] on a mutable tree
-    and returns a fresh copy of that tree. It is defined in a similar way to the
-    function [mcopy] for lists.
+(** 操作 [tree_copy] 接收指向可变树的指针 [p]，并返回该树的一个新副本。其定义与列表的
+    [mcopy] 函数类似。
 
 OCaml:
 
@@ -982,8 +856,7 @@ Definition tree_copy :=
 
 (** **** 练习： 3 stars，标准，特别有用 (triple_tree_copy)
 
-    Prove the specification of [tree_copy]. Hint: you'll need to use
-    [xchange <- (MTree_Leaf null)] twice. *)
+    证明 [tree_copy] 的规约。提示：你需要使用两次 [xchange <- (MTree_Leaf null)]。 *)
 
 Lemma triple_tree_copy : forall p T,
   triple (tree_copy p)
@@ -994,12 +867,10 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Computing the Sum of the Items in a Tree *)
+(** ** 计算树中元素之和 *)
 
-(** The operation [mtreesum] takes as argument the location [p] of a mutable
-    tree, and it returns the sum of all the integers stored in the nodes of that
-    tree. The implementation traverses the tree, using an auxiliary reference
-    cell to maintain the sum of all the items visited so far.
+(** 操作 [mtreesum] 接收可变树的位置 [p]，返回该树所有节点中存储的整数之和。该实现遍历
+    整棵树，并使用一个辅助引用单元维护目前访问过的所有元素之和。
 
 OCaml:
 
@@ -1035,9 +906,8 @@ Definition mtreesum : val :=
        treeacc 'c 'p;
        get_and_free 'c }>.
 
-(** The specification of [mtreesum] is expressed in terms of the Rocq function
-    [treesum], which computes the sum of the node items stored in a logical
-    tree. This operation is defined by recursion over the tree. *)
+(** [mtreesum] 的规约使用 Rocq 函数 [treesum] 表达，该函数计算逻辑树中各节点所存元素之和。
+    这一操作通过对树递归来定义。 *)
 
 Fixpoint treesum (T:tree) : int :=
   match T with
@@ -1047,8 +917,7 @@ Fixpoint treesum (T:tree) : int :=
 
 (** **** 练习： 4 stars，标准，可选 (triple_mtreesum)
 
-    Prove the correctness of the function [mtreesum]. Hint: to begin with, state
-    and prove the specification lemma [triple_treeacc]. *)
+    证明函数 [mtreesum] 的正确性。提示：首先陈述并证明规约引理 [triple_treeacc]。 *)
 
 (* 在这里填写 *)
 
@@ -1061,23 +930,16 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Verification of a Counter Function with Local State *)
+(** ** 带局部状态的计数器函数的验证 *)
 
-(** This section is concerned with the verification of counter functions, which
-    feature internal, mutable state. A counter function [f] is a function that,
-    each time it is called, returns the next integer. Concretely, the first call
-    to [f()] returns [1], the second call returns [2], the third returns [3],
-    and so on.
+(** 本节讨论带有内部可变状态的计数器函数的验证。计数器函数 [f] 每次被调用时都会返回下一个
+    整数。具体而言，第一次调用 [f()] 返回 [1]，第二次调用返回 [2]，第三次返回 [3]，依此类推。
 
-    A counter function can be implemented using a reference cell, [p], that
-    stores the integer last returned by the counter. Initially, the contents of
-    the cell is zero. Each time the counter function is called, the contents is
-    increased by one unit, and the new value of the contents is returned to the
-    caller.
+    计数器函数可用一个引用单元 [p] 实现，该单元存储计数器上次返回的整数。初始时，单元内容
+    为零。每次调用计数器函数时，单元内容加一，并将新值返回给调用者。
 
-    The function [create_counter] produces a fresh counter function. Concretely,
-    [create_counter()] returns a counter function [f] that is independent from
-    any other previously existing counter function.
+    函数 [create_counter] 生成一个新的计数器函数。具体而言，[create_counter()] 返回一个
+    独立于任何先前已存在计数器函数的计数器函数 [f]。
 
 OCaml:
 
@@ -1091,18 +953,12 @@ Definition create_counter : val :=
        let 'p = ref 0 in
        (fun_ 'u => (incr 'p; !'p)) }>.
 
-(** In this section, we present two specifications for counter functions. The
-    first specification is the most direct, but it exposes the existence of the
-    reference cell, revealing implementation details about the counter function.
-    The second specification is more abstract, hiding from the client the
-    internal representation of the counter using an abstract representation
-    predicate. *)
+(** 本节为计数器函数提供两种规约。第一种规约最为直接，但暴露了引用单元的存在，泄露了
+    计数器函数的实现细节。第二种规约更为抽象，使用抽象表示谓词向客户隐藏计数器的内部表示。 *)
 
-(** Let us begin with the simple, direct specification. The proposition
-    [CounterSpec f p] asserts that [f] is a counter function [f] whose internal
-    state is stored in a reference cell at location [p]. Thus, invoking [f] in a
-    state [p ~~> m] updates the state to [p ~~> (m+1)] and produces the output
-    value [m+1]. *)
+(** 先看简单直接的规约。命题 [CounterSpec f p] 断言 [f] 是一个内部状态存储在位置 [p] 的
+    引用单元中的计数器函数。因此，在状态 [p ~~> m] 下调用 [f] 会将状态更新为
+    [p ~~> (m+1)]，并产生输出值 [m+1]。 *)
 
 Definition CounterSpec (f:val) (p:loc) : Prop :=
   forall m, triple (f ())
@@ -1111,78 +967,60 @@ Definition CounterSpec (f:val) (p:loc) : Prop :=
 
 Implicit Type f : val.
 
-(** The function [create_counter] creates a fresh counter. Its precondition is
-    empty. Its postcondition asserts that the function [f] being returned
-    satisfies [CounterSpec f p] and the output state contains a cell [p ~~> 0]
-    for some existentially quantified location [p]. *)
+(** 函数 [create_counter] 创建一个新计数器。其前置条件为空。其后置条件断言：返回的函数
+    [f] 满足 [CounterSpec f p]，且输出状态中对某个存在量化的位置 [p] 包含单元 [p ~~> 0]。 *)
 
 Lemma triple_create_counter :
   triple (create_counter ())
     \[]
     (fun f => \exists p, (p ~~> 0) \* \[CounterSpec f p]).
 
-(** Observe how the postcondition that appears in the triple above refers to
-    [CounterSpec], which itself involves a triple. In other words, a triple
-    appears nested inside another triple. In technical terms, we are leveraging
-    the "impredicativity of triples", which holds as a consequence of the
-    "impredicativity of predicates" in the logic of Rocq. *)
+(** 请注意，上述三元组中的后置条件引用了 [CounterSpec]，而后者本身包含一个三元组。换言之，
+    一个三元组嵌套在另一个三元组之中。用专业术语来说，我们利用了三元组的
+    【非直谓性|Impredicativity】，这是 Rocq 逻辑中谓词非直谓性的结果。 *)
 
-(** The proof involves the use of a new tactic, called [xfun], for reasoning
-    about local function definitions. Here, [xfun] gives us the hypothesis [Hf]
-    that specifies the code of [f]. This hypothesis is of the form:
-    [forall v H' Q', (PRE H' CODE B POST Q') -> triple (f v) H' Q'], where [B]
-    denotes the code of the body of the function [f] instantiated on the
-    argument [v], and where [H'] and [Q'] denote arbitrary pre- and
-    postconditions. Exploiting this assumption enables the user to subsequently
-    derive triples about the local function [f], by reasoning about the code of
-    the [f], just in the same way as when the user invokes [xwp] for reasoning
-    about a top-level function. *)
+(** 该证明使用了名为 [xfun] 的新策略，用于推理局部函数定义。此处，[xfun] 为我们提供规约
+    [f] 代码的假设 [Hf]。该假设形如：
+    [forall v H' Q', (PRE H' CODE B POST Q') -> triple (f v) H' Q']，其中 [B] 表示在实参
+    [v] 上实例化后的 [f] 的函数体代码，[H'] 和 [Q'] 表示任意前置与后置条件。利用这一假设，
+    用户随后便可通过推理 [f] 的代码来推导关于局部函数 [f] 的三元组，方式与调用 [xwp] 推理
+    顶层函数完全相同。 *)
 Proof using.
   xwp. xapp. intros p.
   xfun. intros f Hf.
   xsimpl.
   { intros m.
-    (* To reason about the call to the function [f], we can exploit [Hf], either
-       explicitly by calling [apply Hf], or automatically by calling [xapp]. *)
+    (* 要推理函数 [f] 的调用，既可显式调用 [apply Hf] 利用 [Hf]，也可调用 [xapp] 自动完成。 *)
     xapp.
     xapp. xapp. xsimpl. auto. }
 Qed.
 
-(** Let us move on to the presentation of more abstract specifications. Their
-    purpose is to hide from the client the existence of the reference cell used
-    to represent the internal state of the counter functions. To that end, we
-    introduce the heap predicate [IsCounter f n], which relates a function [f],
-    its current value [n], and the piece of memory state involved in the
-    implementation of this function. This piece of memory is of the form
-    [p ~~> n], for some location [p], such that [CounterSpec f p] holds. *)
+(** 接下来我们介绍更抽象的规约，旨在向客户隐藏用于表示计数器函数内部状态的引用单元。
+    为此，我们引入堆谓词 [IsCounter f n]，它将函数 [f]、其当前值 [n] 以及该函数实现所涉及
+    的内存状态片段关联起来。这段内存形如 [p ~~> n]（对某个位置 [p]），且满足
+    [CounterSpec f p]。 *)
 
 Definition IsCounter (f:val) (n:int) : hprop :=
   \exists p, p ~~> n \* \[CounterSpec f p].
 
-(** Using [IsCounter], we can reformulate the specification of [create_counter]
-    with a postcondition asserting that the output function [f] is described by
-    the heap predicate [IsCounter f 0]. *)
+(** 借助 [IsCounter]，我们可以重新表述 [create_counter] 的规约，使其后置条件断言输出函数
+    [f] 由堆谓词 [IsCounter f 0] 描述。 *)
 
 Lemma triple_create_counter_abstract :
   triple (create_counter ())
     \[]
     (fun f => IsCounter f 0).
-(** This lemma is the same as [triple_create_counter], except that the reference
-    cell [p] is no longer explicitly mentioned in the postcondition. In other
-    words, the address of the reference cell [p] used internally by the counter
-    becomes hidden from the user. *)
+(** 该引理与 [triple_create_counter] 相同，只是后置条件不再显式提及引用单元 [p]。换言之，
+    计数器内部使用的引用单元 [p] 的地址对用户隐藏了起来。 *)
 Proof using. unfold IsCounter. apply triple_create_counter. Qed.
 
-(** Next, we reformulate the specification of a call to a counter function. A
-    call to [f()], in a state satisfying [IsCounter f n], produces a state
-    satisfying [IsCounter f (n+1)], and returns [n+1]. *)
+(** 接下来，我们重新表述调用计数器函数的规约。在满足 [IsCounter f n] 的状态下调用 [f()]，
+    将产生满足 [IsCounter f (n+1)] 的状态，并返回 [n+1]。 *)
 
 (** **** 练习： 4 stars，标准，特别有用 (triple_apply_counter_abstract)
 
-    Prove the abstract specification for a counter function. You will need to
-    begin the proof using the tactic [xtriple], for turning goal into a form on
-    which other x-tactics can be invoked. Then, use [xpull] to extract facts
-    from the precondition. *)
+    证明计数器函数的抽象规约。你需要用策略 [xtriple] 开始证明，将目标转化为可调用其他
+    x-策略的形式；然后使用 [xpull] 从前置条件中提取事实。 *)
 
 Lemma triple_apply_counter_abstract : forall f n,
   triple (f ())
@@ -1194,7 +1032,7 @@ Proof using. (* 在这里填写 *) Admitted.
 
 Opaque IsCounter.
 
-(** Finally, let us illustrate how a client might work with counter functions.
+(** 最后，我们来演示客户如何使用计数器函数。
 
 OCaml:
 
@@ -1218,14 +1056,11 @@ Definition test_counter : val :=
 
 (** **** 练习： 2 stars，标准，可选 (triple_test_counter)
 
-    Prove the example function manipulating abstract counters. In the
-    specification below, the heap predicate [\exists H, H] corresponds to the
-    two counters, which we currently have no way of deallocating. The necessary
-    mechanism for garbage collection will be introduced later in chapter
-    [Affine].
+    证明操纵抽象计数器的示例函数。在下面的规约中，堆谓词 [\exists H, H] 对应于两个目前
+    尚无法释放的计数器。垃圾回收所需的机制将在后续的 [Affine] 中引入。
 
-    Hint: use [xapp triple_create_counter_abstract] and
-    [xapp triple_apply_counter_abstract] to invoke the specifications. *)
+    提示：使用 [xapp triple_create_counter_abstract] 和
+    [xapp triple_apply_counter_abstract] 来调用相应规约。 *)
 
 Lemma triple_test_counter :
   triple (test_counter ())
@@ -1236,18 +1071,15 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
-(** * Optional Material *)
+(** * 选读材料 *)
 
-(** The verification of higher-order functions, and of their interaction with
-    mutable state, was a formidable challenge prior to the introduction of
-    Separation Logic. The rest of this chapter illustrates how to reason about
-    imperative, higher-order programs. *)
+(** 在分离逻辑提出之前，验证高阶函数及其与可变状态的交互是一项极其艰巨的挑战。本章其余部分
+    演示如何对指令式高阶程序进行推理。 *)
 
 (* ================================================================= *)
-(** ** Specification of a Higher-Order Repeat Operator *)
+(** ** 高阶重复算子的规约 *)
 
-(** Consider the higher-order iterator [repeat]: a call to [repeat f n] executes
-    [n] times the call [f()].
+(** 考虑高阶迭代器 [repeat]：调用 [repeat f n] 会执行 [n] 次调用 [f()]。
 
 OCaml:
 
@@ -1264,15 +1096,11 @@ Definition repeat : val :=
          'g 'f 'n2
        end }>.
 
-(** For simplicity, let us assume for now [n >= 0]. The specification of
-    [repeat n f] can be expressed in terms of an invariant, named [I],
-    describing the state in between every two calls to [f]. We assume that the
-    initial state satisfies [I 0]. Moreover, we assume that, for every index [i]
-    in the range from [0] (inclusive) to [n] (exclusive), a call [f()] can
-    execute in a state that satisfies [I i] and produce a state that satisfies
-    [I (i+1)]. The specification below asserts that, under these two
-    assumptions, after the [n] calls to [f()], the final state satisfies [I n].
-    The specification takes the form:
+(** 为简便起见，我们暂且假定 [n >= 0]。[repeat n f] 的规约可用名为 [I] 的不变式来表达，
+    该不变式描述每两次调用 [f] 之间的状态。我们假定初始状态满足 [I 0]。此外，我们还假定，
+    对于从 [0]（含）到 [n]（不含）范围内的每个索引 [i]，调用 [f()] 都能在满足 [I i] 的
+    状态下执行，并产生满足 [I (i+1)] 的状态。下面的规约断言：在这两条假设下，经过 [n] 次
+    调用 [f()] 后，终止状态满足 [I n]。该规约形如：
 
       n >= 0 ->
       Hypothesis_on_f ->
@@ -1280,8 +1108,7 @@ Definition repeat : val :=
         (I 0)
         (fun u => I n)
 
-    where [Hypothesis_on_f] is a proposition that captures the following
-    specification:
+    其中 [Hypothesis_on_f] 是刻画如下规约的命题：
 
       forall i,
       0 <= i < n ->
@@ -1289,7 +1116,7 @@ Definition repeat : val :=
         (I i)
         (fun u => I (i+1))
 
-    The complete specification of [repeat n f] is thus as shown below. *)
+    因此，[repeat n f] 的完整规约如下所示。 *)
 
 Lemma triple_repeat : forall (I:int->hprop) (f:val) (n:int),
   n >= 0 ->
@@ -1303,44 +1130,40 @@ Lemma triple_repeat : forall (I:int->hprop) (f:val) (n:int),
 Proof using.
   introv Hn Hf.
 
-(** To establish this specification, we carry out a proof by induction over a
-    generalized specification, covering the case where there remains [m]
-    iterations to perform, for any value of [m] between [0] and [n] inclusive.
+(** 为确立该规约，我们对更一般的规约执行归纳证明，该一般规约涵盖还剩 [m] 次迭代待执行
+    的情况，其中 [m] 为 [0] 到 [n]（均含）之间的任意值：
 
       forall m, 0 <= m <= n ->
       triple (repeat f m)
         (I (n-m))
         (fun u => I n))
 
-    We use the TLC tactics [cuts], a variant of [cut], to state show that the
-    generalized specification entails the statement of [triple_repeat]. *)
+    我们使用 TLC 策略 [cuts]（[cut] 的变体）来表明该一般规约蕴含 [triple_repeat] 的陈述。 *)
   cuts G: (forall m, 0 <= m <= n ->
     triple (repeat f m)
       (I (n-m))
       (fun u => I n)).
   { replace 0 with (n - n). { eapply G. math. } { math. } }
-(** We then carry a proof by induction: during the execution, the value of [m]
-    decreases step by step down to [0]. *)
+(** 接下来执行归纳证明：在执行过程中，[m] 的值逐步递减至 [0]。 *)
   intros m. induction_wf IH: (downto 0) m. intros Hm.
   xwp. xapp. xif; intros C.
-(** We reason about the call to [f] *)
+(** 对 [f] 的调用进行推理。 *)
   { xapp. { math. } xapp.
-(** We next reason about the recursive call. *)
+(** 接着对递归调用进行推理。 *)
     xapp. { math. } { math. }
-(** We need to exploit an arithmetic equality. We do so using [math_rewrite],
-    which is a convenient TLC tactic to assert an equality proved by the [math]
-    tactic, then immediately invoke [rewrite] with this equality. *)
+(** 我们需要利用一个算术等式。为此使用 [math_rewrite]，这是一个便捷的 TLC 策略，它断言
+    一个由 [math] 策略证明的等式，并立即用该等式调用 [rewrite]。 *)
     math_rewrite ((n - m) + 1 = n - (m - 1)). xsimpl. }
-(** Finally, when [m] reaches zero, we check that we obtain [I n]. *)
+(** 最后，当 [m] 减至零时，检验我们得到了 [I n]。 *)
   { xval. math_rewrite (n - m = n). xsimpl. }
 Qed.
 
 
 (* ================================================================= *)
-(** ** Specification of an Iterator on Mutable Lists *)
+(** ** 可变列表上迭代器的规约 *)
 
-(** The operation [miter] takes as argument a function [f] and a pointer [p] on
-    a mutable list and invokes [f] on each of the items stored in that list.
+(** 操作 [miter] 接收函数 [f] 和指向可变列表的指针 [p]，并对该列表中存储的每个元素调用
+    [f]。
 
 OCaml:
 
@@ -1358,19 +1181,15 @@ Definition miter : val :=
          'g 'f 'q
        end }>.
 
-(** The specification of [miter] follows the same structure as that of the
-    function [repeat] from the previous section, with two main differences. The
-    first difference is that the invariant is expressed not in terms of an index
-    [i] ranging from [0] to [n], but in terms of a prefix of the list [L] being
-    traversed. This prefix ranges from [nil] to the full list [L]. The second
-    difference is that the operation [miter f p] requires in its precondition,
-    in addition to [I nil], the description of the mutable list [MList L p].
-    This predicate is returned in the postcondition, unchanged, reflecting the
-    fact that the iteration process does not alter the contents of the list. *)
+(** [miter] 的规约结构与上一节中 [repeat] 函数的规约相同，但有两点主要区别。第一，不变式
+    不再用从 [0] 到 [n] 的索引 [i] 表达，而是用正在遍历的列表 [L] 的前缀表达，该前缀从
+    [nil] 增长到完整列表 [L]。第二，操作 [miter f p] 的前置条件除 [I nil] 外，还需要
+    可变列表的描述 [MList L p]。该谓词在后置条件中原样返回，反映了迭代过程不会修改列表
+    内容这一事实。 *)
 
 (** **** 练习： 5 stars，标准，特别有用 (triple_miter)
 
-    Prove the correctness of [triple_miter]. *)
+    证明 [triple_miter] 的正确性。 *)
 
 Lemma triple_miter : forall (I:list val->hprop) L (f:val) p,
   (forall x L1 L2, L = L1++x::L2 ->
@@ -1384,21 +1203,16 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** For exploiting the specification [triple_miter] to reason about a call to
-    [miter], it is necessary to provide an invariant [I] of type
-    [list val -> hprop], that is, of the form [fun (K:list val) => ...]. This
-    invariant, which generally cannot be inferred automatically, should describe
-    the state at the point where the iteration has traversed a prefix [K] of the
-    list [L]. Concretely, for reasoning about a call to [miter], one should
-    exploit the tactic [xapp (triple_miter (fun K => ...))]. An example appears
-    next. *)
+(** 要利用规约 [triple_miter] 推理对 [miter] 的调用，必须提供一个类型为
+    [list val -> hprop]（即形如 [fun (K:list val) => ...]）的不变式 [I]。该不变式通常
+    无法自动推导，应当描述迭代已遍历列表 [L] 的前缀 [K] 时的状态。具体而言，要推理对
+    [miter] 的调用，应使用策略 [xapp (triple_miter (fun K => ...))]。下文给出一个示例。 *)
 
 (* ================================================================= *)
-(** ** Computing the Length of a Mutable List using an Iterator *)
+(** ** 使用迭代器计算可变列表的长度 *)
 
-(** The function [mlength_using_miter] computes the length of a mutable list by
-    iterating over that list a function that increments a reference cell once
-    for every item.
+(** 函数 [mlength_using_miter] 通过在可变列表上迭代一个每遇元素就将引用单元加一的函数，
+    来计算该可变列表的长度。
 
 OCaml:
 
@@ -1410,9 +1224,8 @@ OCaml:
 
 (** **** 练习： 4 stars，标准，特别有用 (triple_mlength_using_miter)
 
-    Prove the correctness of [mlength_using_iter]. Hint: as explained earlier,
-    use [xfun; intros f Hf] for reasoning about the function definition, then
-    use [xapp] for reasoning about a call to [f]. Use of [xlet] is optional. *)
+    证明 [mlength_using_iter] 的正确性。提示：如前所述，使用 [xfun; intros f Hf] 推理
+    函数定义，再使用 [xapp] 推理对 [f] 的调用。[xlet] 可用可不用。 *)
 
 Definition mlength_using_miter : val :=
   <{ fun 'p =>
@@ -1429,15 +1242,14 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** ** Factorial Function in Continuation-Passing Style*)
+(* ================================================================= *)
+(** ** 续延传递风格的阶乘函数 *)
 
-(** This section and the next one present examples of functions involving
-    "continuations". As a warm-up, we first consider consider a function that
-    does not involve any mutable state.
+(** 本节与下一节展示涉及【续延|Continuation】的函数示例。作为热身，我们先考察一个不涉及
+    任何可变状态的函数。
 
-    The function [cps_facto_aux n k] performs a call to the function [k] on the
-    value [facto n]. The function [cps_facto n] computes the value of [facto n]
-    by applying [cps_facto_aux] to the identity function.
+    函数 [cps_facto_aux n k] 在值 [facto n] 上调用函数 [k]。函数 [cps_facto n] 通过将
+    [cps_facto_aux] 应用于恒等函数来计算 [facto n] 的值。
 
 OCaml:
 
@@ -1468,15 +1280,11 @@ Import Facto.
 
 (** **** 练习： 4 stars，标准，可选 (triple_cps_facto_aux)
 
-    Verify [cps_facto_aux]. Hints: To set up the induction, use the usual
-    pattern [induction_wf IH: (downto 0) n]. To reason about the function
-    definition, use [xfun]. To reason about the recursive call, you'll need to
-    exploit the induction hypothesis, called [IH], which universally quantifies
-    over a function [F] of type [int->int]. To do so, use the syntax
-    [xapp (>> IH (fun a => ..))]. The function provided should describe the
-    behavior of the continuation [k2] that appears in the code. For the
-    mathematical reasoning, use the same pattern as in the proof of [factorec],
-    applying the tactics [rewrite facto_init] and [rewrite (@facto_step n)]. *)
+    验证 [cps_facto_aux]。提示：建立归纳时使用常规模式 [induction_wf IH: (downto 0) n]。
+    推理函数定义时使用 [xfun]。推理递归调用时，你需要利用归纳假设 [IH]，它对类型为
+    [int->int] 的函数 [F] 进行全称量化。为此，可使用语法 [xapp (>> IH (fun a => ..))]，
+    所提供的函数应当描述代码中续延 [k2] 的行为。数学推理部分沿用 [factorec] 证明中的模式，
+    应用策略 [rewrite facto_init] 和 [rewrite (@facto_step n)]。 *)
 
 Lemma triple_cps_facto_aux : forall (n:int) (k:val) (F:int->int),
   n >= 0 ->
@@ -1490,9 +1298,8 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 2 stars，标准，可选 (triple_cps_facto)
 
-    Verify [cps_facto]. Hint: use the syntax [xapp (>> triple_cps_append_aux F)]
-    to provide the function [F] that describes the behavior of the identity
-    continuation. *)
+    验证 [cps_facto]。提示：使用语法 [xapp (>> triple_cps_append_aux F)] 提供描述恒等续延
+    行为的函数 [F]。 *)
 
 Lemma triple_cps_facto : forall n,
   n >= 0 ->
@@ -1504,26 +1311,18 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** In-Place Concatenation Function in Continuation-Passing Style *)
+(** ** 续延传递风格的原地拼接函数 *)
 
-(** This section presents an example verification of a function involving
-    "continuations". The function [cps_append] is similar to the function
-    [append] presented previously: it also performs in-place concatenation of
-    two lists. The main difference is that it is implemented using an auxiliary
-    recursive function in "continuation-passing style" (CPS).
+(** 本节展示一个涉及续延的函数验证示例。函数 [cps_append] 与前面介绍的函数 [append] 类似，
+    同样执行两个列表的原地拼接。主要区别在于，它借助一个【续延传递风格|Continuation-Passing Style】
+    （CPS）的辅助递归函数来实现。
 
-    The presentation of [cps_append p1 p2] is also slightly different: this
-    operation returns a pointer [p3] that describes the head of the result of
-    the concatenation. In the general case, [p3] is equal to [p1], but if [p1]
-    is the null pointer, meaning that the first list is empty, then [p3] is
-    equal to [p2].
+    [cps_append p1 p2] 的接口也略有不同：该操作返回指向拼接结果表头的指针 [p3]。通常情况
+    下 [p3] 等于 [p1]，但若 [p1] 为空指针（即第一个列表为空），则 [p3] 等于 [p2]。
 
-    The code of [cps_append] involves the auxiliary function
-    [cps_append_aux p1 p2 k], which invokes the continuation function [k] on the
-    result of concatenating the lists at locations [p1] and [p2]. Its code
-    appears at first quite puzzling, because the recursive call is performed
-    inside the continuation. It takes a good drawing and at least a couple
-    minutes to figure out how the function works.
+    [cps_append] 的代码涉及辅助函数 [cps_append_aux p1 p2 k]，它在位于 [p1] 和 [p2] 的
+    两列表拼接结果上调用续延函数 [k]。由于递归调用在续延中构造，其代码初看颇令人费解，
+    需要画张好图并花上几分钟才能理清其工作原理。
 
 OCaml:
 
@@ -1551,26 +1350,22 @@ Definition cps_append : val :=
       let 'f = (fun_ 'r => 'r) in
       cps_append_aux 'p1 'p2 'f }>.
 
-(** The goal is to establish the following specification for [cps_append].
+(** 目标是为 [cps_append] 确立如下规约：
 
   Lemma triple_cps_append : forall (L1 L2:list val) (p1 p2:loc),
     triple (cps_append p1 p2)
       (MList L1 p1 \* MList L2 p2)
       (funloc p3 => MList (L1++L2) p3).
 
-   If you are interested in the challenge of solving a 6-star exercise, then try
-   to prove the above specification without reading any further. If, however,
-   you are only looking for a 5-star exercise, keep reading. *)
+   若你有兴趣挑战一道六星习题，不妨先不往下看，直接尝试证明上述规约。若你只想做一道五星
+   习题，则可以继续阅读。 *)
 
 (** **** 练习： 5 stars，标准，可选 (triple_cps_append_aux)
 
-    The specification of [cps_append_aux] involves an hypothesis describing the
-    behavior of the continuation [k]. For this function, and more generally for
-    code in CPS form, we cannot easily leverage the frame property, thus we need
-    to quantify explicitly over a heap predicate [H] for describing the "rest of
-    the state". Prove that specification. Hint: you can use the syntax
-    [xapp (>> IH H')] to instantiate the induction hypothesis [IH] on a specific
-    heap predicate [H']. *)
+    [cps_append_aux] 的规约包含一条描述续延 [k] 行为的假设。对于该函数乃至更一般的 CPS
+    形式代码，我们不易直接利用框架性质，因此需要显式量化一个堆谓词 [H] 来描述「状态的其余
+    部分」。请证明该规约。提示：可以使用语法 [xapp (>> IH H')] 将归纳假设 [IH] 实例化到
+    特定的堆谓词 [H'] 上。 *)
 
 Lemma triple_cps_append_aux : forall H Q (L1 L2:list val) (p1 p2:loc) (k:val),
   (forall (p3:loc), triple (k p3) (MList (L1 ++ L2) p3 \* H) Q) ->
@@ -1583,9 +1378,8 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 3 stars，标准，可选 (triple_cps_append)
 
-    Verify [cps_append]. Hint: use the syntax [@triple_cps_append_aux H' Q'] to
-    specialize the specification of the auxiliary function to specific pre- and
-    post-conditions. *)
+    验证 [cps_append]。提示：使用语法 [@triple_cps_append_aux H' Q'] 将辅助函数的规约
+    特化到具体的前置条件与后置条件。 *)
 
 Lemma triple_cps_append : forall (L1 L2:list val) (p1 p2:loc),
   triple (cps_append p1 p2)
@@ -1596,24 +1390,18 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Historical Notes *)
+(** ** 历史注记 *)
 
-(** The representation predicate for lists appears in the seminal publications
-    on Separation Logic: the notes by Reynolds from the summer 1999, updated the
-    next summer [Reynolds 2000] (in Bib.v), and the paper by
-    [O’Hearn, Reynolds, and Yang 2001] (in Bib.v). The function [cps_append] was
-    proposed in Reynolds's article as an open challenge for verification.
-    Zhaozhong Ni and Zhong Shao presented the framework XCAP, which was the
-    first to support reasoning on embedded code pointers [Ni, Shao 2006] (in Bib.v).
-    Their proof, carried on a 23-line assembly program, consists of 1500+ lines
-    of Rocq. Subsequently, Charguéraud presented a concise proof for a high-level
-    implementation of the [cps_append] function, essentially equivalent to the
-    formalization presented above [Charguéraud 2011] (in Bib.v).
+(** 列表的表示谓词最早出现于分离逻辑的奠基性文献中：Reynolds 1999 年夏天的讲义（次年夏天
+    更新，[Reynolds 2000] (in Bib.v)），以及 [O’Hearn, Reynolds, and Yang 2001] (in Bib.v) 的论文。
+    函数 [cps_append] 由 Reynolds 在其文章中作为一道开放验证挑战提出。Zhaozhong Ni 与
+    Zhong Shao 提出了 XCAP 框架，这是首个支持对嵌入式代码指针进行推理的框架
+    [Ni, Shao 2006] (in Bib.v)。他们针对一段 23 行汇编程序的证明长达 1500 余行 Rocq 代码。
+    随后，Charguéraud 为 [cps_append] 函数的高级语言实现给出了简洁证明，实质上等价于
+    上文展示的形式化 [Charguéraud 2011] (in Bib.v)。
 
-    The specification of higher-order iterators requires higher-order Separation
-    Logic. Being embedded in the higher-order logic of Rocq, the Separation Logic
-    that we work with is inherently higher-order. Further information on the
-    history of higher-order Separation Logic for higher-order programs may be
-    found in the companion course notes, linked in the [Preface]. *)
+    高阶迭代器的规约需要【高阶分离逻辑|Higher-Order Separation Logic】。由于我们所使用的
+    分离逻辑嵌入在 Rocq 的高阶逻辑之中，它天生就是高阶的。关于高阶程序之高阶分离逻辑历史
+    的更多信息，参见 [Preface] 中链接的配套课程讲义。 *)
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

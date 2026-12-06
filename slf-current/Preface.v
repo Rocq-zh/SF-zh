@@ -1,278 +1,203 @@
-(** * Preface: Introduction to the Course *)
+(** * Preface: 课程简介 *)
 
 (* ################################################################# *)
-(** * Welcome *)
+(** * 欢迎 *)
 
-(** This electronic book is Volume 6 of the _Software Foundations_ series, which
-    presents the mathematical underpinnings of reliable software.
+(** 本电子书是【《软件基础》】系列的第六卷，旨在介绍可靠软件背后的数学基础。
 
-    *COMPANION COURSE NOTES*: A large part of this course is also written up in
-    traditional LaTeX-style presentation. It's available from
-    [http://www.chargueraud.org/teach/verif/slf_notes.pdf].
+    *配套课程讲义*：本课程的大部分内容也以传统的 LaTeX 风格整理成讲义，可从以下链接获取：
+    [http://www.chargueraud.org/teach/verif/slf_notes.pdf]。
 
-    This book will teach you about the foundations of Separation Logic, a
-    practical approach to the modular verification of imperative programs. In
-    particular, it presents the building blocks for constructing a program
-    verification tool. It does not, however, focus on reasoning about data
-    structures and algorithms using Separation Logic. This aspect is covered to
-    some extent by Volume 5 of _Software Foundations_, which presents Verifiable
-    C, a program logic and proof system for C. For OCaml programs, this aspect
-    will be covered in a yet-to-be-written volume presenting CFML, a tool that
-    builds upon all the techniques presented in this volume.
+    本书将讲授【分离逻辑|Separation Logic】的基础知识。这是一种对【指令式|Imperative】程序
+    进行模块化验证的实用方法。具体而言，本书重点介绍构建程序验证工具所需的核心模块，
+    但并不侧重于使用分离逻辑推理数据结构与算法。这部分内容在【《软件基础》】第五卷中
+    有所涵盖，该卷介绍了面向 C 语言的程序逻辑与证明系统【可验证 C|Verifiable C】。
+    对于 OCaml 程序，这部分内容将由尚未撰写的一卷介绍，该卷将讲解基于本卷全部技术
+    构建的工具 CFML。
 
-    You are only assumed to understand the material in _Software Foundations_
-    Volume 1 (_Logical Foundations_), and the two chapters on Hoare Logic (Hoare
-    and Hoare2) from Software Foundations Volume 2 (_PL Foundations_). Volume 5
-    is not a prerequisite. The exposition here is intended for a broad range of
-    readers, from advanced undergraduates to PhD students and researchers. *)
+    读者只需掌握【《软件基础》】第一卷（【《逻辑基础》】）的内容，以及第二卷
+    （【《编程语言基础》】）中关于【霍尔逻辑|Hoare Logic】的两章（Hoare 与 Hoare2）即可。
+    第五卷并非先修要求。本书面向广泛的读者群体，涵盖高年级本科生、博士生及研究人员。 *)
 
 (* ################################################################# *)
-(** * Separation Logic *)
+(** * 分离逻辑 *)
 
-(** Separation Logic is a _program logic_: it enables one to establish that a
-    program satisfies its specification. Specifications are expressed using
-    triples of the form [{H} t {Q}]. Whereas in Hoare logic the precondition [H]
-    and the postcondition [Q] describe the whole memory state, in Separation
-    Logic [H] and [Q] describe only a fragment of the memory state that includes
-    the resources necessary to the execution of [t].
+(** 分离逻辑是一种【程序逻辑|Program Logic】，它使我们能够确立程序满足其【规约|Specification】。
+    规约使用形如 [{H} t {Q}] 的三元组来表达。在霍尔逻辑中，【前置条件|Precondition】 [H]
+    与【后置条件|Postcondition】 [Q] 描述的是整个内存状态；而在分离逻辑中，[H] 与 [Q]
+    仅描述内存状态的一个片段，其中包含执行 [t] 所需的资源。
 
-    A key ingredient of Separation Logic is the frame rule, which enables
-    modular proofs. It is stated as follows.
+    分离逻辑的一个关键要素是【框架规则|Frame Rule】，它使模块化证明成为可能。该规则表述如下：
 
          { H } t { Q }
     -------------------------
      { H \* H' } t { Q \* H' }
 
-    The above rule asserts that if, a term [t] executes correctly with the
-    resources [H] and produces [Q], then [t] admits the same behavior in a
-    larger memory state, described by the union of [H] with a disjoint component
-    [H'], producing the postcondition [Q] extended with that same resource [H']
-    unmodified. The star symbol [\*] denotes the _separating conjunction_
-    operator of Separation Logic.
+    上述规则断言：若项 [t] 在资源 [H] 下能正确执行并产生 [Q]，则 [t] 在更大的内存状态
+    （由 [H] 与不相交部分 [H'] 合并而成）下具有相同行为，并产生扩展了相同未修改资源 [H']
+    的后置条件 [Q]。星号 [\*] 表示分离逻辑中的【分离合取|Separating Conjunction】运算符。
 
-    Separation Logic can be exploited in three kind of tools.
+    分离逻辑可用于三类工具：
 
-    - Automated proofs: the user provides only the code, and the tool
-      locates sources of potential bugs. A good automated tool provides
-      feedback that (at least most of time) is relevant.
-    - Semi-automated proofs: the user provides not just the code,
-      but also specifications and invariants. The tool then leverages
-      automated solvers (e.g., SMT solvers) to discharge proof obligations.
-    - Interactive proofs: the user provides not just the code and its
-      specifications, but also a detailed proof script justifying the
-      correctness of the code. These proofs may be developed interactively
-      using a proof assistant such as Rocq.
+    - 自动化证明：用户只需提供代码，工具便会定位潜在缺陷的根源。优秀的自动化工具
+      （至少在大多数情况下）能提供切中要害的反馈。
+    - 半自动化证明：用户不仅需提供代码，还需提供规约与【不变式|Invariant】。工具随后
+      借助自动求解器（如 SMT 求解器）来消除【证明义务|Proof Obligation】。
+    - 交互式证明：用户不仅需提供代码及其规约，还需提供详尽的【证明脚本|Proof Script】来
+      论证代码的正确性。此类证明可借助 Rocq 等【证明助手|Proof Assistant】交互式地完成。
 
-    The present course focuses on the third approach, that is, the integration
-    of Separation Logic in an interactive proof assistant. This approach has
-    been successfully put to practice throughout the world, using various proof
-    assistants (Rocq, Isabelle/HOL, HOL), targeting different languages
-    (Assembly, C, SML, OCaml, Rust...) and for verifying various kind of
-    programs, ranging from low-level operating system kernels to high-level data
-    structures and algorithms. *)
+    本课程聚焦于第三种方法，即将分离逻辑集成到交互式证明助手中。这一方法已在世界各地
+    成功付诸实践，涵盖了多种证明助手（Rocq、Isabelle/HOL、HOL）与不同编程语言
+    （汇编、C、SML、OCaml、Rust 等），并用于验证从底层操作系统内核到高层数据结构与算法
+    的各类程序。 *)
 
 (* ################################################################# *)
-(** * Separation Logic in a Proof Assistant *)
+(** * 证明助手中的分离逻辑 *)
 
-(** The benefits of exploiting Separation Logic in a proof assistant include at
-    least four major points:
+(** 在证明助手中使用分离逻辑至少具有以下四大优势：
 
-    - higher-order logic provides virtually unlimited expressiveness
-      that enables formulating arbitrarily complex specifications and
-      invariants;
-    - a proof assistant provides a unified framework to prove both
-      the implementation details of the code and the underlying
-      mathematical results, e.g., results from number theory or graph
-      theory;
-    - proof scripts may be easily maintained to reflect changes
-      to the source code; and
-    - the fact that Separation Logic itself is formalized in the proof
-      assistant provides high confidence in the correctness of the tool.
+    - 【高阶逻辑|Higher-Order Logic】提供了近乎无限的表达能力，能够表述任意复杂的规约
+      与不变式；
+    - 证明助手提供了统一的框架，既可证明代码的实现细节，也可证明底层的数学结果
+      （如数论或图论中的定理）；
+    - 当源代码发生变更时，证明脚本易于维护和同步更新；
+    - 分离逻辑本身在证明助手中得到形式化，这为工具的正确性提供了高度保障。
 
-    Pretty much all the tools that leverage Separation Logic in proof assistants
-    are constructed following the same schema:
+    几乎所有在证明助手中运用分离逻辑的工具都遵循相同的构建模式：
 
-    - A formalization of the syntax and semantics of the source language.
-      This is called a _deep embedding_ of the programming language.
-    - A definition of Separation Logic predicates as predicates in
-      higher-order logic. This is called a _shallow embedding_ of the
-      program logic.
-    - A definition of Separation Logic triples as a predicate, the
-      statements of the reasoning rules as lemmas, and the proof of
-      these reasoning rules with respect to the semantics.
-    - An infrastructure that consists of lemmas, tactics and notations,
-      allowing for the verification of concrete programs to be carried out
-      through relatively concise proof scripts.
-    - Applications of this infrastructure to the verification of concrete
-      programs.
+    - 形式化源语言的语法与语义。这称为编程语言的【深嵌入|Deep Embedding】。
+    - 将分离逻辑谓词定义为高阶逻辑中的谓词。这称为程序逻辑的【浅嵌入|Shallow Embedding】。
+    - 将分离逻辑三元组定义为谓词，将推理规则表述为引理，并针对语言语义证明这些推理规则。
+    - 构建由引理、【策略|Tactic】与【记法|Notation】组成的基础设施，使具体程序的验证
+      得以通过相对简洁的证明脚本完成。
+    - 将该基础设施应用于具体程序的验证。
 
-    The purpose of this course is to explain how to set up such a construction.
-    To that end, we consider in this course the simplest possible variant of
-    Separation Logic, and apply it to a minimalistic imperative programming
-    language. The language essentially consists of a lambda-calculus with
-    references. This language admits a simple semantics. It avoids, in
-    particular, the need to distinguish between stack variables and heap-
-    allocated variables. Advanced chapters later in the course explain how to
-    add support for loops, records, arrays, and n-ary functions. *)
+    本课程旨在讲解如何搭建这样一套体系。为此，我们采用最简单的分离逻辑变体，并将其应用于
+    一门极简指令式编程语言。该语言本质上是带有引用的 Lambda-演算，具有简洁的语义，
+    尤其避免了区分栈变量与堆分配变量的麻烦。本课程后续的高级章节将讲解如何添加对循环、
+    记录体、数组以及多元函数的支持。 *)
 
 (* ################################################################# *)
-(** * Multiple Reading Depths *)
+(** * 多种阅读深度 *)
 
-(** All chapters except the first one are organized in three parts.
+(** 除第一章外，所有章节均分为三个部分：
 
-    - The _First Pass_ section presents the most important ideas only.
-      The course in designed in such a way that it is possible to read only
-      the _First Pass_ section of every chapter. The reader may be interested
-      in going through all these sections to get the big picture, before
-      revisiting each chapter in more detail.
-    - The _More Details_ section presents additional material explaining
-      in more depth the meaning and the consequences of the key results.
-      This section also contains descriptions of the most important proofs.
-      By default, readers would eventually read all this material.
-    - The _Optional Material_ section typically contains the remaining
-      proofs, as well as discussions of alternative definitions. The _Optional
-      Material_ sections are all independent from each other. These sections
-      are intended for (1) readers who plan to continue studying Separation
-      Logic beyond the present course, and (2) teachers using the course. *)
+    - 【初读|First Pass】部分仅介绍最核心的思想。本课程在设计上支持只阅读每章的【初读】部分。
+      读者可以先通读所有章节的这一部分以把握全局，然后再回头深入研读各章细节。
+    - 【更多细节|More Details】部分提供补充材料，更深入地阐释关键结果的含义与推论，
+      同时包含最重要证明的讲解。默认情况下，读者最终应阅读这一部分的全部内容。
+    - 【选读材料|Optional Material】部分通常包含其余证明以及对替代定义的探讨。各章的
+      【选读材料】相互独立，面向（1）计划在本课程之外继续深入研究分离逻辑的读者，以及
+      （2）使用本课程授课的教师。 *)
 
 (* ################################################################# *)
-(** * Chapters Overview *)
+(** * 章节概览 *)
 
-(** The first two chapters, [Basic] and [Repr], give a primer on how
-    to prove imperative programs in Separation Logic, i.e. they focus on the end
-    user's perspective. The eight following chapters focus on the implementor's
-    perspective, explaining how Separation Logic is defined and how a practical
-    verification tool can be constructed. The last three chapters cover language
-    extensions, from the perspective of both the user and the implementor.
+(** 前两章 [Basic] 与 [Repr] 简要介绍如何在分离逻辑中证明指令式程序，
+    即侧重于最终用户的视角。随后的八章侧重于实现者的视角，讲解分离逻辑的定义方式以及
+    如何构建实用的验证工具。最后三章则同时从用户与实现者的视角介绍语言扩展。
 
-    The list of chapters appears below. The numbering corresponds to _teaching
-    units_: if the chapters were taught as part of a University course, one
-    could reasonably aim to cover one teaching unit per week.
+    各章列表如下。编号对应于【教学单元】：若将这些章节作为大学课程讲授，每周完成一个
+    教学单元是较为合理的进度。
 
-    - (1) [Basic]: introduction to the core features of Separation Logic,
+    - (1) [Basic]：介绍分离逻辑的核心特性。
 
-    - (2) [Repr]: introduction to representation predicates in Separation
-          Logic, in particular for describing mutable lists and trees.
+    - (2) [Repr]：介绍分离逻辑中的【表示谓词|Representation Predicate】，特别是如何
+          描述可变链表与树。
 
-    - (2) [Hprop]: definition of the core operators of Separation Logic.
+    - (2) [Hprop]：定义分离逻辑的核心运算符。
 
-    - (2) [Himpl]: definition of the entailment relation, statement and
-          proofs of its fundamental properties, and description of the
-          simplification tactic for entailment.
+    - (2) [Himpl]：定义【蕴含式|Entailment】关系，陈述并证明其基本性质，
+          并介绍用于化简蕴含式的策略。
 
-    - (3) [Triples]: definition of Separation Logic triples in terms
-          of the semantics of the programming language.
+    - (3) [Triples]：依据编程语言的语义定义分离逻辑三元组。
 
-    - (3) [Rules]: statement and proofs of the reasoning rules of
-          Separation Logic, and example proofs of programs using these rules.
+    - (3) [Rules]：陈述并证明分离逻辑的推理规则，并给出使用这些规则进行程序证明的示例。
 
-    - (4) [Wand]: introduction of the magic wand operator and other
-          Separation Logic operators, and to the ramified frame rule.
+    - (4) [Wand]：介绍【魔杖|Magic Wand】运算符与其他分离逻辑运算符，以及
+          【分支框架规则|Ramified Frame Rule】。
 
-    - (4) [WPsem]: definition of the semantic notion of weakest
-          precondition, and statement of rules in weakest-precondition style.
+    - (4) [WPsem]：定义【最弱前置条件|Weakest Precondition】的语义概念，并以
+          最弱前置条件风格陈述推理规则。
 
-    - (5) [WPgen]: presentation of a function that effectively computes
-          the weakest precondition of a term, independently of its
-          specification.
+    - (5) [WPgen]：给出一个函数，能够独立于项的规约而有效地计算其最弱前置条件。
 
-    - (5) [WPsound]: soundness proof for the weakest precondition
-          generator (mostly optional).
+    - (5) [WPsound]：证明最弱前置条件生成器的【可靠性|Soundness】（大部分为选读内容）。
 
-    - (6) [Affine]: description of a generalization of Separation Logic
-          with affine heap predicates, which are useful, in particular, for
-          handling garbage-collected programming languages.
+    - (6) [Affine]：介绍带有仿射【堆谓词|Heap Predicate】的分离逻辑推广，
+          该推广在处理带垃圾回收的编程语言时尤为有用。
 
-    - (6) [Arrays]: specification of both ML-style arrays with headers
-          and C-style arrays with pointer arithmetic.
+    - (6) [Arrays]：给出带头部的 ML 风格数组与带【指针算术|Pointer Arithmetic】的
+          C 风格数组的规约。
 
-    - (6) [Records]: representation predicate for records, allowing us to
-          isolate arbitrary subsets of a record's fields. *)
+    - (6) [Records]：介绍【记录体|Record】的表示谓词，使我们能够隔离记录体字段的
+          任意子集。 *)
 
 (* ################################################################# *)
-(** * Other Distributed Files *)
+(** * 其他分发文件 *)
 
-(** The chapters listed above depend on a number of auxiliary files, which the
-    reader does not need to go through but might be interested in looking at,
-    either by curiosity, or for checking out a specific implementation detail.
+(** 上述各章依赖于若干辅助文件。读者无需通读这些文件，但若出于好奇或想查阅特定实现细节，
+    也可以翻阅一番：
 
-    - [LibSepReference]: a long file that defines the program
-      verification tool that is used in the first two chapters, and whose
-      implementation is discussed throughout the other chapters. Each
-      chapter from the course imports this module, as opposed to importing
-      earlier chapters.
+    - [LibSepReference]：一个较长的文件，定义了前两章所使用的程序验证工具，
+      其实现将在其余各章中逐步展开。本课程的每一章都导入该模块，而非导入前面的章节。
 
-    - [LibSepVar]: a formalization of program variables, together with
-      a bunch of notations for parsing variables.
+    - [LibSepVar]：程序变量的形式化定义，以及用于解析变量的一组记法。
 
-    - [LibSepFmap]: a formalization of finite maps, which are used for
-      representing the memory state.
+    - [LibSepFmap]：【有限映射|Finite Map】的形式化定义，用于表示内存状态。
 
-    - [LibSepSimpl]: a functor that implements a powerful tactic for
-      automatically simplifying entailments in Separation Logic.
+    - [LibSepSimpl]：一个【函子|Functor】，实现了用于自动化简分离逻辑中蕴含式的
+      强力策略。
 
-    - [LibSepMinimal]: a minimalistic formalization of a soundness proof
-      for Separation Logic, up to the verification of the [incr] function.
+    - [LibSepMinimal]：分离逻辑可靠性证明的极简形式化，涵盖至 [incr] 函数的验证。
 
-    - All other [Lib*] files are imports from the TLC library, which is
-      described next. *)
+    - 其余所有 [Lib*] 文件均导入自 TLC 库，下文将对此加以介绍。 *)
 
-(** The TLC library is a collection of general purpose theory and tactics
-    developed over the years by Arthur Charguéraud. The TLC library is exploited
-    in this course to streamline the presentation. TLC provides, in particular,
-    extensions for classical logic and tactics that are particularly well suited
-    for meta-theory. Prior knowledge of TLC is not required, and all exercises
-    can be completed without using TLC tactics.
+(** TLC 库是由 Arthur Charguéraud 多年来开发的一套通用理论与策略集合。本课程借助 TLC 库
+    来精简行文。具体而言，TLC 提供了【经典逻辑|Classical Logic】扩展以及特别适合
+    【元理论|Metatheory】证明的策略。学习本课程无需预先了解 TLC，所有练习均可在不使用
+    TLC 策略的情况下完成。
 
-    The classical logic aspects of TLC are presented in chapter [Hprop].
-    Each TLC tactic is introduced when it is first used. Most of these tactics
-    are also presented in the chapter [UseTactics] of Software
-    Foundations Volume 2 (_Programming Language Foundations_). *)
+    TLC 中与经典逻辑相关的部分将在 [Hprop] 一章中介绍。每条 TLC 策略也会在首次使用时
+    予以说明。这些策略中的大多数亦在【《软件基础》】第二卷（【《编程语言基础》】）的
+    [UseTactics] 一章中有所介绍。 *)
 
 (* ################################################################# *)
-(** * Practicalities *)
+(** * 实用信息 *)
 
 (* ================================================================= *)
-(** ** System Requirements *)
+(** ** 系统要求 *)
 
-(** Install instructions for Rocq and IDEs may be found on this page:
+(** Rocq 及各 IDE 的安装说明可参见以下页面：
     [https://www.chargueraud.org/teach/verif/install/install.html]
 
-    The files you are reading have been tested with Rocq version 9.0.0 but
-    may also work with other versions. *)
+    你正在阅读的文件已在 Rocq 9.0.0 版本下通过测试，但也可能兼容其他版本。 *)
 
 (* ================================================================= *)
-(** ** Feedback Welcome *)
+(** ** 欢迎反馈 *)
 
-(** If you intend to use this course either in class of for self-study, the
-    author would love to hear from you. Just knowing in which contexts the
-    course has been used and how much of the text students were able to cover is
-    very valuable information.
+(** 无论你打算在课堂教学还是自学中使用本课程，作者都非常乐意收到你的来信。仅仅是了解
+    本课程在何种场景下得到使用、学生能够学习多少内容，便是极具价值的信息。
 
-    You can send feedback to slf --at-- chargueraud.org.
+    你可以将反馈发送至 slf --at-- chargueraud.org。
 
-    If you plan on providing any non-small amount of feedback, do not hesitate
-    to ask the author to be added as contributor to the github repository. *)
+    若你计划提供较多的反馈意见，欢迎随时联系作者，申请成为 GitHub 仓库的贡献者。 *)
 
 (* ================================================================= *)
-(** ** Exercises *)
+(** ** 练习 *)
 
-(** Each chapter includes numerous exercises. The star rating scheme is
-    described in the [Preface] of Software Foundations Volume 1 (_Logical
-    Foundations_).
+(** 每章都包含大量练习。星级评分体系见【《软件基础》】第一卷（【《逻辑基础》】）的
+    [Preface]。
 
-    _Disclaimer_: the difficulty ratings currently in place are fairly
-    speculative. You feedback is very much welcome.
+    【免责声明】：目前标注的难度评级带有较强的推测性，非常欢迎你提出反馈。
 
-    _Disclaimer_: (for instructors) the auto-grading system has not been tested
-    for this volume. If you are interested in using auto-grading for this
-    volume, please contact the author. *)
+    【免责声明】：（致授课教师）自动评分系统尚未针对本卷进行测试。若你有兴趣在本卷中
+    使用自动评分系统，请联系作者。 *)
 
 (* ================================================================= *)
-(** ** Recommended Citation Format *)
+(** ** 推荐引用格式 *)
 
-(** If you want to refer to this volume in your own writing, please do so as
-    follows:
+(** 若你想在自己的文章中引用本卷，请按如下格式：
 
     @book            {Chargueraud:SF6,
     author       =   {Arthur Charguéraud},
@@ -287,11 +212,9 @@
 *)
 
 (* ################################################################# *)
-(** * Thanks *)
+(** * 致谢 *)
 
-(** The development of the technical infrastructure for the _Software
-    Foundations_ series has been supported, in part, by the National Science
-    Foundation under the NSF Expeditions grant 1521523, _The Science of Deep
-    Specification_. *)
+(** 【《软件基础》】系列技术基础设施的开发得到了美国国家科学基金会（National Science
+    Foundation）在 NSF Expeditions 资助项目 1521523【《深度规约的科学》】下的部分支持。 *)
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

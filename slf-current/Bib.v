@@ -1,13 +1,13 @@
-(** * Bib: Bibliography *)
+(** * Bib: 参考文献 *)
 
 (* ################################################################# *)
-(** * Resources cited in this volume *)
+(** * 本卷引用的资源 *)
 
-(** An extended related work section on the history of Separation Logic
-    may be found in the companion course notes, available from:
+(** 关于【分离逻辑|Separation Logic】历史的详尽相关工作介绍可见配套课程讲义，
+    获取地址为：
     http://www.chargueraud.org/teach/verif/slf_notes.pdf
 
-    The references most relevant to the contents of the course appear below. *)
+    以下列出与本课程内容最为相关的参考文献。 *)
 
 (**
 
@@ -178,4 +178,4 @@
 
 *)
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

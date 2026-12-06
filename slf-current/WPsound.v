@@ -1,4 +1,4 @@
-(** * WPsound: Soundness of the Weakest Precondition Generator *)
+(** * WPsound: 最弱前置条件生成器的可靠性 *)
 
 Set Implicit Arguments.
 From SLF Require Import WPsem WPgen.
@@ -13,78 +13,66 @@ Implicit Types H : hprop.
 Implicit Types Q : val->hprop.
 
 (* ################################################################# *)
-(** * More Details *)
+(** * 更多细节 *)
 
-(** This chapter develops the soundness proof for [wpgen]. The key theorem
-    asserts that, for any term and and postcondition, [wpgen] (on an empty
-    substitution context) yields a formula that entails [wp]. Formally:
-    [wpgen nil t Q ==> wp t Q]. The present "more details" section contains the
-    proof of this theorem. The "optional material" section details the proofs of
-    two technical lemmas related to permutation of substitutions. This chapter
-    may be safely skipped. *)
+(** 本章展开对 [wpgen] 的【可靠性|Soundness】证明。核心定理断言：对任意项与
+    【后置条件|Postcondition】，在空【替换|Substitution】【语境|Context】下，
+    [wpgen] 生成的公式蕴含 [wp]。形式化地写为：[wpgen nil t Q ==> wp t Q]。
+    本「更多细节」一节包含该定理的证明；「可选内容」一节则详述两个关于替换排列
+    的技术引理的证明。本章可以安全跳过。 *)
 
 (* ================================================================= *)
-(** ** Definition of the Predicate [formula_sound] *)
+(** ** 谓词 [formula_sound] 的定义 *)
 
-(** The soundness theorem that we aim to establish for [wpgen] is:
+(** 我们旨在为 [wpgen] 确立的可靠性定理如下：
 
     Parameter wpgen_sound : forall E t Q,
       wpgen E t Q ==> wp (isubst E t) Q.
 *)
 
-(** Before entering into the details of the proof, let us reformulate the
-    statement of the soundness theorem to make proof obligations and induction
-    hypotheses easier to read. To that end, we introduce the predicate
-    [formula_sound t F], read "F is a formula sound for t". It asserts that [F]
-    is a weakest-precondition style formula that entails [wp t]. Formally: *)
+(** 在深入证明细节之前，让我们先重新表述该可靠性定理，使【证明义务|Proof Obligation】
+    和【归纳假设|Induction Hypothesis】更易阅读。为此，我们引入谓词
+    [formula_sound t F]，读作「F 是对 t 可靠的公式」。它断言 [F] 是一个
+    【最弱前置条件|Weakest Precondition】风格的公式，且蕴含 [wp t]。形式化定义如下： *)
 
 Definition formula_sound (t:trm) (F:formula) : Prop :=
   forall Q, F Q ==> wp t Q.
 
-(** Using [formula_sound], the soundness theorem for [wpgen] is reformulated as
-    follows.
+(** 借助 [formula_sound]，[wpgen] 的可靠性定理可以重新表述如下：
 
     Parameter wpgen_sound : forall E t,
       formula_sound (isubst E t) (wpgen E t).
 *)
 
-(** The soundness theorem [wpgen_sound] is proved by induction on [t]. Each case
-    of this inductive proof corresponds to a term construct. For each term
-    construct, we need to exploit two lemmas. The first lemma, common to all
-    term constructs, is called [mkstruct_sound], and is used to argue that the
-    presence of [mkstruct] in the definition of [wpgen] is sound. The second
-    lemma is specific to the term construct. For example, [wpgen_sound_seq] is
-    of the form [formula_sound (trm_seq t1 t2) (wpgen_seq F1 F2)]. We next
-    explain the details of how to state and prove [wpgen_sound_seq], then
-    present the other auxiliary lemmas useful for completing the proof by
-    induction of [wpgen_sound]. *)
+(** 可靠性定理 [wpgen_sound] 通过对 [t] 归纳来证明。此归纳证明的每种情况对应一种
+    项构造。对每种项构造，我们需要利用两个引理。第一个引理对所有项构造通用，称为
+    [mkstruct_sound]，用于论证 [wpgen] 定义中出现 [mkstruct] 是可靠的。第二个引理
+    则特定于该项构造。例如，[wpgen_sound_seq] 具有形式
+    [formula_sound (trm_seq t1 t2) (wpgen_seq F1 F2)]。接下来我们详细说明如何陈述并
+    证明 [wpgen_sound_seq]，然后给出完成 [wpgen_sound] 归纳证明所需的其他辅助引理。 *)
 
 (* ================================================================= *)
-(** ** Soundness for the Case of Sequences *)
+(** ** 顺序执行情况下的可靠性 *)
 
-(** Consider the soundness theorem [wpgen_sound] and let us specialize it to the
-    particular case where [t] is of the form [trm_seq t1 t2]. The corresponding
-    statement is: *)
+(** 考虑可靠性定理 [wpgen_sound]，将其特化为 [t] 形如 [trm_seq t1 t2] 的情形。
+    对应的陈述为： *)
 
 Parameter wpgen_sound_seq_1 : forall E t1 t2,
   formula_sound (isubst E (trm_seq t1 t2))
                 (wpgen E (trm_seq t1 t2)).
 
-(** Let us ignore [mkstruct] for a minute -- that is, pretend that [wpgen] is
-    defined without [mkstruct]. Under this assumption, [wpgen E (trm_seq t1 t2)]
-    evaluates to [wpgen_seq (wpgen E t1) (wpgen E t2)]. Besides, the expression
-    [isubst E (trm_seq t1 t2)] evaluates to
-    [trm_seq (isubst E t1) (isubst E t2)]. Therefore, the soundness statement to
-    establish can be reformulated as: *)
+(** 让我们暂且忽略 [mkstruct]，也就是说，假装 [wpgen] 的定义中不含 [mkstruct]。
+    在此假定下，[wpgen E (trm_seq t1 t2)] 求值为
+    [wpgen_seq (wpgen E t1) (wpgen E t2)]。此外，表达式
+    [isubst E (trm_seq t1 t2)] 求值为
+    [trm_seq (isubst E t1) (isubst E t2)]。因此，待确立的可靠性陈述可改写为： *)
 
 Parameter wpgen_sound_seq_2 : forall E t1 t2,
   formula_sound (trm_seq (isubst E t1) (isubst E t2))
                 (wpgen_seq (wpgen E t1) (wpgen E t2)).
 
-(** By induction hypothesis, we can assume that [wpgen E t1] is a sound formula
-    for [isubst E t1], and likewise [wpgen E t2] is a sound formula for
-    [isubst E t2]. Thus, what we actually will need to prove as part of the
-    induction is: *)
+(** 由归纳假设，我们可假定 [wpgen E t1] 是对 [isubst E t1] 可靠的公式，同理
+    [wpgen E t2] 是对 [isubst E t2] 可靠的公式。因此，在归纳步骤中实际需要证明的是： *)
 
 Parameter wpgen_sound_seq_3 : forall E t1 t2,
   formula_sound (isubst E t1) (wpgen E t1) ->
@@ -92,43 +80,40 @@ Parameter wpgen_sound_seq_3 : forall E t1 t2,
   formula_sound (trm_seq (isubst E t1) (isubst E t2))
                 (wpgen_seq (wpgen E t1) (wpgen E t2)).
 
-(** In the above statement, let us abstract [isubst E t1] as [t1'] and
-    [wpgen t1] as [F1], and similarly [isubst E t2] as [t2'] and [wpgen t2] as
-    [F2]. The statement reformulates as: *)
+(** 在上述陈述中，将 [isubst E t1] 抽象为 [t1']、[wpgen t1] 抽象为 [F1]，同样将
+    [isubst E t2] 抽象为 [t2']、[wpgen t2] 抽象为 [F2]。该陈述改写为： *)
 
 Lemma wpgen_seq_sound : forall t1' t2' F1 F2,
   formula_sound t1' F1 ->
   formula_sound t2' F2 ->
   formula_sound (trm_seq t1' t2') (wpgen_seq F1 F2).
 
-(** This statement captures the essence of the correctness of the definition of
-    [wpgen_seq]. Now let's prove it. *)
+(** 该陈述刻画了 [wpgen_seq] 定义正确性的本质。现在来证明它。 *)
 
 Proof using.
   introv S1 S2.
-  (* Reveal the soundness statement *)
+  (* 展开可靠性陈述 *)
   unfolds formula_sound.
-  (* Consider a postcondition [Q] *)
+  (* 考虑任意后置条件 [Q] *)
   intros Q.
-  (* Reveal [wpgen_seq F1 F2], which is defined as [F1 (fun v => F2 Q)]. *)
+  (* 展开 [wpgen_seq F1 F2]，其定义为 [F1 (fun v => F2 Q)]。 *)
   unfolds wpgen_seq.
-  (* By transitivity of entailment *)
+  (* 由【蕴含式|Entailment】的【传递性|Transitivity】 *)
   applys himpl_trans.
-  (* Apply the wp-style reasoning rule for sequences:
-     [wp t1 (fun v => wp t2 Q) ==> wp (trm_seq t1 t2) Q]. *)
+  (* 应用顺序执行的 wp 风格推理规则：
+     [wp t1 (fun v => wp t2 Q) ==> wp (trm_seq t1 t2) Q]。 *)
   2:{ applys wp_seq. }
-  (* Exploit the induction hypotheses to conclude *)
+  (* 利用归纳假设完成证明 *)
   { applys himpl_trans.
     { applys S1. }
     { applys wp_conseq. intros v. applys S2. } }
 Qed.
 
 (* ================================================================= *)
-(** ** Soundness for the Other Term Constructs *)
+(** ** 其他项构造的可靠性 *)
 
-(** Similarly, for every other language construct, we state and prove a lemma
-    about [formula_sound]. The reader may skip over the proof details. What is
-    most interesting here is the pattern followed by the statements. *)
+(** 类似地，对其他每一种语言构造，我们都陈述并证明关于 [formula_sound] 的引理。
+    读者可以跳过证明细节，此处最值得关注的是这些陈述所遵循的模式。 *)
 
 Lemma wpgen_val_sound : forall v,
   formula_sound (trm_val v) (wpgen_val v).
@@ -182,8 +167,7 @@ Proof using.
   { applys wp_fix. }
 Qed.
 
-(** Additional lemmas establishing the soundness of a version of [wpgen] that
-    does not recurse inside local function definitions. *)
+(** 以下附加引理确立了不在局部函数定义内部递归的 [wpgen] 版本的可靠性。 *)
 
 Lemma wpgen_fun_val_sound : forall x t,
   formula_sound (trm_fun x t) (wpgen_val (val_fun x t)).
@@ -194,23 +178,20 @@ Lemma wpgen_fix_val_sound : forall f x t,
 Proof using. intros. intros Q. unfolds wpgen_val. applys wp_fix. Qed.
 
 (* ================================================================= *)
-(** ** Soundness of the Predicate Transformer [mkstruct] *)
+(** ** 谓词变换器 [mkstruct] 的可靠性 *)
 
-(** Above, we have ignored the existence of [mkstruct] at the head of
-    formulae produced by [wpgen]. We next show that the insertion of [mkstruct]
-    in formulae preserves their soundness. In other words, if the formula [F] is
-    a valid weakest precondition for [t], then so is [mkstruct F].
+(** 上文忽略了 [wpgen] 所生成公式开头的 [mkstruct]。接下来我们证明，在公式中插入
+    [mkstruct] 保持其可靠性。换言之，若公式 [F] 是 [t] 的合法最弱前置条件，则
+    [mkstruct F] 亦然。
 
     Lemma mkstruct_sound : forall t F,
       formula_sound t F ->
       formula_sound t (mkstruct F).
 
-    In order to prove this result, we first need to show that [mkstruct] is a
-    predicate transformer that does not affect the meaning of any formula of the
-    form [wp t]. Intuitively, [mkstruct] adds support for applying structural
-    rules of Separation Logic; but a formula [wp t] _inherently_ satisfies all
-    the structural rules; hence wrapping [wp t] inside a call to [mkstruct] does
-    not increase (nor decrease) its expressive power. *)
+    为证明此结论，首先需表明 [mkstruct] 这一【谓词变换器|Predicate Transformer】不改变
+    任何形如 [wp t] 的公式的含义。直观上，[mkstruct] 为应用【分离逻辑|Separation Logic】
+    的【结构规则|Structural Rules】提供支持；但公式 [wp t] 【天然】满足所有结构规则，
+    因此将 [wp t] 包裹在 [mkstruct] 调用中既不增强也不削弱其表达能力。 *)
 
 Lemma mkstruct_wp : forall t,
   mkstruct (wp t) = (wp t).
@@ -220,7 +201,7 @@ Proof using.
   { applys mkstruct_erase. }
 Qed.
 
-(** We are now ready to prove the desired result [mkstruct_sound]. *)
+(** 现在我们可以证明目标结论 [mkstruct_sound] 了。 *)
 
 Lemma mkstruct_sound : forall t F,
   formula_sound t F ->
@@ -230,42 +211,38 @@ Proof using.
   rewrite <- mkstruct_wp. applys mkstruct_monotone. applys M.
 Qed.
 
-(** Another, lower-level proof for the same result reveals the definition of
-    [mkstruct] and exploits the consequence-frame rule for [wp]. *)
+(** 同一结论还有另一种更底层的证明方式：展开 [mkstruct] 的定义，并利用 [wp] 的
+    后果-框架规则。 *)
 
 Lemma mkstruct_sound' : forall t F,
   formula_sound t F ->
   formula_sound t (mkstruct F).
 Proof using.
   introv M. unfolds formula_sound.
-  (* Consider a postcondition [Q] *)
+  (* 考虑任意后置条件 [Q] *)
   intros Q.
-  (* Reveal the definition of [mkstruct] *)
+  (* 展开 [mkstruct] 的定义 *)
   unfolds mkstruct.
-  (* Extract the [Q'] quantified in the definition of [mkstruct] *)
+  (* 提取 [mkstruct] 定义中量化的 [Q'] *)
   xsimpl. intros Q'.
-  (* Exploit the assumption on [forall Q, F Q ==> wp t Q] *)
+  (* 利用假设 [forall Q, F Q ==> wp t Q] *)
   xchange (M Q').
-  (* Conclude using the structural rules for [wp]. *)
+  (* 利用 [wp] 的结构规则完成证明。 *)
   applys wp_ramified.
 Qed.
 
-(** Another interesting property of [mkstruct] is its idempotence property, that
-    is, it is such that [mkstruct (mkstruct F) = mkstruct F]. Idempotence
-    asserts that applying the predicate [mkstruct] more than once does not
-    provide more expressiveness than applying it just once.
+(** [mkstruct] 的另一有趣性质是【幂等性|Idempotence】，即
+    [mkstruct (mkstruct F) = mkstruct F]。幂等性断言，多次应用谓词 [mkstruct]
+    并不会比仅应用一次提供更强的表达能力。
 
-    Intuitively, idempotence reflects in particular the fact that two nested
-    applications of the rule of consequence can always be combined into a single
-    application of that rule (due to the transitivity of entailment); and that,
-    similarly, two nested applications of the frame rule can always be combined
-    into a single application of that rule (framing on [H1] then framing on [H2]
-    is equivalent to framing on [H1 \* H2]). *)
+    直观上，幂等性特别反映了以下事实：由于蕴含式具有传递性，两次嵌套应用
+    【后果规则|Rule of Consequence】总可合并为一次应用；类似地，两次嵌套应用
+    【框架规则|Frame Rule】也总可合并为一次应用（先对 [H1] 应用框架规则再对 [H2]
+    应用框架规则，等价于直接对 [H1 \* H2] 应用框架规则）。 *)
 
 (** **** 练习： 3 stars，标准，特别有用 (mkstruct_idempotent)
 
-    Complete the proof of the idempotence of [mkstruct]. Hint: leverage [xpull]
-    and [xsimpl]. *)
+    完成 [mkstruct] 幂等性的证明。提示：善用 [xpull] 和 [xsimpl]。 *)
 
 Lemma mkstruct_idempotent : forall F,
   mkstruct (mkstruct F) = mkstruct F.
@@ -276,45 +253,38 @@ Proof using.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Lemmas Capturing Properties of Iterated Substitutions *)
+(** ** 刻画迭代替换性质的引理 *)
 
-(** In the soundness proof for [wpgen], we need to exploit two basic properties
-    of the iterated substitution function [isubst]. The first property asserts
-    that the substitution for the empty context is the identity. This result is
-    useful to beautify the final statement of the soundness theorem. *)
+(** 在 [wpgen] 的可靠性证明中，我们需要用到【迭代替换|Iterated Substitution】函数
+    [isubst] 的两条基本性质。第一条性质断言，空语境上的替换是恒等变换。该结论有助于
+    美化最终可靠性定理的陈述。 *)
 
 Parameter isubst_nil : forall t,
   isubst nil t = t.
 
-(** The second property asserts that the substitution for a context [(x,v)::E]
-    is the same as the substitution for the context [rem x E] followed with the
-    substitution of [subst x v]. This second property is needed to handle the
-    case of let-bindings. *)
+(** 第二条性质断言，对语境 [(x,v)::E] 进行替换，等价于先对语境 [rem x E] 替换，
+    再执行 [subst x v] 替换。该性质用于处理 let 绑定情形。 *)
 
 Parameter isubst_rem : forall x v E t,
   isubst ((x,v)::E) t = subst x v (isubst (rem x E) t).
 
-(** The proofs for these two lemmas is fairly technical and of limited interest
-    for the course. They can be found in the "optional material" near the end of
-    this chapter. *)
+(** 这两条引理的证明颇具技术性，且对本课程而言意义有限，读者可在本章末尾的
+    「可选内容」中查阅。 *)
 
 (* ================================================================= *)
-(** ** Main Induction for the Soundness Proof of [wpgen] *)
+(** ** [wpgen] 可靠性证明的主归纳 *)
 
-(** At last, we are ready to establish the soundness of [wpgen E t]. As
-    previously announced, the proof is by structural induction on [t]. For each
-    term construct, the proof has two steps:
+(** 至此，我们终于可以确立 [wpgen E t] 的可靠性。如前所述，证明通过对 [t] 实施
+    【结构归纳|Structural Induction】完成。对每种项构造，证明分为两步：
 
-    - first, invoke the lemma [mkstruct_sound] to justify soundness
-      of the leading [mkstruct] produced by [wpgen],
-    - second, invoke the the soundness lemma specific to that term
-      construct, e.g. [wpgen_seq_sound] for sequences. *)
+    - 第一步，调用引理 [mkstruct_sound] 论证 [wpgen] 所生成前导 [mkstruct] 的可靠性；
+    - 第二步，调用该项构造专属的可靠性引理，例如顺序执行对应的 [wpgen_seq_sound]。 *)
 
 Lemma wpgen_sound_induct : forall E t,
   formula_sound (isubst E t) (wpgen E t).
 Proof using.
   intros. gen E. induction t; intros; simpl;
-   applys mkstruct_sound. (* common to all cases *)
+   applys mkstruct_sound. (* 对所有情况通用 *)
   { applys wpgen_val_sound. }
   { rename v into x. unfold wpgen_var. case_eq (lookup x E).
     { intros v EQ. applys wpgen_val_sound. }
@@ -332,11 +302,10 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Statement of Soundness of [wpgen] for Closed Terms *)
+(** ** 闭项上 [wpgen] 可靠性的陈述 *)
 
-(** For a closed term [t], the context [E] is instantiated as [nil], and
-    [isubst nil t] simplifies to [t]. We derive the main soundness statement for
-    [wpgen]. *)
+(** 对于【闭项|Closed Term】 [t]，语境 [E] 实例化为 [nil]，而 [isubst nil t]
+    化简为 [t]。由此可推导出 [wpgen] 的主可靠性陈述。 *)
 
 Lemma wpgen_sound : forall t Q,
   wpgen nil t Q ==> wp t Q.
@@ -344,8 +313,7 @@ Proof using.
   introv M. lets N: (wpgen_sound nil t). rewrite isubst_nil in N. applys* N.
 Qed.
 
-(** The lemma [triple_of_wpgen] triggers the initial evaluation of [wpgen] for a
-    given program [t] that appears in a triple. *)
+(** 引理 [triple_of_wpgen] 对出现在三元组中的给定程序 [t] 触发 [wpgen] 的初始求值。 *)
 
 Lemma triple_of_wpgen : forall t H Q,
   H ==> wpgen nil t Q ->
@@ -354,11 +322,9 @@ Proof using.
   introv M. rewrite <- wp_equiv. xchange M. applys wpgen_sound.
 Qed.
 
-(** The lemma [triple_app_fun_from_wpgen] is at the core of the implementation
-    of the tactic [xwp]. It is a specialized version of triple_of_wpgen]
-    specialized for establishing a triple for a function application. In
-    essence, this lemma is a reformulation of the rule [triple_app_fun], but
-    triggering an evaluation of [wpgen] for the body of the function. *)
+(** 引理 [triple_app_fun_from_wpgen] 是【策略|Tactic】 [xwp] 实现的核心。它是
+    [triple_of_wpgen] 的特化版本，专门用于为函数应用确立三元组。本质上，该引理是对
+    规则 [triple_app_fun] 的重新表述，但会对函数体触发一次 [wpgen] 求值。 *)
 
 Lemma triple_app_fun_from_wpgen : forall v1 v2 x t1 H Q,
   v1 = val_fun x t1 ->
@@ -371,8 +337,7 @@ Proof using.
   rewrite <- wp_equiv. xchange M2. applys wpgen_sound_induct.
 Qed.
 
-(** The lemma [triple_app_fix_from_wpgen] is similar but handles recursive
-    functions. *)
+(** 引理 [triple_app_fix_from_wpgen] 与之类似，但用于处理递归函数。 *)
 
 Lemma triple_app_fix_from_wpgen : forall v1 v2 f x t1 H Q,
   v1 = val_fix f x t1 ->
@@ -387,10 +352,10 @@ Proof using.
 Qed.
 
 (* ################################################################# *)
-(** * Optional Material *)
+(** * 可选内容 *)
 
 (* ================================================================= *)
-(** ** Proofs of Properties of Iterated Substitution *)
+(** ** 迭代替换性质的证明 *)
 
 Module IsubstProp.
 
@@ -398,19 +363,18 @@ Open Scope liblist_scope.
 
 Implicit Types E : ctx.
 
-(** Recall that [isubst E t] denotes the multi-substitution in the term [t] of
-    all bindings form the association list [E]. The soundness proof for [wpgen]
-    and the proof of its corollary [triple_app_fun_from_wpgen] rely on two key
-    properties of iterated substitutions, captured by the lemmas called
-    [isubst_nil] and [isubst_rem], which we state and prove next.
+(** 回顾 [isubst E t] 表示将【关联列表|Association List】 [E] 中的所有绑定对项 [t]
+    执行【多重替换|Multi-Substitution】。对 [wpgen] 的可靠性证明及其推论
+    [triple_app_fun_from_wpgen] 的证明，依赖于迭代替换的两条核心性质，分别由引理
+    [isubst_nil] 和 [isubst_rem] 刻画，下面我们来陈述并证明它们：
 
     isubst nil t = t
 
     subst x v (isubst (rem x E) t) = isubst ((x,v)::E) t
 *)
 
-(** The first lemma is straightforward by induction. The TLC tactic [fequals] is
-    an enhanced variant of Rocq's tactic [f_equal]. *)
+(** 第一条引理通过归纳即可直接证明。TLC 策略 [fequals] 是 Rocq 策略 [f_equal] 的
+    增强变体。 *)
 
 Lemma isubst_nil : forall t,
   isubst nil t = t.
@@ -418,24 +382,21 @@ Proof using.
   intros t. induction t; simpl; fequals.
 Qed.
 
-(** The second lemma is much more involved to prove. We introduce the notion of
-    "two equivalent contexts" [E1] and [E2], and argue that substitution for two
-    equivalent contexts yields the same result. We then introduce the notion of
-    "contexts with disjoint domains", and argue that if [E1] and [E2] are
-    disjoint then [isubst (E1 ++ E2) t = isubst E1 (isubst E2 t)].
+(** 第二条引理的证明要复杂得多。我们先引入「两个等价语境」 [E1] 与 [E2] 的概念，
+    并论证对两个等价语境执行替换会得到相同结果。随后再引入「定义域互不相交的语境」
+    这一概念，论证若 [E1] 与 [E2] 互不相交，则
+    [isubst (E1 ++ E2) t = isubst E1 (isubst E2 t)]。
 
-Before we start, we describe the tactic [case_var], which helps with the
-case_analyses on variable equalities, and we prove an auxiliary lemma that
-describes the result of a lookup on a context from which a binding has been
-removed. It is defined in the file [LibSepVar.v] as:
+    在开始之前，我们先介绍策略 [case_var]，它有助于对变量相等性进行
+    【分类讨论|Case Analysis】；此外我们还会证明一条辅助引理，用于刻画从语境中
+    移除某条绑定后的查找结果。该策略在文件 [LibSepVar.v] 中的定义如下：
 
     Tactic Notation "case_var" :=
       repeat rewrite var_eq_spec in *; repeat case_if.
 
-    The tactic [case_var*] is a shorthand for [case_var] followed with
-    automation (essentially, [eauto]). *)
+    策略 [case_var*] 是 [case_var] 后接自动化（本质上即 [eauto]）的简写。 *)
 
-(** A key auxiliary lemma relates [subst] and [isubst]. *)
+(** 一条核心辅助引理将 [subst] 与 [isubst] 联系起来。 *)
 
 Lemma subst_eq_isubst_one : forall x v t,
   subst x v t = isubst ((x,v)::nil) t.
@@ -452,7 +413,7 @@ Proof using.
   { fequals*. }
 Qed.
 
-(** A lemma about the lookup in a removal. *)
+(** 关于在移除绑定后的语境中查找的引理。 *)
 
 Lemma lookup_rem : forall x y E,
   lookup x (rem y E) = if var_eq x y then None else lookup x E.
@@ -462,7 +423,7 @@ Proof using.
   { simpl. case_var*; simpl; case_var*. }
 Qed.
 
-(** A lemma about the removal over an append. *)
+(** 关于在拼接语境上移除绑定的引理。 *)
 
 Lemma rem_app : forall x E1 E2,
   rem x (E1 ++ E2) = rem x E1 ++ rem x E2.
@@ -471,12 +432,12 @@ Proof using.
   { case_var*. { rew_list. fequals. } }
 Qed.
 
-(** The definition of equivalent contexts. *)
+(** 等价语境的定义。 *)
 
 Definition ctx_equiv E1 E2 :=
   forall x, lookup x E1 = lookup x E2.
 
-(** The fact that removal preserves equivalence. *)
+(** 移除操作保持语境等价性。 *)
 
 Lemma ctx_equiv_rem : forall x E1 E2,
   ctx_equiv E1 E2 ->
@@ -486,7 +447,7 @@ Proof using.
   do 2 rewrite lookup_rem. case_var*.
 Qed.
 
-(** The fact that substitution for equivalent contexts yields equal results. *)
+(** 对等价语境执行替换会得到相等的结果。 *)
 
 Lemma isubst_ctx_equiv : forall t E1 E2,
   ctx_equiv E1 E2 ->
@@ -497,12 +458,12 @@ Proof using.
   { rewrite EQ. auto. }
 Qed.
 
-(** The definition of disjoint contexts. *)
+(** 互不相交语境的定义。 *)
 
 Definition ctx_disjoint E1 E2 :=
   forall x v1 v2, lookup x E1 = Some v1 -> lookup x E2 = Some v2 -> False.
 
-(** Removal preserves disjointness. *)
+(** 移除操作保持不相交性。 *)
 
 Lemma ctx_disjoint_rem : forall x E1 E2,
   ctx_disjoint E1 E2 ->
@@ -512,9 +473,8 @@ Proof using.
   case_var. applys* D K1 K2.
 Qed.
 
-(** Lookup in the concatenation of two disjoint contexts [E1] and [E2] is
-    equivalent to a lookup in [E1] if it succeeds, or a lookup in [E2]
-    otherwise. *)
+(** 在两个互不相交语境 [E1] 与 [E2] 的拼接中查找，若在 [E1] 中查找成功则等价于
+    在 [E1] 中查找，否则等价于在 [E2] 中查找。 *)
 
 Lemma lookup_app : forall x E1 E2,
   lookup x (E1 ++ E2) = match lookup x E1 with
@@ -527,8 +487,7 @@ Proof using.
   { case_var*. }
 Qed.
 
-(** The key induction shows that [isubst] distributes over context
-    concatenation. *)
+(** 核心归纳表明 [isubst] 对语境拼接具有分配律。 *)
 
 Lemma isubst_app : forall t E1 E2,
   isubst (E1 ++ E2) t = isubst E2 (isubst E1 t).
@@ -548,8 +507,7 @@ Proof using.
   { fequals*. }
 Qed.
 
-(** The next lemma asserts that the concatenation order is irrelevant in a
-    substitution if the contexts have disjoint domains. *)
+(** 下一条引理断言，若语境的定义域互不相交，则替换中语境的拼接顺序无关紧要。 *)
 
 Lemma isubst_app_swap : forall t E1 E2,
   ctx_disjoint E1 E2 ->
@@ -558,7 +516,7 @@ Proof using.
   introv D. applys isubst_ctx_equiv. applys* ctx_disjoint_equiv_app.
 Qed.
 
-(** At last, we derive the desired property of [isubst]. *)
+(** 最后，我们推导出 [isubst] 的目标性质。 *)
 
 Lemma isubst_rem : forall x v E t,
   isubst ((x, v)::E) t = subst x v (isubst (rem x E) t).
@@ -571,8 +529,7 @@ Proof using.
     { subst. rewrite lookup_rem in K1. case_var*. } }
 Qed.
 
-(** We also prove the variant lemma which is useful for handling recursive
-    functions in the soundness proof for [wpgen]. *)
+(** 我们还证明一条变体引理，用于在 [wpgen] 的可靠性证明中处理递归函数。 *)
 
 Lemma isubst_rem_2 : forall f x vf vx E t,
     isubst ((f,vf)::(x,vx)::E) t
@@ -588,4 +545,4 @@ Qed.
 
 End IsubstProp.
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

@@ -1,34 +1,32 @@
-(** * LibSepMinimal: Appendix - Minimalistic Soundness Proof *)
+(** * LibSepMinimal: 附录：极简可靠性证明 *)
 
-(** This file contains a stand-alone, minimalistic formalization of the
-    soundness of Separation Logic reasoning rules with respect to an
-    omni-big-step semantics. For a development grounded with respect to a
-    small-step semantics, see the two approaches described in chapter
-    [Triples]. *)
+(** 本文件包含一份独立的极简形式化，用于证明【分离逻辑|Separation Logic】推理规则相对于
+    【全大步语义|Omni-Big-Step Semantics】的可靠性。若要了解基于小步语义的构建方式，
+    请参阅 [Triples] 章中介绍的两种方法。 *)
 
 (* ################################################################# *)
-(** * Source Language *)
+(** * 源语言 *)
 
 (* ================================================================= *)
-(** ** Syntax *)
+(** ** 语法 *)
 
 Set Implicit Arguments.
 From SLF Require Export LibString LibCore.
 From SLF Require Export LibSepTLCbuffer LibSepFmap.
 Module Fmap := LibSepFmap.
 
-(** Variables are defined as strings, [var_eq] denotes boolean comparison. *)
+(** 变量定义为字符串，[var_eq] 表示布尔比较。 *)
 
 Definition var : Type := string.
 
 Definition var_eq := String.string_dec.
 
-(** Locations are defined as natural numbers. *)
+(** 【位置|Location】定义为自然数。 *)
 
 Definition loc : Type := nat.
 
-(** Primitive operations include memory operations, as well as addition and
-    division to illustrate a total and a partial arithmetic operations. *)
+(** 【原始操作|Primitive Operations】包括内存操作，以及加法和除法，
+    用于分别演示全算术操作与偏算术操作。 *)
 
 Inductive prim : Type :=
   | val_ref : prim
@@ -39,8 +37,7 @@ Inductive prim : Type :=
   | val_div : prim
   | val_rand : prim.
 
-(** The grammar of closed values (assumed to contain no free variables)
-    includes values of ground types, primitive operations, and closures. *)
+(** 闭合值（假定不含自由变量）的文法包括基础类型的值、原始操作以及闭包。 *)
 
 Inductive val : Type :=
   | val_unit : val
@@ -50,8 +47,7 @@ Inductive val : Type :=
   | val_prim : prim -> val
   | val_fix : var -> var -> trm -> val
 
-(** The grammar of terms includes closed values, variables, functions,
-    applications, let-binding and conditional. *)
+(** 项的文法包括闭合值、变量、函数、应用、let 绑定以及条件表达式。 *)
 
 with trm : Type :=
   | trm_val : val -> trm
@@ -61,8 +57,7 @@ with trm : Type :=
   | trm_let : var -> trm -> trm -> trm
   | trm_if : trm -> trm -> trm -> trm.
 
-(** Coercions are used to improve conciseness in the statment of evaluation
-    rules. *)
+(** 使用【强制转换|Coercion】以使求值规则的表述更加简洁。 *)
 
 Coercion val_bool : bool >-> val.
 Coercion val_int : Z >-> val.
@@ -72,18 +67,17 @@ Coercion trm_val : val >-> trm.
 Coercion trm_var : var >-> trm.
 Coercion trm_app : trm >-> Funclass.
 
-(** The type of values is inhabited (useful for finite map operations). *)
+(** 值类型是非空的（这对有限映射操作很有用）。 *)
 
 Global Instance Inhab_val : Inhab val.
 Proof. apply (Inhab_of_val val_unit). Qed.
 
-(** A heap, a.k.a. heap, consists of a finite map from location to values.
-    Finite maps are formalized in the file [LibSepFmap.v]. (We purposely do not
-    use TLC's finite map library to avoid complications with typeclasses.) *)
+(** 【堆|Heap】由从位置到值的有限映射构成。有限映射在文件 [LibSepFmap.v] 中形式化。
+    （我们特意不使用 TLC 的有限映射库，以避免类型类带来的复杂性。） *)
 
 Definition heap : Type := fmap loc val.
 
-(** Implicit types associate meta-variable with types. *)
+(** 隐式类型将元变量与类型关联起来。 *)
 
 Implicit Types f : var.
 Implicit Types b : bool.
@@ -94,9 +88,9 @@ Implicit Types t : trm.
 Implicit Types s h : heap.
 
 (* ================================================================= *)
-(** ** Semantics *)
+(** ** 语义 *)
 
-(** The standard capture-avoiding substitution is written [subst y w t]. *)
+(** 标准的【捕获避免|Capture Avoiding】替换写作 [subst y w t]。 *)
 
 Fixpoint subst (y:var) (w:val) (t:trm) : trm :=
   let aux t := subst y w t in
@@ -111,7 +105,7 @@ Fixpoint subst (y:var) (w:val) (t:trm) : trm :=
   end.
 
 (* ================================================================= *)
-(** ** Definition of Omni-Big-Step Semantics *)
+(** ** 全大步语义的定义 *)
 
 Implicit Types Q : val->heap->Prop.
 
@@ -162,21 +156,18 @@ Inductive eval : heap -> trm -> (val->heap->Prop) -> Prop :=
       eval s (val_free (val_loc p)) Q.
 
 (* ================================================================= *)
-(** ** Automation for Heap Equality and Heap Disjointness *)
+(** ** 堆相等性与堆不相交性的自动化 *)
 
-(** For goals asserting equalities between heaps, i.e., of the form [h1 = h2],
-    we set up automation so that it performs some tidying: substitution,
-    removal of empty heaps, normalization with respect to associativity. *)
+(** 对于断言堆之间相等的目标，即形如 [h1 = h2] 的目标，我们设置了自动化以执行整理工作：
+    替换、移除空堆，以及按结合律进行正规化。 *)
 
 #[global] Hint Rewrite union_assoc union_empty_l union_empty_r : fmap.
 #[global] Hint Extern 1 (_ = _ :> heap) => subst; autorewrite with fmap.
 
-(** For goals asserting disjointness between heaps, i.e., of the form
-    [Fmap.disjoint h1 h2], we set up automation to perform simplifications:
-    substitution, exploit distributivity of the disjointness predicate over
-    unions of heaps, and exploit disjointness with empty heaps. The tactic
-    [jauto_set] used here comes from the TLC library; essentially, it destructs
-    conjunctions and existentials. *)
+(** 对于断言堆之间不相交的目标，即形如 [Fmap.disjoint h1 h2] 的目标，
+    我们设置了自动化以执行化简：替换、利用不相交谓词对堆并集的分配律，
+    以及利用与空堆的不相交性。这里使用的策略 [jauto_set] 来自 TLC 库，
+    其本质是解构合取与存在量词。 *)
 
 #[global] Hint Resolve Fmap.disjoint_empty_l Fmap.disjoint_empty_r.
 #[global] Hint Rewrite disjoint_union_eq_l disjoint_union_eq_r : disjoint.
@@ -184,14 +175,13 @@ Inductive eval : heap -> trm -> (val->heap->Prop) -> Prop :=
   subst; autorewrite with rew_disjoint in *; jauto_set.
 
 (* ################################################################# *)
-(** * Heap Predicates and Entailment *)
+(** * 堆谓词与蕴含式 *)
 
 (* ================================================================= *)
-(** ** Extensionality Axioms *)
+(** ** 外延性公理 *)
 
-(** Extensionality axioms are essential to assert equalities between heap
-    predicates of type [hprop], and between postconditions, of type
-    [val->hprop]. *)
+(** 外延性公理对于断言类型为 [hprop] 的【堆谓词|Heap Predicate】之间，以及类型为
+    [val->hprop] 的【后置条件|Postcondition】之间的相等性至关重要。 *)
 
 Axiom functional_extensionality : forall A B (f g:A->B),
   (forall x, f x = g x) ->
@@ -202,26 +192,26 @@ Axiom propositional_extensionality : forall (P Q:Prop),
   P = Q.
 
 (* ================================================================= *)
-(** ** Core Heap Predicates *)
+(** ** 核心堆谓词 *)
 
-(** The type of heap predicates is named [hprop]. *)
+(** 堆谓词的类型名为 [hprop]。 *)
 
 Definition hprop := heap -> Prop.
 
-(** We bind a few more meta-variables. *)
+(** 我们再绑定几个元变量。 *)
 
 Implicit Types P : Prop.
 Implicit Types H : hprop.
 
-(** Core heap predicates, and their associated notations:
+(** 核心堆谓词及其相关记法：
 
-    - [\[]] denotes the empty heap predicate
-    - [\[P]] denotes a pure fact
-    - [p ~~> v] denotes a singleton heap
-    - [H1 \* H2] denotes the separating conjunction
-    - [Q1 \*+ H2] denotes the separating conjunction extending a postcondition
-    - [\exists x, H] denotes an existential
-    - [\forall x, H] denotes a universal. *)
+    - [\[]] 表示空堆谓词
+    - [\[P]] 表示纯事实
+    - [p ~~> v] 表示单元素堆
+    - [H1 \* H2] 表示【分离合取|Separating Conjunction】
+    - [Q1 \*+ H2] 表示扩展后置条件的分离合取
+    - [\exists x, H] 表示存在量化
+    - [\forall x, H] 表示全称量化。 *)
 
 Definition hempty : hprop :=
   fun h => (h = Fmap.empty).
@@ -241,7 +231,7 @@ Definition hexists A (J:A->hprop) : hprop :=
 Definition hforall (A : Type) (J : A -> hprop) : hprop :=
   fun h => forall x, J x h.
 
-Definition hpure (P:Prop) : hprop := (* encoded as [\exists (p:P), \[]] *)
+Definition hpure (P:Prop) : hprop := (* 编码为 [\exists (p:P), \[]] *)
   hexists (fun (p:P) => hempty).
 
 Declare Scope hprop_scope.
@@ -271,26 +261,26 @@ Notation "'\forall' x1 .. xn , H" :=
    format "'[' '\forall' '/ '  x1  ..  xn , '/ '  H ']'") : hprop_scope.
 
 (* ================================================================= *)
-(** ** Entailment *)
+(** ** 蕴含式 *)
 
 Declare Scope hprop_scope.
 Open Scope hprop_scope.
 
-(** Entailment for heap predicates, written [H1 ==> H2]. *)
+(** 堆谓词的【蕴含式|Entailment】，写作 [H1 ==> H2]。 *)
 
 Definition himpl (H1 H2:hprop) : Prop :=
   forall h, H1 h -> H2 h.
 
 Notation "H1 ==> H2" := (himpl H1 H2) (at level 55) : hprop_scope.
 
-(** Entailment between postconditions, written [Q1 ===> Q2] *)
+(** 后置条件之间的蕴含式，写作 [Q1 ===> Q2]。 *)
 
 Definition qimpl A (Q1 Q2:A->hprop) : Prop :=
   forall (v:A), Q1 v ==> Q2 v.
 
 Notation "Q1 ===> Q2" := (qimpl Q1 Q2) (at level 55) : hprop_scope.
 
-(** Entailment defines an order on heap predicates *)
+(** 蕴含式在堆谓词上定义了一个序关系。 *)
 
 Lemma himpl_refl : forall H,
   H ==> H.
@@ -315,7 +305,7 @@ Proof. intros Q v. applys himpl_refl. Qed.
 #[global] Hint Resolve himpl_refl qimpl_refl.
 
 (* ================================================================= *)
-(** ** Properties of [hstar] *)
+(** ** [hstar] 的性质 *)
 
 Lemma hstar_intro : forall H1 H2 h1 h2,
   H1 h1 ->
@@ -371,7 +361,7 @@ Lemma himpl_frame_l : forall H2 H1 H1',
   (H1 \* H2) ==> (H1' \* H2).
 Proof. introv W (h1&h2&?). exists* h1 h2. Qed.
 
-(** Additional, symmetric results, useful for tactics *)
+(** 附加的对称结论，对策略很有用。 *)
 
 Lemma hstar_hempty_r : forall H,
   H \* \[] = H.
@@ -387,7 +377,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Properties of [hpure] *)
+(** ** [hpure] 的性质 *)
 
 Lemma hstar_hpure_l : forall P H h,
   (\[P] \* H) h = (P /\ H h).
@@ -409,7 +399,7 @@ Lemma himpl_hstar_hpure_l : forall P H H',
 Proof. introv W Hh. rewrite hstar_hpure_l in Hh. applys* W. Qed.
 
 (* ================================================================= *)
-(** ** Properties of [hexists] *)
+(** ** [hexists] 的性质 *)
 
 Lemma himpl_hexists_l : forall A H (J:A->hprop),
   (forall x, J x ==> H) ->
@@ -429,7 +419,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Properties of [hforall] *)
+(** ** [hforall] 的性质 *)
 
 Lemma himpl_hforall_r : forall A (J:A->hprop) H,
   (forall x, H ==> J x) ->
@@ -449,7 +439,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Properties of [hsingle] *)
+(** ** [hsingle] 的性质 *)
 
 Lemma hstar_hsingle_same_loc : forall p v1 v2,
   (p ~~> v1) \* (p ~~> v2) ==> \[False].
@@ -459,9 +449,9 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Basic Tactics for Simplifying Entailments *)
+(** ** 用于化简蕴含式的基本策略 *)
 
-(** [xsimpl] performs immediate simplifications on entailment relations. *)
+(** [xsimpl] 对蕴含关系执行直接化简。 *)
 
 #[global] Hint Rewrite hstar_assoc hstar_hempty_l hstar_hempty_r : hstar.
 
@@ -478,7 +468,7 @@ Tactic Notation "xsimpl" :=
 
 Tactic Notation "xsimpl" "*" := xsimpl; auto_star.
 
-(** [xchange] helps rewriting in entailments. *)
+(** [xchange] 辅助在蕴含式中进行改写。 *)
 
 Lemma xchange_lemma : forall H1 H1',
   H1 ==> H1' -> forall H H' H2,
@@ -495,16 +485,16 @@ Tactic Notation "xchange" constr(M) :=
     eapply xchange_lemma; [ eapply K | xsimpl | ]).
 
 (* ################################################################# *)
-(** * Separation Logic *)
+(** * 分离逻辑 *)
 
 (* ================================================================= *)
-(** ** Definition of Separation Logic triples *)
+(** ** 分离逻辑三元组的定义 *)
 
 Definition triple (t:trm) (H:hprop) (Q:val->hprop) : Prop :=
   forall s, H s -> eval s t Q.
 
 (* ================================================================= *)
-(** ** Key Properties of Omni-Big-Step Semantics *)
+(** ** 全大步语义的关键性质 *)
 
 Lemma eval_conseq : forall s t Q1 Q2,
   eval s t Q1 ->
@@ -542,7 +532,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Structural Rules *)
+(** ** 结构规则 *)
 
 Lemma triple_conseq : forall t H' Q' H Q,
   triple t H' Q' ->
@@ -574,7 +564,7 @@ Proof using.
 Qed.
 
 (* ================================================================= *)
-(** ** Reasoning Rules for Terms *)
+(** ** 项的推理规则 *)
 
 Lemma triple_val : forall v H Q,
   H ==> Q v ->
@@ -604,7 +594,7 @@ Lemma triple_let : forall x t1 t2 Q1 H Q,
 Proof using. introv M1 M2 Hs. applys* eval_let. Qed.
 
 (* ================================================================= *)
-(** ** Specification of Primitive Operations *)
+(** ** 原始操作的规约 *)
 
 Lemma triple_add : forall n1 n2,
   triple (val_add n1 n2)
@@ -674,11 +664,11 @@ Proof using.
 Qed.
 
 (* ################################################################# *)
-(** * Bonus: Example Proof *)
+(** * 附加内容：证明示例 *)
 
-(** See chapter [Rules] for comments on this proof.
+(** 有关此证明的说明，请参阅 [Rules] 章。
 
-OCaml:
+OCaml：
 
    let incr p =
       let n = !p in
@@ -686,7 +676,7 @@ OCaml:
       p := m
 *)
 
-(** Definition of the function [incr], using low-level syntax. *)
+(** 使用底层语法定义函数 [incr]。 *)
 
 Open Scope string_scope.
 
@@ -697,14 +687,14 @@ Definition incr : val :=
                              (trm_var "n")) (val_int 1)) (
     trm_app (trm_app val_set (trm_var "p")) (trm_var "m")))).
 
-(** Specification of the function [incr]. *)
+(** 函数 [incr] 的规约。 *)
 
 Lemma triple_incr : forall (p:loc) (n:int),
   triple (trm_app incr p)
     (p ~~> n)
     (fun _ => p ~~> (n+1)).
 
-(** Verification of [incr], applying the reasoning rules by hand. *)
+(** 手动应用推理规则验证 [incr]。 *)
 
 Proof using.
   intros. applys triple_app_fix. { reflexivity. } simpl.
@@ -718,4 +708,4 @@ Proof using.
   { apply triple_set. }
 Qed.
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

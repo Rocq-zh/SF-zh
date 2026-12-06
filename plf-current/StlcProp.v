@@ -968,4 +968,4 @@ Proof with eauto. (* 在这里填写 *) Admitted.
 
 End STLCArith.
 
-(* 2026-12-06 05:44 *)
+(* 2026-12-06 15:05 *)

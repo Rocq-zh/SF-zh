@@ -1,4 +1,4 @@
-(** * Rules: Reasoning Rules for Term Constructs *)
+(** * Rules: 项构造的推理规则 *)
 
 Set Implicit Arguments.
 
@@ -13,42 +13,35 @@ Implicit Types H : hprop.
 Implicit Types Q : val->hprop.
 
 (* ################################################################# *)
-(** * First Pass *)
+(** * 第一遍 *)
 
-(** This chapter establishes the remaining reasoning rules of Separation Logic:
-    rules for reasoning about each language construct, and rules for reasoning
-    about primitive operations. All these reasoning rules are expressed using
-    the predicate [triple], and are proved with respect to the formal semantics
-    captured by the predicate [eval] introduced in the previous chapter
-    ([Triples]). Throughout the chapter, one needs to have in mind the
-    definition of [triple]:
+(** 本章确立【分离逻辑|Separation Logic】中剩余的推理规则：针对各类语言构造的推理规则，
+    以及针对【原始操作|Primitive Operations】的推理规则。所有这些推理规则均使用谓词
+    [triple] 表达，并基于上一章（[Triples]）中由谓词 [eval] 刻画的形式化语义
+    加以证明。在阅读本章的过程中，请时刻牢记 [triple] 的定义：
 
     Definition triple (t:trm) (H:hprop) (Q:val->hprop) : Prop :=
       forall s, H s -> eval s t Q.
 
-    After establishing the reasoning rules, we present an example proof of a
-    concrete program, using directly these reasoning rules, as opposed to using
-    high-level "x-tactics" as in the first two chapters. This example proof
-    reveals the proof patterns employed by the x-tactics. It also motivates the
-    introduction of the x-tactics to avoid the tedious, repetitive proof
-    patterns. *)
+    确立推理规则之后，我们将展示一个具体程序的证明示例。与前两章使用高层的「x-策略」
+    不同，本示例直接使用这些推理规则进行证明。该示例揭示了 x-策略背后所采用的证明模式，
+    同时也说明了为何需要引入 x-策略来避免繁琐、重复的证明模式。 *)
 
 (* ================================================================= *)
-(** ** Rules for Term Constructors *)
+(** ** 项构造子的推理规则 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Sequences *)
+(** *** 序列 *)
 
-(** The Separation Logic reasoning rule for a sequence [t1;t2] is essentially
-    the same as that from Hoare logic. In the rule shown below, the underscore
-    symbol indicates that the output value produced by [t1] is irrelevant to the
-    semantics, as captured by the rule [eval_seq].
+(** 分离逻辑中关于序列 [t1;t2] 的推理规则与【霍尔逻辑|Hoare Logic】中的基本相同。
+    在下面展示的规则中，下划线符号表明 [t1] 产生的输出值与语义无关，正如规则
+    [eval_seq] 所刻画的那样。
 
       {H} t1 {fun _ => H1}     {H1} t2 {Q}
       ------------------------------------
               {H} (t1;t2) {Q}
 
-    The Rocq statement corresponding to the above rule is: *)
+    上述规则对应的 Rocq 陈述如下： *)
 
 Lemma triple_seq : forall t1 t2 H Q H1,
   triple t1 H (fun _ => H1) ->
@@ -57,34 +50,31 @@ Lemma triple_seq : forall t1 t2 H Q H1,
 
 (** **** 练习： 2 stars，标准，特别有用 (triple_seq)
 
-    Prove [triple_seq] by unfolding [triple] and using [eval_seq]. *)
+    通过展开 [triple] 并使用 [eval_seq] 来证明 [triple_seq]。 *)
 
 Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Let-Bindings *)
+(** *** Let-绑定 *)
 
-(** Next, we present the reasoning rule for let-bindings. Here again, there is
-    nothing specific to Separation Logic: the rule is exactly the same as in
-    Hoare Logic. The rule for a [let]-binding [let x = t1 in t2] could be
-    stated, informally, in the form:
+(** 接下来，我们介绍 let-绑定的推理规则。这里同样没有分离逻辑特有的内容：
+    该规则与霍尔逻辑中的完全一致。关于 [let]-绑定 [let x = t1 in t2] 的规则，
+    非形式化地可以表述如下：
 
       {H} t1 {Q1}     (forall x, {Q1 x} t2 {Q})
       -----------------------------------------
             {H} (let x = t1 in t2) {Q}
 
-   However, this presentation confuses the [x] that denotes a program variable
-   in [let x = t1 in t2], and the [x] that denotes a universally quantified Rocq
-   value. The correct statement involves a substitution from the variable [x] to
-   a value quantified as [forall (v:val)].
+   然而，这种表述混淆了 [let x = t1 in t2] 中表示程序变量的 [x] 与表示全称量化
+   Rocq 值的 [x]。正确的陈述涉及将变量 [x] 替换为由 [forall (v:val)] 量化的值。
 
       {H} t1 {Q1}     (forall v, {Q1 v} (subst x v t2) {Q})
       -----------------------------------------------------
                 {H} (let x = t1 in t2) {Q}
 
-   The corresponding Rocq statement is thus. *)
+   因此，对应的 Rocq 陈述如下。 *)
 
 Lemma triple_let : forall x t1 t2 Q1 H Q,
   triple t1 H Q1 ->
@@ -92,30 +82,27 @@ Lemma triple_let : forall x t1 t2 Q1 H Q,
   triple (trm_let x t1 t2) H Q.
 Proof using. introv M1 M2 Hs. applys* eval_let. Qed.
 
-(** When we carry out proofs in practice, the application of the rule
-    [triple_let] produces a second sub-goal of the form, e.g.:
-    [forall v1, triple (subst "a" v1 rest_of_the_program) (post1 v1) post2],
-    where "a" denotes the name of the program variable that was bound by the
-    let-binding in the original source code. At this point, the user would
-    typically type [intros a], to introduce the Rocq variable [v1] under the same
-    name that it had in the source code. This operations produces:
-    [triple (subst "a" a rest_of_the_program) (post1 a) post2]. At that point,
-    the user may call [simpl] to effectively replace all occurences of the
-    program variable ["a"] with the Rocq variable [a] of type [val]. Doing so
-    produces: [triple rest_of_the_program_updated (post1 a) post2], where
-    [rest_of_the_program_updated] refers to the Rocq variable [a]. This process
-    will be illustrated in the proof of [triple_incr] further on. *)
+(** 在实际进行证明时，应用规则 [triple_let] 会产生形如
+    [forall v1, triple (subst "a" v1 rest_of_the_program) (post1 v1) post2]
+    的第二个子目标，其中 "a" 表示原始源代码中由 let-绑定所绑定的程序变量名。
+    此时，用户通常会输入 [intros a]，以源代码中相同的名称引入 Rocq 变量 [v1]。
+    该操作会产生 [triple (subst "a" a rest_of_the_program) (post1 a) post2]。
+    接着，用户可以调用 [simpl]，将所有出现的程序变量 ["a"] 实际替换为类型为 [val]
+    的 Rocq 变量 [a]。这样便得到
+    [triple rest_of_the_program_updated (post1 a) post2]，其中
+    [rest_of_the_program_updated] 引用了 Rocq 变量 [a]。后文 [triple_incr]
+    的证明将具体展示这一过程。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Conditionals *)
+(** *** 条件语句 *)
 
-(** The rule for a conditional is, again, exactly like in Hoare logic.
+(** 条件语句的规则同样与霍尔逻辑中的完全相同。
 
       b = true -> {H} t1 {Q}     b = false -> {H} t2 {Q}
       --------------------------------------------------
                {H} (if b then t1 in t2) {Q}
 
-  The corresponding Rocq statement is: *)
+  对应的 Rocq 陈述为： *)
 
 Lemma triple_if_case : forall b t1 t2 H Q,
   (b = true -> triple t1 H Q) ->
@@ -124,15 +111,15 @@ Lemma triple_if_case : forall b t1 t2 H Q,
 
 (** **** 练习： 2 stars，标准，特别有用 (triple_if_case)
 
-    Prove [triple_if_case] by unfolding [triple] and using [eval_if]. Hint: use
-    the tactic [case_if] to perform a case analysis. *)
+    通过展开 [triple] 并使用 [eval_if] 来证明 [triple_if_case]。提示：使用策略
+    [case_if] 进行分类讨论。 *)
 
 Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** The two premises of the rule for if-statements may be factorized into a
-    single one using Rocq's conditional construct, as in [eval_if]. *)
+(** 正如在 [eval_if] 中那样，可以使用 Rocq 的条件构造将 if-语句规则的两个前提
+    合并为一个。 *)
 
 Lemma triple_if : forall (b:bool) t1 t2 H Q,
   triple (if b then t1 else t2) H Q ->
@@ -140,38 +127,34 @@ Lemma triple_if : forall (b:bool) t1 t2 H Q,
 Proof using. introv M Hs. applys* eval_if. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Values *)
+(** *** 值 *)
 
-(** The triple specifying the behavior of a value [v] can be written as a triple
-    with an empty precondition and a postcondition asserting that the result
-    value [r] is equal to [v], in the empty heap. Formally:
+(** 规约值 [v] 行为的三元组可以写成一个空前置条件的三元组，其后置条件断言在空堆中
+    结果值 [r] 等于 [v]。形式化地表述如下：
 
      ----------------------------
       {\[]} v {fun r => \[r = v]}
 
-    In practice, however, it is more convenient to work with a judgment whose
-    conclusion has the form [{H} v {Q}], for an arbitrary precondition [H] and
-    postcondition [Q].
+    但在实践中，使用结论形如 [{H} v {Q}]（针对任意前置条件 [H] 与后置条件 [Q]）的
+    判断会更为方便。
 
       H ==> Q v
       ---------
       {H} v {Q}
 
-    The Rocq statement of the rule for values is thus as follows. *)
+    因此，关于值的规则其 Rocq 陈述如下。 *)
 
 Lemma triple_val : forall v H Q,
   H ==> Q v ->
   triple (trm_val v) H Q.
 Proof using. introv M Hs. applys* eval_val. Qed.
 
-(** It may not be obvious at first sight why [triple_val] is equivalent to the
-    "minimalistic" rule [{\[]} v {fun r => \[r = v]}]. Let us prove the
-    equivalence. *)
+(** 乍看之下，[triple_val] 为何等价于「极简」规则 [{\[]} v {fun r => \[r = v]}]
+    可能并不明显。让我们来证明这一等价性。 *)
 
 (** **** 练习： 1 star，标准，特别有用 (triple_val_minimal)
 
-    Prove that the first rule for values is derivable from [triple_val]. Hint:
-    use the tactic [xsimpl] to conclude the proof. *)
+    证明值的第一条规则可由 [triple_val] 导出。提示：使用策略 [xsimpl] 完成证明。 *)
 
 Lemma triple_val_minimal : forall v,
   triple (trm_val v) \[] (fun r => \[r = v]).
@@ -181,10 +164,9 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 2 stars，标准，特别有用 (triple_val')
 
-    More interestingly, prove that [triple_val] is derivable from
-    [triple_val_minimal]. Concretely, your goal is to prove [triple_val']
-    without unfolding the definition of [triple]. Use [triple_conseq_frame],
-    [triple_val_minimal], and [xsimpl]. *)
+    更有意思的是，证明 [triple_val] 可由 [triple_val_minimal] 导出。具体而言，
+    你的目标是在不展开 [triple] 定义的前提下证明 [triple_val']。请使用
+    [triple_conseq_frame]、[triple_val_minimal] 和 [xsimpl]。 *)
 
 Lemma triple_val' : forall v H Q,
   H ==> Q v ->
@@ -195,9 +177,8 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 4 stars，高级，特别有用 (triple_let_val)
 
-    Consider a term of the form [let x = v1 in t2], that is, where the argument
-    of the let-binding is already a value. State and prove a reasoning rule of
-    the form:
+    考虑形如 [let x = v1 in t2] 的项，即 let-绑定的实参已经是一个值。请陈述并证明
+    一条形如下式的推理规则：
 
       Lemma triple_let_val : forall x v1 t2 H Q,
         ... ->
@@ -209,36 +190,29 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Function Definitions *)
+(** *** 函数定义 *)
 
-(** Recall from the previous chapter the distinction between [val_fun x t1],
-    which denotes a closed value, and [trm_fun x t1], which corresponds to a
-    term that may contain free variables. By the time the evaluation of a
-    program reaches a [trm_fun], all its free variables should have been
-    substituted by values. At this point, the rule [eval_fun] reduces the
-    [trm_fun] into a [val_fun].
+(** 回顾上一章中 [val_fun x t1] 与 [trm_fun x t1] 的区别：前者表示一个闭值，后者则
+    对应一个可能包含自由变量的项。当程序求值到达某个 [trm_fun] 时，其所有自由变量
+    都应已被值替换。此时，规则 [eval_fun] 将 [trm_fun] 归约为 [val_fun]。
 
-    We need a rule in the program logic to mimic this transition from [trm_fun]
-    to [val_fun]. We have two ways to state this rule, similar to the two ways
-    of stating the rule for reasoning about values. The first possibility is to
-    consider a rule with an empty precondition.
+    我们需要在程序逻辑中建立一条规则来模拟从 [trm_fun] 到 [val_fun] 的这一转换。
+    与陈述值推理规则的两种方式类似，我们也有两种方式来陈述该规则。第一种方式是考虑
+    带空前置条件的规则：
 
      ------------------------------------------------------
       {\[]} (trm_fun x t1) {fun r => \[r = val_fun x t1]}
 
-  The second possibility, which leads to a more practical rule, features a
-  conclusion of the form [{H} (trm_fun x t1) {Q}], with [H] and [Q]
-  unconstrained. The resulting rule, [triple_fun] is structured similarly to
-  [triple_val]. *)
+  第二种方式产生的规则更为实用，其结论形如 [{H} (trm_fun x t1) {Q}]，其中 [H] 和
+  [Q] 不受限制。由此得到的规则 [triple_fun] 在结构上与 [triple_val] 相似。 *)
 
 Lemma triple_fun : forall x t1 H Q,
   H ==> Q (val_fun x t1) ->
   triple (trm_fun x t1) H Q.
 Proof using. introv M Hs. applys* eval_fun. Qed.
 
-(** This reasoning rules for functions generalizes to recursive functions. A
-    term describing a recursive function is written [trm_fix f x t1], and the
-    corresponding value is written [val_fix f x t1]. *)
+(** 这条关于函数的推理规则可推广至递归函数。描述递归函数的项写作 [trm_fix f x t1]，
+    对应的值则写作 [val_fix f x t1]。 *)
 
 Lemma triple_fix : forall f x t1 H Q,
   H ==> Q (val_fix f x t1) ->
@@ -246,37 +220,29 @@ Lemma triple_fix : forall f x t1 H Q,
 Proof using. introv M Hs. applys* eval_fix. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Function Calls *)
+(** *** 函数调用 *)
 
-(** Last but not least, we need a reasoning rule to reason about function
-    applications. Consider an application [trm_app v1 v2]. Assume [v1] to be a
-    function, that is, to be of the form [val_fun x t1]. Then, according to the
-    beta-reduction rule, the semantics of [trm_app v1 v2] is the same as that of
-    [subst x v2 t1]. This reasoning rule is thus:
+(** 最后但同样重要的是，我们需要一条用于推理函数应用的规则。考虑应用 [trm_app v1 v2]，
+    假定 [v1] 为函数，即形如 [val_fun x t1]。那么根据 beta 归约规则，
+    [trm_app v1 v2] 的语义与 [subst x v2 t1] 相同。因此，推理规则如下：
 
      v1 = val_fun x t1     {H} (subst x v2 t1) {Q}
      ---------------------------------------------
       {H} (trm_app v1 v2) {Q}
 
-   Observe that this reasoning rule requires [v1] to be a known value. In
-   particular, [v1] cannot be a program variable or an unspecified program
-   value. More precisely:
+   注意，该推理规则要求 [v1] 为已知值。具体而言，[v1] 不能是程序变量或未指定的程序值。
+   更准确地说：
 
-   - If [v1] was a program variable (that is, a [trm_var]) in the original
-     source code, then this program variable should have been substituted by
-     a Rocq value or variable of type [val] by the time we reach this function
-     call. Otherwise, the variable would correspond to a dangling free variable.
-   - If [v1] is a Rocq variable of type [val] but with no assumption of the form
-     [v1 = val_fun x t1], it is probably the case that we already have
-     established a specification lemma for the function [v1] earlier in the
-     reasoning. It this case, the rule above generally cannot be applied.
-     Instead, one should apply the specification lemma for [v1], which
-     is expected to have a conclusion of the form [{..} (trm_app v1 ..) {..}],
-     matching the proof obligation at hand.
+   - 若 [v1] 在原始源代码中是程序变量（即 [trm_var]），则当推理到达该函数调用时，
+     该程序变量应当已被替换为 Rocq 值或类型为 [val] 的变量。否则，该变量将对应一个
+     悬垂自由变量。
+   - 若 [v1] 是类型为 [val] 的 Rocq 变量，但没有形如 [v1 = val_fun x t1] 的假设，
+     那么我们很可能已经在之前的推理中为函数 [v1] 确立了规约引理。此时通常无法应用
+     上述规则，而应当应用 [v1] 的规约引理；该引理的结论应形如
+     [{..} (trm_app v1 ..) {..}]，恰好与当前的证明义务匹配。
 
-   Let's come back to the case where we are interested in establishing a triple
-   for a concrete function, whose code is known. The reasoning rule stated above
-   translates in Rocq as shown below. *)
+   让我们回到关心为具体函数（其代码已知）确立三元组的情形。上述推理规则在 Rocq 中
+   转译如下。 *)
 
 Lemma triple_app_fun : forall x v1 v2 t1 H Q,
   v1 = val_fun x t1 ->
@@ -284,10 +250,8 @@ Lemma triple_app_fun : forall x v1 v2 t1 H Q,
   triple (trm_app v1 v2) H Q.
 Proof using. introv E M Hs. applys* eval_app_fun. Qed.
 
-(** The reasoning rule that corresponds to beta-reduction for a recursive
-    function involves _two_ substitutions: a first substitution for recursive
-    occurrences of the function, followed with a second substitution for the
-    argument provided to the call. *)
+(** 对应递归函数 beta 归约的推理规则涉及【两次】替换：先对函数的递归出现进行替换，
+    再对调用传入的实参进行替换。 *)
 
 Lemma triple_app_fix : forall v1 v2 f x t1 H Q,
   v1 = val_fix f x t1 ->
@@ -295,32 +259,27 @@ Lemma triple_app_fix : forall v1 v2 f x t1 H Q,
   triple (trm_app v1 v2) H Q.
 Proof using. introv E M Hs. applys* eval_app_fix. Qed.
 
-(** This concludes the presentation of the reasoning rules for term constructs.
-    Before we can tackle the verification of actual programs, there remains to
-    present the specifications for the primitive operations. We start with
-    arithmetic operations, then consider heap-manipulating operations. *)
+(** 至此，项构造的推理规则介绍完毕。在着手验证实际程序之前，还需要给出原始操作的规约。
+    我们先介绍算术操作，随后讨论操纵堆的操作。 *)
 
 (* ================================================================= *)
-(** ** Primitive Arithmetic Operations *)
+(** ** 原始算术操作 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Addition *)
+(** *** 加法 *)
 
-(** Consider a term of the form [val_add n1 n2], which is short for
-    [trm_app (trm_app (trm_val val_add) (val_int n1)) (val_int n2)], if we
-    unfold the coercion [val_int].
+(** 考虑形如 [val_add n1 n2] 的项；若展开隐式类型转换 [val_int]，它其实是
+    [trm_app (trm_app (trm_val val_add) (val_int n1)) (val_int n2)] 的简写。
 
-    The addition operation may execute in an empty state. It does not modify the
-    state, and returns the value [val_int (n1+n2)]. Recall the statement of the
-    evaluation rule, in omni-big-step style. *)
+    加法操作可以在空状态中执行。它不修改状态，并返回值 [val_int (n1+n2)]。
+    回顾以【全大步|Omni-Big-Step】风格表述的求值规则。 *)
 
 Parameter eval_add : forall s n1 n2 Q,
   Q (val_int (n1 + n2)) s ->
   eval s (val_add (val_int n1) (val_int n2)) Q.
 
-(** In the specification shown below, the precondition is written [\[]] and the
-    postcondition binds a return value [r] of type [val] specified to be equal
-    to [val_int (n1+n2)]. *)
+(** 在下面的规约中，前置条件写作 [\[]]，后置条件绑定类型为 [val] 的返回值 [r]，
+    并规约其等于 [val_int (n1+n2)]。 *)
 
 Lemma triple_add : forall n1 n2,
   triple (val_add n1 n2)
@@ -331,9 +290,8 @@ Proof using.
   applys hpure_intro. auto.
 Qed.
 
-(** Technically, for a simple function such as addition, we could state a
-    specification in a similar form as [triple_val], with an entailment of the
-    form [H ==> Q v], as shown below. *)
+(** 从技术上讲，对于加法这样的简单函数，我们可以像 [triple_val] 那样，使用形如
+    [H ==> Q v] 的蕴含式来陈述规约，如下所示。 *)
 
 Lemma triple_add' : forall H Q n1 n2,
   H ==> Q (val_int (n1 + n2)) ->
@@ -345,34 +303,23 @@ Proof using.
   { xpull. intros ? ->. auto. }
 Qed.
 
-(** Yet, this pattern does not generalize well to more complex functions with
-    nonempty preconditions. Instead, for specifying functions, we follow by
-    convention the pattern of "minimal footprint specifications", where the
-    precondition of the function covers no more than what the function needs to
-    access. For example:
+(** 然而，这种模式无法很好地推广到具有非空前置条件的复杂函数。因此，在规约函数时，
+    我们按照惯例遵循「【极小足迹规约|Minimal Footprint Specification】」的模式，
+    即函数的前置条件仅覆盖该函数需要访问的内存部分。例如：
 
-    - the [add] operation does not access the memory state, so it should be
-      specified with [\[]] as precondition;
-    - the [get] operation on a reference accesses exactly one cell, so it
-      should be specified using a precondition of the form [p ~~> v];
-    - the [mlist_length] operation traverses one mutable linked list, so it
-      should be specified using a precondition of the form [MList p L].
+    - [add] 操作不访问内存状态，因此其前置条件应规约为 [\[]]；
+    - 对引用的 [get] 操作恰好访问一个内存单元，因此其前置条件应规约为 [p ~~> v]；
+    - [mlist_length] 操作遍历一条可变链表，因此其前置条件应规约为 [MList p L]。
 
-    There are a few situations where the precondition of a function may be an
-    over-approximation, to avoid complications. For example, a function that
-    gives the index of the first occurrence of a value [v] in a mutable list at
-    address [p] would typically be specified with a precondition of the form
-    [MList p L] describing the full linked list, rather than a precondition
-    describing the the smallest prefix of the list that reaches a cell with
-    value [v]. *)
+    在少数情况下，为避免复杂性，函数的前置条件可能是过度近似的。例如，一个返回位置
+    [p] 处可变链表中值 [v] 首次出现索引的函数，其前置条件通常会规约为描述整条链表的
+    [MList p L]，而非仅描述到达含值 [v] 单元的最小前缀。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Division *)
+(** *** 除法 *)
 
-(** The specification of the division operation [val_div n1 n2] is similar, yet
-    with the extra requirement that the argument [n2] must be nonzero. This
-    requirement [n2 <> 0] appears in the evaluation rule as well as in the
-    reasoning rule. *)
+(** 除法操作 [val_div n1 n2] 的规约与之类似，但额外要求实参 [n2] 非零。这一要求
+    [n2 <> 0] 同时出现在求值规则和推理规则中。 *)
 
 Parameter eval_div : forall s n1 n2 Q,
   n2 <> 0 ->
@@ -390,25 +337,24 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Random-Number Generation *)
+(** *** 随机数生成 *)
 
-(** The evaluation of [val_rand n] is particularly interesting because it
-    involves nondeterminism. Assume [n > 0]. The output value may be any [n1] in
-    the range [0 <= n1 < n]. The statement [eval s (val_rand n) Q] should
-    capture the fact that [Q s n1] holds, for any possible output integer [n1].
-    This condition is captured by [forall n1, 0 <= n1 < n -> Q n1 s]. *)
+(** [val_rand n] 的求值尤为有趣，因为它涉及【非确定性|Nondeterminism】。假定 [n > 0]，
+    输出值可以是 [0 <= n1 < n] 范围内的任意整数 [n1]。陈述 [eval s (val_rand n) Q]
+    应当刻画这一事实：对于任意可能的输出整数 [n1]，[Q s n1] 都成立。该条件由
+    [forall n1, 0 <= n1 < n -> Q n1 s] 刻画。 *)
 
 Parameter eval_rand : forall s n Q,
   n > 0 ->
   (forall n1, 0 <= n1 < n -> Q n1 s) ->
   eval s (val_rand (val_int n)) Q.
 
-(** The postcondition of the triple for [val_rand n] asserts that the output
-    value [r] corresponds to an integer [n1] in the range [0 <= n1 < n]. *)
+(** [val_rand n] 的三元组后置条件断言输出值 [r] 对应 [0 <= n1 < n] 范围内的某个
+    整数 [n1]。 *)
 
 (** **** 练习： 2 stars，标准，特别有用 (triple_rand)
 
-    Prove the reasoning rule for calls to the random number generator. *)
+    证明调用随机数生成器的推理规则。 *)
 
 Lemma triple_rand : forall n,
   n > 0 ->
@@ -420,27 +366,21 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Primitive Heap-Manipulating Operations *)
+(** ** 原始堆操纵操作 *)
 
-(** Establishing triples for the operations [ref], [get], [set] and [free]
-    requires reasoning about the definitions of certain primitive heap
-    predicates. This reasoning is carried out using the introduction and
-    elimination lemmas introduced in chapter [Hprop]. For example,
-    [hsingle_intro] proves [(p ~~> v) (Fmap.single p v)]. Also, the lemma
-    [hstar_hpure_l] establishing [(\[P] \* H) h = (P /\ H h)] will be used
-    pervasively. *)
+(** 为 [ref]、[get]、[set] 和 [free] 操作确立三元组需要针对若干原始堆谓词的定义
+    进行推理。此类推理借助 [Hprop] 一章引入的引入引理与消去引理完成。例如，
+    [hsingle_intro] 证明 [(p ~~> v) (Fmap.single p v)]。此外，确立
+    [(\[P] \* H) h = (P /\ H h)] 的引理 [hstar_hpure_l] 也将被广泛使用。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Allocation *)
+(** *** 分配 *)
 
-(** Recall that [val_ref v] allocates a cell with contents [v]. A call to
-    [val_ref v] does not depend on the current contents of the state. The
-    operation extends the state with a fresh singleton cell, at some location
-    [p], assigning it [v] as contents. This fresh cell is described by the heap
-    predicate [p ~~> v]. The evaluation of [val_ref v] produces the value
-    [val_loc p]. Thus, if [r] denotes the result value, we have [r = val_loc p]
-    for some [p]. In the corresponding specification shown below, observe how
-    the location [p] is existentially quantified in the postcondition. *)
+(** 回顾 [val_ref v] 会分配一个内容为 [v] 的内存单元。调用 [val_ref v] 不依赖于
+    状态的当前内容；该操作在某个新位置 [p] 处扩展状态，添加一个新分配的单元并将其内容
+    设为 [v]。这个新单元由堆谓词 [p ~~> v] 描述。[val_ref v] 的求值产生值
+    [val_loc p]。因此，若 [r] 表示结果值，则对某个 [p] 有 [r = val_loc p]。在下面的
+    对应规约中，请注意位置 [p] 如何在后置条件中被存在量化。 *)
 
 Lemma triple_ref : forall v,
   triple (val_ref v)
@@ -453,9 +393,9 @@ Proof using.
   applys hsingle_intro.
 Qed.
 
-(** Using the notation [funloc p => H] as a shorthand for
-    [fun (r:val) => \exists (p:loc), \[r = val_loc p] \* H], the specification
-    for [val_ref] becomes more concise. *)
+(** 将记法 [funloc p => H] 用作
+    [fun (r:val) => \exists (p:loc), \[r = val_loc p] \* H] 的简写，[val_ref]
+    的规约会更加简洁。 *)
 
 Lemma triple_ref' : forall v,
   triple (val_ref v)
@@ -464,17 +404,16 @@ Lemma triple_ref' : forall v,
 Proof using. apply triple_ref. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Deallocation *)
+(** *** 释放 *)
 
-(** Recall that [val_free] denotes the operation for deallocating a cell at a
-    given address. A call of the form [val_free p] executes safely in a state
-    described by [p ~~> v]. The operation leaves an empty state, and asserts
-    that the return value, named [r], is equal to unit. *)
+(** 回顾 [val_free] 表示释放给定地址处内存单元的操作。形如 [val_free p] 的调用在由
+    [p ~~> v] 描述的状态下可以安全执行。该操作留下一个空状态，并断言名为 [r] 的返回值
+    等于单元值。 *)
 
 (** **** 练习： 2 stars，标准，特别有用 (triple_free')
 
-    Prove the reasoning rule for deallocation of a single cell. Hint: use
-    [Fmap.indom_single] and [Fmap.remove_single]. *)
+    证明释放单个内存单元的推理规则。提示：使用 [Fmap.indom_single] 和
+    [Fmap.remove_single]。 *)
 
 Lemma triple_free' : forall p v,
   triple (val_free (val_loc p))
@@ -484,8 +423,8 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** In practice, the information [r = val_unit] is generally useless. Thus, we
-    state [triple_free] with an empty postcondition. *)
+(** 在实践中，信息 [r = val_unit] 通常没有用处。因此，我们用空后置条件来陈述
+    [triple_free]。 *)
 
 Lemma triple_free : forall p v,
   triple (val_free (val_loc p))
@@ -494,15 +433,12 @@ Lemma triple_free : forall p v,
 Proof using. intros. applys triple_conseq triple_free'; xsimpl*. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Read *)
+(** *** 读取 *)
 
-(** Recall that [val_get] denotes the operation for reading a memory cell. A
-    call of the form [val_get v'] executes safely if its argument [v'] is a
-    value of the form [val_loc p] for some location [p], in a state that
-    features a memory cell at location [p], storing some contents [v]. Such a
-    state is described as [p ~~> v]. The read operation returns a value [r] such
-    that [r = v], and the memory state of the operation remains unchanged. The
-    specification of [val_get] is thus expressed as follows. *)
+(** 回顾 [val_get] 表示读取内存单元的操作。形如 [val_get v'] 的调用在如下条件下安全
+    执行：其实参 [v'] 为某个位置 [p] 对应的 [val_loc p]，且状态在位置 [p] 处包含一个
+    存储着内容 [v] 的内存单元。这样的状态记作 [p ~~> v]。读取操作返回满足 [r = v] 的
+    值 [r]，且内存状态保持不变。因此，[val_get] 的规约表述如下。 *)
 
 Lemma triple_get : forall v p,
   triple (val_get p)
@@ -515,18 +451,16 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Write *)
+(** *** 写入 *)
 
-(** Recall that [val_set] denotes the operation for writing a memory cell. A
-    call of the form [val_set v' w] executes safely if [v'] is of the form
-    [val_loc p] for some location [p], in a state [p ~~> v]. The write operation
-    updates this state to [p ~~> w], and returns the unit value, which can be
-    ignored. Hence, [val_set] is specified as follows. *)
+(** 回顾 [val_set] 表示写入内存单元的操作。若 [v'] 形如某个位置 [p] 对应的
+    [val_loc p]，则形如 [val_set v' w] 的调用在状态 [p ~~> v] 中可以安全执行。
+    写入操作将该状态更新为 [p ~~> w]，并返回可以忽略的单元值。因此，[val_set] 的规约
+    如下。 *)
 
 (** **** 练习： 2 stars，标准，特别有用 (triple_set)
 
-    Prove the reasoning rule for a write operation. Hint: use
-    [Fmap.update_single]. *)
+    证明写入操作的推理规则。提示：使用 [Fmap.update_single]。 *)
 
 Lemma triple_set : forall w p v,
   triple (val_set (val_loc p) v)
@@ -537,26 +471,24 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Program Verification using the Reasoning Rules *)
+(** ** 使用推理规则进行程序验证 *)
 
-(** We now have at hand all the necessary rules for carrying out actual
-    verification proofs in Separation Logic. *)
+(** 至此，我们已经掌握了在分离逻辑中进行实际验证证明所需的全部规则。 *)
 
 Module ExamplePrograms.
 Export ProgramSyntax.
 
 (* ----------------------------------------------------------------- *)
-(** *** Proof of [incr] *)
+(** *** [incr] 的证明 *)
 
-(** First, we consider the verification of the increment function, which is
-    written in OCaml syntax as:
+(** 首先，我们考虑自增函数的验证。该函数在 OCaml 语法中写作：
 
 OCaml:
 
    let incr p =
       p := !p + 1
 
-    and in "A-normal form" as:
+    在「【A-正规形式|A-Normal Form】」中写作：
 
 OCaml:
 
@@ -565,8 +497,7 @@ OCaml:
       let m = n+1 in
       p := m
 
-    Using the construct from our embedded programming language, the definition
-    of [incr] is formalized as shown below. *)
+    使用我们嵌入式编程语言中的构造，[incr] 的定义形式化如下。 *)
 
 Definition incr : val :=
   val_fun "p" (
@@ -575,8 +506,7 @@ Definition incr : val :=
                              (trm_var "n")) (val_int 1)) (
     trm_app (trm_app val_set (trm_var "p")) (trm_var "m")))).
 
-(** Alternatively, using notation and coercions, the same program can be written
-    more concisely. *)
+(** 此外，借助记法和隐式类型转换，同一程序可以写得更加简洁。 *)
 
 Definition incr' : val :=
   <{ fun 'p =>
@@ -584,72 +514,64 @@ Definition incr' : val :=
        let 'm = 'n + 1 in
        'p := 'm }>.
 
-(** Let us check that the two definitions are indeed the same. *)
+(** 让我们检查这两个定义确实相同。 *)
 
 Lemma incr_eq_incr' :
   incr = incr'.
 Proof using. reflexivity. Qed.
 
-(** Recall from the first chapter the specification of the increment function.
-    Its precondition requires a singleton state of the form [p ~~> n]. Its
-    postcondition describes a state of the form [p ~~> (n+1)]. *)
+(** 回顾第一章中自增函数的规约：其前置条件要求形如 [p ~~> n] 的单元素状态，
+    后置条件则描述形如 [p ~~> (n+1)] 的状态。 *)
 
 Lemma triple_incr : forall (p:loc) (n:int),
   triple (trm_app incr p)
     (p ~~> n)
     (fun _ => p ~~> (n+1)).
 
-(** In chapter [Basic], we have seen that the proof of this lemma can be
-    completed by the short script [xwp. xapp. xapp. xapp. xsimpl.]. The purpose
-    of the detailed proof that follows is to explain how the x-tactics operate.
-    It shows how, under the hood, the proof exploits:
+(** 在 [Basic] 一章中，我们看到该引理的证明可以用简短的脚本
+    [xwp. xapp. xapp. xapp. xsimpl.] 完成。下面详细证明的目的在于解释 x-策略如何
+    运作。它展示了证明在底层如何利用：
 
-    - the structural reasoning rules,
-    - the reasoning rules for terms,
-    - the specification of the primitive functions,
-    - the [xsimpl] tactic for simplifying entailments.
+    - 结构推理规则，
+    - 项的推理规则，
+    - 原始函数的规约，
+    - 用于化简蕴含式的 [xsimpl] 策略。
 
-    Executing the proof script step by step leads to the display of intermediate
-    proof obligations that involve Rocq existential variables, a.k.a. "evars",
-    whose name is prefixed by a question mark, e.g., "?x". These placeholders
-    are typically introduced by [applys] (which calls [eapply]), and are
-    typically instantiated when solving subgoals. *)
+    逐步执行该证明脚本时，中间证明义务中会出现 Rocq 【存在性变量|Existential Variable】
+    （又称「evar」），其名称以问号为前缀，例如 "?x"。这些占位符通常由 [applys]
+    （它会调用 [eapply]）引入，并在求解子目标时被实例化。 *)
 
 Proof using.
-(** Initialize the proof *)
+(** 初始化证明 *)
   intros. applys triple_app_fun.
-(** Provide the argument name and body for [incr]. *)
+(** 提供 [incr] 的参数名与函数体。 *)
   { reflexivity. }
-(** Compute the substitution from program variable ["p"] to Rocq variable [p] *)
+(** 计算从程序变量 ["p"] 到 Rocq 变量 [p] 的替换 *)
   simpl.
-(** Reason about [let n = ..]. Observe that this introduces an evar [?Q1], which
-    denotes the postcondition of [!p]. *)
+(** 对 [let n = ..] 进行推理。注意这里引入了存在性变量 [?Q1]，它表示 [!p] 的后置条件。 *)
   applys triple_let.
-(** In the body of the let-binding, reason about [!p]. Here we are in a
-    favorable situation, where there is no need to apply a consequence or frame
-    rule. *)
+(** 在 let-绑定体中对 [!p] 进行推理。此处情况理想，无需应用后果规则或框架规则。 *)
   { apply triple_get. }
-(** Observe how [?Q1] has been instantiated as [fun r => \[r = n] \* p ~~> n].
-    We next introduce a name [n'] for the result of [!p] *)
+(** 观察 [?Q1] 如何被实例化为 [fun r => \[r = n] \* p ~~> n]。
+    接下来我们为 [!p] 的结果引入名称 [n'] *)
   intros n'.
-(** Once again, we compute the substitution of a program variable. *)
+(** 再次计算程序变量的替换。 *)
   simpl.
-(** We substitute away the equality [n' = n]. *)
+(** 消去等式 [n' = n]。 *)
   apply triple_hpure. intros ->.
-(** Reason about [let m = ..]. Observe the introduction of another evar [?Q1].
-    *)
+(** 对 [let m = ..] 进行推理。注意这里又引入了一个存在性变量 [?Q1]。 *)
   applys triple_let.
-(** Apply the frame rule to put aside [p ~~> n]. *)
+(** 应用框架规则将 [p ~~> n] 置于一旁。 *)
   { applys triple_conseq_frame.
-(** We reason about [n+1] in the empty state. Doing so instantiates [?Q1]. *)
+(** 在空状态中对 [n+1] 进行推理。这会实例化 [?Q1]。 *)
     { applys triple_add. }
     { xsimpl. }
     { xsimpl. } }
-(** We name [m'] the result of [n+1]. *)
+(** 将 [n+1] 的结果命名为 [m']。 *)
   intros m'. simpl.
-(** We can extract the equality [m' = n + 1] and substitute it away. *)
+(** 我们可以提取等式 [m' = n + 1] 并将其替换消去。 *)
   apply triple_hpure. intros ->.
-(** Finally, we reason about [p := m]. *)
+(** 最后，对 [p := m] 进行推理。 *)
   applys triple_conseq_frame.
     { applys triple_set. }
     { xsimpl. }
@@ -657,9 +579,9 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Proof of [succ_using_incr] *)
+(** *** [succ_using_incr] 的证明 *)
 
-(** Recall from [Basic] the function [succ_using_incr]. *)
+(** 回顾 [Basic] 中的函数 [succ_using_incr]。 *)
 
 Definition succ_using_incr : val :=
   <{ fun 'n =>
@@ -669,7 +591,7 @@ Definition succ_using_incr : val :=
        val_free 'r;
        'x }>.
 
-(** Recall the specification of [succ_using_incr]. *)
+(** 回顾 [succ_using_incr] 的规约。 *)
 
 Lemma triple_succ_using_incr : forall (n:int),
   triple (trm_app succ_using_incr n)
@@ -678,10 +600,8 @@ Lemma triple_succ_using_incr : forall (n:int),
 
 (** **** 练习： 4 stars，标准，特别有用 (triple_succ_using_incr)
 
-    Verify the function [triple_succ_using_incr]. Hint: follow the pattern of
-    [triple_incr]. Use [applys triple_seq] for reasoning about a sequence. Use
-    [applys triple_val] for reasoning about the final return value, namely [x].
-    *)
+    验证函数 [triple_succ_using_incr]。提示：仿照 [triple_incr] 的模式。使用
+    [applys triple_seq] 推理序列，使用 [applys triple_val] 推理最终返回值 [x]。 *)
 
 Proof using. (* 在这里填写 *) Admitted.
 
@@ -689,40 +609,34 @@ Proof using. (* 在这里填写 *) Admitted.
 
 End ExamplePrograms.
 
-(** The job of the following chapters is to introduce additional technology to
-    streamline the proof process, notably by:
+(** 后续章节的任务是引入更多技术来简化证明流程，具体包括：
 
-    - automating the application of the frame rule, and
-    - eliminating the need to manipulate program variables
-      and substitutions during verification. *)
+    - 自动化框架规则的应用，以及
+    - 在验证过程中消除手动操纵程序变量与替换的需要。 *)
 
 (* ################################################################# *)
-(** * More Details *)
+(** * 更多细节 *)
 
-(** This "More Details" section presents several additional reasoning rules. *)
+(** 本「更多细节」部分介绍若干额外的推理规则。 *)
 
 (* ================================================================= *)
-(** ** Triple for Terms with Same Semantics *)
+(** ** 语义相同项的三元组 *)
 
 Module ProofsSameSemantics.
 
-(** A general principle is that if, according to the semantics, the terms [t1]
-    and [t2] admit the same behaviors, then [t1] and [t2] satisfy the same
-    triples. The statement can also be reformulated in an asymmetric fashion: if
-    [t2] admits no more behaviors than [t1], then [t2] satisfies all the triples
-    that [t1] satisfies. This section explains how to formalize this asymmetric
-    statement, which is more general and more useful in practice.
+(** 一条通用原理是：若根据语义，项 [t1] 与 [t2] 具有相同的行为，则 [t1] 与 [t2]
+    满足相同的三元组。该陈述也可改写为非对称形式：若 [t2] 的行为不多于 [t1]，则
+    [t2] 满足 [t1] 所满足的所有三元组。本节说明如何形式化这一更通用、实践中也更
+    有用的非对称陈述。
 
-    The judgment [eval_like t1 t2] asserts that if [t1] terminates and produces
-    results in [Q], then so does [t2]. *)
+    判断 [eval_like t1 t2] 断言：若 [t1] 停机并产生满足 [Q] 的结果，则 [t2] 亦然。 *)
 
 Definition eval_like (t1 t2:trm) : Prop :=
   forall s Q, eval s t1 Q -> eval s t2 Q.
 
 (** **** 练习： 1 star，标准，特别有用 (eval_like_eta_expansion)
 
-    Prove that when the relation [eval_like t1 t2] holds, any triple that [t2]
-    satisfies any triple that [t1] satisfies. *)
+    证明当关系 [eval_like t1 t2] 成立时，[t2] 满足 [t1] 所满足的任意三元组。 *)
 
 Lemma triple_eval_like : forall t1 t2 H Q,
   eval_like t1 t2 ->
@@ -732,10 +646,9 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** The remaining of this section presents 4 examples applications of this
-    reasoning principle. To begin with, consider the term [let x = t in x],
-    represented as [trm_let x t x] for a variable named [x]. This term reduces
-    to [t], hence the relation [eval_like t (trm_let x t x)] holds. *)
+(** 本节余下部分给出该推理原理的 4 个应用示例。首先，考虑项 [let x = t in x]，
+    对于变量名 [x] 它表示为 [trm_let x t x]。该项归约为 [t]，因此关系
+    [eval_like t (trm_let x t x)] 成立。 *)
 
 Lemma eval_like_eta_reduction : forall (t:trm) (x:var),
   eval_like t (trm_let x t x).
@@ -747,8 +660,7 @@ Qed.
 
 (** **** 练习： 4 stars，标准，可选 (eval_like_eta_expansion)
 
-    Prove that the symmetric relation [eval_like (trm_let x t x) t] also holds.
-    *)
+    证明对称关系 [eval_like (trm_let x t x) t] 也成立。 *)
 
 Lemma eval_like_eta_expansion : forall (t:trm) (x:var),
   eval_like (trm_let x t x) t.
@@ -758,9 +670,8 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 2 stars，标准，特别有用 (eta_same_triples)
 
-    Conclude that [t] and [trm_let x t x] satisfy exactly the same set of
-    triples. (This result will be exploited in chapter [Affine], for
-    proving the equivalence of two versions of the garbage collection rule.) *)
+    由此得出 [t] 与 [trm_let x t x] 满足完全相同的三元组集合。（这一结果将在
+    [Affine] 一章中用于证明两个版本垃圾回收规则的等价性。） *)
 
 Lemma eta_same_triples : forall (t:trm) (x:var) H Q,
    triple t H Q <-> triple (trm_let x t x) H Q.
@@ -768,9 +679,8 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** Another application of the reasoning rule [triple_eval_like] is to revisit
-    the proof of [triple_app_fun] by arguing that [trm_app (val_fun x t1) v2]
-    reduces to [subst x v2 t1], hence they admit the same behavior. *)
+(** 推理规则 [triple_eval_like] 的另一个应用是重新审视 [triple_app_fun] 的证明：
+    因为 [trm_app (val_fun x t1) v2] 归约为 [subst x v2 t1]，所以两者具有相同的行为。 *)
 
 Lemma triple_app_fun : forall x v1 v2 t1 H Q,
   v1 = val_fun x t1 ->
@@ -781,16 +691,13 @@ Proof using.
   introv R. applys eval_app_fun E R.
 Qed.
 
-(** A even more interesting application is a rule that allows to modify the
-    parenthesis structure of a sequence, from [t1; (t2; t3)] to [(t1;t2); t3].
-    Such a change in the parenthesis structure of a sequence might be helfpul to
-    apply the frame rule around [t1;t2], for example. *)
+(** 一个更有趣的应用是允许修改序列的括号结构，将 [t1; (t2; t3)] 改为 [(t1;t2); t3]。
+    改变序列的括号结构可能很有帮助，例如便于在 [t1;t2] 外围应用框架规则。 *)
 
 (** **** 练习： 3 stars，标准，可选 (triple_trm_seq_assoc)
 
-    Prove that the term [t1; (t2; t3)], which corresponds to the natural parsing
-    of [t1; t2; t3], satisfies any triple that the term [(t1;t2); t3] satisfies.
-    *)
+    证明项 [t1; (t2; t3)]（对应 [t1; t2; t3] 的自然语法分析结果）满足项
+    [(t1;t2); t3] 所满足的任意三元组。 *)
 
 Lemma triple_trm_seq_assoc : forall t1 t2 t3 H Q,
   triple (trm_seq (trm_seq t1 t2) t3) H Q ->
@@ -802,28 +709,25 @@ Proof using. (* 在这里填写 *) Admitted.
 End ProofsSameSemantics.
 
 (* ================================================================= *)
-(** ** The Combined Let-Frame Rule *)
+(** ** 组合的 Let-框架规则 *)
 
 Module LetFrame.
 
-(** Recall the Separation Logic let rule. *)
+(** 回顾分离逻辑中的 let 规则。 *)
 
 Parameter triple_let : forall x t1 t2 Q1 H Q,
   triple t1 H Q1 ->
   (forall v1, triple (subst x v1 t2) (Q1 v1) Q) ->
   triple (trm_let x t1 t2) H Q.
 
-(** At first sight, it seems that, to reason about [let x = t1 in t2] in a state
-    described by precondition [H], we need to first reason about [t1] in that
-    same state. But [t1] may well require only a subset of the state [H] to
-    evaluate.
+(** 乍看之下，要在由前置条件 [H] 描述的状态中对 [let x = t1 in t2] 进行推理，
+    似乎必须先在同一个状态中对 [t1] 推理。但 [t1] 求值时可能只需要状态 [H] 的
+    一部分。
 
-    The "let-frame" rule combines the rule for let-bindings with the frame rule
-    to make it more explicit that the precondition [H] may be decomposed in the
-    form [H1 \* H2], where [H1] is the part needed by [t1], and [H2] denotes the
-    rest of the state. The part of the state covered by [H2] remains unmodified
-    during the evaluation of [t1], and appears as part of the precondition of
-    [t2]. The corresponding statement is as follows. *)
+    「let-框架」规则将 let-绑定规则与框架规则结合起来，更明确地体现前置条件 [H]
+    可分解为 [H1 \* H2] 的形式，其中 [H1] 是 [t1] 所需的部分，[H2] 表示状态的
+    其余部分。[H2] 所覆盖的这部分状态在 [t1] 求值期间保持不变，并作为 [t2] 前置
+    条件的一部分出现。对应的陈述如下。 *)
 
 Lemma triple_let_frame : forall x t1 t2 Q1 H H1 H2 Q,
   triple t1 H1 Q1 ->
@@ -833,7 +737,7 @@ Lemma triple_let_frame : forall x t1 t2 Q1 H H1 H2 Q,
 
 (** **** 练习： 3 stars，标准，特别有用 (triple_let_frame)
 
-    Prove the let-frame rule. *)
+    证明 let-框架规则。 *)
 
 Proof using. (* 在这里填写 *) Admitted.
 
@@ -842,14 +746,14 @@ Proof using. (* 在这里填写 *) Admitted.
 End LetFrame.
 
 (* ################################################################# *)
-(** * Optional Material *)
+(** * 可选内容 *)
 
 (* ================================================================= *)
-(** ** Alternative Specification Style for Pure Preconditions *)
+(** ** 纯前置条件的另一种规约风格 *)
 
 Module DivSpec.
 
-(** Recall the specification for division. *)
+(** 回顾除法的规约。 *)
 
 Parameter triple_div : forall n1 n2,
   n2 <> 0 ->
@@ -857,16 +761,14 @@ Parameter triple_div : forall n1 n2,
     \[]
     (fun r => \[r = val_int (Z.quot n1 n2)]).
 
-(** Equivalently, we could place the requirement [n2 <> 0] in the precondition:
-    *)
+(** 等价地，我们可以将要求 [n2 <> 0] 放入前置条件中： *)
 
 Parameter triple_div' : forall n1 n2,
   triple (val_div n1 n2)
     \[n2 <> 0]
     (fun r => \[r = val_int (Z.quot n1 n2)]).
 
-(** The two presentations are equivalent. First, let us prove [triple_div']
-    using [triple_div]. *)
+(** 这两种表述是等价的。首先，让我们使用 [triple_div] 来证明 [triple_div']。 *)
 
 Lemma triple_div'_from_triple_div : forall n1 n2,
   triple (val_div n1 n2)
@@ -878,7 +780,7 @@ Qed.
 
 (** **** 练习： 2 stars，标准，特别有用 (triple_div_from_triple_div')
 
-    Prove [triple_div] using [triple_div']. *)
+    使用 [triple_div'] 证明 [triple_div]。 *)
 
 Lemma triple_div_from_triple_div' : forall n1 n2,
   n2 <> 0 ->
@@ -889,27 +791,24 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** Placing pure preconditions outside of the triples makes it slightly more
-    convenient to exploit specifications. For this reason, we adopt the style
-    that precondition only contain the description of heap-allocated data
-    structures. *)
+(** 将纯前置条件放在三元组外部，能使规约的使用稍微方便一些。因此，我们采用这样的
+    风格：前置条件仅包含对堆分配数据结构的描述。 *)
 
 End DivSpec.
 
 (* ================================================================= *)
-(** ** Alternative Specification Style for Result Values *)
+(** ** 结果值的另一种规约风格 *)
 
 Module MatchStyle.
 
-(** Recall the specification for the function [ref]. *)
+(** 回顾函数 [ref] 的规约。 *)
 
 Parameter triple_ref : forall v,
   triple (val_ref v)
     \[]
     (fun r => \exists p, \[r = val_loc p] \* p ~~> v).
 
-(** Its postcondition could be equivalently stated by using, instead of an
-    existential quantifier, a pattern matching construct. *)
+(** 它的后置条件也可以等价地使用模式匹配构造而非存在量词来陈述。 *)
 
 Parameter triple_ref' : forall v,
   triple (val_ref v)
@@ -919,28 +818,26 @@ Parameter triple_ref' : forall v,
               | _ => \[False]
               end).
 
-(** However, the pattern-matching presentation is less readable and would be
-    fairly cumbersome to work with in practice. *)
+(** 然而，模式匹配的表述可读性较差，在实践中用起来也会相当繁琐。 *)
 
 End MatchStyle.
 
 (* ----------------------------------------------------------------- *)
-(** *** Proof of [factorec] *)
+(** *** [factorec] 的证明 *)
 
-(** This section presents a manual proof for a recursive function. *)
+(** 本节展示一个递归函数的手动证明。 *)
 
 Module ExamplePrograms2.
 Export ProgramSyntax.
 Import Basic.Facto.
 
-(** In this section, the corollary [triple_hpure'] established in the previous
-    chapter, can be useful. *)
+(** 在本节中，上一章确立的推论 [triple_hpure'] 会很有用。 *)
 
 Parameter triple_hpure' : forall t (P:Prop) Q,
   (P -> triple t \[] Q) ->
   triple t \[P] Q.
 
-(** Recall the function [repeat_incr] from chapter [Basic].
+(** 回顾 [Basic] 一章中的函数 [repeat_incr]。
 
 OCaml:
 
@@ -959,14 +856,11 @@ Definition factorec : val :=
 
 (** **** 练习： 4 stars，标准，特别有用 (triple_factorec)
 
-    Verify the function [factorec]. Hint: exploit [triple_app_fix] for reasoning
-    about the recursive function. Use [triple_hpure'], the corollary of
-    [triple_hpure]. Exploit [triple_le] and [triple_sub] and [triple_mul] to
-    reason about the behavior of the primitive operations involved. Exploit
-    [applys triple_if. case_if as C.] to reason about the conditional;
-    alternatively, if using [triple_if_case], you'll need to use the tactic
-    [rew_bool_eq in *] to simplify, e.g., the expression
-    [isTrue (m <= 1)) = true]. *)
+    验证函数 [factorec]。提示：利用 [triple_app_fix] 推理递归函数；使用
+    [triple_hpure] 的推论 [triple_hpure']；利用 [triple_le]、[triple_sub] 和
+    [triple_mul] 推理涉及的原始操作的行为；利用 [applys triple_if. case_if as C.]
+    推理条件语句，或者若使用 [triple_if_case]，则需要用策略 [rew_bool_eq in *]
+    来化简诸如 [isTrue (m <= 1)) = true] 之类的表达式。 *)
 
 Lemma triple_factorec : forall n,
   n >= 0 ->
@@ -980,31 +874,23 @@ Proof using. (* 在这里填写 *) Admitted.
 End ExamplePrograms2.
 
 (* ================================================================= *)
-(** ** Historical Notes *)
+(** ** 历史注记 *)
 
-(** [Gordon 1989] (in Bib.v) gave the first mechanization of Hoare logic in a proof
-    assistant, using the HOL tool. Gordon's pioneering work was followed by
-    numerous formalizations of Hoare logic, targeting various programming
-    languages.
+(** [Gordon 1989] (in Bib.v) 使用 HOL 工具，首次在证明辅助工具中实现了霍尔逻辑的
+    【机械化|Mechanization】。Gordon 的开创性工作引发了针对各类编程语言的大量
+    霍尔逻辑形式化研究。
 
-    The original presentation of Separation Logic (1999-2001) consists of a set
-    of rules written down on paper. These rules were not formally described in a
-    proof assistant. Nevertheless, mechanized presentation of Separation Logic
-    emerged a few years later.
+    分离逻辑的最初表述（1999–2001）由一组写在纸上的规则构成，并未在证明辅助工具中
+    形式化。不过，几年后便出现了分离逻辑的机械化表述。
 
-    [Yu, Hamid, and Shao 2003] (in Bib.v) present the CAP framework for the
-    verification in Rocq of assembly-level code. This framework exploits
-    separation logic style specifications, with predicate for lists and list
-    segments involving the separating conjunction operator.
+    [Yu, Hamid, and Shao 2003] (in Bib.v) 提出了用于在 Rocq 中验证汇编级代码的 CAP 框架。
+    该框架采用分离逻辑风格的规约，使用涉及分离合取算子的谓词来描述列表与列表段。
 
-    In parallel, [Weber 2004] (in Bib.v), advised by Nipkow, developed the first
-    mechanization of the rules of Separation Logic for a while language, using
-    the Isabelle/HOL tool. His presentation is quite close from the original,
-    paper presentation.
+    与此同时，由 Nipkow 指导的 [Weber 2004] (in Bib.v) 使用 Isabelle/HOL 工具，首次为
+    while 语言实现了分离逻辑规则的机械化。他的表述与最初的纸面表述相当接近。
 
-    Numerous mechanized presentations of Separation Logic, targeting various
-    languages (assembly, C, core-Java, ML, etc.) and using various tools
-    (Isabelle/HOL, Coq/Rocq, PVS, HOL4, HOL). For a detailed list, see the last
-    chapter of the companion notes, linked from the [Preface]. *)
+    此后出现了大量分离逻辑的机械化实现，涵盖各类语言（汇编、C、核心 Java、ML 等）
+    及多种工具（Isabelle/HOL、Coq/Rocq、PVS、HOL4、HOL）。详尽列表请参阅
+    [Preface] 中所链接配套讲义的最后一章。 *)
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)

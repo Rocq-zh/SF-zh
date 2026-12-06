@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>WPsound: Soundness of the Weakest Precondition Generator</title>
+<title>WPsound: 最弱前置条件生成器的可靠性</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,7 +31,7 @@
 
 <div id="main">
 
-<h1 class="libtitle">WPsound<span class="subtitle">Soundness of the Weakest Precondition Generator</span></h1>
+<h1 class="libtitle">WPsound<span class="subtitle">最弱前置条件生成器的可靠性</span></h1>
 
 
 <div class="code">
@@ -49,36 +49,33 @@
 </div>
 
 <div class="doc">
-<a id="lab376"></a><h1 class="section">More Details</h1>
+<a id="lab376"></a><h1 class="section">更多细节</h1>
 
 <div class="paragraph"> </div>
 
- This chapter develops the soundness proof for <span class="inlinecode"><span class="id" title="var">wpgen</span></span>. The key theorem
-    asserts that, for any term and and postcondition, <span class="inlinecode"><span class="id" title="var">wpgen</span></span> (on an empty
-    substitution context) yields a formula that entails <span class="inlinecode"><span class="id" title="var">wp</span></span>. Formally:
-    <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span>. The present "more details" section contains the
-    proof of this theorem. The "optional material" section details the proofs of
-    two technical lemmas related to permutation of substitutions. This chapter
-    may be safely skipped. 
+ 本章展开对 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 的【可靠性|Soundness】证明。核心定理断言：对任意项与
+    【后置条件|Postcondition】，在空【替换|Substitution】【语境|Context】下，
+    <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 生成的公式蕴含 <span class="inlinecode"><span class="id" title="var">wp</span></span>。形式化地写为：<span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span>。
+    本「更多细节」一节包含该定理的证明；「可选内容」一节则详述两个关于替换排列
+    的技术引理的证明。本章可以安全跳过。 
 </div>
 
 <div class="doc">
-<a id="lab377"></a><h2 class="section">Definition of the Predicate <span class="inlinecode"><span class="id" title="var">formula_sound</span></span></h2>
+<a id="lab377"></a><h2 class="section">谓词 <span class="inlinecode"><span class="id" title="var">formula_sound</span></span> 的定义</h2>
 
 <div class="paragraph"> </div>
 
- The soundness theorem that we aim to establish for <span class="inlinecode"><span class="id" title="var">wpgen</span></span> is:
+ 我们旨在为 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 确立的可靠性定理如下：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <span class="id" title="var">wpgen_sound</span> : <span class="id" title="keyword">∀</span> <span class="id" title="var">E</span> <span class="id" title="var">t</span> <span class="id" title="var">Q</span>,<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">wpgen</span> <span class="id" title="var">E</span> <span class="id" title="var">t</span> <span class="id" title="var">Q</span> ==&gt; <span class="id" title="var">wp</span> (<span class="id" title="var">isubst</span> <span class="id" title="var">E</span> <span class="id" title="var">t</span>) <span class="id" title="var">Q</span>.
 </span>
 <div class="paragraph"> </div>
 
- Before entering into the details of the proof, let us reformulate the
-    statement of the soundness theorem to make proof obligations and induction
-    hypotheses easier to read. To that end, we introduce the predicate
-    <span class="inlinecode"><span class="id" title="var">formula_sound</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">F</span></span>, read "F is a formula sound for t". It asserts that <span class="inlinecode"><span class="id" title="var">F</span></span>
-    is a weakest-precondition style formula that entails <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span>. Formally: 
+ 在深入证明细节之前，让我们先重新表述该可靠性定理，使【证明义务|Proof Obligation】
+    和【归纳假设|Induction Hypothesis】更易阅读。为此，我们引入谓词
+    <span class="inlinecode"><span class="id" title="var">formula_sound</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">F</span></span>，读作「F 是对 t 可靠的公式」。它断言 <span class="inlinecode"><span class="id" title="var">F</span></span> 是一个
+    【最弱前置条件|Weakest Precondition】风格的公式，且蕴含 <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span>。形式化定义如下： 
 </div>
 <div class="code">
 
@@ -87,34 +84,28 @@
 </div>
 
 <div class="doc">
-Using <span class="inlinecode"><span class="id" title="var">formula_sound</span></span>, the soundness theorem for <span class="inlinecode"><span class="id" title="var">wpgen</span></span> is reformulated as
-    follows.
+借助 <span class="inlinecode"><span class="id" title="var">formula_sound</span></span>，<span class="inlinecode"><span class="id" title="var">wpgen</span></span> 的可靠性定理可以重新表述如下：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <span class="id" title="var">wpgen_sound</span> : <span class="id" title="keyword">∀</span> <span class="id" title="var">E</span> <span class="id" title="var">t</span>,<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">formula_sound</span> (<span class="id" title="var">isubst</span> <span class="id" title="var">E</span> <span class="id" title="var">t</span>) (<span class="id" title="var">wpgen</span> <span class="id" title="var">E</span> <span class="id" title="var">t</span>).
 </span>
 <div class="paragraph"> </div>
 
- The soundness theorem <span class="inlinecode"><span class="id" title="var">wpgen_sound</span></span> is proved by induction on <span class="inlinecode"><span class="id" title="var">t</span></span>. Each case
-    of this inductive proof corresponds to a term construct. For each term
-    construct, we need to exploit two lemmas. The first lemma, common to all
-    term constructs, is called <span class="inlinecode"><span class="id" title="var">mkstruct_sound</span></span>, and is used to argue that the
-    presence of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> in the definition of <span class="inlinecode"><span class="id" title="var">wpgen</span></span> is sound. The second
-    lemma is specific to the term construct. For example, <span class="inlinecode"><span class="id" title="var">wpgen_sound_seq</span></span> is
-    of the form <span class="inlinecode"><span class="id" title="var">formula_sound</span></span> <span class="inlinecode">(<span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span> <span class="inlinecode">(<span class="id" title="var">wpgen_seq</span></span> <span class="inlinecode"><span class="id" title="var">F<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">F<sub>2</sub></span>)</span>. We next
-    explain the details of how to state and prove <span class="inlinecode"><span class="id" title="var">wpgen_sound_seq</span></span>, then
-    present the other auxiliary lemmas useful for completing the proof by
-    induction of <span class="inlinecode"><span class="id" title="var">wpgen_sound</span></span>. 
+ 可靠性定理 <span class="inlinecode"><span class="id" title="var">wpgen_sound</span></span> 通过对 <span class="inlinecode"><span class="id" title="var">t</span></span> 归纳来证明。此归纳证明的每种情况对应一种
+    项构造。对每种项构造，我们需要利用两个引理。第一个引理对所有项构造通用，称为
+    <span class="inlinecode"><span class="id" title="var">mkstruct_sound</span></span>，用于论证 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 定义中出现 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 是可靠的。第二个引理
+    则特定于该项构造。例如，<span class="inlinecode"><span class="id" title="var">wpgen_sound_seq</span></span> 具有形式
+    <span class="inlinecode"><span class="id" title="var">formula_sound</span></span> <span class="inlinecode">(<span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span> <span class="inlinecode">(<span class="id" title="var">wpgen_seq</span></span> <span class="inlinecode"><span class="id" title="var">F<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">F<sub>2</sub></span>)</span>。接下来我们详细说明如何陈述并
+    证明 <span class="inlinecode"><span class="id" title="var">wpgen_sound_seq</span></span>，然后给出完成 <span class="inlinecode"><span class="id" title="var">wpgen_sound</span></span> 归纳证明所需的其他辅助引理。 
 </div>
 
 <div class="doc">
-<a id="lab378"></a><h2 class="section">Soundness for the Case of Sequences</h2>
+<a id="lab378"></a><h2 class="section">顺序执行情况下的可靠性</h2>
 
 <div class="paragraph"> </div>
 
- Consider the soundness theorem <span class="inlinecode"><span class="id" title="var">wpgen_sound</span></span> and let us specialize it to the
-    particular case where <span class="inlinecode"><span class="id" title="var">t</span></span> is of the form <span class="inlinecode"><span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>. The corresponding
-    statement is: 
+ 考虑可靠性定理 <span class="inlinecode"><span class="id" title="var">wpgen_sound</span></span>，将其特化为 <span class="inlinecode"><span class="id" title="var">t</span></span> 形如 <span class="inlinecode"><span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 的情形。
+    对应的陈述为： 
 </div>
 <div class="code">
 
@@ -124,12 +115,11 @@ Using <span class="inlinecode"><span class="id" title="var">formula_sound</span>
 </div>
 
 <div class="doc">
-Let us ignore <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> for a minute -- that is, pretend that <span class="inlinecode"><span class="id" title="var">wpgen</span></span> is
-    defined without <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>. Under this assumption, <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode">(<span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span>
-    evaluates to <span class="inlinecode"><span class="id" title="var">wpgen_seq</span></span> <span class="inlinecode">(<span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>)</span> <span class="inlinecode">(<span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span>. Besides, the expression
-    <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode">(<span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span> evaluates to
-    <span class="inlinecode"><span class="id" title="var">trm_seq</span></span> <span class="inlinecode">(<span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>)</span> <span class="inlinecode">(<span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span>. Therefore, the soundness statement to
-    establish can be reformulated as: 
+让我们暂且忽略 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>，也就是说，假装 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 的定义中不含 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>。
+    在此假定下，<span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode">(<span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span> 求值为
+    <span class="inlinecode"><span class="id" title="var">wpgen_seq</span></span> <span class="inlinecode">(<span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>)</span> <span class="inlinecode">(<span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span>。此外，表达式
+    <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode">(<span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span> 求值为
+    <span class="inlinecode"><span class="id" title="var">trm_seq</span></span> <span class="inlinecode">(<span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span>)</span> <span class="inlinecode">(<span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span>。因此，待确立的可靠性陈述可改写为： 
 </div>
 <div class="code">
 
@@ -139,10 +129,8 @@ Let us ignore <span class="inlinecode"><span class="id" title="var">mkstruct</sp
 </div>
 
 <div class="doc">
-By induction hypothesis, we can assume that <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> is a sound formula
-    for <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span>, and likewise <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> is a sound formula for
-    <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span>. Thus, what we actually will need to prove as part of the
-    induction is: 
+由归纳假设，我们可假定 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 是对 <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 可靠的公式，同理
+    <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 是对 <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 可靠的公式。因此，在归纳步骤中实际需要证明的是： 
 </div>
 <div class="code">
 
@@ -154,9 +142,8 @@ By induction hypothesis, we can assume that <span class="inlinecode"><span class
 </div>
 
 <div class="doc">
-In the above statement, let us abstract <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> as <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span> and
-    <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> as <span class="inlinecode"><span class="id" title="var">F<sub>1</sub></span></span>, and similarly <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> as <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span> and <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> as
-    <span class="inlinecode"><span class="id" title="var">F<sub>2</sub></span></span>. The statement reformulates as: 
+在上述陈述中，将 <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 抽象为 <span class="inlinecode"><span class="id" title="var">t<sub>1</sub>'</span></span>、<span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> 抽象为 <span class="inlinecode"><span class="id" title="var">F<sub>1</sub></span></span>，同样将
+    <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 抽象为 <span class="inlinecode"><span class="id" title="var">t<sub>2</sub>'</span></span>、<span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> 抽象为 <span class="inlinecode"><span class="id" title="var">F<sub>2</sub></span></span>。该陈述改写为： 
 </div>
 <div class="code">
 
@@ -167,25 +154,24 @@ In the above statement, let us abstract <span class="inlinecode"><span class="id
 </div>
 
 <div class="doc">
-This statement captures the essence of the correctness of the definition of
-    <span class="inlinecode"><span class="id" title="var">wpgen_seq</span></span>. Now let's prove it. 
+该陈述刻画了 <span class="inlinecode"><span class="id" title="var">wpgen_seq</span></span> 定义正确性的本质。现在来证明它。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="var">introv</span> <span class="id" title="var">S<sub>1</sub></span> <span class="id" title="var">S<sub>2</sub></span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Reveal&nbsp;the&nbsp;soundness&nbsp;statement&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;展开可靠性陈述&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">unfolds</span> <a class="idref" href="WPsound.html#formula_sound"><span class="id" title="definition">formula_sound</span></a>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Consider&nbsp;a&nbsp;postcondition&nbsp;<span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;考虑任意后置条件&nbsp;<span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">Q</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Reveal&nbsp;<span class="inlinecode"><span class="id" title="var">wpgen_seq</span></span> <span class="inlinecode"><span class="id" title="var">F<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">F<sub>2</sub></span></span>,&nbsp;which&nbsp;is&nbsp;defined&nbsp;as&nbsp;<span class="inlinecode"><span class="id" title="var">F<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">F<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">Q</span>)</span>.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;展开&nbsp;<span class="inlinecode"><span class="id" title="var">wpgen_seq</span></span> <span class="inlinecode"><span class="id" title="var">F<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">F<sub>2</sub></span></span>，其定义为&nbsp;<span class="inlinecode"><span class="id" title="var">F<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">F<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">Q</span>)</span>。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">unfolds</span> <a class="idref" href="WPgen.html#wpgen_seq"><span class="id" title="definition">wpgen_seq</span></a>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;By&nbsp;transitivity&nbsp;of&nbsp;entailment&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;由【蕴含式|Entailment】的【传递性|Transitivity】&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">applys</span> <a class="idref" href="LibSepReference.html#SepSimplArgs.himpl_trans"><span class="id" title="lemma">himpl_trans</span></a>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Apply&nbsp;the&nbsp;wp-style&nbsp;reasoning&nbsp;rule&nbsp;for&nbsp;sequences:<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">Q</span>)</span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode">(<span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span> <span class="inlinecode"><span class="id" title="var">Q</span></span>.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;应用顺序执行的&nbsp;wp&nbsp;风格推理规则：<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="keyword">fun</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">Q</span>)</span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode">(<span class="id" title="var">trm_seq</span></span> <span class="inlinecode"><span class="id" title="var">t<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">t<sub>2</sub></span>)</span> <span class="inlinecode"><span class="id" title="var">Q</span></span>。&nbsp;*)</span><br/>
 &nbsp;&nbsp;2:{ <span class="id" title="var">applys</span> <a class="idref" href="WPgen.html#wp_seq"><span class="id" title="axiom">wp_seq</span></a>. }<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Exploit&nbsp;the&nbsp;induction&nbsp;hypotheses&nbsp;to&nbsp;conclude&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;利用归纳假设完成证明&nbsp;*)</span><br/>
 &nbsp;&nbsp;{ <span class="id" title="var">applys</span> <a class="idref" href="LibSepReference.html#SepSimplArgs.himpl_trans"><span class="id" title="lemma">himpl_trans</span></a>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;{ <span class="id" title="var">applys</span> <span class="id" title="var">S<sub>1</sub></span>. }<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;{ <span class="id" title="var">applys</span> <a class="idref" href="WPsem.html#wp_conseq"><span class="id" title="lemma">wp_conseq</span></a>. <span class="id" title="tactic">intros</span> <span class="id" title="var">v</span>. <span class="id" title="var">applys</span> <span class="id" title="var">S<sub>2</sub></span>. } }<br/>
@@ -193,13 +179,12 @@ This statement captures the essence of the correctness of the definition of
 </div>
 
 <div class="doc">
-<a id="lab379"></a><h2 class="section">Soundness for the Other Term Constructs</h2>
+<a id="lab379"></a><h2 class="section">其他项构造的可靠性</h2>
 
 <div class="paragraph"> </div>
 
- Similarly, for every other language construct, we state and prove a lemma
-    about <span class="inlinecode"><span class="id" title="var">formula_sound</span></span>. The reader may skip over the proof details. What is
-    most interesting here is the pattern followed by the statements. 
+ 类似地，对其他每一种语言构造，我们都陈述并证明关于 <span class="inlinecode"><span class="id" title="var">formula_sound</span></span> 的引理。
+    读者可以跳过证明细节，此处最值得关注的是这些陈述所遵循的模式。 
 </div>
 <div class="code">
 
@@ -251,8 +236,7 @@ This statement captures the essence of the correctness of the definition of
 </div>
 
 <div class="doc">
-Additional lemmas establishing the soundness of a version of <span class="inlinecode"><span class="id" title="var">wpgen</span></span> that
-    does not recurse inside local function definitions. 
+以下附加引理确立了不在局部函数定义内部递归的 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 版本的可靠性。 
 </div>
 <div class="code">
 
@@ -265,24 +249,21 @@ Additional lemmas establishing the soundness of a version of <span class="inline
 </div>
 
 <div class="doc">
-<a id="lab380"></a><h2 class="section">Soundness of the Predicate Transformer <span class="inlinecode"><span class="id" title="var">mkstruct</span></span></h2>
+<a id="lab380"></a><h2 class="section">谓词变换器 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的可靠性</h2>
 
 <div class="paragraph"> </div>
 
- Above, we have ignored the existence of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> at the head of
-    formulae produced by <span class="inlinecode"><span class="id" title="var">wpgen</span></span>. We next show that the insertion of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>
-    in formulae preserves their soundness. In other words, if the formula <span class="inlinecode"><span class="id" title="var">F</span></span> is
-    a valid weakest precondition for <span class="inlinecode"><span class="id" title="var">t</span></span>, then so is <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> <span class="inlinecode"><span class="id" title="var">F</span></span>.
+ 上文忽略了 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 所生成公式开头的 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>。接下来我们证明，在公式中插入
+    <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 保持其可靠性。换言之，若公式 <span class="inlinecode"><span class="id" title="var">F</span></span> 是 <span class="inlinecode"><span class="id" title="var">t</span></span> 的合法最弱前置条件，则
+    <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> <span class="inlinecode"><span class="id" title="var">F</span></span> 亦然。
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Lemma</span> <span class="id" title="var">mkstruct_sound</span> : <span class="id" title="keyword">∀</span> <span class="id" title="var">t</span> <span class="id" title="var">F</span>,<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">formula_sound</span> <span class="id" title="var">t</span> <span class="id" title="var">F</span> →<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">formula_sound</span> <span class="id" title="var">t</span> (<span class="id" title="var">mkstruct</span> <span class="id" title="var">F</span>).
-</span>    In order to prove this result, we first need to show that <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> is a
-    predicate transformer that does not affect the meaning of any formula of the
-    form <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span>. Intuitively, <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> adds support for applying structural
-    rules of Separation Logic; but a formula <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <i>inherently</i> satisfies all
-    the structural rules; hence wrapping <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> inside a call to <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> does
-    not increase (nor decrease) its expressive power. 
+</span>    为证明此结论，首先需表明 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 这一【谓词变换器|Predicate Transformer】不改变
+    任何形如 <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> 的公式的含义。直观上，<span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 为应用【分离逻辑|Separation Logic】
+    的【结构规则|Structural Rules】提供支持；但公式 <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> 【天然】满足所有结构规则，
+    因此将 <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> 包裹在 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 调用中既不增强也不削弱其表达能力。 
 </div>
 <div class="code">
 
@@ -296,7 +277,7 @@ Additional lemmas establishing the soundness of a version of <span class="inline
 </div>
 
 <div class="doc">
-We are now ready to prove the desired result <span class="inlinecode"><span class="id" title="var">mkstruct_sound</span></span>. 
+现在我们可以证明目标结论 <span class="inlinecode"><span class="id" title="var">mkstruct_sound</span></span> 了。 
 </div>
 <div class="code">
 
@@ -310,8 +291,8 @@ We are now ready to prove the desired result <span class="inlinecode"><span clas
 </div>
 
 <div class="doc">
-Another, lower-level proof for the same result reveals the definition of
-    <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> and exploits the consequence-frame rule for <span class="inlinecode"><span class="id" title="var">wp</span></span>. 
+同一结论还有另一种更底层的证明方式：展开 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的定义，并利用 <span class="inlinecode"><span class="id" title="var">wp</span></span> 的
+    后果-框架规则。 
 </div>
 <div class="code">
 
@@ -320,38 +301,34 @@ Another, lower-level proof for the same result reveals the definition of
 &nbsp;&nbsp;<a class="idref" href="WPsound.html#formula_sound"><span class="id" title="definition">formula_sound</span></a> <a class="idref" href="WPsound.html#t:55"><span class="id" title="variable">t</span></a> (<a class="idref" href="WPgen.html#mkstruct"><span class="id" title="definition">mkstruct</span></a> <a class="idref" href="WPsound.html#F:56"><span class="id" title="variable">F</span></a>).<br/>
 <span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="var">introv</span> <span class="id" title="var">M</span>. <span class="id" title="var">unfolds</span> <a class="idref" href="WPsound.html#formula_sound"><span class="id" title="definition">formula_sound</span></a>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Consider&nbsp;a&nbsp;postcondition&nbsp;<span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;考虑任意后置条件&nbsp;<span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">Q</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Reveal&nbsp;the&nbsp;definition&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">mkstruct</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;展开&nbsp;<span class="inlinecode"><span class="id" title="var">mkstruct</span></span>&nbsp;的定义&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">unfolds</span> <a class="idref" href="WPgen.html#mkstruct"><span class="id" title="definition">mkstruct</span></a>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Extract&nbsp;the&nbsp;<span class="inlinecode"><span class="id" title="var">Q'</span></span>&nbsp;quantified&nbsp;in&nbsp;the&nbsp;definition&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">mkstruct</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;提取&nbsp;<span class="inlinecode"><span class="id" title="var">mkstruct</span></span>&nbsp;定义中量化的&nbsp;<span class="inlinecode"><span class="id" title="var">Q'</span></span>&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">xsimpl</span>. <span class="id" title="tactic">intros</span> <span class="id" title="var">Q'</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Exploit&nbsp;the&nbsp;assumption&nbsp;on&nbsp;<span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">Q</span>,</span> <span class="inlinecode"><span class="id" title="var">F</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;利用假设&nbsp;<span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">Q</span>,</span> <span class="inlinecode"><span class="id" title="var">F</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">wp</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">Q</span></span>&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">xchange</span> (<span class="id" title="var">M</span> <span class="id" title="var">Q'</span>).<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Conclude&nbsp;using&nbsp;the&nbsp;structural&nbsp;rules&nbsp;for&nbsp;<span class="inlinecode"><span class="id" title="var">wp</span></span>.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;利用&nbsp;<span class="inlinecode"><span class="id" title="var">wp</span></span>&nbsp;的结构规则完成证明。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">applys</span> <a class="idref" href="WPsem.html#wp_ramified"><span class="id" title="lemma">wp_ramified</span></a>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/>
 </div>
 
 <div class="doc">
-Another interesting property of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> is its idempotence property, that
-    is, it is such that <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> <span class="inlinecode">(<span class="id" title="var">mkstruct</span></span> <span class="inlinecode"><span class="id" title="var">F</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> <span class="inlinecode"><span class="id" title="var">F</span></span>. Idempotence
-    asserts that applying the predicate <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> more than once does not
-    provide more expressiveness than applying it just once.
+<span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的另一有趣性质是【幂等性|Idempotence】，即
+    <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> <span class="inlinecode">(<span class="id" title="var">mkstruct</span></span> <span class="inlinecode"><span class="id" title="var">F</span>)</span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> <span class="inlinecode"><span class="id" title="var">F</span></span>。幂等性断言，多次应用谓词 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>
+    并不会比仅应用一次提供更强的表达能力。
 
 <div class="paragraph"> </div>
 
-    Intuitively, idempotence reflects in particular the fact that two nested
-    applications of the rule of consequence can always be combined into a single
-    application of that rule (due to the transitivity of entailment); and that,
-    similarly, two nested applications of the frame rule can always be combined
-    into a single application of that rule (framing on <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> then framing on <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>
-    is equivalent to framing on <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>). 
+    直观上，幂等性特别反映了以下事实：由于蕴含式具有传递性，两次嵌套应用
+    【后果规则|Rule of Consequence】总可合并为一次应用；类似地，两次嵌套应用
+    【框架规则|Frame Rule】也总可合并为一次应用（先对 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> 应用框架规则再对 <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span>
+    应用框架规则，等价于直接对 <span class="inlinecode"><span class="id" title="var">H<sub>1</sub></span></span> <span class="inlinecode"><span class='gray-font'>\</span>*</span> <span class="inlinecode"><span class="id" title="var">H<sub>2</sub></span></span> 应用框架规则）。 
 <div class="paragraph"> </div>
 
 <a id="lab381"></a><h4 class="section">练习： 3 stars，标准，特别有用 (mkstruct_idempotent)</h4>
- Complete the proof of the idempotence of <span class="inlinecode"><span class="id" title="var">mkstruct</span></span>. Hint: leverage <span class="inlinecode"><span class="id" title="var">xpull</span></span>
-    and <span class="inlinecode"><span class="id" title="var">xsimpl</span></span>. 
+ 完成 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 幂等性的证明。提示：善用 <span class="inlinecode"><span class="id" title="var">xpull</span></span> 和 <span class="inlinecode"><span class="id" title="var">xsimpl</span></span>。 
 </div>
 <div class="code">
 
@@ -365,14 +342,13 @@ Another interesting property of <span class="inlinecode"><span class="id" title=
 
 
 <div class="doc">
-<a id="lab382"></a><h2 class="section">Lemmas Capturing Properties of Iterated Substitutions</h2>
+<a id="lab382"></a><h2 class="section">刻画迭代替换性质的引理</h2>
 
 <div class="paragraph"> </div>
 
- In the soundness proof for <span class="inlinecode"><span class="id" title="var">wpgen</span></span>, we need to exploit two basic properties
-    of the iterated substitution function <span class="inlinecode"><span class="id" title="var">isubst</span></span>. The first property asserts
-    that the substitution for the empty context is the identity. This result is
-    useful to beautify the final statement of the soundness theorem. 
+ 在 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 的可靠性证明中，我们需要用到【迭代替换|Iterated Substitution】函数
+    <span class="inlinecode"><span class="id" title="var">isubst</span></span> 的两条基本性质。第一条性质断言，空语境上的替换是恒等变换。该结论有助于
+    美化最终可靠性定理的陈述。 
 </div>
 <div class="code">
 
@@ -381,10 +357,8 @@ Another interesting property of <span class="inlinecode"><span class="id" title=
 </div>
 
 <div class="doc">
-The second property asserts that the substitution for a context <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">v</span>)::<span class="id" title="var">E</span></span>
-    is the same as the substitution for the context <span class="inlinecode"><span class="id" title="var">rem</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> followed with the
-    substitution of <span class="inlinecode"><span class="id" title="tactic">subst</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span>. This second property is needed to handle the
-    case of let-bindings. 
+第二条性质断言，对语境 <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">v</span>)::<span class="id" title="var">E</span></span> 进行替换，等价于先对语境 <span class="inlinecode"><span class="id" title="var">rem</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> 替换，
+    再执行 <span class="inlinecode"><span class="id" title="tactic">subst</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> 替换。该性质用于处理 let 绑定情形。 
 </div>
 <div class="code">
 
@@ -393,29 +367,25 @@ The second property asserts that the substitution for a context <span class="inl
 </div>
 
 <div class="doc">
-The proofs for these two lemmas is fairly technical and of limited interest
-    for the course. They can be found in the "optional material" near the end of
-    this chapter. 
+这两条引理的证明颇具技术性，且对本课程而言意义有限，读者可在本章末尾的
+    「可选内容」中查阅。 
 </div>
 
 <div class="doc">
-<a id="lab383"></a><h2 class="section">Main Induction for the Soundness Proof of <span class="inlinecode"><span class="id" title="var">wpgen</span></span></h2>
+<a id="lab383"></a><h2 class="section"><span class="inlinecode"><span class="id" title="var">wpgen</span></span> 可靠性证明的主归纳</h2>
 
 <div class="paragraph"> </div>
 
- At last, we are ready to establish the soundness of <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span>. As
-    previously announced, the proof is by structural induction on <span class="inlinecode"><span class="id" title="var">t</span></span>. For each
-    term construct, the proof has two steps:
+ 至此，我们终于可以确立 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> 的可靠性。如前所述，证明通过对 <span class="inlinecode"><span class="id" title="var">t</span></span> 实施
+    【结构归纳|Structural Induction】完成。对每种项构造，证明分为两步：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> first, invoke the lemma <span class="inlinecode"><span class="id" title="var">mkstruct_sound</span></span> to justify soundness
-      of the leading <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> produced by <span class="inlinecode"><span class="id" title="var">wpgen</span></span>,
+<li> 第一步，调用引理 <span class="inlinecode"><span class="id" title="var">mkstruct_sound</span></span> 论证 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 所生成前导 <span class="inlinecode"><span class="id" title="var">mkstruct</span></span> 的可靠性；
 
 </li>
-<li> second, invoke the the soundness lemma specific to that term
-      construct, e.g. <span class="inlinecode"><span class="id" title="var">wpgen_seq_sound</span></span> for sequences. 
+<li> 第二步，调用该项构造专属的可靠性引理，例如顺序执行对应的 <span class="inlinecode"><span class="id" title="var">wpgen_seq_sound</span></span>。 
 
 </li>
 </ul>
@@ -426,7 +396,7 @@ The proofs for these two lemmas is fairly technical and of limited interest
 &nbsp;&nbsp;<a class="idref" href="WPsound.html#formula_sound"><span class="id" title="definition">formula_sound</span></a> (<a class="idref" href="WPgen.html#isubst"><span class="id" title="definition">isubst</span></a> <a class="idref" href="WPsound.html#E:67"><span class="id" title="variable">E</span></a> <a class="idref" href="WPsound.html#t:68"><span class="id" title="variable">t</span></a>) (<a class="idref" href="WPgen.html#WPgenRec.wpgen"><span class="id" title="definition">wpgen</span></a> <a class="idref" href="WPsound.html#E:67"><span class="id" title="variable">E</span></a> <a class="idref" href="WPsound.html#t:68"><span class="id" title="variable">t</span></a>).<br/>
 <span class="id" title="keyword">Proof</span> <span class="id" title="keyword">using</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="var">gen</span> <span class="id" title="var">E</span>. <span class="id" title="tactic">induction</span> <span class="id" title="var">t</span>; <span class="id" title="tactic">intros</span>; <span class="id" title="tactic">simpl</span>;<br/>
-&nbsp;&nbsp;&nbsp;<span class="id" title="var">applys</span> <a class="idref" href="WPsound.html#mkstruct_sound"><span class="id" title="lemma">mkstruct_sound</span></a>. <span class="comment">(*&nbsp;common&nbsp;to&nbsp;all&nbsp;cases&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;<span class="id" title="var">applys</span> <a class="idref" href="WPsound.html#mkstruct_sound"><span class="id" title="lemma">mkstruct_sound</span></a>. <span class="comment">(*&nbsp;对所有情况通用&nbsp;*)</span><br/>
 &nbsp;&nbsp;{ <span class="id" title="var">applys</span> <a class="idref" href="WPsound.html#wpgen_val_sound"><span class="id" title="lemma">wpgen_val_sound</span></a>. }<br/>
 &nbsp;&nbsp;{ <span class="id" title="tactic">rename</span> <span class="id" title="var">v</span> <span class="id" title="var">into</span> <span class="id" title="var">x</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="WPgen.html#wpgen_var"><span class="id" title="definition">wpgen_var</span></a>. <span class="id" title="var">case_eq</span> (<a class="idref" href="WPgen.html#lookup"><span class="id" title="definition">lookup</span></a> <span class="id" title="var">x</span> <span class="id" title="var">E</span>).<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;{ <span class="id" title="tactic">intros</span> <span class="id" title="var">v</span> <span class="id" title="var">EQ</span>. <span class="id" title="var">applys</span> <a class="idref" href="WPsound.html#wpgen_val_sound"><span class="id" title="lemma">wpgen_val_sound</span></a>. }<br/>
@@ -445,13 +415,12 @@ The proofs for these two lemmas is fairly technical and of limited interest
 </div>
 
 <div class="doc">
-<a id="lab384"></a><h2 class="section">Statement of Soundness of <span class="inlinecode"><span class="id" title="var">wpgen</span></span> for Closed Terms</h2>
+<a id="lab384"></a><h2 class="section">闭项上 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 可靠性的陈述</h2>
 
 <div class="paragraph"> </div>
 
- For a closed term <span class="inlinecode"><span class="id" title="var">t</span></span>, the context <span class="inlinecode"><span class="id" title="var">E</span></span> is instantiated as <span class="inlinecode"><span class="id" title="var">nil</span></span>, and
-    <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> simplifies to <span class="inlinecode"><span class="id" title="var">t</span></span>. We derive the main soundness statement for
-    <span class="inlinecode"><span class="id" title="var">wpgen</span></span>. 
+ 对于【闭项|Closed Term】 <span class="inlinecode"><span class="id" title="var">t</span></span>，语境 <span class="inlinecode"><span class="id" title="var">E</span></span> 实例化为 <span class="inlinecode"><span class="id" title="var">nil</span></span>，而 <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">nil</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span>
+    化简为 <span class="inlinecode"><span class="id" title="var">t</span></span>。由此可推导出 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 的主可靠性陈述。 
 </div>
 <div class="code">
 
@@ -463,8 +432,7 @@ The proofs for these two lemmas is fairly technical and of limited interest
 </div>
 
 <div class="doc">
-The lemma <span class="inlinecode"><span class="id" title="var">triple_of_wpgen</span></span> triggers the initial evaluation of <span class="inlinecode"><span class="id" title="var">wpgen</span></span> for a
-    given program <span class="inlinecode"><span class="id" title="var">t</span></span> that appears in a triple. 
+引理 <span class="inlinecode"><span class="id" title="var">triple_of_wpgen</span></span> 对出现在三元组中的给定程序 <span class="inlinecode"><span class="id" title="var">t</span></span> 触发 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 的初始求值。 
 </div>
 <div class="code">
 
@@ -477,11 +445,9 @@ The lemma <span class="inlinecode"><span class="id" title="var">triple_of_wpgen<
 </div>
 
 <div class="doc">
-The lemma <span class="inlinecode"><span class="id" title="var">triple_app_fun_from_wpgen</span></span> is at the core of the implementation
-    of the tactic <span class="inlinecode"><span class="id" title="var">xwp</span></span>. It is a specialized version of triple_of_wpgen]
-    specialized for establishing a triple for a function application. In
-    essence, this lemma is a reformulation of the rule <span class="inlinecode"><span class="id" title="var">triple_app_fun</span></span>, but
-    triggering an evaluation of <span class="inlinecode"><span class="id" title="var">wpgen</span></span> for the body of the function. 
+引理 <span class="inlinecode"><span class="id" title="var">triple_app_fun_from_wpgen</span></span> 是【策略|Tactic】 <span class="inlinecode"><span class="id" title="var">xwp</span></span> 实现的核心。它是
+    <span class="inlinecode"><span class="id" title="var">triple_of_wpgen</span></span> 的特化版本，专门用于为函数应用确立三元组。本质上，该引理是对
+    规则 <span class="inlinecode"><span class="id" title="var">triple_app_fun</span></span> 的重新表述，但会对函数体触发一次 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 求值。 
 </div>
 <div class="code">
 
@@ -498,8 +464,7 @@ The lemma <span class="inlinecode"><span class="id" title="var">triple_app_fun_f
 </div>
 
 <div class="doc">
-The lemma <span class="inlinecode"><span class="id" title="var">triple_app_fix_from_wpgen</span></span> is similar but handles recursive
-    functions. 
+引理 <span class="inlinecode"><span class="id" title="var">triple_app_fix_from_wpgen</span></span> 与之类似，但用于处理递归函数。 
 </div>
 <div class="code">
 
@@ -517,12 +482,12 @@ The lemma <span class="inlinecode"><span class="id" title="var">triple_app_fix_f
 </div>
 
 <div class="doc">
-<a id="lab385"></a><h1 class="section">Optional Material</h1>
+<a id="lab385"></a><h1 class="section">可选内容</h1>
 
 </div>
 
 <div class="doc">
-<a id="lab386"></a><h2 class="section">Proofs of Properties of Iterated Substitution</h2>
+<a id="lab386"></a><h2 class="section">迭代替换性质的证明</h2>
 
 </div>
 <div class="code">
@@ -533,11 +498,10 @@ The lemma <span class="inlinecode"><span class="id" title="var">triple_app_fix_f
 </div>
 
 <div class="doc">
-Recall that <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> denotes the multi-substitution in the term <span class="inlinecode"><span class="id" title="var">t</span></span> of
-    all bindings form the association list <span class="inlinecode"><span class="id" title="var">E</span></span>. The soundness proof for <span class="inlinecode"><span class="id" title="var">wpgen</span></span>
-    and the proof of its corollary <span class="inlinecode"><span class="id" title="var">triple_app_fun_from_wpgen</span></span> rely on two key
-    properties of iterated substitutions, captured by the lemmas called
-    <span class="inlinecode"><span class="id" title="var">isubst_nil</span></span> and <span class="inlinecode"><span class="id" title="var">isubst_rem</span></span>, which we state and prove next.
+回顾 <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> 表示将【关联列表|Association List】 <span class="inlinecode"><span class="id" title="var">E</span></span> 中的所有绑定对项 <span class="inlinecode"><span class="id" title="var">t</span></span>
+    执行【多重替换|Multi-Substitution】。对 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 的可靠性证明及其推论
+    <span class="inlinecode"><span class="id" title="var">triple_app_fun_from_wpgen</span></span> 的证明，依赖于迭代替换的两条核心性质，分别由引理
+    <span class="inlinecode"><span class="id" title="var">isubst_nil</span></span> 和 <span class="inlinecode"><span class="id" title="var">isubst_rem</span></span> 刻画，下面我们来陈述并证明它们：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">isubst</span> <span class="id" title="var">nil</span> <span class="id" title="var">t</span> = <span class="id" title="var">t</span><br/>
 <br/>
@@ -545,8 +509,8 @@ Recall that <span class="inlinecode"><span class="id" title="var">isubst</span><
 </span>
 <div class="paragraph"> </div>
 
- The first lemma is straightforward by induction. The TLC tactic <span class="inlinecode"><span class="id" title="var">fequals</span></span> is
-    an enhanced variant of Rocq's tactic <span class="inlinecode"><span class="id" title="tactic">f_equal</span></span>. 
+ 第一条引理通过归纳即可直接证明。TLC 策略 <span class="inlinecode"><span class="id" title="var">fequals</span></span> 是 Rocq 策略 <span class="inlinecode"><span class="id" title="tactic">f_equal</span></span> 的
+    增强变体。 
 </div>
 <div class="code">
 
@@ -558,26 +522,23 @@ Recall that <span class="inlinecode"><span class="id" title="var">isubst</span><
 </div>
 
 <div class="doc">
-The second lemma is much more involved to prove. We introduce the notion of
-    "two equivalent contexts" <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span>, and argue that substitution for two
-    equivalent contexts yields the same result. We then introduce the notion of
-    "contexts with disjoint domains", and argue that if <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span> are
-    disjoint then <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode">(<span class="id" title="var">E<sub>1</sub></span></span> <span class="inlinecode">++</span> <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span>)</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">t</span>)</span>.
+第二条引理的证明要复杂得多。我们先引入「两个等价语境」 <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span> 的概念，
+    并论证对两个等价语境执行替换会得到相同结果。随后再引入「定义域互不相交的语境」
+    这一概念，论证若 <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span> 互不相交，则
+    <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode">(<span class="id" title="var">E<sub>1</sub></span></span> <span class="inlinecode">++</span> <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span>)</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="var">isubst</span></span> <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">t</span>)</span>。
 
 <div class="paragraph"> </div>
 
-Before we start, we describe the tactic <span class="inlinecode"><span class="id" title="var">case_var</span></span>, which helps with the
-case_analyses on variable equalities, and we prove an auxiliary lemma that
-describes the result of a lookup on a context from which a binding has been
-removed. It is defined in the file <span class="inlinecode"><span class="id" title="var">LibSepVar.v</span></span> as:
+    在开始之前，我们先介绍策略 <span class="inlinecode"><span class="id" title="var">case_var</span></span>，它有助于对变量相等性进行
+    【分类讨论|Case Analysis】；此外我们还会证明一条辅助引理，用于刻画从语境中
+    移除某条绑定后的查找结果。该策略在文件 <span class="inlinecode"><span class="id" title="var">LibSepVar.v</span></span> 中的定义如下：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">Tactic</span> <span class="id" title="keyword">Notation</span> "case_var" :=<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">repeat</span> <span class="id" title="tactic">rewrite</span> <span class="id" title="var">var_eq_spec</span> <span class="id" title="keyword">in</span> *; <span class="id" title="tactic">repeat</span> <span class="id" title="var">case_if</span>.
-</span>    The tactic <span class="inlinecode"><span class="id" title="var">case_var</span>*</span> is a shorthand for <span class="inlinecode"><span class="id" title="var">case_var</span></span> followed with
-    automation (essentially, <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>). 
+</span>    策略 <span class="inlinecode"><span class="id" title="var">case_var</span>*</span> 是 <span class="inlinecode"><span class="id" title="var">case_var</span></span> 后接自动化（本质上即 <span class="inlinecode"><span class="id" title="tactic">eauto</span></span>）的简写。 
 <div class="paragraph"> </div>
 
- A key auxiliary lemma relates <span class="inlinecode"><span class="id" title="tactic">subst</span></span> and <span class="inlinecode"><span class="id" title="var">isubst</span></span>. 
+ 一条核心辅助引理将 <span class="inlinecode"><span class="id" title="tactic">subst</span></span> 与 <span class="inlinecode"><span class="id" title="var">isubst</span></span> 联系起来。 
 </div>
 <div class="code">
 
@@ -598,7 +559,7 @@ removed. It is defined in the file <span class="inlinecode"><span class="id" tit
 </div>
 
 <div class="doc">
-A lemma about the lookup in a removal. 
+关于在移除绑定后的语境中查找的引理。 
 </div>
 <div class="code">
 
@@ -612,7 +573,7 @@ A lemma about the lookup in a removal.
 </div>
 
 <div class="doc">
-A lemma about the removal over an append. 
+关于在拼接语境上移除绑定的引理。 
 </div>
 <div class="code">
 
@@ -625,7 +586,7 @@ A lemma about the removal over an append.
 </div>
 
 <div class="doc">
-The definition of equivalent contexts. 
+等价语境的定义。 
 </div>
 <div class="code">
 
@@ -634,7 +595,7 @@ The definition of equivalent contexts.
 </div>
 
 <div class="doc">
-The fact that removal preserves equivalence. 
+移除操作保持语境等价性。 
 </div>
 <div class="code">
 
@@ -648,7 +609,7 @@ The fact that removal preserves equivalence.
 </div>
 
 <div class="doc">
-The fact that substitution for equivalent contexts yields equal results. 
+对等价语境执行替换会得到相等的结果。 
 </div>
 <div class="code">
 
@@ -663,7 +624,7 @@ The fact that substitution for equivalent contexts yields equal results.
 </div>
 
 <div class="doc">
-The definition of disjoint contexts. 
+互不相交语境的定义。 
 </div>
 <div class="code">
 
@@ -672,7 +633,7 @@ The definition of disjoint contexts.
 </div>
 
 <div class="doc">
-Removal preserves disjointness. 
+移除操作保持不相交性。 
 </div>
 <div class="code">
 
@@ -686,9 +647,8 @@ Removal preserves disjointness.
 </div>
 
 <div class="doc">
-Lookup in the concatenation of two disjoint contexts <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span> is
-    equivalent to a lookup in <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> if it succeeds, or a lookup in <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span>
-    otherwise. 
+在两个互不相交语境 <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> 与 <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span> 的拼接中查找，若在 <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> 中查找成功则等价于
+    在 <span class="inlinecode"><span class="id" title="var">E<sub>1</sub></span></span> 中查找，否则等价于在 <span class="inlinecode"><span class="id" title="var">E<sub>2</sub></span></span> 中查找。 
 </div>
 <div class="code">
 
@@ -705,8 +665,7 @@ Lookup in the concatenation of two disjoint contexts <span class="inlinecode"><s
 </div>
 
 <div class="doc">
-The key induction shows that <span class="inlinecode"><span class="id" title="var">isubst</span></span> distributes over context
-    concatenation. 
+核心归纳表明 <span class="inlinecode"><span class="id" title="var">isubst</span></span> 对语境拼接具有分配律。 
 </div>
 <div class="code">
 
@@ -730,8 +689,7 @@ The key induction shows that <span class="inlinecode"><span class="id" title="va
 </div>
 
 <div class="doc">
-The next lemma asserts that the concatenation order is irrelevant in a
-    substitution if the contexts have disjoint domains. 
+下一条引理断言，若语境的定义域互不相交，则替换中语境的拼接顺序无关紧要。 
 </div>
 <div class="code">
 
@@ -744,7 +702,7 @@ The next lemma asserts that the concatenation order is irrelevant in a
 </div>
 
 <div class="doc">
-At last, we derive the desired property of <span class="inlinecode"><span class="id" title="var">isubst</span></span>. 
+最后，我们推导出 <span class="inlinecode"><span class="id" title="var">isubst</span></span> 的目标性质。 
 </div>
 <div class="code">
 
@@ -761,8 +719,7 @@ At last, we derive the desired property of <span class="inlinecode"><span class=
 </div>
 
 <div class="doc">
-We also prove the variant lemma which is useful for handling recursive
-    functions in the soundness proof for <span class="inlinecode"><span class="id" title="var">wpgen</span></span>. 
+我们还证明一条变体引理，用于在 <span class="inlinecode"><span class="id" title="var">wpgen</span></span> 的可靠性证明中处理递归函数。 
 </div>
 <div class="code">
 
@@ -778,7 +735,7 @@ We also prove the variant lemma which is useful for handling recursive
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">do</span> 2 <span class="id" title="tactic">rewrite</span> <a class="idref" href="WPsound.html#IsubstProp.lookup_rem"><span class="id" title="lemma">lookup_rem</span></a> <span class="id" title="keyword">in</span> <span class="id" title="var">K<sub>1</sub></span>. <span class="id" title="var">case_var</span>. }<br/>
 <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">End</span> <a class="idref" href="WPsound.html#IsubstProp"><span class="id" title="module">IsubstProp</span></a>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;2026-12-06&nbsp;05:46&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-06&nbsp;15:08&nbsp;*)</span><br/>
 </div>
 </div>
 

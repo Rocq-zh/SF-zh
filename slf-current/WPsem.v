@@ -1,4 +1,4 @@
-(** * WPsem: Semantics of Weakest Preconditions *)
+(** * WPsem: 最弱前置条件的语义 *)
 
 Set Implicit Arguments.
 From SLF Require Export Rules.
@@ -13,110 +13,90 @@ Implicit Types H : hprop.
 Implicit Types Q : val->hprop.
 
 (* ################################################################# *)
-(** * First Pass *)
+(** * 初步浏览 *)
 
-(** In this chapter, we introduce the notion of "weakest precondition" for
-    Separation Logic triples, written [wp t Q].
+(** 本章介绍【分离逻辑|Separation Logic】三元组的【最弱前置条件|Weakest Precondition】
+    概念，写作 [wp t Q]。
 
-    The intention is for [wp t Q] to be a heap predicate (of type [hprop]) such
-    that [H ==> wp t Q] iff [triple t H Q]. *)
+    [wp t Q] 旨在作为一个【堆谓词|Heap Predicate】（类型为 [hprop]），满足
+    [H ==> wp t Q] 当且仅当 [triple t H Q]。 *)
 
-(** The benefits of introducing weakest preconditions are twofold.
+(** 引入最弱前置条件有两方面好处：
 
-      - The use of [wp] greatly reduces the number of structural rules required,
-        thus reducing the number of tactics required for carrying out proofs in
-        practice;
+      - 使用 [wp] 能大幅减少所需的【结构规则|Structural Rules】数量，
+        从而减少实际证明中所需的【策略|Tactic】数量；
 
-      - The predicate [wp] will serve as guidelines for setting up (in the next
-        chapter) a "characteristic formula generator", which is the key
-        ingredient at the heart of the CFML tool. *)
+      - 谓词 [wp] 将为下一章构建「【特征公式|Characteristic Formula】生成器」提供指导，
+        而该生成器正是 CFML 工具的核心组件。 *)
 
-(** The high-level picture is:
+(** 从宏观上看：
 
-       - (1) wp and triples are equivalent presentations of the same thing.
+       - (1) wp 与三元组是同一事物的等价表述。
 
-       - (2) wp has practical benefits, reducing the number of reasoning rules
-             and tactics that are needed, by a fair amount.
+       - (2) wp 具有实用优势，能大幅减少所需的【推理规则|Reasoning Rule】与策略数量。
 
-       - (3) specifications of functions remain more intuitive to read with
-             triples.
+       - (3) 函数【规约|Specification】用三元组书写时依然更直观易读。
 *)
 
-(** The chapter presents:
+(** 本章内容包括：
 
-      - the notion of weakest precondition, as captured by [wp],
-      - the reformulation of structural rules in [wp]-style, and
-      - the reformulation of reasoning rules in [wp]-style.
+      - 由 [wp] 刻画的最弱前置条件概念，
+      - [wp] 风格下结构规则的重新表述，以及
+      - [wp] 风格下推理规则的重新表述。
 
-    Throughout the chapter, we aim to establish reasoning rules in [wp]-style
-    directly with respect to the semantics defined by [eval], as opposed to
-    deriving [wp]-style rules from the reasoning rules on triples proved in the
-    previous chapters. The interest is to present the proofs involved in the
-    most direct construction of a program verification framework based on [wp].
+    贯穿本章，我们的目标是直接基于 [eval] 所定义的语义来建立 [wp] 风格的推理规则，
+    而非从前几章已证明的三元组推理规则推导出 [wp] 风格的规则。
+    这样做的意义在于展示基于 [wp] 构建程序验证框架时最直接的证明过程。
     *)
 
-(** The "optional material" section presents several equivalent definitions for
-    [wp], alternative proofs for deriving [wp]-style reasoning rules, as well as
-    a presentation of "Texan triples", which reformulate function specifications
-    using magic wands instead of triples. *)
+(** 「选学内容」一节将介绍 [wp] 的几种等价定义、推导 [wp] 风格推理规则的替代证明，
+    以及「【德州三元组|Texan Triple】」的介绍，后者使用【魔杖|Magic Wand】而非三元组
+    来重新表述函数规约。 *)
 
 (* ================================================================= *)
-(** ** Definition of Weakest Preconditions *)
+(** ** 最弱前置条件的定义 *)
 
-(** Consider a term [t] and a postcondition [Q].
+(** 考虑一个项 [t] 与一个【后置条件|Postcondition】 [Q]。
 
-    The expression [wp t Q] is called the "weakest precondition" of the term [t]
-    with respect to the postcondition [Q].
+    表达式 [wp t Q] 称为项 [t] 关于后置条件 [Q] 的「最弱前置条件」。
 
-    It is a heap predicate such that, for any heap predicate [H], the entailment
-    [H ==> wp t Q] holds if and only if [triple t H Q] does. *)
+    它是一个堆谓词，使得对于任意堆谓词 [H]，【蕴含式|Entailment】
+    [H ==> wp t Q] 成立当且仅当 [triple t H Q] 成立。 *)
 
-(** The concept of [wp] might seem a bit mysterious at this point. Hopefully it
-    will become clearer in the rest of this chapter. *)
+(** 此时 [wp] 的概念或许显得有些神秘，希望它在本章余下部分会变得越来越清晰。 *)
 
-(** The first critical observation is that [wp] is in fact nothing but a
-    reformulation of the predicate [eval]. To see why, recall the definition of
-    [triple t H Q].
+(** 第一个关键观察是，[wp] 实际上只是谓词 [eval] 的一种重新表述。
+    为理解这一点，请回顾 [triple t H Q] 的定义：
 
     Definition triple (t:trm) (H:hprop) (Q:val->hprop) : Prop :=
       forall s, H s -> eval s t Q.
 
-    By definition, the predicate [wp] should be such that [H ==> wp t Q] is
-    equivalent to [triple t H Q]. But [H ==> wp t Q] unfolds to
-    [forall s, H s -> wp t Q s]. If we compare [forall s, H s -> eval s t Q]
-    with [forall s, H s -> wp t Q s], we see that [wp t Q s] should match
-    [eval s t Q]. In other words, [wp t Q] should correspond to
-    [fun s => eval s t Q]. *)
+    根据定义，谓词 [wp] 应当满足 [H ==> wp t Q] 等价于 [triple t H Q]。
+    而 [H ==> wp t Q] 展开为 [forall s, H s -> wp t Q s]。
+    若将 [forall s, H s -> eval s t Q] 与 [forall s, H s -> wp t Q s] 对比，
+    便可见 [wp t Q s] 应当对应于 [eval s t Q]。换言之，[wp t Q] 应当对应于
+    [fun s => eval s t Q]。 *)
 
 Definition wp (t : trm) (Q : val->hprop) : hprop :=
   fun s => eval s t Q.
 
-(** Remark: the reader may wonder why [wp] is not just defined to *be* [eval],
-    by simply modifying our earlier definition of [eval] to take its arguments
-    in a different order. Certainly, it could be done. However, the benefits of
-    identifying [wp] and [eval] are limited, and there are two orthogonal
-    motivations for not following that route.
+(** 注：读者可能会疑惑，为何不通过调整先前 [eval] 定义的参数顺序，直接将 [wp]
+    定义为 [eval] 本身。这当然可行，但将 [wp] 与 [eval] 等同起来的好处有限，
+    且有两个相互独立的理由促使我们不走这条路。
 
-    Firstly, the omni-big-step predicate [eval s t Q] is devised as an immediate
-    generalization of the big-step predicate [eval s t s' v], by generalizing
-    from out final configuration [(s',v)] to a set [Q] of final configurations.
-    From the perspective of a semantics, we view the configuration [(s,t)] as an
-    input and the set [Q] as an output, thus it would be fairly awckward to
-    write [eval t Q s], with the input state [s] taken as last argument.
+    首先，【全大步|Omni-Big-Step】谓词 [eval s t Q] 是作为【大步|Big-Step】谓词
+    [eval s t s' v] 的直接推广而设计的，它将单个终止配置 [(s',v)] 推广为终止配置
+    的集合 [Q]。从语义的视角来看，我们将配置 [(s,t)] 视为输入、集合 [Q] 视为输出，
+    因此把输入状态 [s] 放在最后一个参数、写成 [eval t Q s] 会显得相当别扭。
 
-    Secondly, we are looking here at a simple Separation Logic where heap
-    predicates are predicates over the physical state. They have type
-    [heap->Prop], where [heap] corresponds exactly to the type of of a state
-    [s]. More advanced Separation Logic feature something known as "ghost state"
-    (used, e.g., to represent invariants associated with locks). In such logics,
-    heap predicates are predicates over both the physical and the ghost state.
-    In other words, the type [heap] in general may consist of more than just a
-    state [s]. The point of this discussion is that, for more advanced
-    Separation Logics, [wp] is more than just [eval]. Thus, there is no reason
-    to attempt to identify the two. *)
+    其次，我们这里考察的是一种简单的分离逻辑，其中堆谓词是关于物理状态的谓词，
+    类型为 [heap->Prop]，而 [heap] 恰好对应状态 [s] 的类型。更高级的分离逻辑则具有
+    所谓「【幽灵状态|Ghost State】」（例如用于表示与锁关联的【不变式|Invariant】）。
+    在这类逻辑中，堆谓词同时作用于物理状态和幽灵状态。换言之，[heap] 类型通常
+    不仅包含状态 [s]。这段讨论的要点在于：对于更高级的分离逻辑，[wp] 不仅仅是 [eval]，
+    因此没有理由试图将二者等同。 *)
 
-(** As intended, the entailment [H ==> wp t Q] holds if and only if
-    [triple t H Q] does.*)
+(** 如预期所示，蕴含式 [H ==> wp t Q] 成立当且仅当 [triple t H Q] 成立。 *)
 
 Lemma wp_equiv : forall t H Q,
   (H ==> wp t Q) <-> (triple t H Q).
@@ -124,23 +104,20 @@ Proof using.
   iff M. { introv Hs. applys M Hs. } { introv Hs. applys M Hs. }
 Qed.
 
-(** There are several other ways of defining [wp]. As we show near the end of
-    this chapter, they are all equivalent. The definition above is the one that
-    leads to the simplest proofs for the reasoning rules. Indeed, reasoning
-    rules must be proved correct with respect to the semantics, and the
-    semantics is captured by the predicate [eval]. *)
+(** 定义 [wp] 还有其他几种方式。正如我们将在本章末尾展示的，它们彼此等价。
+    上述定义能为推理规则带来最简洁的证明。事实上，推理规则的正确性必须基于语义来证明，
+    而语义正是由谓词 [eval] 刻画的。 *)
 
-(** Let us now explain why [wp] is called a "weakest precondition". First,
-    [wp t Q] is always a _valid_ precondition for [t] with respect to the
-    postcondition [Q]. *)
+(** 下面解释为何将 [wp] 称为「最弱前置条件」。首先，[wp t Q] 始终是 [t] 关于
+    后置条件 [Q] 的一个【有效】前置条件。 *)
 
 Lemma wp_pre : forall t Q,
   triple t (wp t Q) Q.
 Proof using. intros. rewrite <- wp_equiv. applys himpl_refl. Qed.
 
-(** Second, [wp t Q] is the "weakest" of all valid preconditions for [t] and
-    [Q], in the sense that, for any other valid precondition [H] (i.e., such
-    that [triple t H Q] holds), it is the case that [H] entails [wp t Q]. *)
+(** 其次，[wp t Q] 是 [t] 与 [Q] 的所有有效前置条件中「最弱」的一个，
+    意思是对于任意其他有效前置条件 [H]（即满足 [triple t H Q]），
+    [H] 都蕴含 [wp t Q]。 *)
 
 Lemma wp_weakest : forall t H Q,
   triple t H Q ->
@@ -148,30 +125,28 @@ Lemma wp_weakest : forall t H Q,
 Proof using. introv M. rewrite wp_equiv. applys M. Qed.
 
 (* ================================================================= *)
-(** ** Structural Rules in Weakest-Precondition Style *)
+(** ** 最弱前置条件风格的结构规则 *)
 
-(** We next present reformulations of the frame rule and the rule of consequence
-    in _weakest-precondition style_.
+(** 接下来我们以【最弱前置条件风格|Weakest-Precondition Style】重新表述
+    【框架规则|Frame Rule】和【后果规则|Rule of Consequence】。
 
-    Given a term [t] and a postcondition [Q], we say that "[t] produces [Q]" if
-    [t] terminates and produces a output value and an output state that,
-    together, satisfy the postcondition [Q]. *)
+    给定项 [t] 与后置条件 [Q]，若 [t] 终止并产生一个输出值与输出状态，
+    且二者共同满足后置条件 [Q]，则称「[t] 产生 [Q]」。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** The Frame Rule *)
+(** *** 框架规则 *)
 
-(** The frame rule for [wp] asserts that [(wp t Q) \* H] entails
-    [wp t (Q \*+ H)]. This statement can be read as follows: if you own both a
-    piece of state satisfying [H] and a piece of state in which the execution of
-    [t] produces [Q], then you own a piece of state in which the execution of
-    [t] produces [Q \*+ H], that is, produces both [Q] and [H]. *)
+(** [wp] 的框架规则断言 [(wp t Q) \* H] 蕴含 [wp t (Q \*+ H)]。
+    该语句可解读如下：若你同时拥有一块满足 [H] 的状态，以及一块在其上执行 [t]
+    会产生 [Q] 的状态，则你拥有一块在其上执行 [t] 会产生 [Q \*+ H]（即同时产生
+    [Q] 与 [H]）的状态。 *)
 
 Lemma wp_frame : forall t H Q,
   (wp t Q) \* H ==> wp t (Q \*+ H).
 
-(** The lemma is proved by exploiting the frame property on [eval]. (It could
-    also be derived using [wp_equiv] and [triple_frame], but the point here is
-    to derive properties of [wp] without mentioning [triple].) *)
+(** 该引理通过利用 [eval] 上的框架性质得以证明。（它也可以通过 [wp_equiv] 与
+    [triple_frame] 推导得出，但此处的重点是在不提及 [triple] 的前提下直接推导
+    [wp] 的性质。） *)
 
 Proof using.
   intros. unfold wp. intros h HF.
@@ -181,60 +156,54 @@ Proof using.
   { xsimpl. intros h' ->. applys M2. }
 Qed.
 
-(** Looking at the entaileent expressed by [wp_frame], the reader may wander
-    whether the reverse entailment holds, that is, if [wp t (Q \*+ H)] entails
-    [(wp t Q) \* H]. This reverse entailment does not hold in general. Consider
-    the following counterexample term [t], defined as [let p = ref 1 in 0]. This
-    term returns [0] and produces a dangling reference cell that can be
-    described as [\exists p, (p ~~> 1)]. Let [Q] be [fun r => \[r = 0]] and [H]
-    be [\exists p, (p ~~> 1)]. The term [t], executed in the empty heap,
-    terminates with postcondition [Q \*+ H]. Therefore, the predicate
-    [wp t (Q \*+ H)] holds of the empty heap. However, [(wp t Q) \* H] does not
-    hold of the empty heap, because [H], which describes one memory cell, cannot
-    be carved out of the empty heap. We conclude that [wp t (Q \*+ H)] does not
-    entail [(wp t Q) \* H] in general. *)
+(** 看到 [wp_frame] 所表达的蕴含式，读者可能会好奇反向蕴含是否成立，即
+    [wp t (Q \*+ H)] 是否蕴含 [(wp t Q) \* H]。一般而言，该反向蕴含并不成立。
+    考虑反例项 [t]，定义为 [let p = ref 1 in 0]。该项返回 [0]，并产生一个可用
+    [\exists p, (p ~~> 1)] 描述的【悬垂引用|Dangling Reference】单元。
+    令 [Q] 为 [fun r => \[r = 0]]，[H] 为 [\exists p, (p ~~> 1)]。
+    项 [t] 在空堆中执行并终止，且满足后置条件 [Q \*+ H]。因此，谓词
+    [wp t (Q \*+ H)] 对空堆成立。然而 [(wp t Q) \* H] 对空堆并不成立，
+    因为描述单个内存单元的 [H] 无法从空堆中划分出来。
+    由此可得，[wp t (Q \*+ H)] 一般并不蕴含 [(wp t Q) \* H]。 *)
 
-(** The connection between [wp_frame] and the rule [triple_frame] is not be
-    totally obvious. Recall the statement of the frame rule for triples.
+(** [wp_frame] 与规则 [triple_frame] 之间的联系未必一目了然。
+    回顾三元组框架规则的陈述：
 
     triple t H1 Q ->
     triple t (H1 \* H) (Q \*+ H)
 
-    Let us replace the pattern [triple t H Q] with the pattern [H ==> wp t Q],
-    following the characteristic equivalence [wp_equiv]. We obtain the statement
-    shown below. *)
+    根据特征等价式 [wp_equiv]，我们将 [triple t H Q] 模式替换为 [H ==> wp t Q]，
+    即得到如下陈述。 *)
 
 Lemma wp_frame_trans : forall t H1 Q H,
   H1 ==> wp t Q ->
   (H1 \* H) ==> wp t (Q \*+ H).
 
-(** If we exploit transitivity of entailment to eliminate [H1], then we obtain
-    exactly [wp_frame], as illustrated by the proof script below. *)
+(** 若利用蕴含式的【传递性|Transitivity】消去 [H1]，则恰好得到 [wp_frame]，
+    如下方证明脚本所示。 *)
 
 Proof using. introv M. xchange M. applys* wp_frame. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** The Rule of Consequence *)
+(** *** 后果规则 *)
 
-(** The rule of consequence for [wp] is a covariance property: it asserts that
-    [wp t Q] is covariant in [Q]. In other words, if [Q1] entails [Q2], then
-    [wp t Q1] entails [wp t Q2]. *)
+(** [wp] 的后果规则是一种【协变性|Covariance】性质：它断言 [wp t Q] 关于 [Q]
+    协变。换言之，若 [Q1] 蕴含 [Q2]，则 [wp t Q1] 蕴含 [wp t Q2]。 *)
 
 Lemma wp_conseq : forall t Q1 Q2,
   Q1 ===> Q2 ->
   wp t Q1 ==> wp t Q2.
 Proof using. unfold wp. introv M. intros s Hs. applys* eval_conseq. Qed.
 
-(** Here again, the connection with the corresponding reasoning rule for triples
-    is not totally obvious. Recall the statement of the rule of consequence.
+(** 这里同样地，它与对应三元组推理规则之间的联系未必一目了然。
+    回顾后果规则的陈述：
 
     triple t H1 Q1 ->
     H2 ==> H1 ->
     Q1 ===> Q2 ->
     triple t H2 Q2
 
-    Let us replace [triple t H Q] with [H ==> wp t Q] to obtain the following
-    statement: *)
+    将 [triple t H Q] 替换为 [H ==> wp t Q]，可得如下陈述： *)
 
 Lemma wp_conseq_trans : forall t H1 H2 Q1 Q2,
   H1 ==> wp t Q1 ->
@@ -242,35 +211,33 @@ Lemma wp_conseq_trans : forall t H1 H2 Q1 Q2,
   Q1 ===> Q2 ->
   H2 ==> wp t Q2.
 
-(** If we exploit transitivity of entailment to eliminate [H1] and [H2], then we
-    obtain exactly [wp_conseq], as illustrated by the proof script below. *)
+(** 若利用蕴含式的传递性消去 [H1] 和 [H2]，则恰好得到 [wp_conseq]，
+    如下方证明脚本所示。 *)
 
 Proof using.
   introv M WH WQ. xchange WH. xchange M. applys wp_conseq WQ.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** The Extraction Rules *)
+(** *** 提取规则 *)
 
-(** The extraction rules [triple_hpure] and [triple_hexists] have no specific
-    counterpart with the [wp] presentation. Indeed, in a weakest-precondition
-    style presentation, the extraction rules for triples correspond exactly to
-    the extraction rules for entailment.
+(** 【提取规则|Extraction Rule】 [triple_hpure] 与 [triple_hexists] 在 [wp] 表述中
+    没有专门的对应规则。实际上，在最弱前置条件风格的表述中，三元组的提取规则
+    恰好对应蕴含式的提取规则。
 
-    To see why, consider the rule [triple_hpure]. *)
+    为理解这一点，考虑规则 [triple_hpure]。 *)
 
 Parameter triple_hpure : forall t (P:Prop) H Q,
   (P -> triple t H Q) ->
   triple t (\[P] \* H) Q.
 
-(** Replacing [triple t H Q] with [H ==> wp t Q] yields the following: *)
+(** 将 [triple t H Q] 替换为 [H ==> wp t Q] 可得： *)
 
 Lemma triple_hpure_with_wp : forall t H Q (P:Prop),
   (P -> (H ==> wp t Q)) ->
   (\[P] \* H) ==> wp t Q.
 
-(** This implication is just a special case of the extraction lemma for pure
-    facts on the left on an entailment, [himpl_hstar_hpure_l]:
+(** 该蕴含只是蕴含式左侧纯事实提取引理 [himpl_hstar_hpure_l] 的特例：
 
     (P -> (H ==> H')) ->
     (\[P] \* H) ==> H'.
@@ -278,29 +245,27 @@ Lemma triple_hpure_with_wp : forall t H Q (P:Prop),
 
 Proof using. introv M. applys himpl_hstar_hpure_l M. Qed.
 
-(** Similar reasoning applies to the extraction rule for existentials. *)
+(** 存在量词的提取规则同理。 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** The Ramified Frame Rule *)
+(** *** 分支框架规则 *)
 
-(** Recall the ramified frame rule: *)
+(** 回顾【分支框架规则|Ramified Frame Rule】： *)
 
 Parameter triple_ramified_frame : forall H1 Q1 t H Q,
   triple t H1 Q1 ->
   H ==> H1 \* (Q1 \--* Q) ->
   triple t H Q.
 
-(** The ramified frame rule in weakest-precondition style, named [wp_ramified],
-    admits a concise statement and subsumes all the other structural rules of
-    Separation Logic. Its very elegant statement is as follows. *)
+(** 最弱前置条件风格的分支框架规则名为 [wp_ramified]，其陈述简洁，
+    并涵盖了分离逻辑的所有其他结构规则。它极为优雅的陈述如下。 *)
 
 Lemma wp_ramified : forall t Q1 Q2,
   (wp t Q1) \* (Q1 \--* Q2) ==> (wp t Q2).
 Proof using. intros. applys wp_conseq_frame. applys qwand_cancel. Qed.
 
-(** The following reformulation of [wp_ramified] can be more practical to
-    exploit in practice, because it applies to any goal of the form
-    [H ==> wp t Q]. *)
+(** [wp_ramified] 的如下重新表述在实际应用中更为便捷，因为它适用于任意形如
+    [H ==> wp t Q] 的目标。 *)
 
 Lemma wp_ramified_trans : forall t H Q1 Q2,
   H ==> (wp t Q1) \* (Q1 \--* Q2) ->
@@ -309,9 +274,8 @@ Proof using. introv M. xchange M. applys wp_ramified. Qed.
 
 (** **** 练习： 3 stars，标准，特别有用 (wp_conseq_of_wp_ramified)
 
-    Prove that [wp_conseq] is derivable from [wp_ramified]. Concretely, prove
-    [wp_conseq] using only [wp_ramified] or [wp_ramified_trans], plus properties
-    of the entailment relation. *)
+    证明 [wp_conseq] 可由 [wp_ramified] 推导得出。具体而言，仅使用 [wp_ramified]
+    或 [wp_ramified_trans] 以及蕴含关系的性质来证明 [wp_conseq]。 *)
 
 Lemma wp_conseq_of_wp_ramified : forall t Q1 Q2,
   Q1 ===> Q2 ->
@@ -322,8 +286,8 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 2 stars，标准，特别有用 (wp_frame_of_wp_ramified)
 
-    Prove that [wp_frame] is derivable from [wp_ramified]. Concretely, prove
-    [wp_frame] using only [wp_ramified] plus properties of entailment. *)
+    证明 [wp_frame] 可由 [wp_ramified] 推导得出。具体而言，仅使用 [wp_ramified]
+    以及蕴含式的性质来证明 [wp_frame]。 *)
 
 Lemma wp_frame_of_wp_ramified : forall t H Q,
   (wp t Q) \* H ==> wp t (Q \*+ H).
@@ -332,135 +296,128 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Reasoning Rules for Terms in Weakest-Precondition Style *)
+(** ** 最弱前置条件风格的项推理规则 *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Values *)
+(** *** 值 *)
 
-(** Recall the rule [triple_val] which establishes a triple for a value [v]. *)
+(** 回顾为值 [v] 建立三元组的规则 [triple_val]。 *)
 
 Parameter triple_val : forall v H Q,
   H ==> Q v ->
   triple (trm_val v) H Q.
 
-(** If we rewrite this rule in [wp] style, we obtain this:
+(** 若将该规则改写为 [wp] 风格，可得：
 
     H ==> Q v ->
     H ==> wp (trm_val v) Q.
 
-    By exploiting transitivity of entailment, we can eliminate [H]. We obtain
-    the following rule: If you own a state satisfying [Q v], then you own a
-    state from which the evaluation of the value [v] produces [Q]. *)
+    利用蕴含式的传递性消去 [H]，即可得到如下规则：若你拥有一块满足 [Q v]
+    的状态，则你拥有一块从其出发求值 [v] 会产生 [Q] 的状态。 *)
 
 Lemma wp_val : forall v Q,
   Q v ==> wp (trm_val v) Q.
 Proof using. unfold wp. intros. intros h K. applys* eval_val. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Sequences *)
+(** *** 序列 *)
 
-(** Recall the reasoning rule for a sequence [trm_seq t1 t2]. *)
+(** 回顾序列 [trm_seq t1 t2] 的推理规则。 *)
 
 Parameter triple_seq : forall t1 t2 H Q H1,
   triple t1 H (fun _ => H1) ->
   triple t2 H1 Q ->
   triple (trm_seq t1 t2) H Q.
 
-(** Replacing [triple t H Q] with [H ==> wp t Q] gives this:
+(** 将 [triple t H Q] 替换为 [H ==> wp t Q] 可得：
 
       H ==> (wp t1) (fun _ => H1) ->
       H1 ==> (wp t2) Q ->
       H ==> wp (trm_seq t1 t2) Q.
 
-    This entailment holds for any [H] and [H1]. Let us specialize it to
-    [H1 := (wp t2) Q] and [H := (wp t1) (fun v => (wp t2) Q)].
+    该蕴含式对任意 [H] 和 [H1] 均成立。将其特化为 [H1 := (wp t2) Q] 与
+    [H := (wp t1) (fun v => (wp t2) Q)]。
 
-    This leads us to the following rule: If you own a state from which the
-    evaluation of [t1] produces a state from which the evaluation of [t2]
-    produces the postcondition [Q], then you own a state from which the
-    evaluation of the sequence [t1;t2] produces [Q]. *)
+    由此得到如下规则：若你拥有一块状态，从其出发求值 [t1] 会产生一块状态，
+    而从该状态出发求值 [t2] 又会产生后置条件 [Q]，则你拥有一块从其出发求值序列
+    [t1;t2] 会产生 [Q] 的状态。 *)
 
 Lemma wp_seq : forall t1 t2 Q,
   wp t1 (fun v => wp t2 Q) ==> wp (trm_seq t1 t2) Q.
 Proof using. unfold wp. intros. intros h K. applys* eval_seq. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Let-Bindings *)
+(** *** Let 绑定 *)
 
-(** Recall the reasoning rule for a term [trm_let x t1 t2]. *)
+(** 回顾项 [trm_let x t1 t2] 的推理规则。 *)
 
 Parameter triple_let : forall x t1 t2 Q1 H Q,
   triple t1 H Q1 ->
   (forall v1, triple (subst x v1 t2) (Q1 v1) Q) ->
   triple (trm_let x t1 t2) H Q.
 
-(** The rule of [trm_let x t1 t2] is very similar to that for [trm_seq], the
-    only difference being the substitution of [x] by [v] in [t2], where [v]
-    denotes the result of [t1]. *)
+(** [trm_let x t1 t2] 的规则与 [trm_seq] 极为相似，唯一区别在于用 [v] 替换
+    [t2] 中的 [x]，其中 [v] 表示 [t1] 的求值结果。 *)
 
 Lemma wp_let : forall x t1 t2 Q,
   wp t1 (fun v1 => wp (subst x v1 t2) Q) ==> wp (trm_let x t1 t2) Q.
 Proof using. unfold wp. intros. intros h K. applys* eval_let. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Functions *)
+(** *** 函数 *)
 
-(** Recall the reasoning rule for a term [trm_fun x t1], which evaluates to the
-    value [val_fun x t1]. *)
+(** 回顾项 [trm_fun x t1] 的推理规则，该项求值为 [val_fun x t1]。 *)
 
 Parameter triple_fun : forall x t1 H Q,
   H ==> Q (val_fun x t1) ->
   triple (trm_fun x t1) H Q.
 
-(** The rule for functions follows exactly the same pattern as for values. *)
+(** 函数的规则与值的规则遵循完全相同的模式。 *)
 
 Lemma wp_fun : forall x t Q,
   Q (val_fun x t) ==> wp (trm_fun x t) Q.
 Proof using. unfold wp. intros. intros h K. applys* eval_fun. Qed.
 
-(** A similar rule holds for the evaluation of a recursive function. *)
+(** 递归函数的求值也满足类似规则。 *)
 
 Lemma wp_fix : forall f x t Q,
   Q (val_fix f x t) ==> wp (trm_fix f x t) Q.
 Proof using. unfold wp. intros. intros h K. applys* eval_fix. Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** Conditionals *)
+(** *** 条件语句 *)
 
-(** Recall the reasoning rule for a term [triple_if b t1 t2]. *)
+(** 回顾项 [triple_if b t1 t2] 的推理规则。 *)
 
 Parameter triple_if : forall b t1 t2 H Q,
   triple (if b then t1 else t2) H Q ->
   triple (trm_if (val_bool b) t1 t2) H Q.
 
-(** Replacing [triple] using [wp] entailments yields
+(** 用 [wp] 蕴含式替换 [triple] 可得：
 
     H ==> wp (if b then t1 else t2) Q ->
     H ==> wp (trm_if (val_bool b) t1 t2) Q
 
-    A necessary and sufficient condition to prove a proposition of the form
-    [forall H, (H ==> H1) -> (H ==> H2)] is [H1 ==> H2]. Indeed, if we
-    instantiate [H] with [H1], we have [(H1 ==> H1) -> (H1 ==> H2)], thus we
-    deduce [H1 ==> H2]. Reciprocally, if we have [H1 ==> H2] and [H ==> H1],
-    then by the transitivity property [himpl_trans], we deduce [H ==> H2].
+    证明形如 [forall H, (H ==> H1) -> (H ==> H2)] 的命题的充要条件是
+    [H1 ==> H2]。事实上，若将 [H] 实例化为 [H1]，则有 [(H1 ==> H1) -> (H1 ==> H2)]，
+    从而推导出 [H1 ==> H2]。反之，若已知 [H1 ==> H2] 与 [H ==> H1]，则由传递性
+    [himpl_trans] 可推导出 [H ==> H2]。
 
-    Therefore, the previous entailment simplifies to:
+    因此，前述蕴含式可化简为：
 
     wp (if b then t1 else t2) Q ==> wp (trm_if (val_bool b) t1 t2) Q.
 
-    This is the wp-style reasoning rule for conditionals. *)
+    这正是条件语句的 wp 风格推理规则。 *)
 
 Lemma wp_if : forall b t1 t2 Q,
   wp (if b then t1 else t2) Q ==> wp (trm_if (val_bool b) t1 t2) Q.
 Proof using. unfold wp. intros. intros h K. applys* eval_if. Qed.
 
-(** Equivalently, the rule may be stated with the conditional around the calls
-    to [wp t1 Q] and [wp t2 Q]. *)
+(** 等价地，该规则也可以将条件语句写在 [wp t1 Q] 与 [wp t2 Q] 之外。 *)
 
 (** **** 练习： 1 star，标准，可选 (wp_if')
 
-    Prove the alternative statement of rule [wp_if], either from [wp_if] or
-    directly from [eval_if]. *)
+    证明规则 [wp_if] 的替代陈述，可从 [wp_if] 推导，也可直接从 [eval_if] 证明。 *)
 
 Lemma wp_if' : forall b t1 t2 Q,
   (if b then (wp t1 Q) else (wp t2 Q)) ==> wp (trm_if b t1 t2) Q.
@@ -469,23 +426,23 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ----------------------------------------------------------------- *)
-(** *** Rule For Function Applications *)
+(** *** 函数应用规则 *)
 
-(** Recall the reasoning rule for an application [(val_fun x t1) v2]. *)
+(** 回顾函数应用 [(val_fun x t1) v2] 的推理规则。 *)
 
 Parameter triple_app_fun : forall x v1 v2 t1 H Q,
   v1 = val_fun x t1 ->
   triple (subst x v2 t1) H Q ->
   triple (trm_app v1 v2) H Q.
 
-(** The corresponding [wp] rule is: *)
+(** 对应的 [wp] 规则如下： *)
 
 Lemma wp_app_fun : forall x v1 v2 t1 Q,
   v1 = val_fun x t1 ->
   wp (subst x v2 t1) Q ==> wp (trm_app v1 v2) Q.
 Proof using. unfold wp. intros. intros h K. applys* eval_app_fun. Qed.
 
-(** A similar rule holds for the application of a recursive function. *)
+(** 递归函数的应用也满足类似规则。 *)
 
 Lemma wp_app_fix : forall f x v1 v2 t1 Q,
   v1 = val_fix f x t1 ->
@@ -493,12 +450,12 @@ Lemma wp_app_fix : forall f x v1 v2 t1 Q,
 Proof using. unfold wp. intros. intros h K. applys* eval_app_fix. Qed.
 
 (* ################################################################# *)
-(** * More Details *)
+(** * 更多细节 *)
 
 (* ================================================================= *)
-(** ** Combined Structural Rule *)
+(** ** 组合结构规则 *)
 
-(** Recall the combined consequence-frame rule for [triple]. *)
+(** 回顾 [triple] 的组合后果-框架规则。 *)
 
 Parameter triple_conseq_frame : forall H2 H1 Q1 t H Q,
   triple t H1 Q1 ->
@@ -506,13 +463,11 @@ Parameter triple_conseq_frame : forall H2 H1 Q1 t H Q,
   Q1 \*+ H2 ===> Q ->
   triple t H Q.
 
-(** Let us reformulate this rule using [wp], replacing [triple t H Q] with
-    [H ==> wp t Q]. *)
+(** 下面将 [triple t H Q] 替换为 [H ==> wp t Q]，用 [wp] 重新表述该规则。 *)
 
 (** **** 练习： 2 stars，标准，特别有用 (wp_conseq_frame_trans)
 
-    Prove the combined structural rule in [wp] style. Hint: exploit
-    [wp_conseq_trans] and [wp_frame]. *)
+    证明 [wp] 风格的组合结构规则。提示：利用 [wp_conseq_trans] 与 [wp_frame]。 *)
 
 Lemma wp_conseq_frame_trans : forall t H H1 H2 Q1 Q,
   H1 ==> wp t Q1 ->
@@ -523,17 +478,14 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** The combined structural rule for [wp] can actually be stated in a more
-    concise way. The rule reads as follows: If you own a state from which the
-    execution of [t] produces (a result and a state satisfying) [Q1] and you
-    also own [H]; and if, furthermore, you can trade the combination of [Q1] and
-    [H] against [Q2]; then you own a piece of state from which the execution of
-    [t] produces [Q2]. *)
+(** 实际上，[wp] 的组合结构规则可以表述得更加简洁。其含义如下：若你拥有一块
+    从其出发执行 [t] 会产生（满足）[Q1]（的结果与状态）的状态，同时还拥有 [H]；
+    此外，若你还能将 [Q1] 与 [H] 的组合替换为 [Q2]；则你拥有一块从其出发执行 [t]
+    会产生 [Q2] 的状态。 *)
 
 (** **** 练习： 2 stars，标准，特别有用 (wp_conseq_frame)
 
-    Prove the concise version of the combined structural rule in [wp] style.
-    (Many proofs are possible.) *)
+    证明 [wp] 风格组合结构规则的简洁版本。（有多种证明方法。） *)
 
 Lemma wp_conseq_frame : forall t H Q1 Q2,
   Q1 \*+ H ===> Q2 ->
@@ -542,41 +494,36 @@ Proof using. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** Let us reformulate the rule [wp_conseq_frame] using a magic wand. The
-    premise [Q1 \*+ H ===> Q2] can be rewritten as [H ==> (Q1 \--* Q2)]. By
-    replacing [H] with [Q1 \--* Q2] in the conclusion of [wp_conseq_frame], we
-    obtain the ramified rule for [wp].
+(** 下面用魔杖重新表述规则 [wp_conseq_frame]。前提 [Q1 \*+ H ===> Q2] 可改写为
+    [H ==> (Q1 \--* Q2)]。在 [wp_conseq_frame] 的结论中将 [H] 替换为
+    [Q1 \--* Q2]，即得到 [wp] 的分支框架规则：
 
     Lemma wp_ramified : forall t Q1 Q2,
       (wp t Q1) \* (Q1 \--* Q2) ==> (wp t Q2).
 
-    This explaination suggests how one might have come up with the statement of
-    the ramified frame rule. *)
+    这一解释展示了人们是如何构思出分支框架规则的陈述的。 *)
 
 (* ################################################################# *)
-(** * Optional Material *)
+(** * 选学内容 *)
 
 (* ================================================================= *)
-(** ** Weakest Preconditions Derived from Triples, a First Route *)
+(** ** 从三元组推导最弱前置条件：第一条路径 *)
 
 Module WpFromTriple.
 
-(** The lemma [wp_equiv] captures the characteristic property of [wp], that is,
-    [(H ==> wp t Q) <-> (triple t H Q)]. The predicate [wp] can be defined in
-    terms of [eval], like [triple]. Interestingly, [wp] may also be defined in
-    terms of [triple]. The idea is to define [wp t Q] as the predicate
-    [\exists H, H \* \[triple t H Q]], which, reading literally, is satisfied by
-    "any" heap predicate [H] which is a valid precondition for a triple for the
-    term [t] and the postcondition [Q]. *)
+(** 引理 [wp_equiv] 刻画了 [wp] 的特征性质，即 [(H ==> wp t Q) <-> (triple t H Q)]。
+    谓词 [wp] 可以像 [triple] 那样通过 [eval] 定义。有趣的是，[wp] 也可以通过
+    [triple] 定义。其思路是将 [wp t Q] 定义为谓词
+    [\exists H, H \* \[triple t H Q]]；按字面理解，任何作为项 [t] 与后置条件 [Q]
+    之三元组有效前置条件的堆谓词 [H]，均满足该谓词。 *)
 
 Definition wp_1 (t:trm) (Q:val->hprop) : hprop :=
   \exists (H:hprop), H \* \[triple t H Q].
 
 (** **** 练习： 3 stars，标准，特别有用 (wp_equiv_1)
 
-    Prove that the alternative definition [wp_1] satisfies the characteristic
-    equivalence for weakest preconditions. Hint: use the consequence rule and
-    the extraction rules. *)
+    证明替代定义 [wp_1] 满足最弱前置条件的特征等价式。
+    提示：使用后果规则与提取规则。 *)
 
 Lemma wp_equiv_1 : forall t H Q,
   (H ==> wp_1 t Q) <-> (triple t H Q).
@@ -587,28 +534,23 @@ Proof using. (* 在这里填写 *) Admitted.
 End WpFromTriple.
 
 (* ================================================================= *)
-(** ** Weakest Preconditions Derived From Triples, a Second Route *)
+(** ** 从三元组推导最弱前置条件：第二条路径 *)
 
 Module WpFromTriple2.
 
-(** The concrete definition for [wp] given above is expressed in terms of
-    Separation Logic combinators. In contrast to this "high level" definition,
-    there exists a more "low level" definition, expressed directly as a function
-    over heaps. In this alternative definition, the heap predicate [wp t Q] is
-    defined as a predicate that holds of a heap [h] if and only if the execution
-    of [t] starting in exactly the heap [h] produces the post-condition [Q]. The
-    latter statement is formally captured as [triple t (fun h' => h' = h) Q].
-    The low-level definition of [wp] is thus as shown below. *)
+(** 上述 [wp] 的具体定义是以分离逻辑【组合子|Combinator】表达的。与这种「高层」定义
+    相对，还存在一种更「底层」的定义，直接表示为堆上的函数。在这一替代定义中，
+    堆谓词 [wp t Q] 定义为对堆 [h] 成立的谓词，当且仅当从恰好为 [h] 的堆出发执行 [t]
+    会产生后置条件 [Q]。后一陈述可形式化为 [triple t (fun h' => h' = h) Q]。
+    因此 [wp] 的底层定义如下所示。 *)
 
 Definition wp_2 (t:trm) (Q:val->hprop) : hprop :=
   fun (h:heap) => triple t (fun h' => (h' = h)) Q.
 
 (** **** 练习： 4 stars，标准，可选 (wp_equiv_2)
 
-    Prove that the low-level definition [wp_2] also satisfies the characteristic
-    equivalence [H ==> wp Q <-> triple t H Q]. Hint: exploit the lemma
-    [triple_named_heap] which was established as an exercise in the chapter
-    [Triples]. *)
+    证明底层定义 [wp_2] 同样满足特征等价式 [H ==> wp Q <-> triple t H Q]。
+    提示：利用在 [Triples] 一章作为习题建立的引理 [triple_named_heap]。 *)
 
 Lemma wp_equiv_2 : forall t H Q,
   (H ==> wp_2 t Q) <-> (triple t H Q).
@@ -619,14 +561,11 @@ Proof using. (* 在这里填写 *) Admitted.
 End WpFromTriple2.
 
 (* ================================================================= *)
-(** ** Equivalent Characterizations of [wp] *)
+(** ** [wp] 的等价刻画 *)
 
-(** First, we establish that the equivalence [(triple t H Q) <-> (H ==> wp t Q)]
-    defines a unique predicate [wp]. In other words, all possible definitions of
-    [wp] are equivalent to each another. Thus, it really does not matter which
-    concrete definition of [wp] we consider: they are all equivalent.
-    Concretely, assume two predicates [wp1] and [wp2] to both satisfy the
-    characteristic equivalence. We prove that they are equal. *)
+(** 首先，我们确立等价式 [(triple t H Q) <-> (H ==> wp t Q)] 唯一确定了一个谓词
+    [wp]。换言之，[wp] 的所有可能定义都彼此等价，因此我们采用哪种具体定义并无实质
+    差别。具体而言，假设两个谓词 [wp1] 与 [wp2] 均满足特征等价式，我们证明二者相等。 *)
 
 Lemma wp_unique : forall wp1 wp2,
   (forall t H Q, (triple t H Q) <-> (H ==> wp1 t Q)) ->
@@ -638,17 +577,14 @@ Proof using.
   { rewrite <- M1. rewrite M2. auto. }
 Qed.
 
-(** Second, we establish that the property of "being the weakest precondition"
-    also uniquely characterizes the definition of [wp]. This property is the
-    conjunction of two facts: [wp t Q] must be a valid precondition for a triple
-    involving [t] and [Q]; and [wp t Q] must be entailed by any valid
-    precondition of a triple involving [t] and [Q]. These two facts correspond
-    to [wp_pre] and [wp_weakest]. *)
+(** 其次，我们确立「作为最弱前置条件」这一性质同样唯一刻画了 [wp] 的定义。
+    该性质是两个事实的合取：[wp t Q] 必须是涉及 [t] 与 [Q] 的三元组的有效前置条件；
+    且任何涉及 [t] 与 [Q] 的三元组的有效前置条件都必须蕴含 [wp t Q]。
+    这两个事实分别对应 [wp_pre] 与 [wp_weakest]。 *)
 
 (** **** 练习： 2 stars，标准，特别有用 (wp_equiv_iff_wp_pre_and_wp_weakest)
 
-    Prove that the conjunction of the properties [wp_pre] and [wk_weakest] is
-    equivalent to the property [wp_equiv]. *)
+    证明性质 [wp_pre] 与 [wp_weakest] 的合取等价于性质 [wp_equiv]。 *)
 
 Lemma wp_equiv_iff_wp_pre_and_wp_weakest : forall wp',
   (   (forall t Q, triple t (wp' t Q) Q) (* [wp_pre] *)
@@ -660,72 +596,58 @@ Proof using. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Texan Triples *)
+(** ** 德州三元组 *)
 
-(** In this section, we show that specification triples can be presented in a
-    different style using weakest preconditions. This style has appeared under
-    the name "Texan triples" in certain work related to the Iris framework. The
-    main motivation is to slighly simplify the implementation of the tactic
-    [xapp]. The main drawback is that it makes specifications, one could argue,
-    slightly less easy to read. For this reason, users of the Iris framework
-    usually stick to the standard triple notation in their publications. Despite
-    the readability issue, it may be interesting for the reader to be aware of
-    the possibility of stating specifications directly using [wp], as there
-    might be useful applications of this technique in certain contexts. *)
+(** 本节展示如何借助最弱前置条件，以另一种风格表述规约三元组。这种风格在与 Iris 框架
+    相关的部分文献中被称为「德州三元组」。其主要动机是略微简化策略 [xapp] 的实现，
+    主要缺点则是有人认为它使规约的可读性略有下降。因此，Iris 框架的用户在发表论文时
+    通常仍沿用标准三元组记法。尽管存在可读性问题，了解直接用 [wp] 陈述规约的可能性
+    仍颇有益处，因为这一技巧在特定场景下可能大有用武之地。 *)
 
 Module TexanTriples.
 
 (* ----------------------------------------------------------------- *)
-(** *** 1. An Example *)
+(** *** 1. 一个示例 *)
 
-(** Consider the specification triple for allocation. *)
+(** 考虑内存分配的规约三元组。 *)
 
 Parameter triple_ref : forall v,
   triple (val_ref v)
     \[]
     (funloc p => p ~~> v).
 
-(** This specification may be equivalently reformulated in the form of an
-    entailment, as shown below. Note that we purposely leave an empty heap
-    predicate at the front to indicate where the precondition, if it were not
-    empty, would go in the reformulation. *)
+(** 该规约可等价地重新表述为如下蕴含式。注意，我们特意在最前面保留了一个空堆谓词，
+    以标明当原前置条件非空时它在该表述中所处的位置。 *)
 
 Parameter wp_ref : forall Q v,
   \[] \* (\forall p, p ~~> v \-* Q (val_loc p)) ==> wp (val_ref v) Q.
 
-(** In what follows, we describe a chain of transformations that can take us
-    from the triple form to the [wp] form, and we establish the reciprocal.
-    Afterwards, we will formalize the general pattern of the translation from a
-    triple to a "texan triple", that is, to a wp-based specification. *)
+(** 下文将描述从三元组形式转换为 [wp] 形式的一系列变换，并确立其逆向转换。
+    随后，我们将把三元组到「德州三元组」（即基于 wp 的规约）的转换一般模式形式化。 *)
 
-(** By replacing [triple t H Q] with [H ==> wp t Q], the specification
-    [triple_ref] can be reformulated as follows. *)
+(** 将 [triple t H Q] 替换为 [H ==> wp t Q]，规约 [triple_ref] 可重新表述如下。 *)
 
 Lemma wp_ref_0 : forall v,
   \[] ==> wp (val_ref v) (funloc p => p ~~> v).
 Proof using. intros. rewrite wp_equiv. applys triple_ref. Qed.
 
-(** We wish to cast the RHS in the form [wp (val_ref v) Q] for an abstract
-    postcondition [Q]. To that end, we reformulate the above statement by
-    including a magic wand relating the postcondition [(funloc p => p ~~> v)]
-    with [Q]. *)
+(** 我们希望将右侧化为针对抽象后置条件 [Q] 的形式 [wp (val_ref v) Q]。
+    为此，我们引入一个连接后置条件 [(funloc p => p ~~> v)] 与 [Q] 的魔杖，
+    以重新表述上述陈述。 *)
 
 Lemma wp_ref_1 : forall Q v,
   ((funloc p => p ~~> v) \--* Q) ==> wp (val_ref v) Q.
 Proof using. intros. xchange (wp_ref_0 v). applys wp_ramified. Qed.
 
-(** This statement can be made slightly more readable by unfolding the
-    definition of the magic wand for postconditions. Doing so amounts to
-    quantifying explicitly on the result, named [r]. *)
+(** 展开后置条件魔杖的定义可使该陈述略微易读一些，这相当于对名为 [r] 的结果显式量化。 *)
 
 Lemma wp_ref_2 : forall Q v,
   (\forall r,     (\exists p, \[r = val_loc p] \* p ~~> v) \-* Q r)
               ==> wp (val_ref v) Q.
 Proof using. intros. applys himpl_trans wp_ref_1. xsimpl. Qed.
 
-(** Interestingly, the variable [r], which is equal to [val_loc p], can now be
-    substituted away, further increasing readability. We obtain the
-    specification of [val_ref] in "Texan triple style". *)
+(** 有趣的是，等于 [val_loc p] 的变量 [r] 现在可以被替换消去，从而进一步提升可读性。
+    由此我们得到「德州三元组风格」的 [val_ref] 规约。 *)
 
 Lemma wp_ref_3 : forall Q v,
   (\forall p, (p ~~> v) \-* Q (val_loc p)) ==> wp (val_ref v) Q.
@@ -735,26 +657,21 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** 2. The General Pattern *)
+(** *** 2. 一般模式 *)
 
-(** Most specification triples can be cast in the form:
-    [triple t H (fun r => exists x1 .. xN, \[r = v] \* H')]. In such a
-    specification:
+(** 大多数规约三元组均可化为如下形式：
+    [triple t H (fun r => exists x1 .. xN, \[r = v] \* H')]。在此规约中：
 
-    - the value [v] may depend on the [xi] variables,
-    - the heap predicate [H'] may depend on [r] and the [xi],
-    - the number of existentials [xi] may vary, possibly be zero,
-    - the equality [\[r = v]] may be removed if no pure fact is needed
-      about [r].
+    - 值 [v] 可依赖于变量 [xi]，
+    - 堆谓词 [H'] 可依赖于 [r] 与 [xi]，
+    - 存在量化变量 [xi] 的个数可变，甚至可以为零，
+    - 若无需关于 [r] 的纯事实，可省去等式 [\[r = v]]。
 
-    Such a specification triple of the form
-    [triple t H (fun r => exists x1 xN, \[r = v] \* H'] can be be reformulated
-    as the Texan triple: [(\forall x1 xN, H \-* Q v) ==> wp t Q].
+    形如 [triple t H (fun r => exists x1 xN, \[r = v] \* H'] 的规约三元组
+    可重新表述为德州三元组：[(\forall x1 xN, H \-* Q v) ==> wp t Q]。
 
-    We next formalize the equivalence between the two presentations, for the
-    specific case where the specification involves a single auxiliary variable,
-    named [x]. The statement below makes it explicit that [v] may depend on [x],
-    and that [H] may depend on [r] and [x]. *)
+    下面我们针对规约仅含单个辅助变量 [x] 的具体情形，形式化这两种表述之间的等价性。
+    下方陈述显式标明了 [v] 可依赖于 [x]，而 [H] 可依赖于 [r] 与 [x]。 *)
 
 Lemma texan_triple_equiv : forall t H A (Hof:val->A->hprop) (vof:A->val),
       (triple t H (fun r => \exists x, \[r = vof x] \* Hof r x))
@@ -768,12 +685,11 @@ Proof using.
 Qed.
 
 (* ----------------------------------------------------------------- *)
-(** *** 3. Further Examples *)
+(** *** 3. 更多示例 *)
 
 Section WpSpecRef.
 
-(** The wp-style specifications of [ref], [get], and [set] are presented next.
-    *)
+(** 下面展示 [ref]、[get] 与 [set] 的 wp 风格规约。 *)
 
 Lemma wp_get : forall v p Q,
   (p ~~> v) \* (p ~~> v \-* Q v) ==> wp (val_get p) Q.
@@ -798,8 +714,7 @@ Proof using.
   { intros r. xchange (hforall_specialize r). }
 Qed.
 
-(** Alternatively, the specifications of [set] and [free] may advertize that the
-    output value is the unit value. *)
+(** 或者，[set] 与 [free] 的规约也可以明确说明其输出值为单元值。 *)
 
 Parameter triple_set' : forall w p v,
   triple (val_set p w)
@@ -832,10 +747,10 @@ Qed.
 End WpSpecRef.
 
 (* ----------------------------------------------------------------- *)
-(** *** 4. Exercise *)
+(** *** 4. 习题 *)
 
-(** Let us put to practice the use of a Texan triple on a different example.
-    Recall the function [incr] and its specification (from [Hprop.v]). *)
+(** 下面我们在另一个示例上练习使用德州三元组。
+    回顾函数 [incr] 及其规约（来自 [Hprop.v]）。 *)
 
 Parameter incr : val.
 
@@ -846,8 +761,7 @@ Parameter triple_incr : forall (p:loc) (n:int),
 
 (** **** 练习： 3 stars，高级，特别有用 (wp_incr)
 
-    State a Texan triple for [incr] as a lemma called [wp_incr], then prove this
-    lemma from [triple_incr]. *)
+    以引理 [wp_incr] 陈述 [incr] 的德州三元组，并从 [triple_incr] 证明该引理。 *)
 
 (* 在这里填写 *)
 
@@ -856,18 +770,15 @@ Parameter triple_incr : forall (p:loc) (n:int),
 End TexanTriples.
 
 (* ================================================================= *)
-(** ** Historical Notes *)
+(** ** 历史注记 *)
 
-(** The idea of weakest precondition was introduced by [Dijstra 1975] (in Bib.v) in
-    his seminal paper "Guarded Commands, Nondeterminacy and Formal Derivation of
-    Programs". Weakest preconditions provide a reformulation of Floyd-Hoare
-    logic. Numerous practical verification tools leverage weakest preconditions,
-    e.g. ESC/Java, Why3, Boogie, Spec#, etc.
+(** 最弱前置条件的思想由 [Dijstra 1975] (in Bib.v) 在其开创性论文《Guarded Commands,
+    Nondeterminacy and Formal Derivation of Programs》中提出。最弱前置条件提供了
+    【Floyd-Hoare 逻辑|Floyd-Hoare Logic】的一种重新表述。众多实用验证工具均采用
+    最弱前置条件，例如 ESC/Java、Why3、Boogie、Spec# 等。
 
-    In the context of Separation Logic in proof assistants, the Iris framework
-    (https://iris-project.org/), developed since 2015, prevasively exploits
-    weakest preconditions to state reasoning rules. The developers of Iris and
-    VST have advocated for this rule. The ramified frame rule was integrated in
-    CFML 2.0 in 2018. *)
+    在证明辅助工具中的分离逻辑领域，自 2015 年起开发的 Iris 框架
+    （https://iris-project.org/）广泛利用最弱前置条件来陈述推理规则。
+    Iris 与 VST 的开发者均大力提倡该规则。分支框架规则于 2018 年被集成至 CFML 2.0 中。 *)
 
-(* 2026-12-06 05:46 *)
+(* 2026-12-06 15:08 *)
