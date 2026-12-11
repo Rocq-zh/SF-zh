@@ -52,4 +52,4 @@ Axiom indefinite_description : forall (A : Type) (P : A->Prop),
   ex P ->
   sig P.
 
-(* 2026-12-06 15:07 *)
+(* 2026-12-11 18:05 *)

@@ -1,4 +1,4 @@
-(** * SpecCT: Cryptographic Constant-Time and Speculative Constant-Time *)
+(** * SpecCT: 密码学常量时间与推测常量时间 *)
 
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
@@ -13,110 +13,90 @@ From Stdlib Require Import List. Import ListNotations.
 Set Default Goal Selector "!".
 Ltac invert H := inversion H; subst; clear H.
 
-(** This chapter starts by presenting the cryptographic constant-time
-    (CCT) discipline, which we statically enforce using a simple type
-    system. This static discipline is, however, not enough to protect
-    cryptographic programs against speculative execution attacks, like
-    Spectre [Kocher et al 2019] (in Bib.v). To secure CCT programs against this more
-    powerful attacker model we additionally use a program transformation
-    called _Speculative Load Hardening_ (SLH). We prove formally that CCT
-    programs protected by SLH achieve speculative constant-time security. *)
+(** 本章首先介绍【密码学常量时间|Cryptographic Constant-Time】（CCT）编程规范，
+    我们将使用一个简单的【类型系统|Type System】来静态强制执行该规范。然而，仅靠这一
+    静态规范并不足以保护密码学程序免受【推测执行|Speculative Execution】攻击，例如
+    【Spectre（幽灵漏洞）|Spectre】[Kocher et al 2019] (in Bib.v)。为了在这种更强大的攻击者模型
+    下保护 CCT 程序，我们进一步引入一种名为【推测加载加固|Speculative Load Hardening】
+    （SLH）的【程序变换|Program Transformation】。我们将形式化证明，受 SLH 保护的 CCT
+    程序能够满足【推测常量时间|Speculative Constant-Time】安全性。 *)
 
 (* ################################################################# *)
-(** * Cryptographic constant-time *)
+(** * 密码学常量时间 *)
 
-(** Cryptographic constant-time (CCT) is a software countermeasure against
-    timing side-channel attacks that is widely deployed for cryptographic
-    implementations, for instance to prevent leakage of crypto keys
-    [Barthe et al 2019] (in Bib.v).
+(** 密码学常量时间（CCT）是一种广泛部署于密码学实现中的软件对策，用于抵御【时间侧信道|
+    Timing Side-Channel】攻击，例如防止密码学密钥泄漏 [Barthe et al 2019] (in Bib.v)。
 
-    In the CCT discipline, each program input has to be identified as public or
-    secret, and intuitively the execution time of the program should not depend
-    on secret inputs, even on processors with instruction and data caches.
+    在 CCT 规范中，每个程序输入都必须标记为公开（public）或机密（secret）。直观上，
+    即便在带有指令缓存和数据缓存的处理器上，程序的执行时间也不应依赖于机密输入。
 
-    We, however, do not want to explicitly model execution time or caches, since
-    - it would be very hard to do right, and
-    - it would bring in too many extremely low-level details of the concrete compiler
-      (Clang/LLVM 20.1.6) and hardware microarchitecture (Intel Core i7-8650U). *)
+    然而，我们并不希望显式地对执行时间或缓存建模，因为：
+    - 要准确建模非常困难；
+    - 这会引入过多关于具体编译器（如 Clang/LLVM 20.1.6）和硬件微架构（如 Intel Core
+      i7-8650U）的极底层细节。 *)
 
-(** Instead CCT works with a _more abstract leakage model_,
-    which simply assumes that:
-    - _all branches the program takes are leaked_;
-      - since the path the program takes can greatly
-        influence how long execution takes
-      - this is exactly like in the Control Flow (CF)
-        security model from [StaticIFC]
-    - _all accessed memory addresses are leaked_;
-      - since timing attacks can also exploit the latency difference between
-        hits and misses in the data cache
-    - _the operands that influence the timing of variable-time operations
-       are leaked_;
-      - as an exercise we will add a division operation that leaks both operands.
+(** 相反，CCT 采用一种【更抽象的泄漏模型|More Abstract Leakage Model】，该模型简单假设：
+    - 【程序执行的所有分支都会泄漏】：
+      - 因为程序所走的路径会极大影响执行耗时；
+      - 这与 [StaticIFC] 中的控制流（CF）安全模型完全一致。
+    - 【所有访问的内存地址都会泄漏】：
+      - 因为时间攻击也可以利用数据缓存命中与未命中之间的延迟差异。
+    - 【影响可变时间操作执行耗时的操作数都会泄漏】：
+      - 作为练习，我们将在后文添加一个会泄漏两个操作数的除法操作。
 *)
 
-(** To ensure security against this leakage model, the CCT programming
-    discipline requires that:
+(** 为了保证在该【泄漏模型|Leakage Model】下的安全性，CCT 编程规范要求：
 
-    - _the control flow of the program does not depend on secrets_;
-      - intuitively this prevents the execution time of different program paths
-        from directly depending on secrets:
+    - 【程序的控制流不依赖于机密信息】：
+      - 直观上，这防止了不同程序路径的执行时间直接依赖于机密信息：
 
         if Wsecret then ... slow computation ... else skip
 
-    - _the accessed memory addresses do not depend on secrets_;
-      - intuitively this prevents secret addresses from leaking into the data cache:
+    - 【访问的内存地址不依赖于机密信息】：
+      - 直观上，这防止了机密地址泄漏到数据缓存中：
 
         Vsecret <- AP[Wsecret]
 
-    - _the operands leaked by variable-time operations do not depend on secrets_.
-      - this prevents leaking information about secrets e.g., via division:
+    - 【可变时间操作所泄漏的操作数不依赖于机密信息】：
+      - 这防止了通过除法等操作泄漏机密信息：
 
         Usecret := div Vsecret Wsecret
 *)
 
-(** To model memory accesses that depend on secrets we will make the Imp
-    language more realistic by adding arrays. *)
+(** 为了对依赖机密信息的内存访问建模，我们将通过添加数组来使 Imp 语言更贴近现实。 *)
 
-(** We need such an extension, since
-    otherwise variable accesses in the original Imp map to memory operations at
-    constant locations, which thus cannot depend on secrets, so in Imp CCT
-    trivially holds for all CF well-typed programs. Array indices on the other
-    hand are computed at runtime, which leads to accessing memory addresses that
-    can depend on secrets, making CCT non-trivial for Imp with arrays.
+(** 我们需要这样的扩展，因为原始 Imp 中的变量访问都会映射到固定位置的内存操作，
+    因而不可能依赖机密信息，从而在原始 Imp 中，所有控制流（CF）良型程序都会平凡地满足
+    CCT 安全性。相反，数组索引是在运行时计算的，这使得访问的内存地址可能依赖机密信息，
+    从而令带数组的 Imp 中的 CCT 安全性变得非平凡。
 
-    Above we already saw a simple program that is CF secure (since it
-    does no branches), but not CCT secure (since it accesses memory
-    based on secret information):
+    上面我们已经看到了一个满足 CF 安全性（因为没有任何分支）但不满足 CCT 安全性（因为
+    基于机密信息访问了内存）的简单程序：
 
         Vsecret <- AP[Wsecret]
 *)
 
 (* ================================================================= *)
-(** ** Adding constant-time conditional and refactoring expressions *)
+(** ** 添加常量时间条件表达式与重构表达式 *)
 
-(** But first, we add a conditional expression [b ? e1 : e2] that executes in
-    constant time (for instance by being compiled to a special constant-time
-    conditional move instruction). This constant-time conditional can be used to
-    fix some CCT insecure programs as we will see in the exercises. It will also
-    be used in our SLH countermeasure later in the chapter. *)
+(** 不过首先，我们添加一个以常量时间执行的条件表达式 [b ? e1 : e2]（例如通过编译为
+    特殊的常量时间条件传送指令来实现）。如我们在练习中将看到的，这种【常量时间条件|
+    Constant-Time Conditional】可用于修复某些违反 CCT 的不安全程序，同时也将在本章后文
+    的 SLH 对策中发挥作用。 *)
 
-(** Technically, adding such conditionals to Imp arithmetic expressions
-    would make them dependent on boolean expressions. But boolean expressions
-    are already dependent on arithmetic expressions. *)
+(** 从技术上讲，将此类条件表达式添加到 Imp 算术表达式中会使算术表达式依赖于布尔
+    表达式，但布尔表达式本身已经依赖于算术表达式。 *)
 
-(** To avoid making the definitions of arithmetic and boolean expressions
-    mutually inductive, we drop boolean expressions altogether and encode them
-    using arithmetic expressions. Our encoding of bools in terms of nats is
-    similar to that of C, where zero means false, and non-zero means true. *)
+(** 为避免算术表达式和布尔表达式的定义成为互归纳定义，我们干脆去掉布尔表达式，改用算术
+    表达式来编码布尔值。我们用自然数编码布尔值的方式类似于 C 语言：零表示假，非零表示真。 *)
 
-(** We also refactor the semantics of binary operators in terms of the
-    [binop] enumeration below, to avoid the duplication and redundancy in Imp: *)
+(** 我们还用下方的 [binop] 枚举重构了二元运算符的语义，以消除 Imp 中的重复与冗余： *)
 
 Inductive binop : Type :=
   | BinPlus | BinMinus | BinMult | BinEq | BinLe | BinAnd | BinImpl.
 
-(** We define the semantics of [binop]s directly on nats. We are careful to
-    allow other representations of true (any non-zero number).  *)
+(** 我们直接在自然数上定义 [binop] 的语义，并注意允许「真」的其他表示形式（即任意非零
+    自然数）。 *)
 
 Definition not_zero (n : nat) : bool := negb (n =? 0).
 Definition bool_to_nat (b : bool) : nat := if b then 1 else 0.
@@ -135,13 +115,13 @@ Definition eval_binop (o:binop) (n1 n2 : nat) : nat :=
 Inductive exp : Type :=
   | ANum (n : nat)
   | AId (x : string)
-  | ABin (o : binop) (e1 e2 : exp) (* <--- REFACTORED *)
-  | ACTIf (b : exp) (e1 e2 : exp). (* <--- NEW *)
+  | ABin (o : binop) (e1 e2 : exp) (* <--- 已重构 *)
+  | ACTIf (b : exp) (e1 e2 : exp). (* <--- 新增 *)
 
-(** The most important fact about constant-time conditionals is that they are
-    expressions, so they will not cause any observations. *)
+(** 关于常量时间条件表达式最重要的一点在于：它们属于表达式，因此不会产生任何【观测|
+    Observation】。 *)
 
-(** We encode all the previous arithmetic and boolean operations: *)
+(** 我们编码了此前所有的算术和布尔运算： *)
 
 Definition APlus := ABin BinPlus.
 Definition AMinus := ABin BinMinus.
@@ -163,8 +143,7 @@ Hint Unfold APlus AMinus AMult : core.
 Hint Unfold BTrue BFalse : core.
 Hint Unfold BAnd BImpl BNot BOr BEq BNeq BLe BGt BLt : core.
 
-(** The notations we use for expressions are the same as in Imp,
-    except the notation [be ? e1 : e2] which is new: *)
+(** 表达式所用的记法与 Imp 中相同，除了新增的记法 [be ? e1 : e2]： *)
 Definition U : string := "U".
 Definition V : string := "V".
 Definition W : string := "W".
@@ -204,13 +183,13 @@ Notation "'~' b"   := (BNot b) (in custom com at level 75, right associativity).
 
 Open Scope com_scope.
 
-Notation "be '?' e1 ':' e2"  := (ACTIf be e1 e2) (* <-- NEW *)
+Notation "be '?' e1 ':' e2"  := (ACTIf be e1 e2) (* <-- 新增 *)
                  (in custom com at level 85, no associativity).
 
 (* ================================================================= *)
-(** ** Adding arrays *)
+(** ** 添加数组 *)
 
-(** Now back to adding array loads and stores to commands: *)
+(** 现在回到向命令中添加数组加载与存储操作： *)
 
 Inductive com : Type :=
   | Skip
@@ -218,8 +197,8 @@ Inductive com : Type :=
   | Seq (c1 c2 : com)
   | If (be : exp) (c1 c2 : com)
   | While (be : exp) (c : com)
-  | ALoad (x : string) (a : string) (i : exp) (* <--- NEW *)
-  | AStore (a : string) (i : exp) (e : exp)  (* <--- NEW *).
+  | ALoad (x : string) (a : string) (i : exp) (* <--- 新增 *)
+  | AStore (a : string) (i : exp) (e : exp)  (* <--- 新增 *).
 
 
 Notation "<{{ e }}>" := e (at level 0, e custom com at level 99) : com_scope.
@@ -249,17 +228,17 @@ Notation "'while' x 'do' y 'end'" :=
   (While x y)
     (in custom com at level 89, x custom com at level 99, y at level 99) : com_scope.
 
-Notation "x '<-' a '[' i ']'" := (ALoad x a i) (* <--- NEW *)
+Notation "x '<-' a '[' i ']'" := (ALoad x a i) (* <--- 新增 *)
      (in custom com at level 0, x constr at level 0,
       a constr at level 0, i custom com at level 85,
       no associativity) : com_scope.
-Notation "a '[' i ']'  '<-' e"  := (AStore a i e) (* <--- NEW *)
+Notation "a '[' i ']'  '<-' e"  := (AStore a i e) (* <--- 新增 *)
      (in custom com at level 0, a constr at level 0,
       i custom com at level 85, e custom com at level 85,
          no associativity) : com_scope.
 
 Definition state := total_map nat.
-Definition mem := total_map (list nat). (* <--- NEW *)
+Definition mem := total_map (list nat). (* <--- 新增 *)
 
 Fixpoint eval (s : state) (e: exp) : nat :=
   match e with
@@ -267,10 +246,10 @@ Fixpoint eval (s : state) (e: exp) : nat :=
   | AId x => s x
   | ABin b e1 e2 => eval_binop b (eval s e1) (eval s e2)
   | <{b ? e1 : e2}> => if not_zero (eval s b) then eval s e1
-                           (* ^- NEW -> *)    else eval s e2
+                           (* ^- 新增 -> *)    else eval s e2
   end.
 
-(** A couple of obvious lemmas that will be useful in the proofs: *)
+(** 下面两个显而易见的引理将在证明中派上用场： *)
 
 Lemma not_zero_eval_S : forall b n s,
   eval s b = S n ->
@@ -282,14 +261,13 @@ Lemma not_zero_eval_O : forall b s,
   not_zero (eval s b) = false.
 Proof. intros b s H. rewrite H. reflexivity. Qed.
 
-(** For array loads we will use the [nth] function from the Rocq library, where
-    the last argument is a default for out of bounds accesses (our semantics
-    will check to prevent such accesses and will pass [0] as the default): *)
+(** 对于数组加载，我们将使用 Rocq 标准库中的 [nth] 函数，其最后一个参数是【越界|
+    Out-Of-Bounds】访问时的默认值（我们的语义会进行检查以阻止此类访问，并传入 [0] 作为
+    默认值）： *)
 
 Check nth : forall {A : Type}, nat -> list A -> A -> A.
 
-(** We also define an array update operation, to be used in the semantics of
-    array stores below: *)
+(** 我们还定义了一个数组更新操作，用于下文的数组存储语义： *)
 
 Fixpoint upd (i:nat) (ns:list nat) (n:nat) : list nat :=
   match i, ns with
@@ -298,8 +276,7 @@ Fixpoint upd (i:nat) (ns:list nat) (n:nat) : list nat :=
   | _, [] => ns
   end.
 
-(** We introduce familiar-looking notations for reading and updating an array at
-    a given index: *)
+(** 我们为读取和更新数组指定索引位置引入直观的记法： *)
 
 Notation "ns '.[' i ']'" := (nth i ns 0)
   (at level 2, left associativity, format "ns .[ i ]").
@@ -307,11 +284,10 @@ Notation "ns '.[' i '<-' n ']'" := (upd i ns n)
   (at level 2, left associativity, format "ns .[ i  <-  n ]").
 
 (* ================================================================= *)
-(** ** Instrumenting semantics with observations *)
+(** ** 为语义插桩以记录观测 *)
 
-(** In addition to the boolean branches, which are observable in the CF security
-    model, for CCT security also the array and index of array loads and
-    stores are observable: *)
+(** 除了在 CF 安全模型中可观测的布尔分支之外，在 CCT 安全性中，数组加载和存储所访问的
+    数组与索引也是可观测的： *)
 
 Inductive observation : Type :=
   | OBranch (b : bool)
@@ -320,16 +296,15 @@ Inductive observation : Type :=
 
 Definition obs := list observation.
 
-(** Intuitively, variables act like machine registers (accesses not observable),
-    while arrays act like the memory (accessed array+index observable). *)
+(** 直观上，变量如同机器寄存器（访问不可观测），而数组如同内存（访问的数组与索引均可观测）。 *)
 
-(** We define an instrumented operational semantics producing
-    these observations ([os]):
+(** 我们定义一个【插桩操作语义|Instrumented Operational Semantics】，用于产生这些观测
+    （[os]）：
 
     <(s, m)> =[ c ]=> <(s', m', os)>
 
-    In addition to _states_ ([s]) that assign [nat] values to variables, this
-    semantics also has _memories_ ([m]) that assign lists of values to arrays.
+    除了将 [nat] 值赋给变量的【状态|State】（[s]）之外，该语义还包含将值列表赋给数组的
+    【内存|Memory】（[m]）。
 *)
 
 (**
@@ -371,15 +346,15 @@ Definition obs := list observation.
         <(s, a!->(m a).[i <- n]; m, [OAStore a i])>
 *)
 
-(** This semantics uses two tricks to simplify the proofs in this file:
-    - We have a single [if] rule (instead of the two ones in Imp) by using a
-      Rocq [let] and [if-then-else] in the premise.
-    - We have a single [while] rule (instead of the two ones in Imp) by
-      evaluating the [while be do c end] in terms of its 1-step unrolling: [[
+(** 该语义使用了两个技巧来简化本文件中的证明：
+    - 我们在前提中使用 Rocq 的 [let] 和 [if-then-else]，从而只用单条 [if] 规则（而非
+      Imp 中的两条）。
+    - 我们通过将 [while be do c end] 展开一步来求值，从而只用单条 [while] 规则（而非
+      Imp 中的两条）：[[
       if be then (c; while be do c end) else skip end
 *)
 
-(** Formally this looks as follows: *)
+(** 形式化定义如下： *)
 Reserved Notation
          "'<(' s , m ')>' '=[' c ']=>' '<(' s' , m' , os ')>'"
          (at level 40, c custom com at level 99,
@@ -395,14 +370,14 @@ Inductive cteval : com -> state -> mem -> state -> mem -> obs -> Prop :=
       <(s, m)> =[ c1 ]=> <(s', m', os1)>  ->
       <(s', m')> =[ c2 ]=> <(s'', m'', os2)> ->
       <(s, m)>  =[ c1 ; c2 ]=> <(s'', m'', os1++os2)>
-  | CTE_If : forall s m s' m' be c1 c2 os1, (* <- Trick; single if rule *)
+  | CTE_If : forall s m s' m' be c1 c2 os1, (* <- 技巧：单条 if 规则 *)
       let c := if not_zero (eval s be) then c1 else c2 in
       <(s, m)> =[ c ]=> <(s', m', os1)> ->
       <(s, m)> =[ if be then c1 else c2 end]=>
       <(s', m', [OBranch (not_zero (eval s be))] ++ os1)>
   | CTE_While : forall b s m s' m' os c,
       <(s,m)> =[ if b then (c; while b do c end) else skip end ]=>
-        <(s', m', os)> -> (* <^- Trick; unroll loop, single while rule *)
+        <(s', m', os)> -> (* <^- 技巧：展开循环，单条 while 规则 *)
       <(s,m)> =[ while b do c end ]=> <(s', m', os)>
   | CTE_ALoad : forall s m x a ie i,
       eval s ie = i ->
@@ -419,15 +394,13 @@ Inductive cteval : com -> state -> mem -> state -> mem -> obs -> Prop :=
 Hint Constructors cteval : core.
 
 (* ================================================================= *)
-(** ** Constant-time security definition *)
+(** ** 常量时间安全性定义 *)
 
-(** To define CCT security we first repeat some definitions from
-    [Noninterference] and [StaticIFC], generalizing [pub_equiv] so
-    that it applies to both states and memories.  *)
+(** 为定义 CCT 安全性，我们首先复用 [Noninterference] 与 [StaticIFC] 中的
+    若干定义，并将 [pub_equiv] 泛化，使其同时适用于状态与内存。 *)
 
-(** Note that labels are their own inductive type. Use [l1 =? l2] to compare two
-    labels, and lemmas [label_eqb_eq] and [label_eqb_neq] below to reason about
-    such comparisons. *)
+(** 注意，标签本身是一个独立的归纳类型。使用 [l1 =? l2] 来比较两个标签，并使用下方的
+    引理 [label_eqb_eq] 和 [label_eqb_neq] 对此类比较进行推理。 *)
 
 Inductive label : Type :=
   | public
@@ -525,11 +498,9 @@ Proof.
   - repeat rewrite t_update_neq; auto.
 Qed.
 
-(** A program is CCT secure if what the attacker observes during execution
-    does not depend on secrets. We formalize this similarly to CF security: if
-    the two initial states agree on the variables that [L] labels public, and
-    the two initial memories agree on the arrays that [LA] labels public, then
-    both runs have to produce exactly the same observations. *)
+(** 若攻击者在程序执行期间观测到的内容不依赖于机密信息，则该程序满足 CCT 安全性。
+    我们的形式化方式类似于 CF 安全性：若两个初始状态在 [L] 标记为公开的变量上一致，且
+    两个初始内存在 [LA] 标记为公开的数组上一致，则两次运行必须产生完全相同的观测。 *)
 
 Definition cct_secure L LA c :=
   forall s1 s2 m1 m2 s1' s2' m1' m2' os1 os2,
@@ -540,17 +511,15 @@ Definition cct_secure L LA c :=
     os1 = os2.
 
 (* ================================================================= *)
-(** ** Example CF secure program that is not CCT secure *)
+(** ** 满足 CF 安全性但不满足 CCT 安全性的示例程序 *)
 
-(** Assuming that [W] and [V] are secret variables, the following program is
-    trivially CF secure, because it does not branch at all.
-    But it is not CCT secure. *)
+(** 假定 [W] 和 [V] 为机密变量，以下程序平凡地满足 CF 安全性，因为它完全没有分支。
+    但它并不满足 CCT 安全性。 *)
 
 Definition cct_insecure_load :=
    <{{ V <- AP[W] }}> .
 
-(** We prove this below. First, we define the label maps for variables and
-    arrays, which we will use in this chapter for such examples: *)
+(** 下面我们对此加以证明。首先，定义本章中用于此类示例的变量与数组标签映射： *)
 
 Definition LXYZpub : label_map :=
   (X!-> public; Y!-> public; Z!-> public; __ !-> secret).
@@ -558,7 +527,7 @@ Definition LXYZpub : label_map :=
 Definition LAPpub : label_map :=
   (AP!-> public; __ !-> secret).
 
-(** Then a couple of helper lemmas similar to those in previous chapters: *)
+(** 接着是与前几章类似的几个辅助引理： *)
 
 Lemma LXYZpub_public : forall x,
   LXYZpub x = public -> x = X \/ x = Y \/ x = Z.
@@ -589,8 +558,8 @@ Proof.
   - destruct HYZ as [HY | HZ]; subst; reflexivity.
 Qed.
 
-(** Finally, we can prove semantically that [cct_insecure_load] is CCT-insecure,
-    because different [W] values produce different [OALoad] observations: *)
+(** 最后，我们可以从语义上证明 [cct_insecure_load] 不满足 CCT 安全性，因为不同的 [W]
+    值会产生不同的 [OALoad] 观测： *)
 
 Example cct_insecure_load_is_not_cct_secure :
   ~ (cct_secure LXYZpub LAPpub cct_insecure_load).
@@ -603,10 +572,10 @@ Proof.
 
   assert (Contra: [OALoad AP 1] = [OALoad AP 2]).
   { eapply CTSEC; subst.
-    (* public variables equivalent *)
+    (* 公开变量等价 *)
     - apply pub_equiv_update_secret; auto.
       apply pub_equiv_refl.
-    (* public arrays equivalent *)
+    (* 公开数组等价 *)
     - apply pub_equiv_refl.
     - eapply CTE_ALoad; simpl; auto.
     - eapply CTE_ALoad; simpl; auto. }
@@ -616,8 +585,7 @@ Qed.
 
 (** **** 练习： 2 stars，标准 (cct_insecure_store_is_not_cct_secure)
 
-    Show that also the following program is not CCT secure,
-    despite the write going to a secret array. *)
+    证明以下程序同样不满足 CCT 安全性，即便写入的目标是一个机密数组。 *)
 Definition cct_insecure_store :=
    <{{ AS[W] <- 42 }}> .
 
@@ -628,17 +596,16 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Type system for cryptographic constant-time programming *)
+(** ** 密码学常量时间编程的类型系统 *)
 
-(** In our CCT type system, the label assigned to the result of a constant-time
-    conditional expression simply joins the labels of the 3 involved expressions:
+(** 在我们的 CCT 类型系统中，常量时间条件表达式的结果标签只需对所涉三个表达式的标签取
+    上确界（join）：
 
         L |- be \in l   L |- e1 \in l1    L |- e2 \in l2
         ------------------------------------------------- (T_CTIf)
              L |- be?e1:e2 \in join l (join l1 l2)
 
-    The rules for the other expressions are standard, and a lot fewer
-    because of our refactoring:
+    其余表达式的规则是标准的，而且得益于此前的重构，规则数量大幅减少：
 
             -----------------   (T_Num)
             L |- n \in public
@@ -651,8 +618,7 @@ Proof.
        L |- (e1 `op` e2) \in (join l1 l2)
 *)
 
-(** We again bring in some definitions from [StaticIFC] that we use in the
-    formalization below. *)
+(** 我们再次引入 [StaticIFC] 中的若干定义，供下文形式化使用。 *)
 
 Definition join (l1 l2 : label) : label :=
   match l1 with
@@ -696,7 +662,7 @@ Proof.
     + destruct l1; reflexivity.
 Qed.
 
-(** Formally the label assignment judgement looks as follows: *)
+(** 标签指派判断的形式化定义如下： *)
 
 Reserved Notation "L '|-' a \in l" (at level 40).
 
@@ -719,7 +685,7 @@ where "L '|-' e '\in' l" := (exp_has_label L e l).
 
 Hint Constructors exp_has_label : core.
 
-(** Our refactoring gives us a single noninterference theorem for expressions: *)
+(** 得益于重构，我们只需一条表达式的【非干扰性|Noninterference】定理： *)
 
 Theorem noninterferent_exp : forall {L s1 s2 e},
   pub_equiv L s1 s2 ->
@@ -741,8 +707,8 @@ Proof.
     rewrite IHHt1, IHHt2, IHHt3; reflexivity.
 Qed.
 
-(** All rules for commands are the same as for [cf_well_typed] (from
-    [StaticIFC]), except [CCT_ALoad] and [CCT_AStore], which are new. *)
+(** 所有命令的规则都与 [StaticIFC] 中的 [cf_well_typed] 相同，仅新增了 [CCT_ALoad]
+    和 [CCT_AStore]。 *)
 
 (**
                          ------------------                 (CCT_Skip)
@@ -774,7 +740,7 @@ L |- i \in public   L |- e \in l   can_flow l (LA a) = true
                    L ;; LA |-ct- a[i] <- e
 *)
 
-(** Formally this looks as follows: *)
+(** 形式化定义如下： *)
 Reserved Notation "L ';;' LA '|-ct-' c" (at level 40).
 
 Inductive cct_well_typed (L LA:label_map) : com -> Prop :=
@@ -812,10 +778,10 @@ where "L ;; LA '|-ct-' c" := (cct_well_typed L LA c).
 Hint Constructors cct_well_typed : core.
 
 (* ================================================================= *)
-(** ** CCT type-checker *)
+(** ** CCT 类型检查器 *)
 
-(** We also define a type-checker for the CCT type system above, following the
-    recipe from [StaticIFC]. Expressions are straightforward to label: *)
+(** 遵循 [StaticIFC] 中的做法，我们也针对上述 CCT 类型系统定义一个类型检查器。
+    为表达式计算标签十分直接： *)
 
 Fixpoint label_of_exp (L:label_map) (e:exp) : label :=
   match e with
@@ -840,9 +806,8 @@ Proof.
   induction H; simpl in *; subst; auto.
 Qed.
 
-(** For commands, the only new cases are the two array operations, which check
-    that the index expression is public and that values flow correctly with
-    respect to the label [LA a] of the array. *)
+(** 对于命令而言，新增的情况只有两种数组操作：检查索引表达式是否为公开的，以及数值是否
+    按数组的标签 [LA a] 合法流动。 *)
 
 Fixpoint cct_typechecker (L LA:label_map) (c:com) : bool :=
   match c with
@@ -905,8 +870,8 @@ Proof.
       subst. congruence.
 Qed.
 
-(** Finally, we use the type-checker to show that the [cct_insecure_load] and
-    [cct_insecure_store] examples above are ill-typed. *)
+(** 最后，我们用类型检查器证明上面的示例 [cct_insecure_load] 和 [cct_insecure_store]
+    都是非良型的。 *)
 
 Print LXYZpub. (* [[
 = (X!-> public; Y!-> public; Z!-> public; __ !-> secret) ]]
@@ -927,11 +892,10 @@ Theorem cct_insecure_store_ill_typed :
 Proof. apply cct_typechecker_complete. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Noninterference lemma *)
+(** ** 非干扰性引理 *)
 
-(** To prove the security of our type system, we first show it ensures
-    noninterference, which is not that hard, given that branching on secrets is
-    completely disallowed. *)
+(** 为证明类型系统的安全性，我们首先证明它保证了非干扰性。鉴于完全禁止对机密信息做分支，
+    这并不困难。 *)
 
 Lemma cct_well_typed_noninterferent :
   forall L LA c s1 s2 m1 m2 s1' s2' m1' m2' os1 os2,
@@ -950,7 +914,7 @@ Proof.
   induction Heval1;
     intros os2' m2 Haeq m2' s2 Heq s2' Heval2;
     inversion Heval2; inversion Hwt; subst.
-  (* Most cases are similar as for [cf_well_typed] *)
+  (* 大多数情况与 [cf_well_typed] 类似 *)
   - split; auto.
   - split; auto. destruct l.
     + rewrite (noninterferent_exp Heq H10).
@@ -965,7 +929,7 @@ Proof.
     + subst c c4.
       rewrite (noninterferent_exp Heq H11); eauto.
   - eapply IHHeval1; eauto.
-  - (* NEW CASE: ALoad *)
+  - (* 新增情况：ALoad *)
     split; eauto.
     erewrite noninterferent_exp; eauto.
     destruct (LA a) eqn:LAa.
@@ -973,7 +937,7 @@ Proof.
       eapply Haeq in LAa. rewrite LAa. reflexivity.
     + apply can_flow_secret_l in H15.
       eapply pub_equiv_update_secret; auto.
-  - (* NEW CASE: AStore *)
+  - (* 新增情况：AStore *)
     split; eauto.
     destruct (LA a) eqn:LAa; simpl in *.
     + eapply Haeq in LAa. rewrite LAa.
@@ -983,12 +947,11 @@ Proof.
     + eapply pub_equiv_update_secret; auto.
 Qed.
 
-(** The proof above closely follows [cf_well_typed_noninterferent], with
-    extra cases for the array operations. For array stores we show that the
-    memories stay publicly equivalent. *)
+(** 上述证明紧密遵循 [cf_well_typed_noninterferent]，只是增加了数组操作的情况。
+    对于数组存储，我们证明内存保持公开等价。 *)
 
 (* ================================================================= *)
-(** ** Theorem: cryptographic constant-time security by typing *)
+(** ** 定理：由定型保证的密码学常量时间安全性 *)
 
 Print cct_secure. (* [[
 = fun L LA c =>
@@ -1024,58 +987,46 @@ Proof.
     + subst c c4.
       rewrite (noninterferent_exp Heq H11); eauto.
   - eapply IHHeval1; eauto.
-  - (* NEW CASE: ALoad *)
+  - (* 新增情况：ALoad *)
     f_equal. f_equal. eapply noninterferent_exp; eassumption.
-  - (* NEW CASE: AStore *)
+  - (* 新增情况：AStore *)
     f_equal. f_equal. eapply noninterferent_exp; eassumption.
 Qed.
 
-(** Most proof cases are similar to the security proof for [cf_well_typed] from
-    [StaticIFC]. In particular, [noninterference] is used to prove the
-    sequence case in both proofs.
+(** 大多数证明情况都与 [StaticIFC] 中 [cf_well_typed] 的安全性证明类似。特别地，
+    两个证明都利用非干扰性来处理顺序执行的情况。
 
-    The only new cases here are for array operations, and they follow
-    immediately from [noninterferent_exp], since the CCT type system requires
-    array indices to be public.
+    这里唯一新增的是数组操作的情况，它们直接由 [noninterferent_exp] 得出，因为 CCT
+    类型系统要求数组索引必须为公开的。
 
-    So everything we've done for CCT security---the instrumented semantics, the
-    type system, and its security proof---is just a simple and natural extension
-    of what we did for CF security, which was itself simple. *)
+    可见，我们为 CCT 安全性所做的一切（插桩语义、类型系统以及安全性证明）只是对 CF 安全
+    性的简单自然扩展，而 CF 安全性本身也十分简洁。 *)
 
-(** Yet this simple type system provides a formalization of the CCT programming
-    discipline, which is widely used in practice. *)
+(** 然而，正是这个简单的类型系统形式化了在实践中广泛使用的 CCT 编程规范。 *)
 
-(** The type system of this chapter can also be seen as a simplified
-    version of the constant-time checker [Shivakumar et al 2022] (in Bib.v)
-    implemented by the Jasmin language for high-assurance cryptography
-    [Jasmin] (in Bib.v): there too, branch conditions and array indices must be
-    public, and operators get the join of their arguments' labels. The main
-    difference is that Jasmin's type system is _flow-sensitive_: variables do
-    not have fixed labels; instead each assignment changes the label of the
-    assigned variable to the label of the assigned expression. Jasmin's type
-    system additionally supports declassification, label inference, and functions.
-    Their type system also has a variant [Shivakumar et al 2023b] (in Bib.v) enforcing
-    speculative constant-time for code manually hardened with SLH, a property we
-    study later in this chapter for automatically SLH-hardened code. *)
+(** 本章的类型系统也可视作高保障密码学语言 Jasmin [Jasmin] (in Bib.v) 所实现的常量时间
+    检查器 [Shivakumar et al 2022] (in Bib.v) 的简化版本：在 Jasmin 中，分支条件与数组索引同样
+    必须为公开的，运算符结果的标签也取各参数标签的上确界。主要区别在于 Jasmin 的类型系统
+    是【流敏感|Flow-Sensitive】的：变量没有固定标签，每次赋值都会将目标变量的标签更新为
+    所赋表达式的标签。Jasmin 的类型系统还额外支持【降级|Declassification】、
+    【标签推导|Label Inference】和函数。其类型系统还有一个变体 [Shivakumar et al 2023b] (in Bib.v)，
+    用于对手动经 SLH 加固的代码强制执行推测常量时间安全性；本章后文将针对自动经 SLH 加固
+    的代码研究这一性质。 *)
 
 (* ================================================================= *)
-(** ** Exercises: Fixing CCT violations *)
+(** ** 练习：修复 CCT 违规 *)
 
-(** The type-checker _detects_ CCT violations, but often we can also
-    _fix_ the insecure programs: the constant-time conditional
-    [be ? e1 : e2] lets us turn secret-dependent control flow and
-    memory accesses into secret-dependent _data flow_, which produces
-    no observations at all. *)
+(** 类型检查器能够【检测】CCT 违规，但我们往往也可以【修复】这些不安全的程序：常量时间
+    条件表达式 [be ? e1 : e2] 使我们能将依赖机密的控制流与内存访问转化为依赖机密的
+    【数据流|Data Flow】，而后者根本不会产生任何观测。 *)
 
-(** Consider first the following program, which branches on the secret
-    variable [W]: *)
+(** 首先考虑以下程序，它根据机密变量 [W] 进行分支： *)
 
 Definition cct_insecure_branch : com :=
   <{{ if W = 0 then V := 42 else skip end }}>.
 
-(** This program is not CCT secure: the branching immediately leaks
-    the secret condition [W = 0] to the attacker via the [OBranch]
-    observation. Accordingly, the type-checker rejects this program: *)
+(** 该程序不满足 CCT 安全性：分支会通过 [OBranch] 观测立即将机密条件 [W = 0] 泄漏给
+    攻击者。相应地，类型检查器也会拒绝此程序： *)
 
 Theorem cct_insecure_branch_ill_typed :
   ~(LXYZpub ;; LAPpub |-ct- cct_insecure_branch).
@@ -1083,22 +1034,20 @@ Proof. apply cct_typechecker_complete. reflexivity. Qed.
 
 (** **** 练习： 3 stars，标准 (fixing_cct_insecure_branch)
 
-    Fix this program: define a functionally equivalent program that does not
-    branch on the secret, by instead assigning to [V] a constant-time
-    conditional expression. *)
+    修复这个程序：定义一个功能等价且不依赖机密分支的程序，改用常量时间条件表达式为 [V]
+    赋值。 *)
 
 Definition cct_fixed_branch : com
   (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
-(** Show that your program is accepted by the type-checker: *)
+(** 证明你的程序能够通过类型检查器： *)
 
 Lemma cct_fixed_branch_well_typed :
   cct_typechecker LXYZpub LAPpub cct_fixed_branch = true.
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Security then follows for free from the soundness of the
-    type-checker and our security theorem: *)
+(** 随后，由类型检查器的可靠性和我们的安全性定理，安全性便免费成立： *)
 
 Corollary cct_fixed_branch_secure :
   cct_secure LXYZpub LAPpub cct_fixed_branch.
@@ -1107,9 +1056,8 @@ Proof.
   apply cct_fixed_branch_well_typed.
 Qed.
 
-(** Also prove that your program is functionally equivalent to the
-    insecure one: it reaches the same final state and memory (only
-    the observations can differ between the two programs). *)
+(** 再证明你的程序与原不安全程序功能等价：它到达相同的终止状态与内存（两程序仅观测可能
+    不同）。 *)
 
 Lemma cct_fixed_branch_equiv : forall s m s' m' os,
   <(s, m)> =[ cct_insecure_branch ]=> <(s', m', os)> ->
@@ -1117,9 +1065,8 @@ Lemma cct_fixed_branch_equiv : forall s m s' m' os,
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Note that only the _combination_ of these two properties
-    guarantees that your program is a correct fix, so you need both to
-    get the points for this exercise. *)
+(** 注意，只有这两条性质【结合】起来才能保证你的程序是正确的修复，因此你需要同时完成
+    两者才能获得本题分数。 *)
 
 Lemma cct_fixed_branch_spec :
   cct_typechecker LXYZpub LAPpub cct_fixed_branch = true /\
@@ -1135,46 +1082,39 @@ Qed.
 
 (** **** 练习： 4 stars，高级 (fixing_cct_insecure_load)
 
-    Recall [cct_insecure_load], which loads from the public array [AP] at a
-    _secret_ index [W], leaking the index via the [OALoad] observation: *)
+    回顾 [cct_insecure_load]，它从公开数组 [AP] 的【机密】索引 [W] 处加载数据，从而
+    通过 [OALoad] 观测泄漏该索引： *)
 
 Print cct_insecure_load. (* [[
 = <{{ V <- AP[W] }}> ]]
 *)
 
-(** Also this program can be fixed by loading from _all_ the locations of the
-    array using public indices, and then selecting the right value using
-    constant-time conditionals. *)
+(** 该程序同样可以修复：使用公开索引从数组的【所有】位置加载数据，再用常量时间条件
+    表达式选出正确的值。 *)
 
-(** Define a fixed version of [cct_insecure_load], assuming for simplicity that
-    the array [AP] has size 2, so that the secret index [W] is either 0 or 1.
-    Since our expressions cannot read arrays, use public variables [X] and [Y]
-    as temporaries holding the results of the array loads. *)
+(** 为 [cct_insecure_load] 定义一个修复版本。为简单起见，假设数组 [AP] 长度为 2，因而
+    机密索引 [W] 只能为 0 或 1。由于表达式不能读取数组，请使用公开变量 [X] 和 [Y] 作为
+    临时变量来保存数组加载的结果。 *)
 
 Definition cct_fixed_load : com
   (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
-(** Show that your program is accepted by the type-checker: *)
+(** 证明你的程序能够通过类型检查器： *)
 
 Lemma cct_fixed_load_well_typed :
   cct_typechecker LXYZpub LAPpub cct_fixed_load = true.
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Finally, prove that your program computes the same value for [V]
-    as [cct_insecure_load], provided the array [AP] has indeed
-    exactly two elements. Your program is allowed to change the
-    temporaries [X] and [Y] and to produce different observations,
-    but it has to leave the array memory unchanged.
+(** 最后，证明只要数组 [AP] 恰好有两个元素，你的程序就会为 [V] 计算出与
+    [cct_insecure_load] 相同的值。允许你的程序修改临时变量 [X] 和 [Y] 并产生不同的
+    观测，但必须保持数组内存不变。
 
-    Hints:
-    - Start by inverting the evaluation of [cct_insecure_load];
-      among other things this tells you that the secret index [s W]
-      is within the bounds of the array.
-    - To compute with state lookups and updates of concrete
-      variables, you can use [unfold t_update] followed by [simpl].
-    - Finally, case analyze the possible values of the secret index
-      [s W], which can only be [0] or [1] since it is within bounds. *)
+    提示：
+    - 先对 [cct_insecure_load] 的求值做反演；这会告诉你机密索引 [s W] 处于数组边界
+      之内。
+    - 若要对具体变量的状态查询和更新进行计算，可以先 [unfold t_update] 再 [simpl]。
+    - 最后，对机密索引 [s W] 的可能取值做分类讨论：由于在边界内，它只能是 [0] 或 [1]。 *)
 
 Lemma cct_fixed_load_correct : forall s m a0 a1 s' os,
   m AP = [a0; a1] ->
@@ -1185,8 +1125,7 @@ Lemma cct_fixed_load_correct : forall s m a0 a1 s' os,
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Again, only the conjunction of the two properties above guarantees
-    that your program is a correct fix to get you the points: *)
+(** 同样地，只有上述两条性质的合取才能保证你的程序是正确的修复，从而获得本题分数： *)
 
 Lemma cct_fixed_load_spec :
   cct_typechecker LXYZpub LAPpub cct_fixed_load = true /\
@@ -1203,51 +1142,44 @@ Proof.
 Qed.
 (** [] *)
 
-(** The exercise above explained the basic idea behind constant-time array
-    lookups in cryptographic implementations. For large arrays such as AES's
-    S-box, however, scanning every entry is too slow, so real implementations
-    either vectorize the scan (using SIMD instructions) or avoid secret-indexed
-    array accesses altogether (e.g. bitsliced or hardware AES). *)
+(** 上述练习阐明了密码学实现中常量时间数组查找的基本思想。然而，对于 AES 的 S-盒
+    这类大型数组，扫描每个表项太慢了，因此实际实现要么使用 SIMD 指令将扫描向量化，
+    要么完全避免以机密为索引的数组访问（例如位切片或硬件 AES）。 *)
 
 (** **** 练习： 4 stars，高级，可选 (fixing_cct_insecure_store)
 
-    Recall [cct_insecure_store], which stores to a _secret_ index [W] of the
-    secret array [AS], leaking the index via the [OAStore] observation: *)
+    回顾 [cct_insecure_store]，它向机密数组 [AS] 的【机密】索引 [W] 写入数据，从而
+    通过 [OAStore] 观测泄漏该索引： *)
 
 Print cct_insecure_store. (* [[
 = <{{ AS[W] <- 42 }}> ]]
 *)
 
-(** This program can also be fixed, but the fix is a bit more involved than for
-    [cct_insecure_load]. Since a store must leave the _other_ array cells
-    unchanged, and our expressions cannot read arrays, we first _load_ every
-    cell into a temporary, and then store back to _all_ cells using public
-    indices, writing the new value only at the target cell (selected with a
-    constant-time conditional). Note that the temporaries have to be _secret_
-    variables, since we are loading from the secret array [AS]. *)
+(** 该程序同样可以修复，但比 [cct_insecure_load] 略复杂一些。由于存储操作必须保持
+    【其余】数组单元不变，而我们的表达式无法读取数组，因此我们先将每个单元【加载】到
+    临时变量中，再用公开索引写回【所有】单元，仅在目标单元写入新值（通过常量时间条件
+    表达式选择）。注意，由于我们从机密数组 [AS] 加载数据，这些临时变量必须是【机密】
+    变量。 *)
 
-(** Define such a fixed program, again assuming [AS] has size 2. You can use the
-    secret variables [U] and [V] as temporaries. *)
+(** 定义这样一个修复后的程序，仍假设 [AS] 长度为 2。你可以使用机密变量 [U] 和 [V] 作为
+    临时变量。 *)
 
 Definition cct_fixed_store : com
   (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
-(** Show that your program is accepted by the type-checker: *)
+(** 证明你的程序能够通过类型检查器： *)
 
 Lemma cct_fixed_store_well_typed :
   cct_typechecker LXYZpub LAPpub cct_fixed_store = true.
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Finally, prove that your program updates the array [AS] the same way
-    as [cct_insecure_store], provided [AS] has exactly two elements. This
-    time the store leaves the state unchanged but modifies the memory, so
-    (dually to [cct_fixed_load]) your program is allowed to change the
-    temporaries and to produce different observations, as long as the
-    array [AS] ends up the same.
+(** 最后，证明只要 [AS] 恰好有两个元素，你的程序更新数组 [AS] 的方式就与
+    [cct_insecure_store] 相同。这一次存储操作保持状态不变而修改内存，因此（与
+    [cct_fixed_load] 对偶）允许你的程序修改临时变量并产生不同的观测，只要数组 [AS]
+    的最终结果一致即可。
 
-    This proof is very similar to the one for [cct_fixed_load_correct]
-    above, so if needed have a look at the hints there. *)
+    该证明与上方的 [cct_fixed_load_correct] 非常相似，如有需要可参考那里的提示。 *)
 
 Lemma cct_fixed_store_correct : forall s m a0 a1 s' m' os,
   m AS = [a0; a1] ->
@@ -1259,20 +1191,16 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Storing at a secret index comes up less often in cryptographic code. When it
-    does, the fix from the exercise above would prevent leaking the index,
-    though this is even more expensive than the fix for loads. *)
+(** 在密码学代码中，以机密为索引的存储较少出现。若确有需要，上述练习中的修复方法能够
+    防止泄漏索引，只是代价比加载的修复方法更高。 *)
 
 (* ================================================================= *)
-(** ** Exercise: Adding division (non-constant-time operation) *)
+(** ** 练习：添加除法（非常量时间操作） *)
 
-(** The CCT discipline also prevents passing secrets to operations that are not
-    constant time. For instance, division often takes time that depends on the
-    values of the two operands. Much like long division on paper, the hardware
-    produces the quotient one digit at a time, so a division whose quotient has
-    more digits usually takes longer. In this exercise we will add a new
-    [x := e1 div e2] command for division, add corresponding evaluation and
-    typing rules, and extend the security proofs with the new division case. *)
+(** CCT 规范还禁止将机密信息传递给非常量时间的操作。例如，除法的执行时间往往取决于
+    两个操作数的值。就像纸上的长除法一样，硬件逐位计算商，因此商的位数越多，除法通常
+    耗时越长。在本练习中，我们将添加一条新的除法命令 [x := e1 div e2]，补充相应的
+    求值规则与定型规则，并将安全性证明扩展至新增的除法情况。 *)
 
 Module Div.
 
@@ -1284,11 +1212,11 @@ Inductive com : Type :=
 | While (be : exp) (c : com)
 | ALoad (x : string) (a : string) (i : exp)
 | AStore (a : string) (i : exp) (e : exp)
-| Div (x: string) (e1 e2: exp). (* <--- NEW *)
+| Div (x: string) (e1 e2: exp). (* <--- 新增 *)
 
 Open Scope com_scope.
 
-(** Notations for the old commands are the same as before: *)
+(** 原有命令的记法与此前相同： *)
 Notation "'skip'"  :=
   Skip (in custom com at level 0) : com_scope.
 Notation "x := y"  :=
@@ -1314,8 +1242,8 @@ Notation "a '[' i ']'  '<-' e"  := (AStore a i e)
       i custom com at level 85, e custom com at level 85,
          no associativity) : com_scope.
 
-(** Notation for division: *)
-Notation "x := y 'div' z" := (* <--- NEW *)
+(** 除法的记法： *)
+Notation "x := y 'div' z" := (* <--- 新增 *)
   (Div x y z)
     (in custom com at level 0, x constr at level 0,
         y custom com at level 85, z custom com at level 85,
@@ -1325,18 +1253,17 @@ Inductive observation : Type :=
 | OBranch (b : bool)
 | OALoad (a : string) (i : nat)
 | OAStore (a : string) (i : nat)
-| ODiv (n1 n2: nat). (* <--- NEW *)
+| ODiv (n1 n2: nat). (* <--- 新增 *)
 
 Definition obs := list observation.
 
-(** We add a new rule to the big-step operational semantics that produces an
-    [ODiv] observation:
+(** 我们在大步操作语义中添加一条产生 [ODiv] 观测的新规则：
 
                eval s e1 = n1     eval s e2 = n2
 ------------------------------------------------------------------ (CTE_Div)
 <(s,m)> =[x := e1 div e2]=> <(x!->(n1/n2);s,m,[ODiv n1 n2])>
 
-   Formally this looks as follows, where only the last rule is new:
+   形式化定义如下，其中仅最后一条规则是新增的：
 *)
 
 Reserved Notation
@@ -1372,7 +1299,7 @@ Inductive cteval : com -> state -> mem -> state -> mem -> obs -> Prop :=
       eval s ie = i ->
       i < length (m a) ->
       <(s, m)> =[ a[ie] <- e ]=> <(s, a !-> (m a).[i <- n]; m, [OAStore a i])>
-  | CTE_Div : forall s m e1 n1 e2 n2 x, (* <--- NEW *)
+  | CTE_Div : forall s m e1 n1 e2 n2 x, (* <--- 新增 *)
       eval s e1 = n1 ->
       eval s e2 = n2 ->
       <(s, m)> =[ x := e1 div e2  ]=> <(x !-> (n1 / n2)%nat; s, m, [ODiv n1 n2] )>
@@ -1383,8 +1310,8 @@ Hint Constructors cteval : core.
 
 (** **** 练习： 1 star，标准 (cct_well_typed_div)
 
-    Add a new typing rule for division to [cct_well_typed] below.
-    Your rule should prevent leaking secret division operands via observations. *)
+    为下方的 [cct_well_typed] 添加一条新的除法定型规则。
+    你的规则应当防止通过观测泄漏机密的除法操作数。 *)
 
 Reserved Notation "L ';;' LA '|-ct-' c" (at level 40).
 
@@ -1418,7 +1345,7 @@ Inductive cct_well_typed (L LA:label_map) : com -> Prop :=
       can_flow l (LA a) = true ->
       L ;; LA |-ct- <{{ a[i] <- e }}>
 (* 在这里填写 *)
-   (* <--- Add your new typing rule here *)
+   (* <--- 在此添加新的定型规则 *)
   where "L ;; LA '|-ct-' c" := (cct_well_typed L LA c).
 (* 不要修改下面这行： *)
 Definition manual_grade_for_cct_well_typed_div : option (nat*string) := None.
@@ -1428,7 +1355,7 @@ Hint Constructors cct_well_typed : core.
 
 (** **** 练习： 2 stars，标准 (cct_well_typed_div_noninterferent)
 
-    Extend the typing implies noninterference proof to the [div] case. *)
+    将「良型蕴含非干扰性」的证明扩展至 [div] 情况。 *)
 
 Theorem cct_well_typed_div_noninterferent :
   forall L LA c s1 s2 m1 m2 s1' s2' m1' m2' os1 os2,
@@ -1478,7 +1405,7 @@ Proof.
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** We need to redefine [cct_secure] for our new command definition *)
+(** 我们需要为新的命令定义重新定义 [cct_secure]： *)
 Definition cct_secure L LA c :=
   forall s1 s2 m1 m2 s1' s2' m1' m2' os1 os2,
     pub_equiv L s1 s2 ->
@@ -1489,8 +1416,8 @@ Definition cct_secure L LA c :=
 
 (** **** 练习： 2 stars，标准 (cct_well_typed_div_secure)
 
-    Reprove CCT security of the type system. Hint: If this proof doesn't go
-    through easily, you may need to go back and fix your div rule. *)
+    重新证明该类型系统的 CCT 安全性。提示：若该证明无法顺利完成，你可能需要回头修正
+    你的除法规则。 *)
 Theorem cct_well_typed_div_secure : forall L LA c,
   L ;; LA |-ct- c ->
   cct_secure L LA c.
@@ -1522,41 +1449,35 @@ Proof.
 End Div.
 
 (* ################################################################# *)
-(** * Speculative constant-time *)
+(** * 推测常量时间 *)
 
-(** This second part of the chapter is based on the Spectre
-    Declassified paper [Shivakumar et al 2023a] (in Bib.v) in simplified form
-    (e.g., without declassification). Like in this paper, we only look
-    at a class of speculative execution attacks called Spectre v1
-    [Kocher et al 2019] (in Bib.v). *)
+(** 本章的第二部分基于 Spectre Declassified 论文 [Shivakumar et al 2023a] (in Bib.v) 的简化
+    版本（例如不含降级）。与该论文一样，我们仅关注一类称为 Spectre v1
+    [Kocher et al 2019] (in Bib.v) 的推测执行攻击。 *)
 
 (* ================================================================= *)
-(** ** CCT programs can be insecure under speculative execution *)
+(** ** CCT 程序在推测执行下可能不安全 *)
 
-(** All variables and arrays mentioned in the code below ([X], [Y], [AP]) are
-    _public_, so this code respects the CCT discipline, yet this code is not
-    secure under speculative execution. *)
+(** 下方代码中出现的所有变量和数组（[X]、[Y]、[AP]）都是【公开】的，因此这段代码遵守
+    CCT 规范；但在推测执行下，它却并不安全。 *)
 
 Definition spec_insecure_prog :=
-  <{{ if Y < 3 then (* <- this check can misspeculate for Y >= 3! *)
-        X <- AP[Y]; (* <- speculative out of bounds access
-                          loads _a secret_ to public variable X *)
-        if X <= 5   (* <- speculatively leak X *)
+  <{{ if Y < 3 then (* <- 当 Y >= 3 时，该检查可能发生错误推测！ *)
+        X <- AP[Y]; (* <- 推测性的越界访问将【一个机密值】加载到公开变量 X 中 *)
+        if X <= 5   (* <- 推测性地泄漏 X *)
         then X := 5
         else skip end
       else skip end }}> .
 
-(** The size of public array [AP] is [3] and we check we're in bounds, yet a
-    modern processor can predict that the [Y < 3] check will be true and start
-    executing the then branch even in cases when [Y >= 3]. We assume we also
-    have a secret array [AS], which is not even mentioned in the code, yet its
-    contents can still be leaked under speculative execution. *)
+(** 公开数组 [AP] 的大小为 [3]，且我们检查了索引是否越界，但现代处理器仍可能预测
+    [Y < 3] 为真，并在 [Y >= 3] 的情况下提前开始执行 then 分支。假设我们还存在一个
+    机密数组 [AS]，尽管代码中甚至没有提及它，其内容仍可能在推测执行下被泄漏。 *)
 
 Example spec_insecure_prog_is_ct_well_typed :
   LXYZpub ;; LAPpub |-ct- spec_insecure_prog.
 Proof. apply cct_typechecker_sound. reflexivity. Qed.
 
-(** Here is a more realistic version of this example: *)
+(** 以下是这个例子的一个更贴近现实的版本： *)
 
 Definition spec_insecure_prog_2 :=
   <{{ X := 0;
@@ -1572,41 +1493,36 @@ Example spec_insecure_prog_2_is_ct_well_typed :
   LXYZpub ;; LAPpub |-ct- spec_insecure_prog_2.
 Proof. apply cct_typechecker_sound. reflexivity. Qed.
 
-(** All variables and arrays mentioned in the program are again public, so also
-    this program respects the CCT discipline, yet it is also not secure under
-    speculative execution. *)
+(** 程序中提及的所有变量和数组同样都是公开的，因此该程序也遵守 CCT 规范，但在推测
+    执行下同样不安全。 *)
 
-(** We return to this more realistic program at the end of the chapter and
-    prove it is indeed insecure. *)
+(** 我们将在本章末尾回到这个更贴近现实的程序，并证明它确实是不安全的。 *)
 
 (* ================================================================= *)
-(** ** Speculative semantics *)
+(** ** 推测语义 *)
 
-(** To reason about security against such Spectre v1 attacks we will introduce a
-    speculative semantics. This semantics models leakage using the same CCT
-    observations as above ([OBranch], [OALoad], and [OAStore]). *)
+(** 为了推理针对此类 Spectre v1 攻击的安全性，我们将引入一种【推测语义|Speculative
+    Semantics】。该语义使用与前文相同的 CCT 观测（[OBranch]、[OALoad] 和 [OAStore]）
+    来对泄漏建模。 *)
 
-(** More interestingly, to model speculative execution we add to the semantics
-    adversary-provided _directions_, which control the speculation behavior: *)
+(** 更有趣的是，为了对推测执行建模，我们在语义中加入了由攻击者提供的【指示|Direction】，
+    用以控制推测行为： *)
 
 Inductive direction :=
-| DStep  (* adversary chooses the correct branch *)
-| DForce (* adversary forces us to take the wrong branch *)
-| DLoad (a : string) (i : nat)   (* for speculative OOB array accesses *)
-| DStore (a : string) (i : nat). (* adversary chooses array and index *)
+| DStep  (* 攻击者选择正确的分支 *)
+| DForce (* 攻击者强迫我们走错误的分支 *)
+| DLoad (a : string) (i : nat)   (* 用于推测性的越界数组读取 *)
+| DStore (a : string) (i : nat). (* 攻击者选择数组与索引 *)
 
 Definition dirs := list direction.
 
-(** This gives us a very high-level model of speculation that abstracts away
-    low-level details such as the compiler, branch predictors, memory layout,
-    speculation window, rollbacks, etc. We do this in a way that tries to
-    overapproximate the adversary's power.
+(** 这为我们提供了一个非常高层的推测模型，抽象掉了编译器、分支预测器、内存布局、推测
+    窗口、回滚等底层细节，同时力求过近似攻击者的能力。
 
-    This is the kind of speculation model used by the Jasmin language. *)
+    这正是 Jasmin 语言所采用的推测模型。 *)
 
-(** Compared to the CCT semantics with observations as output, we now add the
-    directions as input to the evaluation judgement and we also track a
-    misspeculation bit [b]. *)
+(** 相比于以观测作为输出的 CCT 语义，我们现在将指示作为输入加入到求值判断中，并追踪一个
+    【错误推测位|Misspeculation Bit】 [b]。 *)
 
 (**
 
@@ -1629,8 +1545,7 @@ Definition dirs := list direction.
 
 *)
 
-(** If the attacker issues the [DStep] directive we execute the correct
-    if branch, as before:
+(** 若攻击者发出 [DStep] 指示，则与此前一样执行正确的 if 分支：
 
    let c := if not_zero (eval s be) then c1 else c2 in
        <(s,m,b,ds)> =[ c ]=> <(s',m',b',os1)>
@@ -1639,7 +1554,7 @@ Definition dirs := list direction.
    <(s',m',b', [OBranch (not_zero (eval s be))]++os1)>
 *)
 
-(** If the attacker issues [DForce] we execute the wrong if branch:
+(** 若攻击者发出 [DForce] 指示，则执行错误的 if 分支：
 
    let c := if not_zero (eval s be) then c2 else c1 in
      <(s,m,true,ds)> =[ c ]=> <(s',m',true,os1)>
@@ -1647,11 +1562,10 @@ Definition dirs := list direction.
 <(s,m,b, DForce::ds)> =[ if be then c1 else c2 end ]=>
   <(s',m',true, [OBranch (not_zero (eval s be))]++os1)>
 
-    In case of such misspeculation we also set [b] to [true].
+    在发生此类【错误推测|Misspeculation】时，我们还将 [b] 置为 [true]。
 *)
 
-(** If the attacker issues [DStep] we load from the correct index ([i])
-    in the correct array ([a]), as before:
+(** 若攻击者发出 [DStep]，则与此前一样从正确数组（[a]）的正确索引（[i]）处加载：
 
       eval s ie = i      i < length(m a)
  ------------------------------------------ (Spec_ALoad)
@@ -1659,9 +1573,8 @@ Definition dirs := list direction.
  <(x !-> (m a).[i]; s, m, b, [OALoad a i])>
 *)
 
-(** If we have already misspeculated ([b=true]) and the load is out of bounds
-    the attacker can also issue [DLoad a' i'] and then we load from the array
-    [a'] at location [i']:
+(** 若我们已经处于错误推测状态（[b=true]）且本次加载越界，攻击者还可以发出
+    [DLoad a' i']，随后我们便从数组 [a'] 的位置 [i'] 处加载数据：
 
 eval s ie = i   i >= length(m a)   i' < length(m a')
 ---------------------------------------------------- (Spec_ALoad_U)
@@ -1669,7 +1582,7 @@ eval s ie = i   i >= length(m a)   i' < length(m a')
   <(x !-> (m a').[i']; s, m, true, [OALoad a i])>
 *)
 
-(** The rules for store are very similar to the ones for load:
+(** 存储规则与加载规则非常相似：
 
  eval s e = n    eval s ie = i    i < length(m a)
 ----------------------------------------------------------- (Spec_AStore)
@@ -1683,22 +1596,19 @@ eval s ie = i   i >= length(m a)   i' < length(m a')
  <(s, a' !-> (m a').[i' <- n]; m, true, [OAStore a i])>
 *)
 
-(** These array access rules abstract away from the actual layout of the arrays
-    in memory at a lower level, while overapproximating the attacker's power. *)
+(** 这些数组访问规则抽象掉了数组在底层内存中的实际布局，同时过近似了攻击者的能力。 *)
 
-(** Out of bounds stores allow the attacker to put secrets into public
-    arrays, so that later even in bounds public loads can load secrets. *)
+(** 越界存储允许攻击者将机密信息写入公开数组，从而使后续即使是边界内的公开加载也能
+    读出机密信息。 *)
 
 Definition spec_insecure_store_then_load :=
-  <{{ if Y < 2 then (* <- this check can misspeculate for Y >= 2! *)
-        AS[Y] <- W; (* <- speculative out-of-bounds store can write
-                          the secret W to index 0 of public array AP *)
-        X <- AP[0]; (* <- this in-bounds public load then loads
-                          the secret into X *)
-        if X <= 5 then X := 5 else skip end (* <- speculatively leak X *)
+  <{{ if Y < 2 then (* <- 当 Y >= 2 时，该检查可能发生错误推测！ *)
+        AS[Y] <- W; (* <- 推测性的越界存储可将机密值 W 写入公开数组 AP 的索引 0 处 *)
+        X <- AP[0]; (* <- 随后这次边界内的公开加载会将机密值读入 X *)
+        if X <= 5 then X := 5 else skip end (* <- 推测性地泄漏 X *)
       else skip end }}>.
 
-(** Formally the speculative semantics definition looks as follows: *)
+(** 推测语义的形式化定义如下： *)
 
 Reserved Notation
   "'<(' s , m , b , ds ')>' '=[' c ']=>' '<(' s' , m' , bb , os ')>'"
@@ -1723,7 +1633,7 @@ Inductive spec_eval : com -> state -> mem -> bool -> dirs ->
       <(s', m', b', [OBranch (not_zero (eval s be))] ++ os1)>
   | Spec_If_F : forall s m b s' m' be c1 c2 os1 ds,
       let c := (if (not_zero (eval s be)) then c2 else c1) in
-      (* ^- branches swapped *)
+      (* ^- 分支互换 *)
       <(s, m, true, ds)> =[ c ]=> <(s', m', true, os1)> ->
       <(s, m, b, DForce :: ds)> =[ if be then c1 else c2 end ]=>
       <(s', m', true, [OBranch (not_zero (eval s be))] ++ os1)>
@@ -1764,15 +1674,14 @@ Hint Constructors spec_eval : core.
 
 
 (* ================================================================= *)
-(** ** Structural properties of speculative semantics *)
+(** ** 推测语义的结构性质 *)
 
-(** As a warm-up we formalize some structural properties of our speculative semantics: *)
+(** 作为热身，我们形式化推测语义的几条结构性质： *)
 
 (** **** 练习： 1 star，标准 (speculation_bit_monotonic) *)
 
-(** As mentioned above, our speculative semantics is very high-level, and
-    doesn't have to deal with detecting misspeculation and rolling back. So in
-    our semantics once the misspeculation bit is set to true, it will stay set: *)
+(** 如前所述，我们的推测语义处于很高层次，无需处理检测错误推测与回滚。因此，在我们的
+    语义中，一旦错误推测位被置为 true，就会一直保持为 true： *)
 
 Lemma speculation_bit_monotonic :
   forall c s a b ds s' a' b' os,
@@ -1783,9 +1692,8 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Conversely, misspeculation cannot start on its own: if an execution starts
-    with the misspeculation bit unset but ends with it set, then the attacker
-    must have passed a [DForce] direction. *)
+(** 反过来，错误推测不会凭空发生：若一次执行开始时错误推测位未置位，结束时却被置位，
+    则攻击者必然传入了 [DForce] 指示。 *)
 
 Lemma speculation_needs_force :
   forall c s a b ds s' a' b' os,
@@ -1799,17 +1707,15 @@ Proof.
   apply in_or_app. destruct b'; eauto.
 Qed.
 
-(** We can recover sequential execution from [spec_eval] if there is no
-    speculation, so all directives are [DStep] and misspeculation flag starts
-    set to [false]. *)
+(** 若不发生推测（即所有指示均为 [DStep] 且错误推测标志初始为 [false]），我们可以从
+    [spec_eval] 恢复出顺序执行。 *)
 
 Definition seq_spec_eval (c :com) (s :state) (m :mem)
     (s' :state) (m' :mem) (os :obs) : Prop :=
   exists ds, (forall d, In d ds -> d = DStep) /\
     <(s, m, false, ds)> =[ c ]=> <(s', m', false, os)>.
 
-(** We prove that this new definition for sequential execution is equivalent to
-    the old one, i.e. [cteval]. *)
+(** 我们证明这个新的顺序执行定义与旧的 [cteval] 等价。 *)
 
 Lemma cteval_equiv_seq_spec_eval : forall c s m s' m' os,
   seq_spec_eval c s m s' m' os <-> <(s, m)> =[ c ]=> <(s', m', os)>.
@@ -1834,15 +1740,15 @@ Proof.
       * eapply IHHeval. intros d HdIn.
         apply (in_cons DStep d) in HdIn.
         apply Hstep in HdIn. assumption.
-    + (* Spec_IF_F; contra *)
+    + (* Spec_IF_F；矛盾 *)
       exfalso.
       assert (L: ~(DForce = DStep)) by discriminate.
       apply L. apply (Hstep DForce). apply in_eq.
-    + (* Spec_ALoad_U; contra *)
+    + (* Spec_ALoad_U；矛盾 *)
       exfalso.
       assert (L: ~(DLoad a' i' = DStep)) by discriminate.
       apply L. apply (Hstep (DLoad a' i')). apply in_eq.
-    + (* Spec_AStore_U; contra *)
+    + (* Spec_AStore_U；矛盾 *)
       exfalso.
       assert (L: ~(DStore a' i' = DStep)) by discriminate.
       apply L. apply (Hstep (DStore a' i')). apply in_eq.
@@ -1889,13 +1795,10 @@ Qed.
 
 (** **** 练习： 1 star，标准 (ct_well_typed_seq_spec_eval_ct_secure)
 
-    Use this equivalence to transfer our earlier security theorem to the
-    speculative semantics: CCT well-typed programs produce the same observations
-    in any two sequential executions that start in publicly equivalent states
-    and memories. Note that this statement is precisely [cct_secure], just
-    using sequential executions of the new speculative semantics. Hint: this
-    corollary is a direct consequence of the results we already proved
-    above. *)
+    利用这一等价性，将我们此前的安全性定理迁移到推测语义上：CCT 良型程序从公开等价的
+    状态与内存出发的任意两次顺序执行都会产生相同的观测。注意，该命题本质上就是
+    [cct_secure]，只是改用新推测语义下的顺序执行。提示：该推论是我们上面已证结果的
+    直接推论。 *)
 
 Corollary ct_well_typed_seq_spec_eval_ct_secure :
   forall L LA c s1 s2 m1 m2 s1' s2' m1' m2' os1 os2,
@@ -1910,11 +1813,10 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Speculative constant-time security definition *)
+(** ** 推测常量时间安全性定义 *)
 
-(** The definition of speculative constant-time security is very similar to CCT
-    security, but applied to the speculative semantics, where the two executions
-    receive the same directions [ds]: *)
+(** 推测常量时间安全性的定义与 CCT 安全性非常相似，只是应用在推测语义上，且两次执行接收
+    相同的指示列表 [ds]： *)
 
 Definition spec_ct_secure L LA c :=
   forall s1 s2 m1 m2 s1' s2' m1' m2' b1' b2' os1 os2 ds,
@@ -1924,8 +1826,7 @@ Definition spec_ct_secure L LA c :=
     <(s2, m2, false, ds)> =[ c ]=> <(s2', m2', b2', os2)> ->
     os1 = os2.
 
-(** We can use this definition to show that our first example is speculatively
-    insecure: *)
+(** 我们可以用该定义证明第一个示例在推测执行下不安全： *)
 
 Print spec_insecure_prog. (* [[
 = <{{ if Y < 3 then
@@ -1934,15 +1835,12 @@ Print spec_insecure_prog. (* [[
       else skip end }}> ]]
 *)
 
-(** For this we build a counterexample where the attacker chooses an
-    out-of-bounds index [Y = 3] and then passes the directions:
-    [[DForce; DLoad AS 0; DStep]].  This causes the two executions to load
-    different values for [X] from index [0] of secret array [AS].
-    If the different values loaded from [AS[0]] are well chosen (e.g., [4 <= 5]
-    in the first execution and [7 > 5] in the second) this causes two different
-    observations:
-    - [[OBranch false; OALoad AP 3; OBranch true]] and
-    - [[OBranch false; OALoad AP 3; OBranch false]].  *)
+(** 为此，我们构造一个反例：攻击者选择越界索引 [Y = 3]，并传入指示列表
+    [[DForce; DLoad AS 0; DStep]]。这会使两次执行从机密数组 [AS] 的索引 [0] 处为 [X]
+    加载不同的值。若 [AS[0]] 中的两个不同值选取得当（例如第一次执行中 [4 <= 5]，第二次
+    执行中 [7 > 5]），便会产生两个不同的观测：
+    - [[OBranch false; OALoad AP 3; OBranch true]] 与
+    - [[OBranch false; OALoad AP 3; OBranch false]]。 *)
 
 Example spec_insecure_prog_is_spec_insecure :
   ~(spec_ct_secure LXYZpub LAPpub spec_insecure_prog).
@@ -1976,8 +1874,7 @@ Proof.
     apply pub_equiv_refl.
 Qed.
 
-(** A similar counterexample can be used to show that
-    [spec_insecure_store_then_load] is speculatively insecure. *)
+(** 类似的反例也可以用来证明 [spec_insecure_store_then_load] 在推测执行下不安全。 *)
 
 Print spec_insecure_store_then_load. (* [[
 = <{{ if Y < 2 then
@@ -1987,12 +1884,10 @@ Print spec_insecure_store_then_load. (* [[
       else skip end }}> ]]
 *)
 
-(** This time the attacker chooses the out-of-bounds index [Y = 2] (recall
-    that [AS] has size 2) and passes the directions:
-    [[DForce; DStore AP 0; DStep; DStep]]. The [DStore AP 0] direction
-    redirects the out-of-bounds store, putting the secret value of [W] into
-    [AP[0]], from where the subsequent in-bounds load reads it, so the final
-    branch observation again leaks the secret. *)
+(** 这一次，攻击者选择越界索引 [Y = 2]（回顾 [AS] 的大小为 2），并传入指示列表
+    [[DForce; DStore AP 0; DStep; DStep]]。指示 [DStore AP 0] 会重定向越界存储，将
+    [W] 的机密值写入 [AP[0]]，随后的边界内加载便会从中读出该值，使最后的分支观测再次
+    泄漏机密。 *)
 
 Example spec_insecure_store_then_load_is_spec_insecure :
   ~(spec_ct_secure LXYZpub LAPpub spec_insecure_store_then_load).
@@ -2031,58 +1926,50 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Selective SLH transformation *)
+(** ** 选择性 SLH 变换 *)
 
-(** Now how can we make CCT programs secure against speculative execution
-    attacks? It turns out that we can protect such programs against Spectre v1
-    by doing only two things:
-    - Keep track of a misspeculation flag using constant-time conditionals;
-    - Use this flag to mask the value of misspeculated public loads.
+(** 那么，如何使 CCT 程序在推测执行攻击下保持安全呢？事实证明，只需做两件事即可保护
+    此类程序免受 Spectre v1 攻击：
+    - 使用常量时间条件表达式追踪一个【错误推测标志|Misspeculation Flag】；
+    - 利用该标志对错误推测期间的公开加载值进行掩码处理。
 
-    We implement this as a _Selective Speculative Load Hardening_ (SLH)
-    transformation that we will show enforces speculative constant-time security
-    for all CCT-well-typed programs.
+    我们将其实现为一种【选择性推测加载加固|Selective Speculative Load Hardening】
+    （选择性 SLH）变换，并将证明它能为所有 CCT 良型程序保证推测常量时间安全性。
 
-    This SLH transformation is "selective", since it only masks _public_ loads.
-    A non-selective SLH transformation was invented in LLVM
-    [Carruth 2018] (in Bib.v), but what they implement is anyway much more
-    complicated and not very principled. *)
+    这种 SLH 变换之所以是「选择性」的，是因为它只掩码【公开】加载。LLVM 中曾发明过
+    一种非选择性的 SLH 变换 [Carruth 2018] (in Bib.v)，但其实现复杂得多，也不够系统严谨。 *)
 
-(** We track if we have misspeculated or not using a fresh variable: *)
-Definition msf : string := "msf". (* misspeculation flag variable *)
+(** 我们使用一个新变量来追踪是否发生了错误推测： *)
+Definition msf : string := "msf". (* 错误推测标志变量 *)
 
-(** The [sel_slh] transformation below keeps the variable [msf] equal to
-    [1] exactly when execution is misspeculating: at each branch, a
-    constant-time conditional sets [msf] to [1] if the taken branch disagrees
-    with the branch condition, and otherwise leaves [msf] unchanged. This flag
-    is then used to mask loads into _public_ variables: after each such load,
-    another constant-time conditional overwrites the loaded value with [0]
-    whenever [msf] records misspeculation, so speculatively loaded secrets can
-    never reach public variables: *)
+(** 下方的 [sel_slh] 变换保证变量 [msf] 等于 [1] 当且仅当执行正处于错误推测
+    状态：在每个分支处，一个常量时间条件表达式会在所走分支与分支条件不一致时将 [msf]
+    置为 [1]，否则保持 [msf] 不变。随后该标志用于掩码对【公开】变量的加载：在每次此类
+    加载之后，另一条常量时间条件表达式会在 [msf] 记录发生错误推测时将加载值覆写为
+    [0]，从而使推测性加载的机密值绝不会流入公开变量： *)
 
 Fixpoint sel_slh (L:label_map) (c:com) :=
   match c with
   | <{{if be then c1 else c2 end}}> =>
-      <{{if be then msf := (be ? msf : 1); (* <- tracking flag *)
+      <{{if be then msf := (be ? msf : 1); (* <- 追踪标志 *)
                     sel_slh L c1
-               else msf := (be ? 1 : msf); (* <- tracking flag *)
+               else msf := (be ? 1 : msf); (* <- 追踪标志 *)
                     sel_slh L c2 end}}>
   | <{{while be do c end}}> =>
       <{{while be do
-           msf := (be ? msf : 1); (* <- tracking flag *)
+           msf := (be ? msf : 1); (* <- 追踪标志 *)
            sel_slh L c end;
-         msf := (be ? 1 : msf)}}> (* <- tracking flag *)
+         msf := (be ? 1 : msf)}}> (* <- 追踪标志 *)
   | <{{x <- a[i]}}> =>
       if L x =? public
-      then <{{x <- a[i]; (* ↓ masking public load value *)
+      then <{{x <- a[i]; (* ↓ 掩码公开加载值 *)
               x := (msf <> 0) ? 0 : x}}>
       else <{{x <- a[i]}}>
   | <{{c1; c2}}> => <{{sel_slh L c1; sel_slh L c2}}>
   | _ => c
   end.
 
-(** We can use [sel_slh] to harden our example speculatively-insecure
-    programs, starting with our first example: *)
+(** 我们可以用 [sel_slh] 加固我们的推测不安全示例程序，先从第一个示例开始： *)
 
 Print spec_insecure_prog. (* [[
 = <{{ if Y < 3 then
@@ -2105,26 +1992,20 @@ Lemma sel_slh_spec_insecure_prog_check:
   sel_slh LXYZpub spec_insecure_prog = sel_slh_spec_insecure_prog.
 Proof. reflexivity. Qed.
 
-(** When misspeculation occurs in the first condition [if Y < 3], the
-    transformation detects this misspeculation and sets [msf] (misspeculation
-    flag) to [1].  Then, although the secret value gets loaded into X via the
-    out-of-bounds access [X <- AP[Y]], it is immediately overwritten with 0 due
-    to the masking code [X := (msf <> 0) ? 0 : X] that follows. As a result, all
-    subsequent operations like [if X <= 5] only use the masked value [0]
-    instead of the actual secret. *)
+(** 当第一个条件 [if Y < 3] 发生错误推测时，该变换会检测到错误推测并将 [msf]
+    （错误推测标志）置为 [1]。随后，尽管越界访问 [X <- AP[Y]] 会把机密值加载到 [X]
+    中，紧随其后的掩码代码 [X := (msf <> 0) ? 0 : X] 会立即将其覆写为 0。因此，后续
+    所有操作（如 [if X <= 5]）使用的都只是被掩码后的值 [0]，而非真正的机密。 *)
 
 (** **** 练习： 2 stars，标准 (sel_slh_store_then_load)
 
-    Write down explicitly the program that the [sel_slh] transformation produces
-    for the [spec_insecure_store_then_load] example. Note that this exercise is
-    graded manually: to get the points you have to write down the transformed
-    program _explicitly_ in the style of the previous example above. *)
+    显式写出 [sel_slh] 变换作用于 [spec_insecure_store_then_load] 示例后产生的程序。
+    注意本题为人工评分：要获得分数，你必须仿照上方示例的风格【显式】写出变换后的程序。 *)
 
 Definition sel_slh_spec_insecure_store_then_load : com
   (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
-(** Check your definition using the transformation; if your definition above is
-    correct this can be proved by reflexivity: *)
+(** 用该变换检查你的定义；若你上面的定义正确，则可用 reflexivity 证明： *)
 
 Lemma sel_slh_spec_insecure_store_then_load_check :
   sel_slh LXYZpub spec_insecure_store_then_load
@@ -2136,22 +2017,20 @@ Definition manual_grade_for_sel_slh_store_then_load : option (nat*string) := Non
 (** [] *)
 
 (* ================================================================= *)
-(** ** Main idea for proving [sel_slh] secure: use ideal semantics *)
+(** ** 证明 [sel_slh] 安全性的主要思路：使用理想语义 *)
 
-(** To prove [sel_slh] secure, Spectre Declassified uses an ideal
-    semantics, capturing selective speculative load hardening more abstractly.
-    The proof effort is decomposed into two parts:
-    - a speculative constant-time proof for the ideal semantics;
-    - a compiler correctness proof for the [sel_slh] transformation, taking source
-      programs which are executed using the ideal semantics, to target programs
-      executed using the speculative semantics.
+(** 为证明 [sel_slh] 的安全性，Spectre Declassified 引入了一种【理想语义|Ideal
+    Semantics】，以更抽象的方式刻画选择性推测加载加固。整个证明工作分解为两部分：
+    - 针对理想语义的推测常量时间安全性证明；
+    - 针对 [sel_slh] 变换的编译器正确性证明，将按理想语义执行的源程序对应到按推测语义
+      执行的目标程序。
  *)
 
-(** In a little bit more detail, we're intuitively trying to prove:
+(** 更具体地说，直观上我们想要证明：
 
 forall L LA c, L;;LA |-ct- c -> spec_ct_secure L LA (sel_slh L c),
 
-    where the conclusion looks as follows:
+    其结论展开如下：
 <<
 forall s1 s2 m1 m2 s1' s2' m1' m2' b1' b2' os1 os2 ds,
   pub_equiv L s1 s2 ->
@@ -2160,25 +2039,21 @@ forall s1 s2 m1 m2 s1' s2' m1' m2' b1' b2' os1 os2 ds,
   <(s2,m2,false,ds)> =[ sel_slh L c ]=> <(s2',m2',b2',os2)> ->
   os1 = os2
 
-    Compiler correctness allows us to get rid of [sel_slh L c] in the premises
-    and instead get an execution in terms of the ideal semantics:
+    编译器正确性使我们能够消去前提中的 [sel_slh L c]，转而得到理想语义下的一次执行：
 
   <(s,m,b,ds)> =[ sel_slh L c ]=> <(s',m',b',os)> ->
     L |-i <(s,m,b,ds)> =[ c ]=> <(msf!->s msf;s',m',b',os)>
 *)
 
-(** One thing to note is that the ideal semantics doesn't track misspeculation
-    in the [msf] variable, but instead directly uses the misspeculation bit in
-    the speculative semantics for masking. This allows us to keep the ideal
-    semantics simple, and then we show that [msf] correctly tracks misspeculation
-    in our compiler correctness proof. *)
+(** 需要注意的是，理想语义并不通过变量 [msf] 追踪错误推测，而是直接使用推测语义中的
+    错误推测位进行掩码。这使理想语义得以保持简洁，随后我们在编译器正确性证明中证明
+    [msf] 正确追踪了错误推测。 *)
 
 (* ================================================================= *)
-(** ** Ideal semantics definition *)
+(** ** 理想语义定义 *)
 
-(** All rules of the ideal semantics are the same as for the speculative
-    semantics, except the rules for array loads, which add the extra
-    masking done by [sel_slh] on top of the speculative semantics:
+(** 理想语义的所有规则都与推测语义相同，唯独数组加载规则在推测语义之上加入了 [sel_slh]
+    所做的额外掩码：
 
       eval s ie = i      i < length(m a)
  ----------------------------------------------------- (Ideal_ALoad)
@@ -2187,8 +2062,8 @@ L |-i <(s, m, b, [DStep])> =[ x <- a[ie] ]=>
       <(x !-> v; s, m, b, [OALoad a i])>
 *)
 
-(** The rule for the [DLoad] directive is very similar,
-    but specialized knowing that for this rule to apply [b=true]:
+(** [DLoad] 指示对应的规则十分相似，只是利用了该规则适用时必有 [b=true] 这一事实
+    进行了特化：
 
 eval s ie = i   i >= length(m a)   i' < length(m a')
 ------------------------------------------------------------ (Ideal_ALoad_U)
@@ -2197,7 +2072,7 @@ L |-i <(s, m, true, [DLoad a' i'])> =[ x <- a[ie] ]=>
       <(x !-> v; s, m, true, [OALoad a i])>
 *)
 
-(** This is formalized as follows: *)
+(** 形式化定义如下： *)
 Reserved Notation
   "L '|-i' '<(' s , m , b , ds ')>' '=[' c ']=>' '<(' s' , m' , bb , os ')>'"
   (at level 40, c custom com at level 99,
@@ -2222,7 +2097,7 @@ Inductive ideal_eval (L:label_map) :
         <(s', m', b', [OBranch (not_zero (eval s be))] ++ os1 )>
   | Ideal_If_F : forall s m b s' m' be c1 c2 os1 ds,
       let c := (if (not_zero (eval s be)) then c2 else c1) in
-      (* ^- branches swapped *)
+      (* ^- 分支互换 *)
       L |-i <(s, m, true, ds)> =[ c ]=> <(s', m', true, os1)> ->
       L |-i <(s, m, b, DForce :: ds)> =[ if be then c1 else c2 end ]=>
         <(s', m', true, [OBranch (not_zero (eval s be))] ++ os1)>
@@ -2263,10 +2138,9 @@ Inductive ideal_eval (L:label_map) :
 Hint Constructors ideal_eval : core.
 
 (* ================================================================= *)
-(** ** Ideal semantics enforces speculative constant-time *)
+(** ** 理想语义保证了推测常量时间安全性 *)
 
-(** We prove that the ideal semantics enforces speculative
-    constant-time for CCT-well-typed programs:
+(** 我们证明理想语义为 CCT 良型程序保证了推测常量时间安全性：
 
     L ;; LA |-ct- c ->
     pub_equiv L s1 s2 ->
@@ -2275,48 +2149,38 @@ Hint Constructors ideal_eval : core.
     L |-i <(s2, m2, false, ds)> =[ c ]=> <(s2', m2', b2', os2)> ->
     os1 = os2.
 
-    On its own this proof is simple and standard. As in the proofs we did before
-    for instance for CCT and CF security, we rely on a proof of
-    _noninterference_, which for us is where all the interesting action happens:
-    - For a start, it is noninterference that is broken by our speculative
-      execution attacks and that is fixed by masking misspeculated public loads.
-    - Moreover, for our ideal semantics the noninterference proof requires two
-      interesting generalizations of the induction hypothesis. *)
+    这一证明本身简单且标准。与我们此前对 CCT 和 CF 安全性的证明一样，这里同样依赖于
+    一条【非干扰性|Noninterference】证明，而所有真正有趣的内容都发生在那里：
+    - 首先，推测执行攻击所破坏的、以及掩码错误推测公开加载所修复的，正是非干扰性。
+    - 此外，对于我们的理想语义，非干扰性证明需要对归纳假设做两处有趣的泛化。 *)
 
-(** Generalization 1: We need to also deal with executions ending with [b=true],
-    but in that case we cannot ensure that the array states are publicly
-    equivalent, since our selective SLH does not mask misspeculated stores (for
-    efficiency, since it's not needed for security). This requires generalizing
-    the [pub_equiv LA m1 m2] premise of our statements too. *)
+(** 泛化 1：我们还需要处理以 [b=true] 结束的执行，但在这种情况下我们无法保证数组状态
+    公开等价，因为选择性 SLH 并不掩码错误推测的存储（出于效率考虑，且安全性并不需要）。
+    这要求我们同样泛化命题中的 [pub_equiv LA m1 m2] 前提。 *)
 
-(** Generalization 2: To show that the two executions run in lock-step the
-    proof uses not only the CCT type system (no branching on secrets) but
-    also the fact that both executions receive the same directions. This
-    fact cannot simply be assumed in the induction though: in the sequence
-    case each execution splits its direction list as [ds1++ds1'] and
-    [ds2++ds2'] respectively, and these two splits could a priori be
-    different. So the induction hypothesis only assumes the weaker fact
-    that one direction list is a prefix of the other, and the conclusion
-    then recovers that the two lists are in fact equal. *)
+(** 泛化 2：为了证明两次执行以锁步方式同步推进，证明不仅用到了 CCT 类型系统（不对机密
+    做分支），还用到了两次执行接收相同指示这一事实。但该事实不能直接作为归纳假设：在
+    顺序执行情况中，两次执行分别将其指示列表拆分为 [ds1++ds1'] 和 [ds2++ds2']，事先
+    无法断定这两种拆分完全一致。因此归纳假设仅假定较弱的条件，即其中一个指示列表是另
+    一个的前缀，而结论再恢复出两个列表实际上相等。 *)
 
-(** So our general noninterference statement looks as follows:
+(** 因此，我们泛化后的非干扰性命题如下：
 
     L ;; LA |-ct- c ->
     pub_equiv L s1 s2 ->
-    (b = false -> pub_equiv LA m1 m2) ->         <-- Generalization 1
-    (prefix ds1 ds2 \/ prefix ds2 ds1) ->        <-- Generalization 2
+    (b = false -> pub_equiv LA m1 m2) ->         <-- 泛化 1
+    (prefix ds1 ds2 \/ prefix ds2 ds1) ->        <-- 泛化 2
     L |-i <(s1, m1, b, ds1)> =[ c ]=> <(s1', m1', b1', os1)> ->
     L |-i <(s2, m2, b, ds2)> =[ c ]=> <(s2', m2', b2', os2)> ->
     pub_equiv L s1' s2' /\ b1' = b2' /\
-      (b1' = false -> pub_equiv LA m1' m2') /\   <-- Generalization 1
-      ds1 = ds2                                  <-- Generalization 2
+      (b1' = false -> pub_equiv LA m1' m2') /\   <-- 泛化 1
+      ds1 = ds2                                  <-- 泛化 2
 *)
 
-(** For more details on this please see the proof of
-    [ct_well_typed_ideal_noninterferent_general] below. *)
+(** 有关此事的更多细节，请参阅下文 [ct_well_typed_ideal_noninterferent_general]
+    的证明。 *)
 
-(** The noninterference generalization requires to reason about list prefixes,
-    so we first prove some general lemmas about that: *)
+(** 非干扰性的泛化需要对列表前缀进行推理，因此我们首先证明几条关于列表前缀的通用引理： *)
 
 Definition prefix {X:Type} (xs ys : list X) : Prop :=
   exists zs, xs ++ zs = ys.
@@ -2397,20 +2261,15 @@ Proof.
       [left | right]; apply prefix_cons; auto.
 Qed.
 
-(** We also define a variant of [split] that's used in the proofs below. *)
+(** 我们还定义了 [split] 的一个变体，供下文证明使用。 *)
 Ltac split4 := split; [|split; [| split]].
 
-(** Finally, we use these things to prove the general statement of
-    noninterference, by induction on the first evaluation derivation and
-    inversion of the second, as in our previous noninterference proofs.
-    Two further points are worth noting. First, since the two executions
-    receive the same directions and branch conditions are public, the two
-    runs stay in lock-step even while misspeculating: the attacker can only
-    force both executions into the _same_ wrong branch. Second, the masking
-    of public loads is exactly what makes the load cases go through under
-    misspeculation: the two runs may speculatively load different secrets,
-    but both mask the loaded value to [0], so the resulting states stay
-    publicly equivalent. *)
+(** 最后，我们用这些引理来证明一般化的非干扰性命题：与此前非干扰性证明一样，对第一个
+    求值导出式做归纳，并对第二个求值导出式做反演。另有两点值得注意：其一，由于两次
+    执行接收相同指示且分支条件公开，两次运行即使在错误推测期间也保持锁步，攻击者只能
+    强迫两次执行进入【同一个】错误分支；其二，对公开加载的掩码正是加载情况在错误推测
+    下得以成立的关键，两次运行虽可能推测性地加载不同的机密值，但都会将加载值掩码为
+    [0]，因此结果状态保持公开等价。 *)
 Lemma ct_well_typed_ideal_noninterferent_general : forall L LA c,
   forall s1 s2 m1 m2 b s1' s2' m1' m2' b1' b2' os1 os2 ds1 ds2,
     L ;; LA |-ct- c ->
@@ -2461,18 +2320,18 @@ Proof.
       firstorder; congruence.
     + apply pub_equiv_sym. eassumption.
     + eassumption.
-  - (* IF; contra *)
+  - (* IF；矛盾 *)
     apply prefix_or_heads in Hds; inversion Hds.
-  - (* IF; contra *)
+  - (* IF；矛盾 *)
      apply prefix_or_heads in Hds; inversion Hds.
-  - (* If_F; analog to If *)
+  - (* If_F；与 If 类似 *)
     remember (if not_zero (eval s be) then c2 else c1) as c5.
     assert(G : L ;; LA |-ct- c5).
     { subst c5. destruct (eval s be); assumption. }
     assert(Gds : prefix ds ds0 \/ prefix ds0 ds).
     { destruct Hds as [Hds | Hds]; apply prefix_cons in Hds; tauto. }
     subst c4 c5. erewrite noninterferent_exp in H10.
-    + assert(GG: true = false -> pub_equiv LA m a2). (* <- only difference *)
+    + assert(GG: true = false -> pub_equiv LA m a2). (* <- 唯一区别 *)
       { intro Hc. discriminate. }
       specialize (IHHeval1 G _ Gds _ _ _ GG _ _ Heq _ H10).
       firstorder; congruence.
@@ -2516,21 +2375,18 @@ Proof.
         apply Haeq in Hb2'. apply Hb2' in EqLAa. rewrite EqLAa. reflexivity.
       * simpl in H21. discriminate.
     + eapply pub_equiv_update_secret; eauto.
-  - (* AStore_U; contra *) apply prefix_or_heads in Hds. inversion Hds.
-  - (* AStore; contra *) apply prefix_or_heads in Hds. inversion Hds.
-  - (* AStore_U; contra *)
+  - (* AStore_U；矛盾 *) apply prefix_or_heads in Hds. inversion Hds.
+  - (* AStore；矛盾 *) apply prefix_or_heads in Hds. inversion Hds.
+  - (* AStore_U；矛盾 *)
     split4; eauto.
     + intro contra. discriminate contra.
     + apply prefix_or_heads in Hds. inversion Hds. reflexivity.
 Qed.
 
-(** As a corollary we prove a more standard noninterference statement, where the
-    two executions receive equal directions. The prefix assumption of the
-    general statement then holds trivially, and its direction-equality
-    conclusion becomes uninformative, so we drop it. Note that Generalization 1
-    is still visible here: the final memories are only guaranteed to be publicly
-    equivalent if no misspeculation happened, and as explained above there's no
-    way around this without also masking stores, which here we don't do. *)
+(** 作为推论，我们证明一条更标准的非干扰性命题，其中两次执行接收相同的指示。此时一般
+    命题中的前缀假设平凡成立，其指示相等的结论也变得多余，因此我们将其省略。注意泛化
+    1 在这里仍然可见：只有在未发生错误推测时，终止内存才保证公开等价；正如前文所述，
+    若不同时掩码存储（我们此处没有这样做），这一点是无法避免的。 *)
 
 Corollary ct_well_typed_ideal_noninterferent :
   forall L LA c s1 s2 m1 m2 b s1' s2' m1' m2' b1' b2' os1 os2 ds,
@@ -2547,11 +2403,9 @@ Proof.
   left. apply prefix_refl.
 Qed.
 
-(** Another corollary of the general statement: two executions of the same
-    well-typed command from publicly equivalent configurations consume the
-    same directions -- if their direction lists are prefixes of a common
-    list, they must be equal. This is used below in the sequence case, where
-    the direction list could a priori be split differently in the two executions. *)
+(** 一般命题的另一条推论：同一条良型命令从公开等价的配置出发的两次执行消耗相同的指示，
+    即若它们的指示列表是同一列表的前缀，则两者必然相等。这用于下文顺序执行情况的证明，
+    因为在那里指示列表在两次执行中事先可能被拆分成不同部分。 *)
 Corollary ct_well_typed_ideal_same_dirs :
   forall L LA s1 s2 m1 m2 b ds1 ds2 c s1' s2' m1' m2'
     b1 b2 os1 os2 ds1' ds2',
@@ -2574,10 +2428,9 @@ Proof.
     apply app_inv_head in Hds. congruence.
 Qed.
 
-(** With these ingredients, proving that the ideal semantics enforces
-    speculative constant-time is standard: as in our earlier proofs of CF
-    security and CCT security, the sequence case is the interesting one,
-    and it is handled using the noninterference corollaries above. *)
+(** 具备这些前置结果后，证明理想语义保证推测常量时间安全性便十分标准：与我们此前对 CF
+    安全性和 CCT 安全性的证明一样，顺序执行情况是最有趣的部分，而它正好可以借助上述
+    非干扰性推论来处理。 *)
 
 Theorem ideal_spec_ct_secure :
   forall L LA c s1 s2 m1 m2 b s1' s2' m1' m2' b1' b2' os1 os2 ds,
@@ -2629,27 +2482,23 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Correctness of sel_slh as a compiler from ideal to speculative semantics *)
+(** ** 作为从理想语义到推测语义的编译器，sel_slh 的正确性 *)
 
-(** We now prove that the ideal semantics correctly captures the programs
-    produced by [sel_slh] when executed using the speculative semantics. We
-    phrase this as a backwards compiler correctness proof for [sel_slh],
-    which intuitively looks as follows:
+(** 现在我们证明，当使用推测语义执行 [sel_slh] 产生的程序时，理想语义准确刻画了其行为。
+    我们将其表述为 [sel_slh] 的【反向编译器正确性|Backwards Compiler Correctness】证明，
+    直观形式如下：
 
     <(s,m,b,ds)> =[[ sel_slh L c ]]=> <(s',m',b',os)> ->
     L |-i <(s,m,b,ds)> =[[ c ]]=> <(msf!->s msf;s',m',b',os)>
 *)
 
-(** The [msf !-> s msf; s'] part accounts for the extra variable [msf]:
-    the hardened program uses it for its misspeculation bookkeeping, while
-    the ideal semantics tracks misspeculation directly in its bit [b], so it
-    needs no variable for this. The two final states thus agree except on
-    [msf], whose final value we reset to its initial one, since that is the
-    value [msf] keeps throughout the ideal execution of [c]. *)
+(** 其中 [msf !-> s msf; s'] 部分用于说明额外变量 [msf]：加固后的程序使用该
+    变量记录错误推测状态，而理想语义直接通过位 [b] 追踪错误推测，无需为此使用变量。
+    因此两个终止状态除 [msf] 外完全一致，而我们将 [msf] 的终值重置为其初值，因为这
+    正是 [msf] 在 [c] 的整个理想执行期间保持的值。 *)
 
-(** All results about [sel_slh] below assume that the original [c] doesn't
-    already use the variable [msf] needed by the [sel_slh] translation.
-    We define this using two recursive propositions: *)
+(** 下文关于 [sel_slh] 的所有结论都假设原程序 [c] 尚未使用 [sel_slh] 变换所需的变量
+    [msf]。我们通过两个递归命题来定义这一条件： *)
 
 Fixpoint e_unused (x:string) (e:exp) : Prop :=
   match e with
@@ -2671,21 +2520,16 @@ Fixpoint unused (x:string) (c:com) : Prop :=
   | <{{a[i] <- e}}> => e_unused x i /\ e_unused x e
   end.
 
-(** As a warm-up we prove that [sel_slh] properly updates the variable msf. *)
+(** 作为热身，我们证明 [sel_slh] 正确更新了变量 [msf]。 *)
 
-(** Proving this by induction on [com] or [spec_eval] leads to induction
-    hypotheses that are not strong enough to prove the [Spec_While] case:
-    the premise of [Spec_While] evaluates the loop unrolled to an [if] whose
-    body contains the very same [while] command, so neither the command nor
-    the evaluation derivation gets smaller. What does get smaller is the
-    direction list, since executing the unrolled [if] consumes at least one
-    direction. We therefore prove this lemma by induction on the combined
-    [size] of the command [c] and the direction list [ds], which does
-    decrease. The same issue will come back below in the backwards compiler
-    correctness proof, which uses the same solution. *)
+(** 若直接对 [com] 或 [spec_eval] 做归纳，得到的归纳假设并不足以证明 [Spec_While] 情况：
+    [Spec_While] 的前提将循环展开为一个主体仍包含同一 [while] 命令的 [if]，因此无论
+    命令还是求值导出式都不会变小。真正变小的是指示列表，因为执行展开后的 [if] 至少会
+    消耗一个指示。因此，我们对命令 [c] 与指示列表 [ds] 的组合度量 [size] 做归纳，
+    该度量确实会严格减小。下文反向编译器正确性证明中也会遇到同样的问题，并采用相同的
+    解决办法。 *)
 
-(** Setting up this induction requires a few ingredients. The first one is
-    the [size] measure itself: *)
+(** 建立这一归纳需要几个组件，首先是度量 [size] 本身： *)
 
 Fixpoint com_size (c:com) : nat :=
   match c with
@@ -2698,7 +2542,7 @@ Fixpoint com_size (c:com) : nat :=
 
 Definition size (c:com) (ds:dirs) : nat := com_size c + length ds.
 
-(** We prove a helpful induction principle on [size]: *)
+(** 我们证明一条关于 [size] 的实用归纳原理： *)
 
 Check measure_induction : forall (X : Type) (f : X -> nat) (A : X -> Type),
   (forall x : X, (forall y : X, f y < f x -> A y) -> A x) ->
@@ -2721,10 +2565,8 @@ Proof.
   apply H0. now rewrite Heqc_ds'.
 Qed.
 
-(** The next ingredient is for discharging the size-decrease side conditions
-    that [size_ind] generates at each use of the induction hypothesis. The
-    following lemma reduces such conditions to separate, simpler conditions
-    on the command size and on the direction list length: *)
+(** 下一个组件用于消除每次使用归纳假设时 [size_ind] 产生的大小递减附带条件。以下引理
+    将这些条件归约到关于命令大小与指示列表长度的两个更简单条件： *)
 
 Lemma size_decreasing: forall c1 ds1 c2 ds2,
   (com_size c1 < com_size c2 /\ length ds1 <= length ds2 ) \/
@@ -2735,10 +2577,9 @@ Proof.
   unfold size; lia.
 Qed.
 
-(** Based on the [size_decreasing] lemma we then build a tactic that
-    automatically solves subgoals of the form [size c' ds' < size c ds]:
-    it tries both cases of the lemma and discharges the resulting
-    arithmetic conditions using [lia]. *)
+(** 基于 [size_decreasing] 引理，我们构造了一个策略，用于自动求解形如
+    [size c' ds' < size c ds] 的子目标：它尝试该引理的两种情况，并用 [lia] 消除
+    所得的算术条件。 *)
 
 Ltac size_auto :=
   try ( apply size_decreasing; left; split; simpl;
@@ -2748,8 +2589,8 @@ Ltac size_auto :=
   try ( apply size_decreasing; left; split; simpl;
         [auto | repeat rewrite length_app; lia] ).
 
-(** To properly apply [size_ind], we need to state [sel_slh_flag] as a
-    proposition of type [com -> dirs -> Prop], which we do as follows: *)
+(** 为了恰当应用 [size_ind]，我们需要将 [sel_slh_flag] 表述为类型为
+    [com -> dirs -> Prop] 的命题，如下所示： *)
 
 Definition sel_slh_flag_prop (c :com) (ds :dirs) :Prop :=
   forall L s m (b:bool) s' m' (b':bool) os,
@@ -2758,8 +2599,7 @@ Definition sel_slh_flag_prop (c :com) (ds :dirs) :Prop :=
   <(s, m, b, ds)> =[ sel_slh L c ]=> <(s', m', b', os)> ->
   s' msf = (if b' then 1 else 0).
 
-(** With all the ingredients in place, we can now state and prove the
-    warm-up lemma about [msf] using our [size] induction: *)
+(** 万事俱备，现在我们可以使用 [size] 归纳来陈述并证明关于 [msf] 的热身引理： *)
 
 Lemma sel_slh_flag : forall c ds,
   sel_slh_flag_prop c ds.
@@ -2783,7 +2623,7 @@ Proof.
         apply IH in H11; try tauto.
         { size_auto. }
         { rewrite t_update_eq. simpl. rewrite Eqnbe. assumption. }
-      * (* analog to true case *)
+      * (* 与 true 情况类似 *)
         invert H10.
         invert H1.
         apply IH in H11.
@@ -2791,7 +2631,7 @@ Proof.
         { size_auto. }
         { tauto. }
         { rewrite t_update_eq. simpl. rewrite Eqnbe. assumption. }
-    + (* Spec_If_F; analog to Spec_If case *)
+    + (* Spec_If_F；与 Spec_If 情况类似 *)
       destruct (eval s be) eqn:Eqnbe.
       * invert H10.
         invert H1.
@@ -2807,7 +2647,7 @@ Proof.
       invert Heval.
       invert H1.
       invert H11.
-      + (* non-speculative *)
+      + (* 非推测 *)
         destruct (eval s be) eqn:Eqnbe.
         * invert H12.
           inversion H10; subst; simpl.
@@ -2825,7 +2665,7 @@ Proof.
             apply IH in H12; try tauto.
             - size_auto.
             - rewrite t_update_eq, Eqnbe; simpl. assumption. }
-      + (* speculative; analog to non_speculative case *)
+      + (* 推测；与非推测情况类似 *)
         destruct (eval s be) eqn:Eqnbe.
         * invert H12.
           assert(Hwhile: <(s'1, m'1, b'0, (ds0 ++ ds2)%list)>
@@ -2854,11 +2694,9 @@ Proof.
       try (rewrite t_update_neq; [assumption| tauto]).
 Qed.
 
-(** We need a few more lemmas before we prove backwards compiler correctness.
-    They all express that evaluation and ideal execution do not depend on the
-    value of a variable that the program does not use. We will apply them to
-    the variable [msf], to account for the [msf] updates that the hardened
-    program performs but the source program does not: *)
+(** 在证明反向编译器正确性之前，我们还需要几条引理。它们都表达了求值与理想执行不依赖
+    于程序未使用的变量的值。我们将把它们应用于变量 [msf]，以处理加固程序所执行而源程序
+    未执行的 [msf] 更新： *)
 
 Lemma eval_unused_update : forall X s n,
   (forall ae, e_unused X ae ->
@@ -2937,18 +2775,13 @@ Proof.
   rewrite t_update_shadow in H. eassumption.
 Qed.
 
-(** The backwards compiler correctness proof also uses [size_ind], for the
-    same reason as before. In each case it computes the code that [sel_slh]
-    emits for the given source construct, and inverts the execution of that
-    code into executions of its pieces, from which it reassembles an ideal
-    execution of the source program. The premise
-    [s msf = (if b then 1 else 0)] is the key invariant that [msf] correctly
-    mirrors the misspeculation bit: it makes the masking performed by the
-    hardened program ([(msf <> 0) ? 0 : x]) coincide with the masking built
-    into the ideal semantics. Whenever, because of sequencing, a first part
-    of the hardened program has already executed, the warm-up lemma
-    [sel_slh_flag] re-establishes this invariant in the intermediate state,
-    so that the induction hypothesis can be applied to the rest of the program. *)
+(** 出于与前文相同的原因，反向编译器正确性证明同样使用 [size_ind]。在每种
+    情况中，证明计算 [sel_slh] 为给定源语言构造生成的代码，将该代码的执行反演为各子
+    部分的执行，并据此重新拼装出源程序的理想执行。前提 [s msf = (if b then 1 else 0)]
+    是核心不变式，表明 [msf] 准确反映了错误推测位：它确保加固程序执行的掩码
+    （[(msf <> 0) ? 0 : x]）与理想语义内置的掩码完全一致。每当因顺序执行而先执行了
+    加固程序的前半部分时，热身引理 [sel_slh_flag] 就会在中间状态重新建立这一不变式，
+    从而能够对程序的剩余部分应用归纳假设。 *)
 
 Definition sel_slh_compiler_correctness_prop (c:com) (ds:dirs) : Prop :=
   forall L s m (b: bool) s' m' b' os,
@@ -2980,27 +2813,27 @@ Proof.
       * eapply ideal_unused_update_rev; try tauto.
       * size_auto.
   (* IF *)
-  - (* non-speculative *)
+  - (* 非推测 *)
     destruct (eval s be) eqn:Eqnbe; invert H10; invert H1; simpl in *.
     + apply IH in H11; try tauto.
       * rewrite <- Eqnbe. apply Ideal_If. rewrite Eqnbe in *.
         rewrite t_update_same in H11. apply H11.
       * size_auto.
       * rewrite t_update_eq. rewrite Eqnbe. assumption.
-    + (* analog to false case *)
+    + (* 与 false 情况类似 *)
       apply IH in H11; try tauto.
       * rewrite <- Eqnbe. apply Ideal_If. rewrite Eqnbe in *.
         rewrite t_update_same in H11. apply H11.
       * size_auto.
       * rewrite t_update_eq. rewrite Eqnbe. assumption.
-  - (* speculative *)
+  - (* 推测 *)
     destruct (eval s be) eqn:Eqnbe; inversion H10; inversion H1;
     subst; simpl in *; clear H10; clear H1; rewrite Eqnbe in H11.
     + rewrite <- Eqnbe. apply Ideal_If_F. rewrite Eqnbe. apply IH in H11; try tauto.
       * rewrite t_update_eq in H11.
         apply ideal_unused_update in H11; try tauto.
       * size_auto.
-    + (* analog to false case *)
+    + (* 与 false 情况类似 *)
       rewrite <- Eqnbe. apply Ideal_If_F. rewrite Eqnbe. apply IH in H11; try tauto.
       * rewrite t_update_eq in H11.
         apply ideal_unused_update in H11; try tauto.
@@ -3009,7 +2842,7 @@ Proof.
     eapply Ideal_While.
     invert H1.
     invert H11; simpl in *.
-    + (* non-speculative *)
+    + (* 非推测 *)
       assert(Lnil: os2 = [] /\ ds2 = []).
       { inversion H10; subst; eauto. }
       destruct Lnil; subst; simpl.
@@ -3038,7 +2871,7 @@ Proof.
           - size_auto.
           - apply sel_slh_flag in H13; try tauto.
             rewrite t_update_eq. rewrite Eqnbe. assumption. }
-    + (* speculative; analog to non_speculative *)
+    + (* 推测；与非推测情况类似 *)
       assert(Lnil: os2 = [] /\ ds2 = [] /\ b' = true).
       { inversion H10; subst; eauto. }
       destruct Lnil as [? [? ?]]; subst; simpl.
@@ -3073,7 +2906,7 @@ Proof.
         rewrite Eqnbe. rewrite t_update_shadow. rewrite t_update_same.
         apply Ideal_Skip.
   (* ALoad *)
-  - (* Spec_ALoad; public *)
+  - (* Spec_ALoad；公开 *)
     destruct (L x) eqn:Heq; try discriminate H.
     injection H; intros; subst; clear H.
     inversion H1; clear H1; subst. rewrite <- app_nil_r in *.
@@ -3096,7 +2929,7 @@ Proof.
         with (x !-> if L x =? public then 0 else (m' a').[i']; s)
         by (rewrite Heq; reflexivity).
       eapply Ideal_ALoad_U; eauto.
-  - (* Spec_ALoad; secret*)
+  - (* Spec_ALoad；机密 *)
     destruct (L x) eqn:Heq; try discriminate H. inversion H; clear H; subst.
     rewrite t_update_permute; [| tauto]. rewrite t_update_same.
     replace (x !-> (m' a).[eval s i]; s)
@@ -3118,10 +2951,10 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Speculative constant-time security for Selective SLH *)
+(** ** 选择性 SLH 的推测常量时间安全性 *)
 
-(** Finally, we use compiler correctness and [spec_ct_secure] for the ideal
-    semantics to prove [spec_ct_secure] for [sel_slh]. *)
+(** 最后，我们利用编译器正确性与理想语义的 [spec_ct_secure]，证明 [sel_slh] 满足
+    [spec_ct_secure]。 *)
 
 Theorem sel_slh_spec_ct_secure :
   forall L LA c s1 s2 m1 m2 s1' s2' m1' m2' b1' b2' os1 os2 ds,
@@ -3143,32 +2976,30 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** This Selective SLH formalization is already research-level *)
+(** ** 这套选择性 SLH 形式化已达到研究水准 *)
 
-(** What we did above was to use ideas from this course to mechanize the core of
-    a research paper: Spectre Declassified [Shivakumar et al 2023a] (in Bib.v).
+(** 我们在上文所做的工作，是利用本课程的思想机械化了一篇研究论文的核心内容：
+    Spectre Declassified [Shivakumar et al 2023a] (in Bib.v)。
 
-    This mechanization served as the base for two more recent papers that use
-    stronger SLH variants to improve security of _arbitrary_ programs (no CCT):
-    - Formalized a stronger SLH variant [Zhang et al 2023] (in Bib.v) and proved
-      relative security: any hardened program running with speculation must not
-      leak more than what the source program leaks sequentially.  Pervasive
-      hardening can make things slow though, so being selective still helps
-      [Baumann et al 2025] (in Bib.v).
-    - Also used SLH as a base for protection against speculative control-flow
-      hijacking attacks (Spectre BTB and RSB) [Baumann et al 2026] (in Bib.v). *)
+    这项机械化工作还成为随后两篇论文的基础，它们使用更强的 SLH 变体来提升【任意】
+    程序（不要求满足 CCT）的安全性：
+    - 形式化了一种更强的 SLH 变体 [Zhang et al 2023] (in Bib.v)，并证明了【相对安全性|
+      Relative Security】：任意经加固的程序在推测执行下泄漏的信息不会多于源程序顺序
+      执行时的泄漏量。不过全面加固会拖慢性能，因此保持选择性仍然大有裨益
+      [Baumann et al 2025] (in Bib.v)。
+    - 还将 SLH 用作抵御【推测控制流劫持|Speculative Control-Flow Hijacking】攻击
+      （Spectre BTB 与 RSB）的基础 [Baumann et al 2026] (in Bib.v)。 *)
 
 (* ################################################################# *)
-(** * Monadic interpreter for speculative semantics (optional; text missing) *)
+(** * 推测语义的单子式解释器（选读；正文待补） *)
 
 Module SpecCTInterpreter.
 
-(** Since manually constructing evaluation derivations for the proofs of
-    examples is very time consuming, we introduce a sound monadic interpreter,
-    which can be used to simplify the proofs of the examples. *)
+(** 由于在示例证明中手动构造求值导出式非常耗时，我们引入一个可靠的【单子式解释器|
+    Monadic Interpreter】，可用于简化示例的证明。 *)
 
-(** The Rocq development below is complete, but the text about it is missing.
-    Readers not familiar with monadic interpreters can safely skip this section. *)
+(** 下方的 Rocq 开发已经完整，但相关讲解文字尚缺。不熟悉单子式解释器的读者可以放心
+    跳过本节。 *)
 
 Definition prog_st : Type :=  state * mem * bool * dirs * obs.
 
@@ -3201,7 +3032,7 @@ Notation "e >>= f" := (bind e f) (at level 58, left associativity).
 Notation "e >> f" := (bind e (fun _ => f)) (at level 58, left associativity).
 
 (* ================================================================= *)
-(** ** Helper functions for individual instructions *)
+(** ** 各指令的辅助函数 *)
 
 Definition finish : interpreter := ret tt.
 
@@ -3269,7 +3100,7 @@ Definition fetch_direction : evaluator (option direction) :=
     end.
 
 (* ================================================================= *)
-(** ** The actual speculative interpreter *)
+(** ** 实际的推测解释器 *)
 
 Fixpoint spec_eval_engine_aux (fuel : nat) (c : com) : interpreter :=
   match fuel with
@@ -3350,7 +3181,7 @@ Definition spec_eval_engine (c : com) (s : state) (m : mem) (b : bool) (ds : dir
     end.
 
 (* ================================================================= *)
-(** ** Soundness of the interpreter *)
+(** ** 解释器的可靠性 *)
 
 Lemma ltb_reflect : forall n m :nat,
   reflect (n < m) (n <? m)%nat.
@@ -3545,13 +3376,12 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Back to showing that our example is not speculative constant-time *)
+(** ** 回到证明我们的示例不满足推测常量时间安全性 *)
 
-(** For exploiting [spec_insecure_prog_2], the attacker uses [DForce] to enter a
-    fourth loop iteration, whose out-of-bounds load [Z <- AP[3]] is steered by
-    the [DLoad AS 3] direction into reading the secret [AS.[3]]. This value
-    flows into [X], so the observation traces of the two executions below differ
-    in the final branch on [X <= 5]. *)
+(** 为利用 [spec_insecure_prog_2]，攻击者使用 [DForce] 进入第四轮循环迭代，其中越界
+    加载 [Z <- AP[3]] 被 [DLoad AS 3] 指示重定向到读取机密值 [AS.[3]]。该值随后流入
+    [X]，使下方两次执行的【观测迹|Observation Trace】在最后对 [X <= 5] 的分支处产生
+    差异。 *)
 
 Print spec_insecure_prog_2. (* [[
 = <{{ X := 0;
@@ -3573,7 +3403,7 @@ Proof.
   remember (AP!-> [0;1;2]; AS !-> [4;5;6;7]; __ !-> []) as m2.
   remember ([DStep; DStep; DStep; DStep; DStep; DStep; DForce;
              DLoad AS 3; DStep; DStep]) as ds.
-  (* the two traces differ only in the last branch observation: *)
+  (* 两条观测迹仅在最后一个分支观测处不同： *)
   remember ([OBranch true; OALoad AP 0; OBranch true; OALoad AP 1;
              OBranch true; OALoad AP 2; OBranch false; OALoad AP 3;
              OBranch false; OBranch true]) as os1.
@@ -3581,7 +3411,7 @@ Proof.
              OBranch true; OALoad AP 2; OBranch false; OALoad AP 3;
              OBranch false; OBranch false]) as os2.
   intros Hsecure.
-  (* this time we compute the two executions using the interpreter *)
+  (* 这一次我们使用解释器来计算这两次执行 *)
   assert (Heval1 : exists s1' m1' bt1,
     <(s, m1, false, ds)> =[ spec_insecure_prog_2 ]=> <(s1', m1', bt1, os1)>).
   { eexists; eexists; eexists. apply spec_eval_engine_sound.
@@ -3600,30 +3430,26 @@ Proof.
     apply pub_equiv_refl.
 Qed.
 
-(** How did we come up with the two observation traces used in this proof?
-    We did not have to guess: we simply asked the interpreter, using the
-    [Compute] command (here keeping only the observations from the result): *)
+(** 我们是如何得出本证明中所用的两条观测迹的？我们无需猜测：只需使用 [Compute] 命令
+    询问解释器即可（此处仅保留结果中的观测部分）： *)
 
 Compute (match spec_eval_engine spec_insecure_prog_2
     (__ !-> 0) (AP!-> [0;1;2]; AS !-> [4;5;6;7]; __ !-> []) false
     [DStep; DStep; DStep; DStep; DStep; DStep; DForce;
      DLoad AS 3; DStep; DStep]
   with Some (_, _, _, os) => os | None => [] end).
-(** As a result we get:
+(** 结果如下：
 
     [OBranch true; OALoad AP 0; OBranch true; OALoad AP 1;
     OBranch true; OALoad AP 2; OBranch false; OALoad AP 3;
     OBranch false; OBranch false]
 *)
 
-(** In fact, spelling out the two observation traces is not needed for the proof
-    to go through; it just makes the proof more explicit for the reader. We
-    could instead have kept the two traces existentially quantified, like the
-    final states, and let the interpreter compute them inside the proof,
-    concluding from the computed results that they are different. That proof
-    would be shorter, but it would no longer show the reader what the attacker
-    observes, and where that differs between the two executions. *)
+(** 事实上，并不需要把两条观测迹显式写出来才能让证明通过；这样做只是为了让证明对读者
+    更加直观。我们本来也可以像终止状态一样对两条观测迹做存在量化，让解释器在证明内部
+    自动计算它们，再由计算结果得出二者不等。那样证明会更短，但读者就无法直接看到攻击者
+    观测到了什么，以及两次执行究竟在何处产生了差异。 *)
 
 End SpecCTInterpreter.
 
-(* 2026-12-06 15:11 *)
+(* 2026-12-11 18:08 *)

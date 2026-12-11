@@ -1192,4 +1192,4 @@ Proof using. (* 在这里填写 *) Admitted.
     该工具主要由 Arthur Charguéraud 开发。分离逻辑谓词的记法则直接受 Ynot 项目
     [Chlipala et al 2009] (in Bib.v) 所引入记法的启发。参考文献见 [Bib] 章。 *)
 
-(* 2026-12-06 15:08 *)
+(* 2026-12-11 18:05 *)

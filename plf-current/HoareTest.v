@@ -405,4 +405,4 @@ idtac "---------- Himp.havoc_post ---------".
 Print Assumptions Himp.havoc_post.
 Abort.
 
-(* 2026-12-06 15:05 *)
+(* 2026-12-11 18:03 *)

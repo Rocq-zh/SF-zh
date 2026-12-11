@@ -1,71 +1,63 @@
-(** * Multiset:  Insertion Sort Verified With Multisets *)
+(** * Multiset: 用多重集验证插入排序 *)
 
-(** Our specification of [sorted] in [Sort] was based in
-    part on permutations, which enabled us to express the idea that
-    sorting rearranges list elements but does not add or remove any.
+(** 我们在 [Sort] 中为 [sorted] 给出的【规约|Specification】部分基于
+    【排列|Permutation】，这使我们能够表达「排序只重排列表元素，不增删任何元素」
+    这一想法。
 
-    Another way to express that idea is to use multisets, aka bags.  A
-    _set_ is like a list in which element order is irrelevant, and in
-    which no duplicate elements are permitted. That is, an element can
-    either be _in_ the set or not in the set, but it can't be in the
-    set multiple times.  A _multiset_ relaxes that restriction: an
-    element can be in the multiset multiple times.  The number of
-    times the element occurs in the multiset is the element's
-    _multiplicity_. *)
+    另一种表达方式是使用多重集，又称【口袋|Bag】。【集合|Set】类似于列表，
+    但元素顺序无关紧要，且不允许出现重复元素。也就是说，一个元素要么【在】
+    集合中，要么不在，但不能在集合中出现多次。【多重集|Multiset】放宽了这一限制：
+    同一个元素可以在多重集中出现多次。元素在多重集中出现的次数称为该元素的
+    【重数|Multiplicity】。 *)
 
-(** For example:
+(** 例如：
 
-    - [{1, 2}] is a set, and is the same as set [{2, 1}].
+    - [{1, 2}] 是一个集合，与集合 [{2, 1}] 相同。
 
-    - [[1; 1; 2]] is a list, and is different than list [[2; 1; 1]].
+    - [[1; 1; 2]] 是一个列表，与列表 [[2; 1; 1]] 不同。
 
-    - [{1, 1, 2}] is a multiset and the same as multiset [{2, 1, 1}].
+    - [{1, 1, 2}] 是一个多重集，与多重集 [{2, 1, 1}] 相同。
 
-    In this chapter we'll explore using multisets to specify
-    sortedness. *)
+    在本章中，我们将探讨如何用多重集来规约有序性。 *)
 
-From Stdlib Require Import Strings.String.  (* for manual grading *)
+From Stdlib Require Import Strings.String.  (* 用于人工评分 *)
 From Stdlib Require Import FunctionalExtensionality.
 From VFA Require Import Perm.
 From VFA Require Import Sort.
 
 (* ################################################################# *)
-(** * Multisets *)
+(** * 多重集 *)
 
-(** We will represent multisets as functions: if [m] is a
-    multiset, then [m n] will be the multiplicity of [n] in [m].
-    Since we are sorting lists of natural numbers, the type of
-    multisets would be [nat -> nat]. The input is the value, the output is
-    its multiplicity.  To help avoid confusion between those two uses
-    of [nat], we'll introduce a synonym, [value]. *)
+(** 我们将多重集表示为函数：若 [m] 是一个多重集，则 [m n] 表示 [n] 在 [m]
+    中的重数。由于我们排序的是自然数列表，多重集的类型应为 [nat -> nat]，
+    输入是值，输出是其重数。为避免混淆 [nat] 的这两种用途，我们引入一个同义词
+    [value]。 *)
 
 Definition value := nat.
 
 Definition multiset := value -> nat.
 
-(** The [empty] multiset has multiplicity [0] for every value. *)
+(** 空多重集 [empty] 对每个值的重数均为 [0]。 *)
 
 Definition empty : multiset :=
   fun x => 0.
 
-(** Multiset [singleton v] contains only [v], and exactly once. *)
+(** 多重集 [singleton v] 仅包含 [v]，且恰出现一次。 *)
 
 Definition singleton (v: value) : multiset :=
   fun x => if x =? v then 1 else 0.
 
-(** The union of two multisets is their _pointwise_ sum. *)
+(** 两个多重集的【并集|Union】是它们的【逐点|Pointwise】之和。 *)
 
 Definition union (a b : multiset) : multiset :=
   fun x => a x + b x.
 
 (** **** 练习： 1 star，标准 (union_assoc) *)
 
-(** Prove that multiset union is associative.
+(** 证明多重集的并集满足结合律。
 
-    To prove that one multiset equals another we use the axiom of
-    functional extensionality, which was introduced in
-    [Logic]. We begin the proof below by using Coq's tactic
-    [extensionality], which applies that axiom.*)
+    要证明两个多重集相等，需使用 [Logic] 中介绍的【函数外延性|Functional Extensionality】
+    公理。在下面的证明开头，我们使用 Coq 的 [extensionality] 策略来应用该公理。 *)
 
 Lemma union_assoc: forall a b c : multiset,
    union a (union b c) = union (union a b) c.
@@ -78,7 +70,7 @@ Proof.
 
 (** **** 练习： 1 star，标准 (union_comm) *)
 
-(** Prove that multiset union is commutative. *)
+(** 证明多重集的并集满足交换律。 *)
 
 Lemma union_comm: forall a b : multiset,
    union a b = union b a.
@@ -88,9 +80,8 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (union_swap) *)
 
-(** Prove that the multisets in a nested union can be swapped.
-    You do not need [extensionality] if you use the previous
-    two lemmas. *)
+(** 证明嵌套并集中的多重集可以交换位置。
+    若使用前两条引理，则无需用到 [extensionality]。 *)
 
 Lemma union_swap : forall a b c : multiset,
     union a (union b c) = union b (union a c).
@@ -99,25 +90,19 @@ Proof.
 
 (** [] *)
 
-(** Note that this is not an efficient implementation of multisets.
-    We wouldn't want to use it for programs with high performance
-    requirements.  But we are using multisets for specifications, not
-    for programs.  We don't intend to build large multisets, only to
-    use them in verifying algorithms such as insertion sort.  So this
-    inefficiency is not a problem. *)
+(** 注意，这并非多重集的高效实现，我们不会将其用于对性能要求较高的程序。
+    但此处使用多重集是为了编写规约，而非编写程序。我们不打算构造庞大的多重集，
+    只需借助它们来验证【插入排序|Insertion Sort】等算法。因此，这种低效并不是问题。 *)
 
 (* ################################################################# *)
-(** * Specification of Sorting *)
+(** * 排序的规约 *)
 
-(** A sorting algorithm must rearrange the elements into a list
-    that is totally ordered.  Using multisets, we can restate that as:
-    the algorithm must produce a list _with the same multiset of
-    values_, and this list must be totally ordered. Let's formalize
-    that idea. *)
+(** 排序算法必须将元素重排为一个全序列表。借助多重集，这一要求可以重新表述为：
+    算法必须生成一个【具有相同值多重集】的列表，且该列表必须是全序的。
+    我们来形式化这一想法。 *)
 
-(** The _contents_ of a list are the elements it contains, without
-    any notion of order. Function [contents] extracts the contents
-    of a list as a multiset. *)
+(** 列表的【内容|Contents】是指它所包含的元素，不考虑顺序。函数 [contents]
+    将列表的内容提取为一个多重集。 *)
 
 Fixpoint contents (al: list value) : multiset :=
   match al with
@@ -125,40 +110,34 @@ Fixpoint contents (al: list value) : multiset :=
   | a :: bl => union (singleton a) (contents bl)
   end.
 
-(** The insertion-sort program [sort] from [Sort] preserves
-    the contents of a list.  Here's an example of that: *)
+(** [Sort] 中的插入排序程序 [sort] 保持列表的内容不变。下面是一个例子： *)
 
 Example sort_pi_same_contents:
   contents (sort [3;1;4;1;5;9;2;6;5;3;5]) = contents [3;1;4;1;5;9;2;6;5;3;5].
 Proof.
   extensionality x.
   repeat (destruct x; try reflexivity).
-  (* Why does this work? Try it step by step, without [repeat]. *)
+  (* 为什么这样可行？请去掉 [repeat]，逐步执行试试。 *)
 Qed.
 
-(** A sorting algorithm must preserve contents and totally order the
-    list. *)
+(** 排序算法必须保持内容不变，并使列表按全序排列。 *)
 
 Definition is_a_sorting_algorithm' (f: list nat -> list nat) := forall al,
     contents al = contents (f al) /\ sorted (f al).
 
-(** That definition is similar to [is_a_sorting_algorithm] from [Sort],
-    except that we're now using [contents] instead of [Permutation]. *)
+(** 该定义与 [Sort] 中的 [is_a_sorting_algorithm] 类似，只是这里用
+    [contents] 替代了 [Permutation]。 *)
 
 (* ################################################################# *)
-(** * Verification of Insertion Sort *)
+(** * 插入排序的验证 *)
 
-(** The following series of exercises will take you through a
-    verification of insertion sort using multisets. *)
+(** 接下来的一系列练习将引导你使用多重集验证插入排序。 *)
 
 (** **** 练习： 3 stars，标准 (insert_contents) *)
 
-(** Prove that insertion sort's [insert] function produces the same
-    contents as merely prepending the inserted element to the front of
-    the list.
+(** 证明插入排序的 [insert] 函数生成的内容，与直接将待插入元素添加到表头所得的内容相同。
 
-    Proceed by induction.  You do not need [extensionality] if you
-    make use of the above lemmas about [union]. *)
+    请使用归纳法。若利用前面关于 [union] 的引理，则无需使用 [extensionality]。 *)
 
 Lemma insert_contents: forall x l,
      contents (insert x l) = contents (x :: l).
@@ -169,8 +148,7 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (sort_contents) *)
 
-(** Prove that insertion sort preserves contents. Proceed by
-    induction.  Make use of [insert_contents]. *)
+(** 证明插入排序保持内容不变。请使用归纳法，并利用 [insert_contents]。 *)
 
 Theorem sort_contents: forall l,
     contents l = contents (sort l).
@@ -181,7 +159,7 @@ Proof.
 
 (** **** 练习： 1 star，标准 (insertion_sort_correct) *)
 
-(** Finish the proof of correctness! *)
+(** 完成正确性证明！ *)
 
 Theorem insertion_sort_correct :
   is_a_sorting_algorithm' sort.
@@ -192,19 +170,18 @@ Proof.
 
 (** **** 练习： 1 star，标准 (permutations_vs_multiset)
 
-    Compare your proofs of [insert_perm, sort_perm] with your proofs
-    of [insert_contents, sort_contents].  Which proofs are simpler?
+    比较你对 [insert_perm, sort_perm] 的证明与对 [insert_contents, sort_contents]
+    的证明。哪组证明更简单？
 
-      - [ ] easier with permutations
-      - [ ] easier with multisets
-      - [ ] about the same
+      - [ ] 使用排列更简单
+      - [ ] 使用多重集更简单
+      - [ ] 差不多
 
-   Regardless of "difficulty", which do you prefer or find easier to
-   think about?
-      - [ ] permutations
-      - [ ] multisets
+   抛开「难度」不论，你更偏好哪种方式，或觉得哪种更容易思考？
+      - [ ] 排列
+      - [ ] 多重集
 
-   Put an X in one box in each list. *)
+   请在每个列表的一个方框中填入 X。 *)
 
 (* 不要修改下面这行： *)
 Definition manual_grade_for_permutations_vs_multiset : option (nat*string) := None.
@@ -212,30 +189,25 @@ Definition manual_grade_for_permutations_vs_multiset : option (nat*string) := No
 (** [] *)
 
 (* ################################################################# *)
-(** * Equivalence of Permutation and Multiset Specifications *)
+(** * 排列规约与多重集规约的等价性 *)
 
-(** We have developed two specifications of sorting, one based
-    on permutations ([is_a_sorting_algorithm]) and one based on
-    multisets ([is_a_sorting_algorithm']).  These two specifications
-    are actually equivalent, which will be the final theorem in this
-    chapter.
+(** 我们已经给出了两种排序规约：一种基于排列（[is_a_sorting_algorithm]），
+    另一种基于多重集（[is_a_sorting_algorithm']）。这两种规约实际上是等价的，
+    这也将是本章的最终定理。
 
-    One reason for that equivalence is that permutations and multisets
-    are closely related.  We'll begin by proving:
+    它们之所以等价，原因之一在于排列与多重集密切相关。我们将首先证明：
 
         Permutation al bl <-> contents al = contents bl
 
-    The forward direction is relatively easy, but the backward
-    direction is surprisingly difficult.
+    正向证明相对容易，但反向证明却出乎意料地困难。
  *)
 
 (* ================================================================= *)
-(** ** The Forward Direction *)
+(** ** 正向证明 *)
 
 (** **** 练习： 3 stars，标准 (perm_contents) *)
 
-(** The forward direction is the easier one. Proceed by induction on
-    the evidence for [Permutation al bl]: *)
+(** 正向证明较为容易。请对 [Permutation al bl] 的【证据|Evidence】施归纳： *)
 
 Lemma perm_contents: forall al bl : list nat,
     Permutation al bl -> contents al = contents bl.
@@ -245,13 +217,11 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** The Backward Direction (Advanced) *)
+(** ** 反向证明（进阶） *)
 
-(** The backward direction is surprisingly difficult.  This proof
-    approach is due to Zhong Sheng Hu.  The first three lemmas are
-    used to prove the fourth one.  Don't forget that [union],
-    [singleton], and [empty] must be explicitly unfolded to access
-    their definitions. *)
+(** 反向证明出乎意料地困难。此证明思路归功于 Zhong Sheng Hu。
+    前三条引理用于证明第四条。别忘了必须显式展开 [union]、[singleton] 和 [empty]
+    才能访问它们的定义。 *)
 
 (** **** 练习： 2 stars，高级 (contents_nil_inv) *)
 Lemma contents_nil_inv : forall l, (forall x, 0 = contents l x) -> l = nil.
@@ -289,15 +259,14 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** The Main Theorem *)
+(** ** 主定理 *)
 
-(** With both directions proved, we can establish the correspondence
-    between multisets and permutations. *)
+(** 两个方向均已证毕，我们现在可以确立多重集与排列之间的对应关系。 *)
 
 (** **** 练习： 1 star，标准 (same_contents_iff_perm) *)
 
-(** Use [contents_perm] (even if you haven't proved it) and
-    [perm_contents] to quickly prove the next theorem. *)
+(** 利用 [contents_perm]（即便你尚未证明它）和 [perm_contents]，
+    快速证明下一条定理。 *)
 
 Theorem same_contents_iff_perm: forall al bl,
     contents al = contents bl <-> Permutation al bl.
@@ -306,7 +275,7 @@ Proof.
 
 (** [] *)
 
-(** Therefore the two specifications are equivalent. *)
+(** 因此，这两种规约是等价的。 *)
 
 (** **** 练习： 2 stars，标准 (sort_specifications_equivalent) *)
 
@@ -317,7 +286,6 @@ Proof.
 
 (** [] *)
 
-(** That means we can verify sorting algorithms using either
-    permutations or multisets, whichever we find more convenient. *)
+(** 这意味着我们可以根据便利程度，自由选择排列或多重集来验证排序算法。 *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

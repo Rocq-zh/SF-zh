@@ -370,4 +370,4 @@ idtac "---------- pe_implies_pi ---------".
 Print Assumptions pe_implies_pi.
 Abort.
 
-(* 2026-12-06 15:04 *)
+(* 2026-12-11 18:01 *)

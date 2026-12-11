@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Selection: Selection Sort</title>
+<title>Selection: 选择排序</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,44 +31,36 @@
 
 <div id="main">
 
-<h1 class="libtitle">Selection<span class="subtitle">Selection Sort</span></h1>
+<h1 class="libtitle">Selection<span class="subtitle">选择排序</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- If you don't recall selection sort or haven't seen it in
-    a while, see Wikipedia or read any standard textbook; some
-    suggestions can be found in <a href="Sort.html"><span class="inlineref">Sort</span></a>. 
+ 若你记不清【选择排序|Selection Sort】或已经很久没见过它，可以查阅维基百科或任意
+    标准教材；<a href="Sort.html"><span class="inlineref">Sort</span></a> 中给出了一些参考书目。 
 <div class="paragraph"> </div>
 
- The specification for sorting algorithms we developed in
-    <a href="Sort.html"><span class="inlineref">Sort</span></a> can also be used to verify selection sort.  The
-    selection-sort program itself is interesting, because writing it
-    in Coq will cause us to explore a new technique for convincing Coq
-    that a function terminates. 
+ 我们在 <a href="Sort.html"><span class="inlineref">Sort</span></a> 中为排序算法制定的规约同样可以用于验证选择排序。选择排序程序本身也很
+    有趣：在 Coq 中编写它，会促使我们探索一种让 Coq 确信函数能够终止的新技术。 
 <div class="paragraph"> </div>
 
- A couple of notes on efficiency:
+ 关于效率的两点说明：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> Selection sort, like insertion sort, runs in quadratic time.
-      But selection sort typically makes many more comparisons than
-      insertion sort, so insertion sort is usually preferable for
-      sorting small inputs.  Selection sort can beat insertion sort if
-      the cost of swapping elements is vastly higher than the cost of
-      comparing them, but that doesn't apply to functional lists.
+<li> 与插入排序类似，选择排序的运行时间为二次时间。但选择排序通常比插入排序执行多得多的
+      比较操作，因此对于小规模输入，插入排序往往更胜一筹。若交换元素的代价远高于比较元素
+      的代价，选择排序可能会优于插入排序，但这并不适用于函数式列表。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> What you should really never use is bubble sort.  "Bubble sort
-      would be the wrong way to go."  Everybody should know that!  See
-      this video for a definitive statement:
+<li> 你真正绝对不该使用的是【冒泡排序|Bubble Sort】。「用冒泡排序就走错路了。」人人都该知道
+      这一点！请看这段权威表态的视频：
         <a href="https://www.youtube.com/watch?v=k4RRi_ntQc8&amp;t=34"><span class="inlineref" <a href='https://www.youtube.com/watch?v=k4RRi_ntQc8&amp;t=34</span></a>'>https://www.youtube.com/watch?v=k4RRi_ntQc8&amp;t=34</span></a></a>
 
 </li>
@@ -76,18 +68,17 @@
 </div>
 
 <div class="doc">
-<a id="lab72"></a><h1 class="section">The Selection-Sort Program</h1>
+<a id="lab72"></a><h1 class="section">选择排序程序</h1>
 
 <div class="paragraph"> </div>
 
- Selection sort on lists is more challenging to code in Coq
-    than insertion sort was. First, we write a helper function
-    to select the smallest element. 
+ 在 Coq 中为列表编写选择排序比插入排序更具挑战性。首先，我们编写一个辅助函数来选出最小的
+    元素。 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">select</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>&nbsp;is&nbsp;<span class="inlinecode">(<span class="id" title="var">y</span>,</span> <span class="inlinecode"><span class="id" title="var">l'</span>)</span>,&nbsp;where&nbsp;<span class="inlinecode"><span class="id" title="var">y</span></span>&nbsp;is&nbsp;the&nbsp;smallest&nbsp;element<br/>
-&nbsp;&nbsp;&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">::</span> <span class="inlinecode"><span class="id" title="var">l</span></span>,&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">l'</span></span>&nbsp;is&nbsp;all&nbsp;the&nbsp;remaining&nbsp;elements&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">::</span> <span class="inlinecode"><span class="id" title="var">l</span></span>.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">select</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>&nbsp;的结果为&nbsp;<span class="inlinecode">(<span class="id" title="var">y</span>,</span> <span class="inlinecode"><span class="id" title="var">l'</span>)</span>，其中&nbsp;<span class="inlinecode"><span class="id" title="var">y</span></span>&nbsp;是&nbsp;<span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">::</span> <span class="inlinecode"><span class="id" title="var">l</span></span>&nbsp;中的最小元素，<br/>
+&nbsp;&nbsp;&nbsp;而&nbsp;<span class="inlinecode"><span class="id" title="var">l'</span></span>&nbsp;是&nbsp;<span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">::</span> <span class="inlinecode"><span class="id" title="var">l</span></span>&nbsp;中所有剩余的元素。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Fixpoint</span> <a id="select" class="idref" href="#select"><span class="id" title="definition">select</span></a> (<a id="x:1" class="idref" href="#x:1"><span class="id" title="binder">x</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="l:2" class="idref" href="#l:2"><span class="id" title="binder">l</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Selection.html#l:2"><span class="id" title="variable">l</span></a> <span class="id" title="keyword">with</span><br/>
 &nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="Selection.html#x:1"><span class="id" title="variable">x</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a><br/>
@@ -101,9 +92,7 @@
 </div>
 
 <div class="doc">
-Selection sort should repeatedly extract the smallest element and
-    make a list of the results. But the following attempted definition
-    fails: 
+选择排序应当反复提取最小元素，并将结果组成一个列表。但下面尝试给出的定义会失败： 
 </div>
 <div class="code">
 
@@ -116,26 +105,20 @@ Selection sort should repeatedly extract the smallest element and
 </div>
 
 <div class="doc">
-Coq rejects <span class="inlinecode"><span class="id" title="var">selsort</span></span> because it doesn't satisfy Coq's
-    requirements for termination.  The problem is that the recursive
-    call in <span class="inlinecode"><span class="id" title="var">selsort</span></span> is not <i>structurally decreasing</i>: the argument
-    <span class="inlinecode"><span class="id" title="var">r'</span></span> at the call site is not known to be a smaller part of the
-    original input <span class="inlinecode"><span class="id" title="var">l</span></span>. Indeed, <span class="inlinecode"><span class="id" title="var">select</span></span> might not return such a list.
-    For example, <span class="inlinecode"><span class="id" title="var">select</span></span> <span class="inlinecode">1</span> <span class="inlinecode">[0;</span> <span class="inlinecode">2]</span> is <span class="inlinecode">(0,</span> <span class="inlinecode">[1;</span> <span class="inlinecode">2])</span>, but <span class="inlinecode">[1;</span> <span class="inlinecode">2]</span> is
-    not a part of <span class="inlinecode">[0;</span> <span class="inlinecode">2]</span>. 
+Coq 拒绝了 <span class="inlinecode"><span class="id" title="var">selsort</span></span>，因为它不满足 Coq 的终止性要求。问题在于 <span class="inlinecode"><span class="id" title="var">selsort</span></span> 中的递归
+    调用并非【结构递减|Structurally Decreasing】：调用处的实参 <span class="inlinecode"><span class="id" title="var">r'</span></span> 未必是原始输入 <span class="inlinecode"><span class="id" title="var">l</span></span> 的更小
+    组成部分。事实上，<span class="inlinecode"><span class="id" title="var">select</span></span> 返回的列表可能并非如此。例如，<span class="inlinecode"><span class="id" title="var">select</span></span> <span class="inlinecode">1</span> <span class="inlinecode">[0;</span> <span class="inlinecode">2]</span> 的结果是
+    <span class="inlinecode">(0,</span> <span class="inlinecode">[1;</span> <span class="inlinecode">2])</span>，但 <span class="inlinecode">[1;</span> <span class="inlinecode">2]</span> 并不是 <span class="inlinecode">[0;</span> <span class="inlinecode">2]</span> 的一部分。 
 <div class="paragraph"> </div>
 
- There are several ways to fix this problem. One programming
-    pattern is to provide <i>fuel</i>: an extra argument that has no use in
-    the algorithm except to bound the amount of recursion.  The <span class="inlinecode"><span class="id" title="var">n</span></span>
-    argument, below, is the fuel. When it reaches <span class="inlinecode">0</span>, the recursion
-    terminates. 
+ 解决这个问题有多种方法。一种编程模式是提供【燃料|Fuel】：即一个在算法中仅用于限制
+    递归深度的额外参数。下面的参数 <span class="inlinecode"><span class="id" title="var">n</span></span> 就是燃料。当它减到 <span class="inlinecode">0</span> 时，递归便会终止。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Fixpoint</span> <a id="selsort" class="idref" href="#selsort"><span class="id" title="definition">selsort</span></a> (<a id="l:14" class="idref" href="#l:14"><span class="id" title="binder">l</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="n:15" class="idref" href="#n:15"><span class="id" title="binder">n</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Selection.html#l:14"><span class="id" title="variable">l</span></a>, <a class="idref" href="Selection.html#n:15"><span class="id" title="variable">n</span></a> <span class="id" title="keyword">with</span><br/>
-&nbsp;&nbsp;| <span class="id" title="var">_</span>, <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#O"><span class="id" title="constructor">O</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a>  <span class="comment">(*&nbsp;ran&nbsp;out&nbsp;of&nbsp;fuel&nbsp;*)</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">_</span>, <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#O"><span class="id" title="constructor">O</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a>  <span class="comment">(*&nbsp;燃料耗尽&nbsp;*)</span><br/>
 &nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a>, <span class="id" title="var">_</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a><br/>
 &nbsp;&nbsp;| <span class="id" title="var">x</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a> <span class="id" title="var">r</span>, <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <span class="id" title="var">n'</span> ⇒ <span class="id" title="keyword">let</span> (<a id="y:19" class="idref" href="#y:19"><span class="id" title="binder">y</span></a>, <a id="r':20" class="idref" href="#r':20"><span class="id" title="binder">r'</span></a>) := <a class="idref" href="Selection.html#select"><span class="id" title="definition">select</span></a> <span class="id" title="var">x</span> <span class="id" title="var">r</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">in</span> <a class="idref" href="Selection.html#y:19"><span class="id" title="variable">y</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a> <a class="idref" href="Selection.html#selsort:16"><span class="id" title="definition">selsort</span></a> <a class="idref" href="Selection.html#r':20"><span class="id" title="variable">r'</span></a> <span class="id" title="var">n'</span><br/>
@@ -143,7 +126,7 @@ Coq rejects <span class="inlinecode"><span class="id" title="var">selsort</span>
 </div>
 
 <div class="doc">
-If fuel runs out, we get the wrong output. 
+若燃料耗尽，就会得到错误的输出。 
 </div>
 <div class="code">
 
@@ -154,7 +137,7 @@ If fuel runs out, we get the wrong output.
 </div>
 
 <div class="doc">
-Extra fuel isn't a problem though. 
+不过多给一些燃料并没有问题。 
 </div>
 <div class="code">
 
@@ -165,8 +148,7 @@ Extra fuel isn't a problem though.
 </div>
 
 <div class="doc">
-The exact amount of fuel needed is the length of the input list.
-    So that's how we define <span class="inlinecode"><span class="id" title="var">selection_sort</span></span>: 
+恰好够用的燃料量就是输入列表的长度。因此我们如此定义 <span class="inlinecode"><span class="id" title="var">selection_sort</span></span>： 
 </div>
 <div class="code">
 
@@ -181,13 +163,11 @@ The exact amount of fuel needed is the length of the input list.
 </div>
 
 <div class="doc">
-<a id="lab73"></a><h1 class="section">Proof of Correctness</h1>
+<a id="lab73"></a><h1 class="section">正确性证明</h1>
 
 <div class="paragraph"> </div>
 
- We begin by repeating from <a href="Sort.html"><span class="inlineref">Sort</span></a> the specification of a
-    correct sorting algorithm: it rearranges the elements into a list
-    that is totally ordered. 
+ 我们首先复述 <a href="Sort.html"><span class="inlineref">Sort</span></a> 中关于正确排序算法的规约：它将元素重排为一个全序列表。 
 </div>
 <div class="code">
 
@@ -201,17 +181,12 @@ The exact amount of fuel needed is the length of the input list.
 </div>
 
 <div class="doc">
-In the following exercises, you will prove that selection sort
-    is a correct sorting algorithm.  You might wish to keep track
-    of the lemmas you have proved, so that you can spot places to
-    use them later. 
+在下面的练习中，你将证明选择排序是一个正确的排序算法。你不妨记录下已经证明的引理，以便
+    在后续步骤中发现可以使用它们的地方。 
 <div class="paragraph"> </div>
 
- Depending on the path you have followed through <i>Software
-    Foundations</i> it might have been a while since you have worked with
-    pairs.  Here's a brief reminder of how <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> can be used to
-    break a pair apart into its components.  A similar technique
-    will be needed in many of the following proofs. 
+ 根据你在【《软件基础》】中的学习路径，你可能已经有一段时间没有处理过二元组了。下面简要
+    回顾如何用 <span class="inlinecode"><span class="id" title="tactic">destruct</span></span> 将二元组拆分为各个分量。后续的许多证明中都需要用到类似技巧。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Example</span> <a id="pairs_example" class="idref" href="#pairs_example"><span class="id" title="definition">pairs_example</span></a> : <span class="id" title="keyword">∀</span> (<a id="a:30" class="idref" href="#a:30"><span class="id" title="binder">a</span></a> <a id="c:31" class="idref" href="#c:31"><span class="id" title="binder">c</span></a> <a id="x:32" class="idref" href="#x:32"><span class="id" title="binder">x</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="b:33" class="idref" href="#b:33"><span class="id" title="binder">b</span></a> <a id="d:34" class="idref" href="#d:34"><span class="id" title="binder">d</span></a> <a id="l:35" class="idref" href="#l:35"><span class="id" title="binder">l</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>),<br/>
@@ -227,10 +202,8 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that <span class="inlinecode"><span class="id" title="var">select</span></span> returns a permutation of its input. Proceed by
-    induction on <span class="inlinecode"><span class="id" title="var">l</span></span>.  The <span class="inlinecode"><span class="id" title="var">inv</span></span> tactic defined at the end of
-    <a href="Perm.html"><span class="inlineref">Perm</span></a> will be helpful. The <span class="inlinecode"><span class="id" title="tactic">eauto</span></span> tactic] will be helpful
-    at finding instantiations for <span class="inlinecode"><span class="id" title="var">perm_trans</span></span>. 
+ 证明 <span class="inlinecode"><span class="id" title="var">select</span></span> 返回其输入的一个排列。请对 <span class="inlinecode"><span class="id" title="var">l</span></span> 进行归纳。在 <a href="Perm.html"><span class="inlineref">Perm</span></a> 末尾定义的 <span class="inlinecode"><span class="id" title="var">inv</span></span>
+    策略会派上用场，<span class="inlinecode"><span class="id" title="tactic">eauto</span></span> 策略则有助于为 <span class="inlinecode"><span class="id" title="var">perm_trans</span></span> 寻找实例化。 
 </div>
 <div class="code">
 
@@ -248,9 +221,8 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that <span class="inlinecode"><span class="id" title="var">select</span></span> returns a list that has the correct
-    length. You can do this without induction if you make use of
-    <span class="inlinecode"><span class="id" title="var">select_perm</span></span>. 
+ 证明 <span class="inlinecode"><span class="id" title="var">select</span></span> 返回的列表具有正确的长度。若利用 <span class="inlinecode"><span class="id" title="var">select_perm</span></span>，则无需归纳即可完成
+    证明。 
 </div>
 <div class="code">
 
@@ -268,8 +240,7 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that if you provide sufficient fuel, <span class="inlinecode"><span class="id" title="var">selsort</span></span> produces a
-    permutation.  Proceed by induction on <span class="inlinecode"><span class="id" title="var">n</span></span>. 
+ 证明若提供足够的燃料，<span class="inlinecode"><span class="id" title="var">selsort</span></span> 会产生一个排列。请对 <span class="inlinecode"><span class="id" title="var">n</span></span> 进行归纳。 
 </div>
 <div class="code">
 
@@ -287,7 +258,7 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that <span class="inlinecode"><span class="id" title="var">selection_sort</span></span> produces a permutation. 
+ 证明 <span class="inlinecode"><span class="id" title="var">selection_sort</span></span> 会产生一个排列。 
 </div>
 <div class="code">
 
@@ -305,8 +276,7 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that the first component of <span class="inlinecode"><span class="id" title="var">select</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> is no bigger than
-    <span class="inlinecode"><span class="id" title="var">x</span></span>. Proceed by induction on <span class="inlinecode"><span class="id" title="var">al</span></span>. 
+ 证明 <span class="inlinecode"><span class="id" title="var">select</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> 的第一个分量不大于 <span class="inlinecode"><span class="id" title="var">x</span></span>。请对 <span class="inlinecode"><span class="id" title="var">al</span></span> 进行归纳。 
 </div>
 <div class="code">
 
@@ -321,8 +291,7 @@ In the following exercises, you will prove that selection sort
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- To represent the concept of comparing a number to a list, we
-    introduce a new notation: 
+ 为了表示将一个数与整个列表进行比较的概念，我们引入一个新记法： 
 </div>
 <div class="code">
 
@@ -336,9 +305,8 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that if <span class="inlinecode"><span class="id" title="var">y</span></span> is no more than any of the elements of <span class="inlinecode"><span class="id" title="var">lst</span></span>,
-    and if <span class="inlinecode"><span class="id" title="var">n</span></span> is in <span class="inlinecode"><span class="id" title="var">lst</span></span>, then <span class="inlinecode"><span class="id" title="var">y</span></span> is no more than <span class="inlinecode"><span class="id" title="var">n</span></span>. Hint: a
-    library theorem about <span class="inlinecode"><span class="id" title="var">Forall</span></span> and <span class="inlinecode"><span class="id" title="var">In</span></span> will make this easy. 
+ 证明若 <span class="inlinecode"><span class="id" title="var">y</span></span> 不大于 <span class="inlinecode"><span class="id" title="var">lst</span></span> 中的任何元素，且 <span class="inlinecode"><span class="id" title="var">n</span></span> 在 <span class="inlinecode"><span class="id" title="var">lst</span></span> 中，则 <span class="inlinecode"><span class="id" title="var">y</span></span> 不大于 <span class="inlinecode"><span class="id" title="var">n</span></span>。提示：
+    标准库中关于 <span class="inlinecode"><span class="id" title="var">Forall</span></span> 和 <span class="inlinecode"><span class="id" title="var">In</span></span> 的定理会让证明变得很简单。 
 </div>
 <div class="code">
 
@@ -355,9 +323,7 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that the first component of <span class="inlinecode"><span class="id" title="var">select</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> is no bigger than
-    any of the elements in the second component. Proceed by induction
-    on <span class="inlinecode"><span class="id" title="var">al</span></span>. 
+ 证明 <span class="inlinecode"><span class="id" title="var">select</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode"><span class="id" title="var">_</span></span> 的第一个分量不大于第二个分量中的任何元素。请对 <span class="inlinecode"><span class="id" title="var">al</span></span> 进行归纳。 
 </div>
 <div class="code">
 
@@ -376,8 +342,7 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that the element returned by <span class="inlinecode"><span class="id" title="var">select</span></span> must be one of the
-    elements in its input. Proceed by induction on <span class="inlinecode"><span class="id" title="var">al</span></span>. 
+ 证明 <span class="inlinecode"><span class="id" title="var">select</span></span> 返回的元素必为其输入中的某个元素。请对 <span class="inlinecode"><span class="id" title="var">al</span></span> 进行归纳。 
 </div>
 <div class="code">
 
@@ -396,10 +361,8 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that adding an element to the beginning of a
-    selection-sorted list maintains sortedness, as long as the element
-    is small enough and enough fuel is provided. No induction is
-    needed. 
+ 证明只要待添加元素足够小且提供的燃料足够多，将该元素添加到经选择排序后的列表头部，仍能
+    保持有序性。此处无需归纳。 
 </div>
 <div class="code">
 
@@ -420,9 +383,8 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that <span class="inlinecode"><span class="id" title="var">selsort</span></span> produces a sorted list when given
-    sufficient fuel.  Proceed by induction on <span class="inlinecode"><span class="id" title="var">n</span></span>.  This proof
-    will make use of a few previous lemmas. 
+ 证明当提供足够燃料时，<span class="inlinecode"><span class="id" title="var">selsort</span></span> 会产生一个有序列表。请对 <span class="inlinecode"><span class="id" title="var">n</span></span> 进行归纳。此证明会用到
+    前面的几个引理。 
 </div>
 <div class="code">
 
@@ -440,7 +402,7 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Prove that <span class="inlinecode"><span class="id" title="var">selection_sort</span></span> produces a sorted list. 
+ 证明 <span class="inlinecode"><span class="id" title="var">selection_sort</span></span> 会产生一个有序列表。 
 </div>
 <div class="code">
 
@@ -458,7 +420,7 @@ In the following exercises, you will prove that selection sort
 
 <div class="paragraph"> </div>
 
- Finish the proof of correctness! 
+ 完成正确性证明！ 
 </div>
 <div class="code">
 
@@ -472,34 +434,28 @@ In the following exercises, you will prove that selection sort
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab86"></a><h1 class="section">Recursive Functions That are Not Structurally Recursive</h1>
+<a id="lab86"></a><h1 class="section">非结构递归函数</h1>
 
 <div class="paragraph"> </div>
 
- We used fuel above to create a structurally recursive
-    version of <span class="inlinecode"><span class="id" title="var">selsort</span></span> that Coq would accept as terminating.  The
-    amount of fuel decreased at each call, until it reached zero.
-    Since the fuel argument was structurally decreasing, Coq accepted
-    the definition.  But it complicated the implementation of
-    <span class="inlinecode"><span class="id" title="var">selsort</span></span> and the proofs about it.
+ 上文我们通过燃料构造了一个结构上递归的 <span class="inlinecode"><span class="id" title="var">selsort</span></span> 版本，使 Coq 认可其终止性。燃料
+    在每次调用时递减，直至归零。由于燃料参数是结构递减的，Coq 接受了这个定义，但这使得
+    <span class="inlinecode"><span class="id" title="var">selsort</span></span> 的实现及关于它的证明变得复杂。
 
 <div class="paragraph"> </div>
 
-    Coq provides a command <span class="inlinecode"><span class="id" title="keyword">Function</span></span> that implements a similar idea
-    as fuel, but without requiring the function definition to be
-    structurally recursive.  Instead, the function is annotated with a
-    <i>measure</i> that is decreasing at each recursive call. To activate
-    such annotations, we need to load a library. 
+    Coq 提供了 <span class="inlinecode"><span class="id" title="keyword">Function</span></span> 命令，它实现了与燃料类似的思想，但不要求函数定义是结构上递归的。
+    相反，该函数会被注解上一个在每次递归调用时递减的【度量|Measure】。为了启用此类注解，我们
+    需要加载一个库。 
 </div>
 <div class="code">
 
-<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.funind.Recdef.html#"><span class="id" title="library">Recdef</span></a>. <span class="comment">(*&nbsp;needed&nbsp;for&nbsp;<span class="inlinecode"><span class="id" title="keyword">measure</span></span>&nbsp;feature&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.funind.Recdef.html#"><span class="id" title="library">Recdef</span></a>. <span class="comment">(*&nbsp;使用&nbsp;<span class="inlinecode"><span class="id" title="keyword">measure</span></span>&nbsp;特性所需&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-Now we can add a <span class="inlinecode"><span class="id" title="keyword">measure</span></span> annotation on the definition of
-    <span class="inlinecode"><span class="id" title="var">selsort</span></span> to tell Coq that each recursive call decreases the
-    length of <span class="inlinecode"><span class="id" title="var">l</span></span>: 
+现在我们可以在 <span class="inlinecode"><span class="id" title="var">selsort</span></span> 的定义上添加 <span class="inlinecode"><span class="id" title="keyword">measure</span></span> 注解，告诉 Coq 每次递归调用都会
+    减小 <span class="inlinecode"><span class="id" title="var">l</span></span> 的长度： 
 </div>
 <div class="code">
 
@@ -512,12 +468,9 @@ Now we can add a <span class="inlinecode"><span class="id" title="keyword">measu
 </div>
 
 <div class="doc">
-The <span class="inlinecode"><span class="id" title="keyword">measure</span></span> annotation takes two parameters, a measure
-    function and an argument name.  Above, the function is <span class="inlinecode"><span class="id" title="var">length</span></span>
-    and the argument is <span class="inlinecode"><span class="id" title="var">l</span></span>.  The function must return a <span class="inlinecode"><span class="id" title="var">nat</span></span> when
-    applied to the argument.  Coq then challenges us to prove that
-    <span class="inlinecode"><span class="id" title="var">length</span></span> applied to <span class="inlinecode"><span class="id" title="var">l</span></span> is actually decreasing at every recursive
-    call. 
+<span class="inlinecode"><span class="id" title="keyword">measure</span></span> 注解接受两个形参：一个度量函数和一个参数名。上例中，函数是 <span class="inlinecode"><span class="id" title="var">length</span></span>，
+    参数是 <span class="inlinecode"><span class="id" title="var">l</span></span>。该函数应用于参数时必须返回 <span class="inlinecode"><span class="id" title="var">nat</span></span>。随后，Coq 会要求我们证明在每次递归调用中，
+    将 <span class="inlinecode"><span class="id" title="var">length</span></span> 应用于 <span class="inlinecode"><span class="id" title="var">l</span></span> 所得的值确实在递减。 
 </div>
 <div class="code">
 
@@ -531,10 +484,8 @@ The <span class="inlinecode"><span class="id" title="keyword">measure</span></sp
 </div>
 
 <div class="doc">
-The proof must end with <span class="inlinecode"><span class="id" title="keyword">Defined</span></span> instead of <span class="inlinecode"><span class="id" title="keyword">Qed</span></span>.  That
-    ensures the function's body can be used in computation.  For
-    example, the following unit test succeeds, but try changing
-    <span class="inlinecode"><span class="id" title="keyword">Defined</span></span> to <span class="inlinecode"><span class="id" title="keyword">Qed</span></span> and see how it gets stuck. 
+该证明必须以 <span class="inlinecode"><span class="id" title="keyword">Defined</span></span> 而非 <span class="inlinecode"><span class="id" title="keyword">Qed</span></span> 结尾，从而确保函数体能够用于计算。例如，下面的
+    单元测试可以通过；但若把 <span class="inlinecode"><span class="id" title="keyword">Defined</span></span> 改成 <span class="inlinecode"><span class="id" title="keyword">Qed</span></span>，你会看到它卡住了。 
 </div>
 <div class="code">
 
@@ -543,10 +494,8 @@ The proof must end with <span class="inlinecode"><span class="id" title="keyword
 </div>
 
 <div class="doc">
-The definition of <span class="inlinecode"><span class="id" title="var">selsort'</span></span> is completed by the <span class="inlinecode"><span class="id" title="keyword">Function</span></span>
-    command using a helper function that it generates,
-    <span class="inlinecode"><span class="id" title="var">selsort'_terminate</span></span>.  Neither of them is going to be useful to
-    unfold in proofs: 
+<span class="inlinecode"><span class="id" title="keyword">Function</span></span> 命令借助自动生成的辅助函数 <span class="inlinecode"><span class="id" title="var">selsort'_terminate</span></span> 完成了 <span class="inlinecode"><span class="id" title="var">selsort'</span></span> 的定义。
+    在证明中展开它们中的任何一个都没有用处： 
 </div>
 <div class="code">
 
@@ -555,9 +504,8 @@ The definition of <span class="inlinecode"><span class="id" title="var">selsort'
 </div>
 
 <div class="doc">
-Instead, anywhere you want to unfold or simplify <span class="inlinecode"><span class="id" title="var">selsort'</span></span>, you
-    should now rewrite with <span class="inlinecode"><span class="id" title="var">selsort'_equation</span></span>, which was
-    automatically defined by the <span class="inlinecode"><span class="id" title="keyword">Function</span></span> command: 
+相反，无论何时想要展开或化简 <span class="inlinecode"><span class="id" title="var">selsort'</span></span>，现在都应当使用 <span class="inlinecode"><span class="id" title="keyword">Function</span></span> 命令自动定义的
+    <span class="inlinecode"><span class="id" title="var">selsort'_equation</span></span> 进行改写： 
 </div>
 <div class="code">
 
@@ -569,8 +517,7 @@ Instead, anywhere you want to unfold or simplify <span class="inlinecode"><span 
 
 <div class="paragraph"> </div>
 
- Hint: Follow the same strategy as <span class="inlinecode"><span class="id" title="var">selsort_perm</span></span>. In our solution,
-    there was only a one-line change. 
+ 提示：采用与 <span class="inlinecode"><span class="id" title="var">selsort_perm</span></span> 相同的概略。在我们的解答中，只需改动一行。 
 </div>
 <div class="code">
 
@@ -588,9 +535,8 @@ Instead, anywhere you want to unfold or simplify <span class="inlinecode"><span 
 
 <div class="paragraph"> </div>
 
- Hint: Follow the same strategy as
-    <span class="inlinecode"><span class="id" title="var">cons_of_small_maintains_sort'</span></span>. In our solution, there was only a
-    one-line change. 
+ 提示：采用与 <span class="inlinecode"><span class="id" title="var">cons_of_small_maintains_sort'</span></span> 相同的概略。在我们的解答中，只需改动
+    一行。 
 </div>
 <div class="code">
 
@@ -609,8 +555,7 @@ Instead, anywhere you want to unfold or simplify <span class="inlinecode"><span 
 
 <div class="paragraph"> </div>
 
- Hint: Follow the same strategy as <span class="inlinecode"><span class="id" title="var">selsort_sorted</span></span>. In our
-    solution, there were only three small changes. 
+ 提示：采用与 <span class="inlinecode"><span class="id" title="var">selsort_sorted</span></span> 相同的概略。在我们的解答中，只需做三处小改动。 
 </div>
 <div class="code">
 
@@ -627,7 +572,7 @@ Instead, anywhere you want to unfold or simplify <span class="inlinecode"><span 
 
 <div class="paragraph"> </div>
 
- Finish the proof of correctness! 
+ 完成正确性证明！ 
 </div>
 <div class="code">
 
@@ -640,11 +585,11 @@ Instead, anywhere you want to unfold or simplify <span class="inlinecode"><span 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab91"></a><h1 class="section">Selection Sort with Multisets (Optional)</h1>
+<a id="lab91"></a><h1 class="section">使用多重集的选择排序（选读）</h1>
 
 <div class="paragraph"> </div>
 
- This section relies on <a href="https://softwarefoundations.cis.upenn.edu/vfa-current/Multiset.html"><span class="inlineref">Multiset</span></a>. 
+ 本节依赖于 <a href="https://softwarefoundations.cis.upenn.edu/vfa-current/Multiset.html"><span class="inlineref">Multiset</span></a>。 
 </div>
 <div class="code">
 
@@ -652,9 +597,8 @@ Instead, anywhere you want to unfold or simplify <span class="inlinecode"><span 
 </div>
 
 <div class="doc">
-Let's prove the correctness of <span class="inlinecode"><span class="id" title="var">selection_sort</span></span> using multisets
-    instead of permutations. These exercises and their proofs were
-    contributed by William Ma. 
+让我们用多重集而非排列来证明 <span class="inlinecode"><span class="id" title="var">selection_sort</span></span> 的正确性。以下练习及其证明由 William Ma
+    贡献。 
 <div class="paragraph"> </div>
 
 <a id="lab92"></a><h4 class="section">练习： 3 stars，标准，可选 (select_contents)</h4>
@@ -713,7 +657,7 @@ Let's prove the correctness of <span class="inlinecode"><span class="id" title="
 
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-06&nbsp;15:10&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-11&nbsp;18:07&nbsp;*)</span><br/>
 </div>
 </div>
 

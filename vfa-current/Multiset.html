@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Multiset: Insertion Sort Verified With Multisets</title>
+<title>Multiset: 用多重集验证插入排序</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,68 +31,62 @@
 
 <div id="main">
 
-<h1 class="libtitle">Multiset<span class="subtitle">Insertion Sort Verified With Multisets</span></h1>
+<h1 class="libtitle">Multiset<span class="subtitle">用多重集验证插入排序</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- Our specification of <span class="inlinecode"><span class="id" title="var">sorted</span></span> in <a href="Sort.html"><span class="inlineref">Sort</span></a> was based in
-    part on permutations, which enabled us to express the idea that
-    sorting rearranges list elements but does not add or remove any.
+ 我们在 <a href="Sort.html"><span class="inlineref">Sort</span></a> 中为 <span class="inlinecode"><span class="id" title="var">sorted</span></span> 给出的【规约|Specification】部分基于
+    【排列|Permutation】，这使我们能够表达「排序只重排列表元素，不增删任何元素」
+    这一想法。
 
 <div class="paragraph"> </div>
 
-    Another way to express that idea is to use multisets, aka bags.  A
-    <i>set</i> is like a list in which element order is irrelevant, and in
-    which no duplicate elements are permitted. That is, an element can
-    either be <i>in</i> the set or not in the set, but it can't be in the
-    set multiple times.  A <i>multiset</i> relaxes that restriction: an
-    element can be in the multiset multiple times.  The number of
-    times the element occurs in the multiset is the element's
-    <i>multiplicity</i>. 
+    另一种表达方式是使用多重集，又称【口袋|Bag】。【集合|Set】类似于列表，
+    但元素顺序无关紧要，且不允许出现重复元素。也就是说，一个元素要么【在】
+    集合中，要么不在，但不能在集合中出现多次。【多重集|Multiset】放宽了这一限制：
+    同一个元素可以在多重集中出现多次。元素在多重集中出现的次数称为该元素的
+    【重数|Multiplicity】。 
 <div class="paragraph"> </div>
 
- For example:
+ 例如：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <span class="inlinecode">{1,</span> <span class="inlinecode">2}</span> is a set, and is the same as set <span class="inlinecode">{2,</span> <span class="inlinecode">1}</span>.
+<li> <span class="inlinecode">{1,</span> <span class="inlinecode">2}</span> 是一个集合，与集合 <span class="inlinecode">{2,</span> <span class="inlinecode">1}</span> 相同。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> <span class="inlinecode">[1;</span> <span class="inlinecode">1;</span> <span class="inlinecode">2]</span> is a list, and is different than list <span class="inlinecode">[2;</span> <span class="inlinecode">1;</span> <span class="inlinecode">1]</span>.
+<li> <span class="inlinecode">[1;</span> <span class="inlinecode">1;</span> <span class="inlinecode">2]</span> 是一个列表，与列表 <span class="inlinecode">[2;</span> <span class="inlinecode">1;</span> <span class="inlinecode">1]</span> 不同。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> <span class="inlinecode">{1,</span> <span class="inlinecode">1,</span> <span class="inlinecode">2}</span> is a multiset and the same as multiset <span class="inlinecode">{2,</span> <span class="inlinecode">1,</span> <span class="inlinecode">1}</span>.
+<li> <span class="inlinecode">{1,</span> <span class="inlinecode">1,</span> <span class="inlinecode">2}</span> 是一个多重集，与多重集 <span class="inlinecode">{2,</span> <span class="inlinecode">1,</span> <span class="inlinecode">1}</span> 相同。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    In this chapter we'll explore using multisets to specify
-    sortedness. 
+    在本章中，我们将探讨如何用多重集来规约有序性。 
 </div>
 
 <div class="doc">
-<a id="lab39"></a><h1 class="section">Multisets</h1>
+<a id="lab39"></a><h1 class="section">多重集</h1>
 
 <div class="paragraph"> </div>
 
- We will represent multisets as functions: if <span class="inlinecode"><span class="id" title="var">m</span></span> is a
-    multiset, then <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> will be the multiplicity of <span class="inlinecode"><span class="id" title="var">n</span></span> in <span class="inlinecode"><span class="id" title="var">m</span></span>.
-    Since we are sorting lists of natural numbers, the type of
-    multisets would be <span class="inlinecode"><span class="id" title="var">nat</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">nat</span></span>. The input is the value, the output is
-    its multiplicity.  To help avoid confusion between those two uses
-    of <span class="inlinecode"><span class="id" title="var">nat</span></span>, we'll introduce a synonym, <span class="inlinecode"><span class="id" title="var">value</span></span>. 
+ 我们将多重集表示为函数：若 <span class="inlinecode"><span class="id" title="var">m</span></span> 是一个多重集，则 <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode"><span class="id" title="var">n</span></span> 表示 <span class="inlinecode"><span class="id" title="var">n</span></span> 在 <span class="inlinecode"><span class="id" title="var">m</span></span>
+    中的重数。由于我们排序的是自然数列表，多重集的类型应为 <span class="inlinecode"><span class="id" title="var">nat</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">nat</span></span>，
+    输入是值，输出是其重数。为避免混淆 <span class="inlinecode"><span class="id" title="var">nat</span></span> 的这两种用途，我们引入一个同义词
+    <span class="inlinecode"><span class="id" title="var">value</span></span>。 
 </div>
 <div class="code">
 
@@ -101,7 +95,7 @@
 </div>
 
 <div class="doc">
-The <span class="inlinecode"><span class="id" title="var">empty</span></span> multiset has multiplicity <span class="inlinecode">0</span> for every value. 
+空多重集 <span class="inlinecode"><span class="id" title="var">empty</span></span> 对每个值的重数均为 <span class="inlinecode">0</span>。 
 </div>
 <div class="code">
 
@@ -110,7 +104,7 @@ The <span class="inlinecode"><span class="id" title="var">empty</span></span> mu
 </div>
 
 <div class="doc">
-Multiset <span class="inlinecode"><span class="id" title="var">singleton</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> contains only <span class="inlinecode"><span class="id" title="var">v</span></span>, and exactly once. 
+多重集 <span class="inlinecode"><span class="id" title="var">singleton</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> 仅包含 <span class="inlinecode"><span class="id" title="var">v</span></span>，且恰出现一次。 
 </div>
 <div class="code">
 
@@ -119,7 +113,7 @@ Multiset <span class="inlinecode"><span class="id" title="var">singleton</span><
 </div>
 
 <div class="doc">
-The union of two multisets is their <i>pointwise</i> sum. 
+两个多重集的【并集|Union】是它们的【逐点|Pointwise】之和。 
 </div>
 <div class="code">
 
@@ -132,14 +126,12 @@ The union of two multisets is their <i>pointwise</i> sum.
 
 <div class="paragraph"> </div>
 
- Prove that multiset union is associative.
+ 证明多重集的并集满足结合律。
 
 <div class="paragraph"> </div>
 
-    To prove that one multiset equals another we use the axiom of
-    functional extensionality, which was introduced in
-    <a href="https://softwarefoundations.cis.upenn.edu/lf-current/Logic.html"><span class="inlineref">Logic</span></a>. We begin the proof below by using Coq's tactic
-    <span class="inlinecode"><span class="id" title="tactic">extensionality</span></span>, which applies that axiom.
+    要证明两个多重集相等，需使用 <a href="https://softwarefoundations.cis.upenn.edu/lf-current/Logic.html"><span class="inlineref">Logic</span></a> 中介绍的【函数外延性|Functional Extensionality】
+    公理。在下面的证明开头，我们使用 Coq 的 <span class="inlinecode"><span class="id" title="tactic">extensionality</span></span> 策略来应用该公理。 
 </div>
 <div class="code">
 
@@ -159,7 +151,7 @@ The union of two multisets is their <i>pointwise</i> sum.
 
 <div class="paragraph"> </div>
 
- Prove that multiset union is commutative. 
+ 证明多重集的并集满足交换律。 
 </div>
 <div class="code">
 
@@ -177,9 +169,8 @@ The union of two multisets is their <i>pointwise</i> sum.
 
 <div class="paragraph"> </div>
 
- Prove that the multisets in a nested union can be swapped.
-    You do not need <span class="inlinecode"><span class="id" title="tactic">extensionality</span></span> if you use the previous
-    two lemmas. 
+ 证明嵌套并集中的多重集可以交换位置。
+    若使用前两条引理，则无需用到 <span class="inlinecode"><span class="id" title="tactic">extensionality</span></span>。 
 </div>
 <div class="code">
 
@@ -193,28 +184,22 @@ The union of two multisets is their <i>pointwise</i> sum.
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- Note that this is not an efficient implementation of multisets.
-    We wouldn't want to use it for programs with high performance
-    requirements.  But we are using multisets for specifications, not
-    for programs.  We don't intend to build large multisets, only to
-    use them in verifying algorithms such as insertion sort.  So this
-    inefficiency is not a problem. 
+ 注意，这并非多重集的高效实现，我们不会将其用于对性能要求较高的程序。
+    但此处使用多重集是为了编写规约，而非编写程序。我们不打算构造庞大的多重集，
+    只需借助它们来验证【插入排序|Insertion Sort】等算法。因此，这种低效并不是问题。 
 <div class="paragraph"> </div>
 
-<a id="lab43"></a><h1 class="section">Specification of Sorting</h1>
+<a id="lab43"></a><h1 class="section">排序的规约</h1>
 
 <div class="paragraph"> </div>
 
- A sorting algorithm must rearrange the elements into a list
-    that is totally ordered.  Using multisets, we can restate that as:
-    the algorithm must produce a list <i>with the same multiset of
-    values</i>, and this list must be totally ordered. Let's formalize
-    that idea. 
+ 排序算法必须将元素重排为一个全序列表。借助多重集，这一要求可以重新表述为：
+    算法必须生成一个【具有相同值多重集】的列表，且该列表必须是全序的。
+    我们来形式化这一想法。 
 <div class="paragraph"> </div>
 
- The <i>contents</i> of a list are the elements it contains, without
-    any notion of order. Function <span class="inlinecode"><span class="id" title="var">contents</span></span> extracts the contents
-    of a list as a multiset. 
+ 列表的【内容|Contents】是指它所包含的元素，不考虑顺序。函数 <span class="inlinecode"><span class="id" title="var">contents</span></span>
+    将列表的内容提取为一个多重集。 
 </div>
 <div class="code">
 
@@ -226,8 +211,7 @@ The union of two multisets is their <i>pointwise</i> sum.
 </div>
 
 <div class="doc">
-The insertion-sort program <span class="inlinecode"><span class="id" title="var">sort</span></span> from <a href="Sort.html"><span class="inlineref">Sort</span></a> preserves
-    the contents of a list.  Here's an example of that: 
+<a href="Sort.html"><span class="inlineref">Sort</span></a> 中的插入排序程序 <span class="inlinecode"><span class="id" title="var">sort</span></span> 保持列表的内容不变。下面是一个例子： 
 </div>
 <div class="code">
 
@@ -236,13 +220,12 @@ The insertion-sort program <span class="inlinecode"><span class="id" title="var"
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">extensionality</span> <span class="id" title="var">x</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">repeat</span> (<span class="id" title="tactic">destruct</span> <span class="id" title="var">x</span>; <span class="id" title="tactic">try</span> <span class="id" title="tactic">reflexivity</span>).<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Why&nbsp;does&nbsp;this&nbsp;work?&nbsp;Try&nbsp;it&nbsp;step&nbsp;by&nbsp;step,&nbsp;without&nbsp;<span class="inlinecode"><span class="id" title="tactic">repeat</span></span>.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;为什么这样可行？请去掉&nbsp;<span class="inlinecode"><span class="id" title="tactic">repeat</span></span>，逐步执行试试。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Qed</span>.<br/>
 </div>
 
 <div class="doc">
-A sorting algorithm must preserve contents and totally order the
-    list. 
+排序算法必须保持内容不变，并使列表按全序排列。 
 </div>
 <div class="code">
 
@@ -251,30 +234,26 @@ A sorting algorithm must preserve contents and totally order the
 </div>
 
 <div class="doc">
-That definition is similar to <span class="inlinecode"><span class="id" title="var">is_a_sorting_algorithm</span></span> from <a href="Sort.html"><span class="inlineref">Sort</span></a>,
-    except that we're now using <span class="inlinecode"><span class="id" title="var">contents</span></span> instead of <span class="inlinecode"><span class="id" title="var">Permutation</span></span>. 
+该定义与 <a href="Sort.html"><span class="inlineref">Sort</span></a> 中的 <span class="inlinecode"><span class="id" title="var">is_a_sorting_algorithm</span></span> 类似，只是这里用
+    <span class="inlinecode"><span class="id" title="var">contents</span></span> 替代了 <span class="inlinecode"><span class="id" title="var">Permutation</span></span>。 
 <div class="paragraph"> </div>
 
-<a id="lab44"></a><h1 class="section">Verification of Insertion Sort</h1>
+<a id="lab44"></a><h1 class="section">插入排序的验证</h1>
 
 <div class="paragraph"> </div>
 
- The following series of exercises will take you through a
-    verification of insertion sort using multisets. 
+ 接下来的一系列练习将引导你使用多重集验证插入排序。 
 <div class="paragraph"> </div>
 
 <a id="lab45"></a><h4 class="section">练习： 3 stars，标准 (insert_contents)</h4>
 
 <div class="paragraph"> </div>
 
- Prove that insertion sort's <span class="inlinecode"><span class="id" title="var">insert</span></span> function produces the same
-    contents as merely prepending the inserted element to the front of
-    the list.
+ 证明插入排序的 <span class="inlinecode"><span class="id" title="var">insert</span></span> 函数生成的内容，与直接将待插入元素添加到表头所得的内容相同。
 
 <div class="paragraph"> </div>
 
-    Proceed by induction.  You do not need <span class="inlinecode"><span class="id" title="tactic">extensionality</span></span> if you
-    make use of the above lemmas about <span class="inlinecode"><span class="id" title="var">union</span></span>. 
+    请使用归纳法。若利用前面关于 <span class="inlinecode"><span class="id" title="var">union</span></span> 的引理，则无需使用 <span class="inlinecode"><span class="id" title="tactic">extensionality</span></span>。 
 </div>
 <div class="code">
 
@@ -292,8 +271,7 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 
 <div class="paragraph"> </div>
 
- Prove that insertion sort preserves contents. Proceed by
-    induction.  Make use of <span class="inlinecode"><span class="id" title="var">insert_contents</span></span>. 
+ 证明插入排序保持内容不变。请使用归纳法，并利用 <span class="inlinecode"><span class="id" title="var">insert_contents</span></span>。 
 </div>
 <div class="code">
 
@@ -311,7 +289,7 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 
 <div class="paragraph"> </div>
 
- Finish the proof of correctness! 
+ 完成正确性证明！ 
 </div>
 <div class="code">
 
@@ -326,39 +304,38 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 <div class="paragraph"> </div>
 
 <a id="lab48"></a><h4 class="section">练习： 1 star，标准 (permutations_vs_multiset)</h4>
- Compare your proofs of <span class="inlinecode"><span class="id" title="var">insert_perm</span>,</span> <span class="inlinecode"><span class="id" title="var">sort_perm</span></span> with your proofs
-    of <span class="inlinecode"><span class="id" title="var">insert_contents</span>,</span> <span class="inlinecode"><span class="id" title="var">sort_contents</span></span>.  Which proofs are simpler?
+ 比较你对 <span class="inlinecode"><span class="id" title="var">insert_perm</span>,</span> <span class="inlinecode"><span class="id" title="var">sort_perm</span></span> 的证明与对 <span class="inlinecode"><span class="id" title="var">insert_contents</span>,</span> <span class="inlinecode"><span class="id" title="var">sort_contents</span></span>
+    的证明。哪组证明更简单？
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <span class="inlinecode"></span> <span class="inlinecode"></span> easier with permutations
+<li> <span class="inlinecode"></span> <span class="inlinecode"></span> 使用排列更简单
 
 </li>
-<li> <span class="inlinecode"></span> <span class="inlinecode"></span> easier with multisets
+<li> <span class="inlinecode"></span> <span class="inlinecode"></span> 使用多重集更简单
 
 </li>
-<li> <span class="inlinecode"></span> <span class="inlinecode"></span> about the same
+<li> <span class="inlinecode"></span> <span class="inlinecode"></span> 差不多
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-   Regardless of "difficulty", which do you prefer or find easier to
-   think about?
+   抛开「难度」不论，你更偏好哪种方式，或觉得哪种更容易思考？
 <ul class="doclist">
-<li> <span class="inlinecode"></span> <span class="inlinecode"></span> permutations
+<li> <span class="inlinecode"></span> <span class="inlinecode"></span> 排列
 
 </li>
-<li> <span class="inlinecode"></span> <span class="inlinecode"></span> multisets
+<li> <span class="inlinecode"></span> <span class="inlinecode"></span> 多重集
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-   Put an X in one box in each list. 
+   请在每个列表的一个方框中填入 X。 
 </div>
 <div class="code">
 
@@ -370,20 +347,17 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab49"></a><h1 class="section">Equivalence of Permutation and Multiset Specifications</h1>
+<a id="lab49"></a><h1 class="section">排列规约与多重集规约的等价性</h1>
 
 <div class="paragraph"> </div>
 
- We have developed two specifications of sorting, one based
-    on permutations (<span class="inlinecode"><span class="id" title="var">is_a_sorting_algorithm</span></span>) and one based on
-    multisets (<span class="inlinecode"><span class="id" title="var">is_a_sorting_algorithm'</span></span>).  These two specifications
-    are actually equivalent, which will be the final theorem in this
-    chapter.
+ 我们已经给出了两种排序规约：一种基于排列（<span class="inlinecode"><span class="id" title="var">is_a_sorting_algorithm</span></span>），
+    另一种基于多重集（<span class="inlinecode"><span class="id" title="var">is_a_sorting_algorithm'</span></span>）。这两种规约实际上是等价的，
+    这也将是本章的最终定理。
 
 <div class="paragraph"> </div>
 
-    One reason for that equivalence is that permutations and multisets
-    are closely related.  We'll begin by proving:
+    它们之所以等价，原因之一在于排列与多重集密切相关。我们将首先证明：
 
 <div class="paragraph"> </div>
 
@@ -392,12 +366,11 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 </span>
 <div class="paragraph"> </div>
 
-    The forward direction is relatively easy, but the backward
-    direction is surprisingly difficult.
+    正向证明相对容易，但反向证明却出乎意料地困难。
  
 <div class="paragraph"> </div>
 
-<a id="lab50"></a><h2 class="section">The Forward Direction</h2>
+<a id="lab50"></a><h2 class="section">正向证明</h2>
 
 <div class="paragraph"> </div>
 
@@ -405,8 +378,7 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 
 <div class="paragraph"> </div>
 
- The forward direction is the easier one. Proceed by induction on
-    the evidence for <span class="inlinecode"><span class="id" title="var">Permutation</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span>: 
+ 正向证明较为容易。请对 <span class="inlinecode"><span class="id" title="var">Permutation</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span> 的【证据|Evidence】施归纳： 
 </div>
 <div class="code">
 
@@ -420,15 +392,13 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab52"></a><h2 class="section">The Backward Direction (Advanced)</h2>
+<a id="lab52"></a><h2 class="section">反向证明（进阶）</h2>
 
 <div class="paragraph"> </div>
 
- The backward direction is surprisingly difficult.  This proof
-    approach is due to Zhong Sheng Hu.  The first three lemmas are
-    used to prove the fourth one.  Don't forget that <span class="inlinecode"><span class="id" title="var">union</span></span>,
-    <span class="inlinecode"><span class="id" title="var">singleton</span></span>, and <span class="inlinecode"><span class="id" title="var">empty</span></span> must be explicitly unfolded to access
-    their definitions. 
+ 反向证明出乎意料地困难。此证明思路归功于 Zhong Sheng Hu。
+    前三条引理用于证明第四条。别忘了必须显式展开 <span class="inlinecode"><span class="id" title="var">union</span></span>、<span class="inlinecode"><span class="id" title="var">singleton</span></span> 和 <span class="inlinecode"><span class="id" title="var">empty</span></span>
+    才能访问它们的定义。 
 <div class="paragraph"> </div>
 
 <a id="lab53"></a><h4 class="section">练习： 2 stars，高级 (contents_nil_inv)</h4>
@@ -494,20 +464,19 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab57"></a><h2 class="section">The Main Theorem</h2>
+<a id="lab57"></a><h2 class="section">主定理</h2>
 
 <div class="paragraph"> </div>
 
- With both directions proved, we can establish the correspondence
-    between multisets and permutations. 
+ 两个方向均已证毕，我们现在可以确立多重集与排列之间的对应关系。 
 <div class="paragraph"> </div>
 
 <a id="lab58"></a><h4 class="section">练习： 1 star，标准 (same_contents_iff_perm)</h4>
 
 <div class="paragraph"> </div>
 
- Use <span class="inlinecode"><span class="id" title="var">contents_perm</span></span> (even if you haven't proved it) and
-    <span class="inlinecode"><span class="id" title="var">perm_contents</span></span> to quickly prove the next theorem. 
+ 利用 <span class="inlinecode"><span class="id" title="var">contents_perm</span></span>（即便你尚未证明它）和 <span class="inlinecode"><span class="id" title="var">perm_contents</span></span>，
+    快速证明下一条定理。 
 </div>
 <div class="code">
 
@@ -521,7 +490,7 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- Therefore the two specifications are equivalent. 
+ 因此，这两种规约是等价的。 
 <div class="paragraph"> </div>
 
 <a id="lab59"></a><h4 class="section">练习： 2 stars，标准 (sort_specifications_equivalent)</h4>
@@ -539,12 +508,11 @@ That definition is similar to <span class="inlinecode"><span class="id" title="v
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- That means we can verify sorting algorithms using either
-    permutations or multisets, whichever we find more convenient. 
+ 这意味着我们可以根据便利程度，自由选择排列或多重集来验证排序算法。 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-06&nbsp;15:10&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-11&nbsp;18:07&nbsp;*)</span><br/>
 </div>
 </div>
 

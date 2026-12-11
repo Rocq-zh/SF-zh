@@ -1,36 +1,32 @@
-(** * Preface *)
+(** * Preface: 前言 *)
 
-(** This volume of _Software Foundations_ introduces QuickChick, a
-    property-based random testing tool for Rocq. *)
+(** 本卷【《软件基础》】介绍 QuickChick，它是面向 Rocq 的
+    【基于性质的随机测试|Property-Based Random Testing】工具。 *)
 
 (* ################################################################# *)
-(** * Setup *)
+(** * 环境配置 *)
 
-(** For working with this material, you will need to install
-    QuickChick. This version of the book requires QuickChick 2.2 or
-    later, which can be installed by simply running:
+(** 学习本卷材料需要安装 QuickChick。本版教材要求 QuickChick 2.2 或更高版本，
+    只需运行以下命令即可安装：
 
     [ opam install coq-quickchick ]
 
-    If you already have an earlier version, upgrade it with
+    若已安装旧版本，可通过以下命令升级：
 
     [ opam upgrade coq-quickchick ]
 
-    (QuickChick 2.2 renamed the command for automatic instance
-    derivation from [Derive] to [QCDerive], so the examples here will
-    not compile against older versions.)
+    （QuickChick 2.2 将自动派生实例的命令从 [Derive] 重命名为 [QCDerive]，
+    因此本书中的示例无法在旧版本中编译。）
 
-    The [QuickChickInterface] chapter serves as a reference
-    manual for QuickChick.  The rest of the book explains its features
-    more gently. *)
+    [QuickChickInterface] 一章用作 QuickChick 的参考手册，
+    全书其余部分则循序渐进地讲解其各项特性。 *)
 
 (* ################################################################# *)
-(** * Practicalities *)
+(** * 实践 *)
 (* ================================================================= *)
-(** ** Recommended Citation Format *)
+(** ** 推荐的引用格式 *)
 
-(** If you want to refer to this volume in your own writing, please
-    do so as follows:
+(** 若想在自己的作品中引用本卷，请采用以下格式：
 
     @book            {Lampropoulos:SF4,
     author       =   {Leonidas Lampropoulos and Benjamin C. Pierce},
@@ -45,12 +41,12 @@
 *)
 
 (* ################################################################# *)
-(** * Thanks *)
+(** * 鸣谢 *)
 
-(** Development of the _Software Foundations_ series has been
-    supported, in part, by the National Science Foundation under the
-    NSF Expeditions grant 1521523, _The Science of Deep
-    Specification_.  Work on this volume was also supported by NSF
-    grant 1421243, _Random Testing for Language Design_. *)
+(** 【《软件基础》】系列的开发获得了美国国家科学基金会（NSF）的部分资助
+    （NSF Expeditions 资助项目 1521523 号，
+    【深度规约科学|The Science of Deep Specification】）。
+    本卷的编写工作还获得了 NSF 资助项目 1421243 号的支持
+    （【面向语言设计的随机测试|Random Testing for Language Design】）。 *)
 
-(* 2026-12-06 15:14 *)
+(* 2026-12-11 18:12 *)

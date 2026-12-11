@@ -1,27 +1,25 @@
-(** * Binom: Binomial Queues *)
+(** * Binom: 二项队列 *)
 
-(** Implementation and correctness proof of fast mergeable priority queues
-   using binomial queues.
+(** 本章使用【二项队列|Binomial Queue】实现快速可合并【优先队列|Priority Queue】，
+    并证明其正确性。
 
-  Operation [empty] is constant time,  [insert], [delete_max], and [merge]
-  are logN time.  (Well, except that comparisons on [nat] take linear time.
-  Read the [Extract] chapter to see what can be done about that.) *)
+    [empty] 操作为常数时间，[insert]、[delete_max] 与 [merge] 操作均为 logN 时间。
+    （不过 [nat] 上的比较需要线性时间。可参阅 [Extract] 一章了解如何解决此问题。） *)
 
 (* ################################################################# *)
-(** * Required Reading
-  Binomial Queues {https://www.cs.princeton.edu/~appel/Binom.pdf}
-  by Andrew W. Appel, 2016.
+(** * 必读材料
+  《Binomial Queues》{https://www.cs.princeton.edu/~appel/Binom.pdf}，
+  Andrew W. Appel 著，2016 年。
 
-  Binomial Queues {https://www.cs.princeton.edu/~appel/BQ.pdf}
-  Section 9.7 of _Algorithms 3rd Edition in Java, Parts 1-4:
-    Fundamentals, Data Structures, Sorting, and Searching_,
-  by Robert Sedgewick.  Addison-Wesley, 2002.
+  《Binomial Queues》{https://www.cs.princeton.edu/~appel/BQ.pdf}，
+  摘自 Robert Sedgewick 著【《Java 算法（第 3 版，第 1-4 部分）：基础、数据结构、排序与搜索》】
+  第 9.7 节，Addison-Wesley 出版，2002 年。
 *)
 
 (* ################################################################# *)
-(** * The Program *)
+(** * 程序实现 *)
 
-From Stdlib Require Import Strings.String. (* for manual grading *)
+From Stdlib Require Import Strings.String. (* 用于人工评分 *)
 From VFA Require Import Perm.
 From VFA Require Import Priqueue.
 
@@ -33,12 +31,10 @@ Inductive tree : Type :=
 |  Node: key -> tree -> tree -> tree
 |  Leaf : tree.
 
-(** A priority queue (using the binomial queues data structure) is a
-   list of trees.  The [i]'th element of the list is either [Leaf] or
-   it is a power-of-2-heap with exactly [2^i] nodes.
+(** 使用二项队列数据结构实现的优先队列是一个树列表。列表的第 [i] 个元素
+    要么是 [Leaf]，要么是恰好包含 [2^i] 个节点的【2 的幂堆|Power-of-2 Heap】。
 
-  This program will make sense to you if you've read the Sedgewick
-  reading; otherwise it is rather mysterious.
+    若你已读过 Sedgewick 的材料，这份程序会很清晰；否则可能会显得有些晦涩。
 *)
 
 Definition priqueue := list tree.
@@ -50,7 +46,7 @@ Definition smash (t u:  tree) : tree :=
   |  Node x t1 Leaf, Node y u1 Leaf =>
                    if  x >? y then Node x (Node y u1 t1) Leaf
                                 else Node y (Node x t1 u1) Leaf
-  | _ , _ => Leaf  (* arbitrary bogus tree *)
+  | _ , _ => Leaf  (* 任意无效树 *)
   end.
 
 Fixpoint carry (q: list tree) (t: tree) : list tree :=
@@ -98,7 +94,7 @@ Fixpoint unzip (t: tree) (cont: priqueue -> priqueue) : priqueue :=
 Definition heap_delete_max (t: tree) : priqueue :=
   match t with
     Node x t1 Leaf  => unzip t1 (fun u => u)
-  | _ => nil   (* bogus value for ill-formed or empty trees *)
+  | _ => nil   (* 针对非良构树或空树的无效值 *)
   end.
 
 Fixpoint find_max' (current: key) (q: priqueue) : key :=
@@ -123,7 +119,7 @@ Fixpoint delete_max_aux (m: key) (p: priqueue) : priqueue * priqueue :=
        then (let (j,k) := delete_max_aux m p'
              in (Node x t1 Leaf::j,k))
        else (Leaf::p', heap_delete_max (Node x t1 Leaf))
-  | _ => (nil, nil) (* Bogus value *)
+  | _ => (nil, nil) (* 无效值 *)
   end.
 
 Definition delete_max (q: priqueue) : option (key * priqueue) :=
@@ -136,9 +132,9 @@ Definition delete_max (q: priqueue) : option (key * priqueue) :=
 Definition merge (p q: priqueue) := join p q Leaf.
 
 (* ################################################################# *)
-(** * Characterization Predicates *)
+(** * 刻画谓词 *)
 
-(** [t] is a complete binary tree of depth [n], with every key <= [m] *)
+(** [t] 是深度为 [n] 的【完全二叉树|Complete Binary Tree】，其中每个键均 <= [m] *)
 
 Fixpoint pow2heap' (n: nat) (m: key) (t: tree) :=
  match n, m, t with
@@ -149,7 +145,7 @@ Fixpoint pow2heap' (n: nat) (m: key) (t: tree) :=
        m >= k /\ pow2heap' n' k l /\ pow2heap' n' m r
  end.
 
-(** [t] is a power-of-2 heap of depth [n] *)
+(** [t] 是深度为 [n] 的 2 的幂堆 *)
 
 Definition pow2heap (n: nat) (t: tree) :=
   match t with
@@ -157,7 +153,7 @@ Definition pow2heap (n: nat) (t: tree) :=
   | _ => False
   end.
 
-(** [l] is the [i]th tail of a binomial heap *)
+(** [l] 是【二项堆|Binomial Heap】的第 [i] 个表尾 *)
 
 Fixpoint priq'  (i: nat) (l: list tree) : Prop :=
    match l with
@@ -165,17 +161,17 @@ Fixpoint priq'  (i: nat) (l: list tree) : Prop :=
   | nil => True
  end.
 
-(** [q] is a binomial heap *)
+(** [q] 是一个二项堆 *)
 
 Definition priq (q: priqueue) : Prop := priq' 0 q.
 
 (* ################################################################# *)
-(** * Proof of Algorithm Correctness *)
+(** * 算法正确性证明 *)
 
 (* ================================================================= *)
-(** ** Various Functions Preserve the Representation Invariant *)
+(** ** 各函数保持表示不变式 *)
 
-(** ...that is, the [priq] property, or the closely related property [pow2heap].
+(** ……即 [priq] 性质，或与之密切相关的 [pow2heap] 性质。
 *)
 
 (** **** 练习： 1 star，标准 (empty_priq)  *)
@@ -202,8 +198,7 @@ Theorem insert_priq: forall x q, priq q -> priq (insert x q).
 (** [] *)
 
 (** **** 练习： 3 stars，标准，可选 (join_valid) *)
-(* This proof is rather long, but each step is reasonably straightforward.
-    There's just one [induction] to do, right at the beginning. *)
+(* 此证明较长，但每一步都相当直接。只需在最开头执行一次 [induction]。 *)
 Theorem join_valid: forall p q c n, priq' n p -> priq' n q -> (c=Leaf \/ pow2heap n c) -> priq' n (join p q c).
 (* 在这里填写 *) Admitted.
 (** [] *)
@@ -220,10 +215,9 @@ Theorem delete_max_Some_priq:
 (** [] *)
 
 (* ================================================================= *)
-(** ** The Abstraction Relation *)
+(** ** 抽象关系 *)
 
-(** [tree_elems t l]    means that the keys in t are the same as the
-   elements of l (with repetition) *)
+(** [tree_elems t l] 表示 t 中的键与 l 中的元素相同（计入重复元素） *)
 
 Inductive tree_elems: tree -> list key -> Prop :=
 | tree_elems_leaf: tree_elems Leaf nil
@@ -235,13 +229,12 @@ Inductive tree_elems: tree -> list key -> Prop :=
 
 (** **** 练习： 3 stars，标准 (priqueue_elems)
 
-    Make an inductive definition, similar to [tree_elems], to relate
-  a priority queue  "l"  to a list of all its elements.
+    请仿照 [tree_elems] 写一个归纳定义，将优先队列「l」与其所有元素组成的列表
+    关联起来。
 
-  As you can see in the definition of [tree_elems],  a [tree] relates to
-  _any_ permutation of its keys, not just a single permutation.
-  You should make your [priqueue_elems] relation behave similarly,
-  using (basically) the same technique as in [tree_elems].
+    从 [tree_elems] 的定义中可以看到，一棵 [tree] 关联到其键的【任意】排列，
+    而非仅仅单个排列。你的 [priqueue_elems] 关系也应具有类似行为，
+    并采用与 [tree_elems] 基本相同的技巧。
 *)
 
 Inductive priqueue_elems: list tree -> list key -> Prop :=
@@ -254,11 +247,11 @@ Definition manual_grade_for_priqueue_elems : option (nat*string) := None.
 Definition Abs (p: priqueue) (al: list key) := priqueue_elems p al.
 
 (* ================================================================= *)
-(** ** Sanity Checks on the Abstraction Relation *)
+(** ** 抽象关系的合理性检查 *)
 
 (** **** 练习： 2 stars，标准 (tree_elems_ext)
 
-    Extensionality theorem for the tree_elems relation *)
+    tree_elems 关系的外延性定理 *)
 
 Theorem tree_elems_ext: forall t e1 e2,
   Permutation e1 e2 -> tree_elems t e1 -> tree_elems t e2.
@@ -273,8 +266,8 @@ Theorem tree_perm: forall t e1 e2,
 
 (** **** 练习： 2 stars，标准 (priqueue_elems_ext)
 
-    To prove [priqueue_elems_ext], you should almost be able to cut-and-paste the
-   proof of [tree_elems_ext], with just a few edits.  *)
+    要证明 [priqueue_elems_ext]，几乎可以直接复制粘贴 [tree_elems_ext] 的证明，
+    只需稍作修改即可。 *)
 
 Theorem priqueue_elems_ext: forall q e1 e2,
   Permutation e1 e2 -> priqueue_elems q e1 -> priqueue_elems q e2.
@@ -299,7 +292,7 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Various Functions Preserve the Abstraction Relation *)
+(** ** 各函数保持抽象关系 *)
 (** **** 练习： 1 star，标准 (empty_relate) *)
 Theorem empty_relate:  Abs empty nil.
 Proof.
@@ -308,7 +301,7 @@ Proof.
 
 (** **** 练习： 3 stars，标准 (smash_elems)
 
-     Warning:  This proof is rather long. *)
+    警告：此证明相当长。 *)
 
 Theorem smash_elems: forall n t u bt bu,
                      pow2heap n t -> pow2heap n u ->
@@ -318,9 +311,9 @@ Theorem smash_elems: forall n t u bt bu,
 (** [] *)
 
 (* ================================================================= *)
-(** ** Optional Exercises *)
+(** ** 选做练习 *)
 
-(**  Some of these proofs are quite long, but they're not especially tricky. *)
+(** 其中部分证明相当长，但并不算特别棘手。 *)
 
 (** **** 练习： 4 stars，标准，可选 (carry_elems) *)
 Theorem carry_elems:
@@ -378,23 +371,21 @@ Theorem delete_max_Some_relate:
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** With the following line, we're done!  We have demonstrated that
-  Binomial Queues are a correct implementation of mergeable
-  priority queues.  That is, we have exhibited a [Module BinomQueue]
-  that satisfies the [Module Type PRIQUEUE]. *)
+(** 写下下面这一行，我们就大功告成了！我们已证明二项队列是可合并优先队列的
+    正确实现。也就是说，我们构造出了满足 [Module Type PRIQUEUE] 的
+    [Module BinomQueue]。 *)
 
 End BinomQueue.
 
 (* ################################################################# *)
-(** * Measurement. *)
+(** * 性能测量 *)
 
 (** **** 练习： 5 stars，标准，可选 (binom_measurement)
 
-    Adapt the program (but not necessarily the proof) to use Ocaml integers
-  as keys, in the style shown in [Extract].   Write an ML program to
-  exercise it with random inputs.  Compare the runtime to the implementation
-  from [Priqueue], also adapted for Ocaml integers.
+    仿照 [Extract] 中的风格，改造本程序（不必改造证明），使其使用 OCaml
+    整数作为键。编写一个 ML 程序，用随机输入对其进行测试，并将运行时间与
+    [Priqueue] 中同样改用 OCaml 整数的实现进行对比。
 *)
 (** [] *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

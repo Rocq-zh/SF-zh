@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Merge: Merge Sort, With Specification and Proof of Correctness</title>
+<title>Merge: 归并排序：规约与正确性证明</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,26 +31,25 @@
 
 <div id="main">
 
-<h1 class="libtitle">Merge<span class="subtitle">Merge Sort, With Specification and Proof of Correctness</span></h1>
+<h1 class="libtitle">Merge<span class="subtitle">归并排序：规约与正确性证明</span></h1>
 
 
 <div class="code">
 
 <span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>.<br/>
 <span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Sort.html#"><span class="id" title="library">Sort</span></a>.<br/>
-<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.funind.Recdef.html#"><span class="id" title="library">Recdef</span></a>. <span class="comment">(*&nbsp;needed&nbsp;for&nbsp;<span class="inlinecode"><span class="id" title="keyword">Function</span></span>&nbsp;feature&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.funind.Recdef.html#"><span class="id" title="library">Recdef</span></a>. <span class="comment">(*&nbsp;使用&nbsp;<span class="inlinecode"><span class="id" title="keyword">Function</span></span>&nbsp;特性所需&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-Mergesort is a well-known sorting algorithm, normally presented
-    as an imperative algorithm on arrays, that has worst-case
-    O(n log n) execution time and requires O(n) auxiliary space.
+【归并排序|Merge Sort】是一种广为人知的排序算法，通常表示为数组上的
+    【指令式|Imperative】算法，其最坏情况执行时间为 O(n log n)，
+    并需要 O(n) 的辅助空间。
 
 <div class="paragraph"> </div>
 
-    The basic idea is simple: we divide the data to be sorted into two
-    halves, recursively sort each of them, and then
-    merge together the (sorted) results from each half:
+    其基本思想十分简单：我们将待排序数据拆分为两半，递归地对每一半排序，
+    然后将两半的（有序）结果归并在一起：
 
 <div class="paragraph"> </div>
 
@@ -63,32 +62,24 @@ Mergesort is a well-known sorting algorithm, normally presented
 </span>
 <div class="paragraph"> </div>
 
-    (As usual, if you are unfamiliar with mergesort see Wikipedia or
-    your favorite algorithms textbook.)
+    （与往常一样，若你不熟悉归并排序，请查阅维基百科或你喜爱的算法教材。）
 
 <div class="paragraph"> </div>
 
-    Mergesort on lists works essentially the same way: we split the
-    original list into two halves, recursively sort each sublist,
-    and then merge the two sublists together again.  The only
-    difference, compared to the imperative algorithm, is that splitting
-    the list takes O(n) rather than O(1) time; however, that
-    does not affect the asymptotic cost, since the merge step already
-    takes O(n) anyhow.
+    列表上的归并排序原理基本相同：我们先将原列表拆分为两半，递归地对每个子列表排序，
+    再将两个子列表归并起来。与指令式算法相比，唯一的区别在于拆分列表需要 O(n) 而非
+    O(1) 的时间；不过这并不影响渐近开销，因为归并步骤本身就需要 O(n) 的时间。
 
 <div class="paragraph"> </div>
 
-<a id="lab96"></a><h2 class="section">Split and its properties</h2>
+<a id="lab96"></a><h2 class="section">拆分及其性质</h2>
 
 <div class="paragraph"> </div>
 
- Let us try to write down the Gallina code for mergesort.
-    The first step is to write a splitting function. There are
-    several ways to do this, since the exact splitting method does
-    not matter as long as the results are (roughly) equal in size.
-    For example, if we know the length of the list, we could use that to split
-    at the half-way point. But here is an attractive alternative, which simply
-    alternates assigning the elements into left and right sublists:
+ 让我们试着用 Gallina 编写归并排序的代码。第一步是编写一个拆分函数。
+    实现方式有多种，只要拆分结果的长度（大致）相等，具体的拆分方式并不重要。
+    例如，若已知列表长度，我们可以据此在中点处拆分。但下面有一种更具吸引力的方案，
+    它只是交替地将元素分配到左、右两个子列表中：
 
 </div>
 <div class="code">
@@ -104,13 +95,13 @@ Mergesort is a well-known sorting algorithm, normally presented
 </div>
 
 <div class="doc">
-Note: For generality, we made this function polymorphic, since the
-    type of the values in the list is irrelevant to the splitting process.
+注：为了通用性，我们将此函数定义为【多态|Polymorphic】的，
+    因为列表中元素的类型与拆分过程无关。
 
 <div class="paragraph"> </div>
 
-    While this function is straightforward to define, it can be a bit challenging
-    to work with.  Let's try to prove the following lemma, which is obviously true:
+    尽管该函数的定义很直接，但围绕它进行证明却有些棘手。
+    让我们尝试证明下面这个显然成立的引理：
 
 </div>
 <div class="code">
@@ -126,19 +117,17 @@ Note: For generality, we made this function polymorphic, since the
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="var">inv</span> <span class="id" title="var">H</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">split</span>; <span class="id" title="tactic">simpl</span>; <span class="id" title="tactic">auto</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="var">inv</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">destruct</span> (<a class="idref" href="Merge.html#split"><span class="id" title="definition">split</span></a> <span class="id" title="var">l'</span>) <span class="id" title="keyword">as</span> [<span class="id" title="var">l<sub>1</sub>'</span> <span class="id" title="var">l<sub>2</sub>'</span>] <span class="id" title="var">eqn</span>:<span class="id" title="var">E</span>. <span class="id" title="var">inv</span> <span class="id" title="var">H<sub>1</sub></span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;We're&nbsp;stuck!&nbsp;The&nbsp;IH&nbsp;talks&nbsp;about&nbsp;<span class="inlinecode"><span class="id" title="tactic">split</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>::<span class="id" title="var">l'</span>)</span>&nbsp;but&nbsp;we<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;only&nbsp;know&nbsp;aobut&nbsp;<span class="inlinecode"><span class="id" title="tactic">split</span></span> <span class="inlinecode">(<span class="id" title="var">a</span>::<span class="id" title="var">x</span>::<span class="id" title="var">l'</span>)</span>.&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;我们卡住了！归纳假设讨论的是&nbsp;<span class="inlinecode"><span class="id" title="tactic">split</span></span> <span class="inlinecode">(<span class="id" title="var">x</span>::<span class="id" title="var">l'</span>)</span>，<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;但我们只知道关于&nbsp;<span class="inlinecode"><span class="id" title="tactic">split</span></span> <span class="inlinecode">(<span class="id" title="var">a</span>::<span class="id" title="var">x</span>::<span class="id" title="var">l'</span>)</span>&nbsp;的信息。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Abort</span>.<br/>
 </div>
 
 <div class="doc">
-The problem here is that the standard induction principle for lists
-    requires us to show that the property being proved follows for
-    any non-empty list if it holds for the tail of that list.
-    What we want here is a "two-step" induction principle, that instead requires
-    us to show that the property being proved follows for a list of
-    length at least two, if it holds for the tail of the tail of that list.
-    Formally:
+这里的问题在于，列表的标准【归纳原理|Induction Principle】要求我们证明：
+    若某性质对任意非空列表的表尾成立，则它对该非空列表本身也成立。
+    而我们在此需要的是一个「两步」归纳原理，它改为要求我们证明：
+    若某性质对某个长度至少为 2 的列表之表尾的表尾成立，则它对该列表也成立。
+    形式化表述如下：
 
 </div>
 <div class="code">
@@ -152,9 +141,8 @@ The problem here is that the standard induction principle for lists
 </div>
 
 <div class="doc">
-If we assume the correctness of this "non-standard" induction principle,
-    our <span class="inlinecode"><span class="id" title="var">split_len</span></span> proof is easy, using a form of the <span class="inlinecode"><span class="id" title="tactic">induction</span></span> tactic
-    that lets us specify the induction principle to use:
+若假定这一「非标准」归纳原理正确，借助允许指定所用归纳原理的
+    <span class="inlinecode"><span class="id" title="tactic">induction</span></span> 策略，<span class="inlinecode"><span class="id" title="var">split_len</span></span> 的证明就很容易：
 
 </div>
 <div class="code">
@@ -176,9 +164,8 @@ If we assume the correctness of this "non-standard" induction principle,
 </div>
 
 <div class="doc">
-We still need to prove <span class="inlinecode"><span class="id" title="var">list_ind2_principle</span></span>.  There are several
-    ways to do this, but one direct way is to write an explicit proof
-    term, thus: 
+我们仍需证明 <span class="inlinecode"><span class="id" title="var">list_ind2_principle</span></span>。证明方法有多种，
+    其中一种直接的方式是显式写出一个【证明项|Proof Term】，如下所示： 
 </div>
 <div class="code">
 
@@ -202,17 +189,14 @@ We still need to prove <span class="inlinecode"><span class="id" title="var">lis
 </div>
 
 <div class="doc">
-Here, the <span class="inlinecode"><span class="id" title="keyword">fix</span></span> keyword defines a local recursive function <span class="inlinecode"><span class="id" title="var">IH</span></span>
-    of type <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">l</span>:<span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">A</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>, which is returned as the overall value of
-    <span class="inlinecode"><span class="id" title="var">list_ind2</span></span>. As usual, this function must be obviously terminating
-    to Coq (which it is because the recursive call is on a sublist <span class="inlinecode"><span class="id" title="var">l'</span></span>
-    of the original argument <span class="inlinecode"><span class="id" title="var">l</span></span>) and the <span class="inlinecode"><span class="id" title="keyword">match</span></span> must be exhaustive over
-    all possible lists (which it evidently is).
+在此，<span class="inlinecode"><span class="id" title="keyword">fix</span></span> 关键字定义了一个类型为 <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">l</span>:<span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">A</span>,</span> <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span> 的局部递归函数
+    <span class="inlinecode"><span class="id" title="var">IH</span></span>，它作为 <span class="inlinecode"><span class="id" title="var">list_ind2</span></span> 的整体值被返回。与往常一样，该函数对 Coq 而言必须显然是
+    终止的（事实确实如此，因为递归调用作用于原实参 <span class="inlinecode"><span class="id" title="var">l</span></span> 的子列表 <span class="inlinecode"><span class="id" title="var">l'</span></span> 上），
+    并且 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 必须穷尽所有可能的列表（这也显然满足）。
 
 <div class="paragraph"> </div>
 
- With our induction principle in hand, we can finally prove
-    <span class="inlinecode"><span class="id" title="var">split_len</span></span> free and clear:
+ 手握这一归纳原理，我们终于可以顺理成章地证明 <span class="inlinecode"><span class="id" title="var">split_len</span></span>：
 
 </div>
 <div class="code">
@@ -231,7 +215,7 @@ Here, the <span class="inlinecode"><span class="id" title="keyword">fix</span></
 
 <div class="paragraph"> </div>
 
- Here's another fact about <span class="inlinecode"><span class="id" title="tactic">split</span></span> that we will find useful later on.
+ 下面是另一个关于 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 的事实，我们稍后会用到它。
 
 </div>
 <div class="code">
@@ -247,13 +231,12 @@ Here, the <span class="inlinecode"><span class="id" title="keyword">fix</span></
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab98"></a><h2 class="section">Defining Merge</h2>
+<a id="lab98"></a><h2 class="section">定义归并</h2>
 
 <div class="paragraph"> </div>
 
- Next, we need a <span class="inlinecode"><span class="id" title="var">merge</span></span> function, which takes two
-    sorted lists (of naturals) and returns their sorted result.
-    This would seem easy to write:
+ 接下来，我们需要一个 <span class="inlinecode"><span class="id" title="var">merge</span></span> 函数，它接受两个有序的（自然数）列表，
+    并返回它们的有序归并结果。这似乎很容易写出：
 
 <div class="paragraph"> </div>
 
@@ -269,7 +252,7 @@ Here, the <span class="inlinecode"><span class="id" title="keyword">fix</span></
 </span>
 <div class="paragraph"> </div>
 
-    But Coq will reject this definition with the message:
+    但 Coq 会拒绝这个定义并给出如下报错信息：
 
 <div class="paragraph"> </div>
 
@@ -279,26 +262,22 @@ Here, the <span class="inlinecode"><span class="id" title="keyword">fix</span></
 </span>
 <div class="paragraph"> </div>
 
-    Coq insists the every <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> definition be structurally recursive
-    on some specified argument, meaning that at each recursive call the
-    callee is passed a value that is a sub-term of the caller's argument value.
-    This check guarantees that every <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> is actually terminating.
+    Coq 要求每个 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> 定义在某个指定参数上都必须是
+    【结构上递归|Structurally Recursive】的，即每次递归调用传递给被调用者的值，
+    都必须是调用者实参值的子项。这项检查保证了每个 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> 确实都会终止。
 
 <div class="paragraph"> </div>
 
-    It is fairly obvious that this function is in fact terminating, because
-    at each call, either <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span> is passed the tail of its original value.
-    But unfortunately, <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> recursive calls must always decrease on
-    a <i>single fixed</i> argument -- and neither <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> nor <span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span> will do. (That's
-    why Coq couldn't guess the one to use.)  We might reasonably wish
-    that Coq was a little smarter, but it isn't.
+    显然该函数实际上是会终止的，因为在每次调用中，<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span> 两者之一都会被
+    传入其原值的表尾。但不幸的是，<span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> 的递归调用必须始终在【单一固定的】
+    参数上递减，而 <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> 和 <span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span> 都不满足这一点。（这就是 Coq 无法猜出该使用哪个
+    参数的原因。）我们完全有理由希望 Coq 能更聪明一些，但它并没有。
 
 <div class="paragraph"> </div>
 
-    There are a number of ways to get around the problem of convincing
-    Coq that a function is actually terminating when the "natural" <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span>
-    doesn't work. In this case, a little creativity (or a peek at the Coq
-    library) might lead us to the following definition:
+    当「自然」的 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> 写法行不通时，有多种方法可以说服 Coq 某个函数确实
+    会终止。在此情形下，稍微发挥一点创造力（或者偷看一下 Coq 标准库），
+    便能得出如下定义：
 
 </div>
 <div class="code">
@@ -315,23 +294,19 @@ Here, the <span class="inlinecode"><span class="id" title="keyword">fix</span></
 </div>
 
 <div class="doc">
-Coq accepts the outer definition because it is structurally
-    decreasing on <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> (we specify that with the <span class="inlinecode">{<span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span>}</span> annotation,
-    although Coq would have guessed this even if we didn't write it),
-    and it accepts the inner definition because it is structurally recursive
-    on its (sole) argument. (Note that <span class="inlinecode"><span class="id" title="keyword">let</span></span> <span class="inlinecode"><span class="id" title="keyword">fix</span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="keyword">end</span></span> is just a
-    mechanism for  defining a local recursive function.)
+Coq 接受外层定义是因为它在 <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> 上结构上递减（我们通过 <span class="inlinecode">{<span class="id" title="keyword">struct</span></span> <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span>}</span>
+    注解指明了这一点，尽管即使不写 Coq 也能猜出来）；接受内层定义则是因为它在
+    其（唯一的）参数上是结构上递归的。（注意 <span class="inlinecode"><span class="id" title="keyword">let</span></span> <span class="inlinecode"><span class="id" title="keyword">fix</span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="keyword">in</span></span> <span class="inlinecode">...</span> <span class="inlinecode"><span class="id" title="keyword">end</span></span> 只是一种
+    定义局部递归函数的机制。）
 
 <div class="paragraph"> </div>
 
-    This definition will turn out to work pretty well; the only irritation
-    is that simplification will show the definition of <span class="inlinecode"><span class="id" title="var">merge_aux</span></span>, as
-    illustrated by the following examples.
+    事实证明，这个定义用起来相当顺手；唯一恼人之处在于化简时会展示出 <span class="inlinecode"><span class="id" title="var">merge_aux</span></span>
+    的定义，如下例所示。
 
 <div class="paragraph"> </div>
 
-    First, let's remind ourselves that Coq desugars a <span class="inlinecode"><span class="id" title="keyword">match</span></span> over multiple
-    arguments into a nested sequence of matches:
+    首先，让我们回顾一下：Coq 会将对多个参数的 <span class="inlinecode"><span class="id" title="keyword">match</span></span> 脱糖为嵌套的匹配序列：
 
 </div>
 <div class="code">
@@ -340,7 +315,7 @@ Coq accepts the outer definition because it is structurally
 </div>
 
 <div class="doc">
-==&gt; (after a little renaming for clarity)
+==&gt;（为清晰起见稍作重命名后）
 
 <div class="paragraph"> </div>
 
@@ -362,7 +337,7 @@ Coq accepts the outer definition because it is structurally
 </span>
 <div class="paragraph"> </div>
 
- Let's prove the following simple lemmas about <span class="inlinecode"><span class="id" title="var">merge</span></span>:
+ 下面我们来证明关于 <span class="inlinecode"><span class="id" title="var">merge</span></span> 的几个简单引理：
 
 </div>
 <div class="code">
@@ -373,37 +348,30 @@ Coq accepts the outer definition because it is structurally
 &nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Merge.html#x<sub>1</sub>:57"><span class="id" title="variable">x<sub>1</sub></span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="Merge.html#merge"><span class="id" title="definition">merge</span></a> <a class="idref" href="Merge.html#r<sub>1</sub>:59"><span class="id" title="variable">r<sub>1</sub></span></a> (<a class="idref" href="Merge.html#x<sub>2</sub>:58"><span class="id" title="variable">x<sub>2</sub></span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="Merge.html#r<sub>2</sub>:60"><span class="id" title="variable">r<sub>2</sub></span></a>).<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span>.<br/>
-&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;This&nbsp;blows&nbsp;up&nbsp;in&nbsp;an&nbsp;unpleasant&nbsp;way,&nbsp;but&nbsp;we&nbsp;can<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;still&nbsp;make&nbsp;some&nbsp;sense&nbsp;of&nbsp;it.&nbsp;&nbsp;Look&nbsp;at&nbsp;the<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="inlinecode">(<span class="id" title="keyword">fix</span></span> <span class="inlinecode"><span class="id" title="var">merge_aux</span></span> <span class="inlinecode">...)</span>&nbsp;term.&nbsp;It&nbsp;represents&nbsp;the<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;local&nbsp;function&nbsp;<span class="inlinecode"><span class="id" title="var">merge_aux</span></span>&nbsp;after&nbsp;the&nbsp;value&nbsp;of&nbsp;the<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;free&nbsp;variable&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span>&nbsp;has&nbsp;been&nbsp;substituted&nbsp;by&nbsp;<span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span>::<span class="id" title="var">r<sub>1</sub></span></span>,<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;match&nbsp;over&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span>&nbsp;has&nbsp;been&nbsp;simplified&nbsp;to&nbsp;its<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;second&nbsp;arm&nbsp;(the&nbsp;non-empty&nbsp;case)&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span>&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">r<sub>1</sub></span></span>&nbsp;have<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;been&nbsp;substituted&nbsp;for&nbsp;the&nbsp;pattern&nbsp;variables&nbsp;<span class="inlinecode"><span class="id" title="var">a<sub>1</sub></span></span>&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub>'</span></span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;entire&nbsp;<span class="inlinecode"><span class="id" title="keyword">fix</span></span>&nbsp;is&nbsp;applied&nbsp;to&nbsp;<span class="inlinecode"><span class="id" title="var">r<sub>2</sub></span></span>,&nbsp;but&nbsp;Coq&nbsp;won't&nbsp;attempt<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;any&nbsp;further&nbsp;simplification&nbsp;until&nbsp;the&nbsp;structure&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">r<sub>2</sub></span></span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;is&nbsp;known.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;这一步以不太令人愉快的方式展开了，但我们仍能看懂它。<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;观察&nbsp;<span class="inlinecode">(<span class="id" title="keyword">fix</span></span> <span class="inlinecode"><span class="id" title="var">merge_aux</span></span> <span class="inlinecode">...)</span>&nbsp;这一项：它表示局部函数&nbsp;<span class="inlinecode"><span class="id" title="var">merge_aux</span></span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在自由变量&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span>&nbsp;被替换为&nbsp;<span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span>::<span class="id" title="var">r<sub>1</sub></span></span>&nbsp;后的结果，对&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span>&nbsp;的匹配已化简为<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;第二个分支（非空情况），且&nbsp;<span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span>&nbsp;和&nbsp;<span class="inlinecode"><span class="id" title="var">r<sub>1</sub></span></span>&nbsp;已分别替换模式变量&nbsp;<span class="inlinecode"><span class="id" title="var">a<sub>1</sub></span></span>&nbsp;和&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub>'</span></span>。<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;整个&nbsp;<span class="inlinecode"><span class="id" title="keyword">fix</span></span>&nbsp;被应用于&nbsp;<span class="inlinecode"><span class="id" title="var">r<sub>2</sub></span></span>，但在得知&nbsp;<span class="inlinecode"><span class="id" title="var">r<sub>2</sub></span></span>&nbsp;的结构之前，<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Coq&nbsp;不会尝试做进一步化简。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">bdestruct</span> (<span class="id" title="var">x<sub>1</sub></span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Arith.PeanoNat.html#0f31f5c1c6b6a21a3a187247222bc9e<sub>4</sub>"><span class="id" title="notation">&lt;=?</span></a> <span class="id" title="var">x<sub>2</sub></span>).<br/>
 &nbsp;&nbsp;- <span class="id" title="tactic">auto</span>.<br/>
-&nbsp;&nbsp;- <span class="comment">(*&nbsp;Since&nbsp;<span class="inlinecode"><span class="id" title="var">H</span></span>&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">H<sub>0</sub></span></span>&nbsp;are&nbsp;contradictory,&nbsp;this&nbsp;case&nbsp;follows&nbsp;by&nbsp;<span class="inlinecode"><span class="id" title="var">lia</span></span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;But&nbsp;(ignoring&nbsp;that&nbsp;for&nbsp;the&nbsp;moment),&nbsp;note&nbsp;that&nbsp;we&nbsp;can&nbsp;get&nbsp;further<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;simplification&nbsp;to&nbsp;occur&nbsp;if&nbsp;we&nbsp;give&nbsp;some&nbsp;structure&nbsp;to&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>:&nbsp;*)</span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;does&nbsp;nothing&nbsp;*)</span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">r<sub>2</sub></span>; <span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;makes&nbsp;some&nbsp;progress&nbsp;*)</span><br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;由于&nbsp;<span class="inlinecode"><span class="id" title="var">H</span></span>&nbsp;和&nbsp;<span class="inlinecode"><span class="id" title="var">H<sub>0</sub></span></span>&nbsp;矛盾，此情况可直接由&nbsp;<span class="inlinecode"><span class="id" title="var">lia</span></span>&nbsp;得证。<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;不过（暂且忽略这一点），请注意若我们为&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>&nbsp;提供一些结构，<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;就能促使进一步化简发生：&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;无效果&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">r<sub>2</sub></span>; <span class="id" title="tactic">simpl</span>. <span class="comment">(*&nbsp;取得了一些进展&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="var">lia</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="var">lia</span>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Lemma</span> <a id="merge_nil_l" class="idref" href="#merge_nil_l"><span class="id" title="lemma">merge_nil_l</span></a> : <span class="id" title="keyword">∀</span> <a id="l:61" class="idref" href="#l:61"><span class="id" title="binder">l</span></a>, <a class="idref" href="Merge.html#merge"><span class="id" title="definition">merge</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#ae9a5e1034e143b218b09d8e454472bd"><span class="id" title="notation">[]</span></a> <a class="idref" href="Merge.html#l:61"><span class="id" title="variable">l</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="Merge.html#l:61"><span class="id" title="variable">l</span></a>.<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="tactic">intros</span>. <span class="id" title="tactic">simpl</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Once&nbsp;again,&nbsp;we&nbsp;see&nbsp;a&nbsp;version&nbsp;of&nbsp;<span class="inlinecode"><span class="id" title="var">merge_aux</span></span>&nbsp;specialized&nbsp;to<br/>
-&nbsp;&nbsp;the&nbsp;value&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">nil</span></span>.&nbsp;Now&nbsp;we&nbsp;see&nbsp;only&nbsp;the&nbsp;first&nbsp;arm&nbsp;(the<br/>
-&nbsp;&nbsp;empty&nbsp;case)&nbsp;of&nbsp;the&nbsp;<span class="inlinecode"><span class="id" title="keyword">match</span></span>&nbsp;expression,&nbsp;which&nbsp;simply&nbsp;returns&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>;<br/>
-&nbsp;&nbsp;in&nbsp;other&nbsp;words,&nbsp;here&nbsp;the&nbsp;<span class="inlinecode"><span class="id" title="keyword">fix</span></span>&nbsp;is&nbsp;just&nbsp;the&nbsp;identity&nbsp;function.<br/>
-&nbsp;&nbsp;And&nbsp;once&nbsp;again,&nbsp;the&nbsp;<span class="inlinecode"><span class="id" title="keyword">fix</span></span>&nbsp;is&nbsp;applied&nbsp;to&nbsp;<span class="inlinecode"><span class="id" title="var">l</span></span>.&nbsp;&nbsp;Irritatingly,<br/>
-&nbsp;&nbsp;Coq&nbsp;_still_&nbsp;refuses&nbsp;to&nbsp;perform&nbsp;the&nbsp;application&nbsp;unless&nbsp;<span class="inlinecode"><span class="id" title="var">l</span></span><br/>
-&nbsp;&nbsp;is&nbsp;destructured&nbsp;first&nbsp;(even&nbsp;though&nbsp;the&nbsp;answer&nbsp;is&nbsp;always&nbsp;<span class="inlinecode"><span class="id" title="var">l</span></span>).&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;我们再次看到了特化到&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">nil</span></span>&nbsp;时的&nbsp;<span class="inlinecode"><span class="id" title="var">merge_aux</span></span>。<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;现在只剩下&nbsp;<span class="inlinecode"><span class="id" title="keyword">match</span></span>&nbsp;表达式的第一个分支（空列表情况），它直接返回&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>；<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;换言之，这里的&nbsp;<span class="inlinecode"><span class="id" title="keyword">fix</span></span>&nbsp;就是恒等函数。同样地，该&nbsp;<span class="inlinecode"><span class="id" title="keyword">fix</span></span>&nbsp;被应用于&nbsp;<span class="inlinecode"><span class="id" title="var">l</span></span>。<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;令人恼火的是，除非先对&nbsp;<span class="inlinecode"><span class="id" title="var">l</span></span>&nbsp;进行解构，否则&nbsp;Coq&nbsp;【仍然】拒绝执行此次应用<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;（即便结果总是&nbsp;<span class="inlinecode"><span class="id" title="var">l</span></span>）。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">destruct</span> <span class="id" title="var">l</span>.<br/>
 &nbsp;&nbsp;- <span class="id" title="tactic">auto</span>.<br/>
 &nbsp;&nbsp;- <span class="id" title="tactic">auto</span>.<br/>
@@ -411,30 +379,28 @@ Coq accepts the outer definition because it is structurally
 </div>
 
 <div class="doc">
-Morals:
+启示：
 
 <div class="paragraph"> </div>
 
-    (1) Even though the proof state involving local recursive
-        functions can can be hard to read, persevere!
+    (1) 尽管涉及局部递归函数的证明状态可能难以阅读，但请坚持下去！
 
 <div class="paragraph"> </div>
 
-    (2) If Coq won't simplify an "obvious" application, try destructing
-        the argument.
+    (2) 若 Coq 不愿化简某个「显而易见」的函数应用，请尝试对实参进行解构。
 
 <div class="paragraph"> </div>
 
-    We will defer stating and proving other properties of <span class="inlinecode"><span class="id" title="var">merge</span></span> until later.
+    我们将把 <span class="inlinecode"><span class="id" title="var">merge</span></span> 的其他性质留待稍后再陈述和证明。
 
 <div class="paragraph"> </div>
 
-<a id="lab99"></a><h2 class="section">Defining Mergesort</h2>
+<a id="lab99"></a><h2 class="section">定义归并排序</h2>
 
 <div class="paragraph"> </div>
 
- Finally, we need to define the main mergesort function itself.
-    Once again, we might hope to write something simple like this:
+ 最后，我们需要定义归并排序主函数本身。同样地，我们或许希望能写出如下这样
+    简洁的代码：
 
 <div class="paragraph"> </div>
 
@@ -446,9 +412,8 @@ Morals:
 </span>
 <div class="paragraph"> </div>
 
-    Since this function has only one argument, Coq guesses that it is
-    intended to be structurally decreasing, but still
-    rejects the definition, this time with the complaint:
+    由于该函数只有一个参数，Coq 会猜测它意欲在该参数上结构递减，但仍然拒绝了
+    这个定义，这次报错如下：
 
 <div class="paragraph"> </div>
 
@@ -459,17 +424,14 @@ Morals:
 </span>
 <div class="paragraph"> </div>
 
-    Again, the problem is that Coq has no way to know that <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> and <span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>
-    are "smaller" than <span class="inlinecode"><span class="id" title="var">l</span></span>.  And this time, it is hard to complain that
-    Coq is being stupid, since the fact that <span class="inlinecode"><span class="id" title="tactic">split</span></span> returns smaller
-    lists than it is passed is nontrivial.
+    问题再次出在 Coq 无从得知 <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span> 和 <span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span> 比 <span class="inlinecode"><span class="id" title="var">l</span></span>「更小」。而这一次我们很难抱怨
+    Coq 太笨，因为 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 返回的列表比传入列表更小这一事实并不平凡。
 
 <div class="paragraph"> </div>
 
-    In fact, it isn't true! Consider the behavior of <span class="inlinecode"><span class="id" title="tactic">split</span></span> on
-    empty or singleton lists...  This is case where Coq's totality
-    requirements can actually help us correct the definition of
-    our code.  What we really want to write is something more like:
+    实际上，这甚至是不成立的！考虑一下 <span class="inlinecode"><span class="id" title="tactic">split</span></span> 在空列表或单元素列表上的行为……
+    在这个例子里，Coq 对全函数的要求反而帮助我们纠正了代码定义。我们真正想写的
+    其实更接近于：
 
 <div class="paragraph"> </div>
 
@@ -483,11 +445,9 @@ Morals:
 </span>
 <div class="paragraph"> </div>
 
-    Now this function really is terminating!  But Coq still won't let us
-    write it with a <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span>.  Instead, we need to use a mechanism
-    (there are several available) for defining functions that accommodates
-    an explicit way to show that the function only calls itself on smaller
-    arguments.   We will use the <span class="inlinecode"><span class="id" title="keyword">Function</span></span> command:
+    现在这个函数确实会终止了！但 Coq 依然不允许我们用 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> 来编写它。
+    相反，我们需要借助另一种（共有多种可选）定义函数的机制，它允许我们显式证明
+    函数只在更小的实参上调用自身。我们将使用 <span class="inlinecode"><span class="id" title="keyword">Function</span></span> 命令：
 
 </div>
 <div class="code">
@@ -502,24 +462,21 @@ Morals:
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="keyword">Function</span></span> is similar to <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span>, but it lets us specify
-    an explicit <i>measure</i> on the function arguments.
-    The annotation <span class="inlinecode">{<span class="id" title="keyword">measure</span></span> <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span>}</span> says that the function
-    <span class="inlinecode"><span class="id" title="var">length</span></span> applied to argument <span class="inlinecode"><span class="id" title="var">l</span></span> serves as a decreasing measure.
-    After processing this definition, Coq enters proof mode and demands
-    proofs that each recursive call is indeed on a shorter list.
-    Happily, we proved that fact already.
+<span class="inlinecode"><span class="id" title="keyword">Function</span></span> 与 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> 类似，但它允许我们为函数参数显式指定一个
+    【度量|Measure】。注解 <span class="inlinecode">{<span class="id" title="keyword">measure</span></span> <span class="inlinecode"><span class="id" title="var">length</span></span> <span class="inlinecode"><span class="id" title="var">l</span>}</span> 表明，将函数 <span class="inlinecode"><span class="id" title="var">length</span></span> 应用于实参
+    <span class="inlinecode"><span class="id" title="var">l</span></span> 所得的结果用作递减度量。处理完这一定义后，Coq 会进入证明模式，要求我们证明
+    每次递归调用确实都作用于更短的列表上。所幸我们此前已经证明了这一事实。
 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Proof</span>.<br/>
-&nbsp;&nbsp;- <span class="comment">(*&nbsp;recursive&nbsp;call&nbsp;on&nbsp;l<sub>1</sub>&nbsp;*)</span><br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;对&nbsp;l<sub>1</sub>&nbsp;的递归调用&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">simpl</span> <span class="id" title="keyword">in</span> ×. <span class="id" title="tactic">destruct</span> (<a class="idref" href="Merge.html#split"><span class="id" title="definition">split</span></a> <span class="id" title="var">l<sub>1</sub></span>) <span class="id" title="keyword">as</span> [<span class="id" title="var">l<sub>1</sub>'</span> <span class="id" title="var">l<sub>2</sub>'</span>] <span class="id" title="var">eqn</span>:<span class="id" title="var">E</span>. <span class="id" title="var">inv</span> <span class="id" title="var">teq1</span>. <span class="id" title="tactic">simpl</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="Merge.html#split_len"><span class="id" title="lemma">split_len</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">E</span>).<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">lia</span>.<br/>
-&nbsp;&nbsp;- <span class="comment">(*&nbsp;recursive&nbsp;call&nbsp;on&nbsp;l<sub>2</sub>&nbsp;*)</span><br/>
+&nbsp;&nbsp;- <span class="comment">(*&nbsp;对&nbsp;l<sub>2</sub>&nbsp;的递归调用&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">simpl</span> <span class="id" title="keyword">in</span> ×. <span class="id" title="tactic">destruct</span> (<a class="idref" href="Merge.html#split"><span class="id" title="definition">split</span></a> <span class="id" title="var">l<sub>1</sub></span>) <span class="id" title="keyword">as</span> [<span class="id" title="var">l<sub>1</sub>'</span> <span class="id" title="var">l<sub>2</sub>'</span>] <span class="id" title="var">eqn</span>:<span class="id" title="var">E</span>. <span class="id" title="var">inv</span> <span class="id" title="var">teq1</span>. <span class="id" title="tactic">simpl</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="Merge.html#split_len"><span class="id" title="lemma">split_len</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">E</span>).<br/>
@@ -528,17 +485,14 @@ Morals:
 </div>
 
 <div class="doc">
-Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof</span></span> must end with the keyword <span class="inlinecode"><span class="id" title="keyword">Defined</span></span> rather
-    than <span class="inlinecode"><span class="id" title="keyword">Qed</span></span>; if we don't do this, we won't be able to actually
-    compute with <span class="inlinecode"><span class="id" title="var">mergesort</span></span>.
+注意，此处的 <span class="inlinecode"><span class="id" title="keyword">Proof</span></span> 必须以关键字 <span class="inlinecode"><span class="id" title="keyword">Defined</span></span> 而非 <span class="inlinecode"><span class="id" title="keyword">Qed</span></span> 结尾；若不这样做，
+    我们就无法用 <span class="inlinecode"><span class="id" title="var">mergesort</span></span> 进行实际计算。
 
 <div class="paragraph"> </div>
 
-    Defining <span class="inlinecode"><span class="id" title="var">mergesort</span></span> with <span class="inlinecode"><span class="id" title="keyword">Function</span></span> rather than <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> causes
-    the automatic generation of some useful auxiliary definitions that we
-    will need when working with it.
-    First, we get a lemma <span class="inlinecode"><span class="id" title="var">mergesort_equation</span></span>, which performs a one-level
-    unfolding of the function. 
+    使用 <span class="inlinecode"><span class="id" title="keyword">Function</span></span> 而非 <span class="inlinecode"><span class="id" title="keyword">Fixpoint</span></span> 定义 <span class="inlinecode"><span class="id" title="var">mergesort</span></span>，会自动生成一些后续使用
+    它时会用到的辅助定义。首先，我们得到一个引理 <span class="inlinecode"><span class="id" title="var">mergesort_equation</span></span>，它能对该
+    函数执行单层展开。 
 </div>
 <div class="code">
 
@@ -563,15 +517,13 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 </span>
 <div class="paragraph"> </div>
 
-    We should always use <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">mergesort_equation</span></span>
-    to simplify a call to <span class="inlinecode"><span class="id" title="var">mergesort</span></span> rather than trying to <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> or <span class="inlinecode"><span class="id" title="tactic">simpl</span></span>
-    it, which will lead to ugly or mysterious results.
+    我们应当始终使用 <span class="inlinecode"><span class="id" title="tactic">apply</span></span> <span class="inlinecode"><span class="id" title="var">mergesort_equation</span></span> 来化简对 <span class="inlinecode"><span class="id" title="var">mergesort</span></span> 的调用，
+    而非尝试对其使用 <span class="inlinecode"><span class="id" title="tactic">unfold</span></span> 或 <span class="inlinecode"><span class="id" title="tactic">simpl</span></span>，后者会导致丑陋或令人费解的结果。
 
 <div class="paragraph"> </div>
 
-    Second, we get an induction principle <span class="inlinecode"><span class="id" title="var">mergesort_ind</span></span>; performing
-    induction using this principle can be much easier than trying to
-    use list induction over the argument <span class="inlinecode"><span class="id" title="var">l</span></span>.
+    其次，我们还会得到一个归纳原理 <span class="inlinecode"><span class="id" title="var">mergesort_ind</span></span>；使用该原理进行归纳，
+    往往比直接对实参 <span class="inlinecode"><span class="id" title="var">l</span></span> 使用列表归纳容易得多。
 
 </div>
 <div class="code">
@@ -600,12 +552,12 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 </span>
 <div class="paragraph"> </div>
 
-<a id="lab100"></a><h2 class="section">Correctness: Sortedness</h2>
+<a id="lab100"></a><h2 class="section">正确性：有序性</h2>
 
 <div class="paragraph"> </div>
 
- As with insertion sort, our goal is to prove that mergesort produces
-    a sorted list that is a permutation of the original list, i.e. to prove
+ 与插入排序一样，我们的目标是证明归并排序生成的有序列表是原列表的
+    【排列|Permutation】，即证明：
 
 <div class="paragraph"> </div>
 
@@ -614,9 +566,8 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 </span>
 <div class="paragraph"> </div>
 
-    We will start by showing that <span class="inlinecode"><span class="id" title="var">mergesort</span></span> produces a sorted list.  The key
-    lemma is to show that <span class="inlinecode"><span class="id" title="var">merge</span></span> of two sorted lists produces a sorted list.
-    It is perhaps easiest to break out a sub-lemma first:
+    我们将先证明 <span class="inlinecode"><span class="id" title="var">mergesort</span></span> 会生成有序列表。其中的关键引理在于证明两个有序列表
+    经 <span class="inlinecode"><span class="id" title="var">merge</span></span> 归并后仍是有序列表。先拆出一个子引理或许最为简便：
 
 <div class="paragraph"> </div>
 
@@ -644,9 +595,8 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="l<sub>2</sub>:100" class="idref" href="#l<sub>2</sub>:100"><span class="id" title="binder">l<sub>2</sub></span></a>, <a class="idref" href="Sort.html#sorted"><span class="id" title="inductive">sorted</span></a> <a class="idref" href="Merge.html#l<sub>2</sub>:100"><span class="id" title="variable">l<sub>2</sub></span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Sort.html#sorted"><span class="id" title="inductive">sorted</span></a> (<a class="idref" href="Merge.html#merge"><span class="id" title="definition">merge</span></a> <a class="idref" href="Merge.html#l<sub>1</sub>:99"><span class="id" title="variable">l<sub>1</sub></span></a> <a class="idref" href="Merge.html#l<sub>2</sub>:100"><span class="id" title="variable">l<sub>2</sub></span></a>).<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Hint:&nbsp;This&nbsp;is&nbsp;one&nbsp;unusual&nbsp;case&nbsp;where&nbsp;it&nbsp;is&nbsp;_much_&nbsp;easier&nbsp;to&nbsp;do&nbsp;induction&nbsp;on<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span>&nbsp;rather&nbsp;than&nbsp;on&nbsp;<span class="inlinecode"><span class="id" title="var">sorted</span></span> <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span>.&nbsp;You&nbsp;will&nbsp;also&nbsp;need&nbsp;to&nbsp;do<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;nested&nbsp;inductions&nbsp;on&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;提示：这是一个不寻常的情况，对&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span>&nbsp;做归纳比对&nbsp;<span class="inlinecode"><span class="id" title="var">sorted</span></span> <span class="inlinecode"><span class="id" title="var">l<sub>1</sub></span></span>&nbsp;做归纳<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;要【容易得多】。你还需要对&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>&nbsp;做嵌套归纳。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
@@ -660,7 +610,7 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 <div class="code">
 <span class="id" title="keyword">Lemma</span> <a id="mergesort_sorts" class="idref" href="#mergesort_sorts"><span class="id" title="lemma">mergesort_sorts</span></a>: <span class="id" title="keyword">∀</span> <a id="l:101" class="idref" href="#l:101"><span class="id" title="binder">l</span></a>, <a class="idref" href="Sort.html#sorted"><span class="id" title="inductive">sorted</span></a> (<a class="idref" href="Merge.html#mergesort"><span class="id" title="lemma">mergesort</span></a> <a class="idref" href="Merge.html#l:101"><span class="id" title="variable">l</span></a>).<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
-&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Merge.html#mergesort_ind"><span class="id" title="definition">mergesort_ind</span></a>; <span class="id" title="tactic">intros</span>. <span class="comment">(*&nbsp;Note&nbsp;that&nbsp;we&nbsp;use&nbsp;the&nbsp;special&nbsp;induction&nbsp;principle.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="Merge.html#mergesort_ind"><span class="id" title="definition">mergesort_ind</span></a>; <span class="id" title="tactic">intros</span>. <span class="comment">(*&nbsp;注意我们使用了专门的归纳原理。&nbsp;*)</span><br/>
 <span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
@@ -668,22 +618,21 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab104"></a><h2 class="section">Correctness: Permutation</h2>
+<a id="lab104"></a><h2 class="section">正确性：排列</h2>
 
 <div class="paragraph"> </div>
 
- Finally, we must show that <span class="inlinecode"><span class="id" title="var">mergesort</span></span> returns a permutation of its input.
+ 最后，我们必须证明 <span class="inlinecode"><span class="id" title="var">mergesort</span></span> 返回其输入的一个排列。
 
 <div class="paragraph"> </div>
 
-    As usual, the key lemma is for <span class="inlinecode"><span class="id" title="var">merge</span></span>.
+    与往常一样，关键引理在于 <span class="inlinecode"><span class="id" title="var">merge</span></span>。
 
 <div class="paragraph"> </div>
 
-    Incidentally, you are welcome to import the alternative characterizations
-    of permutations as multisets given in <a href="Multiset.html"><span class="inlineref">Multiset</span></a> or <a href="BagPerm.html"><span class="inlineref">BagPerm</span></a>
-    and use that instead of <span class="inlinecode"><span class="id" title="var">Permutation</span></span> if you think it will be easier.
-    (I'm not sure!)
+    顺带一提，若你觉得更方便，完全可以导入 <a href="Multiset.html"><span class="inlineref">Multiset</span></a> 或 <a href="BagPerm.html"><span class="inlineref">BagPerm</span></a>
+    中以【多重集|Multiset】形式给出的排列替代刻画，并用它代替 <span class="inlinecode"><span class="id" title="var">Permutation</span></span>。
+    （我也不确定那样是否更容易！）
 
 <div class="paragraph"> </div>
 
@@ -694,7 +643,7 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 <span class="id" title="keyword">Lemma</span> <a id="merge_perm" class="idref" href="#merge_perm"><span class="id" title="lemma">merge_perm</span></a>: <span class="id" title="keyword">∀</span> (<a id="l<sub>1</sub>:102" class="idref" href="#l<sub>1</sub>:102"><span class="id" title="binder">l<sub>1</sub></span></a> <a id="l<sub>2</sub>:103" class="idref" href="#l<sub>2</sub>:103"><span class="id" title="binder">l<sub>2</sub></span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>),<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Sorting.Permutation.html#Permutation"><span class="id" title="inductive">Permutation</span></a> (<a class="idref" href="Merge.html#l<sub>1</sub>:102"><span class="id" title="variable">l<sub>1</sub></span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="Merge.html#l<sub>2</sub>:103"><span class="id" title="variable">l<sub>2</sub></span></a>) (<a class="idref" href="Merge.html#merge"><span class="id" title="definition">merge</span></a> <a class="idref" href="Merge.html#l<sub>1</sub>:102"><span class="id" title="variable">l<sub>1</sub></span></a> <a class="idref" href="Merge.html#l<sub>2</sub>:103"><span class="id" title="variable">l<sub>2</sub></span></a>).<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;Hint:&nbsp;A&nbsp;nested&nbsp;induction&nbsp;on&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>&nbsp;is&nbsp;required.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;提示：需要对&nbsp;<span class="inlinecode"><span class="id" title="var">l<sub>2</sub></span></span>&nbsp;做嵌套归纳。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
 </div>
@@ -715,7 +664,7 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- Putting it all together: 
+ 汇总如下： 
 </div>
 <div class="code">
 
@@ -730,7 +679,7 @@ Notice that the <span class="inlinecode"><span class="id" title="keyword">Proof<
 
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-06&nbsp;15:10&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-11&nbsp;18:07&nbsp;*)</span><br/>
 </div>
 </div>
 

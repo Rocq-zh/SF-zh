@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>ADT: Abstract Data Types</title>
+<title>ADT: 抽象数据类型</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,75 +31,67 @@
 
 <div id="main">
 
-<h1 class="libtitle">ADT<span class="subtitle">Abstract Data Types</span></h1>
+<h1 class="libtitle">ADT<span class="subtitle">抽象数据类型</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- An <i>abstract data type</i> (ADT) can be defined as a set of values
-    together with some operations.  From the perspective of formal
-    verification, the specifications of those operations should also
-    be a part of an ADT.
+ 【抽象数据类型|Abstract Data Type】（ADT）可定义为一组值以及
+    作用于其上的若干操作。从形式化验证的角度来看，这些操作的规约也应是
+    ADT 的一部分。
 
 <div class="paragraph"> </div>
 
-    When we implemented BSTs in <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a>, we saw that
-    maintaining a representation invariant was important to rule out
-    trees that could never be constructed through operations of the
-    data structure.  That invariant became a precondition for many
-    operations, though there was no need for <i>clients</i> of the data
-    structure to know any details of the invariant.
+    在 <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> 中实现二叉搜索树（BST）时，我们看到维护
+    【表示不变式|Representation Invariant】十分重要，它能排除那些绝不可能
+    通过数据结构操作构造出来的树。该不变式成为了许多操作的前置条件，尽管
+    数据结构的【客户|Client】并不需要了解该不变式的任何细节。
 
 <div class="paragraph"> </div>
 
-    In this chapter we'll study a little of Coq's <i>module system</i>,
-    which enables hiding some details of the implementation of an ADT,
-    while also exposing the formal specification of the ADT.
+    本章将初步学习 Coq 的【模块系统|Module System】，它既能隐藏 ADT 实现的
+    部分细节，又能暴露出 ADT 的形式化规约。
 
 <div class="paragraph"> </div>
 
-    Some prior knowledge of an ML-style module system, especially
-    OCaml's, will be helpful.  Here are some sources that cover it:
+    若事先了解 ML 风格的模块系统（尤其是 OCaml 的模块系统），将会很有帮助。
+    以下是一些介绍相关内容的资料：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> <i>Introduction to Objective Caml</i>, chapters 12 and 13.  Jason
-      Hickey, 2008.  Available from
-      <a href="https://ocaml.org/learn/books.html"><span class="inlineref" <a href='https://ocaml.org/learn/books.html</span></a>.'>https://ocaml.org/learn/books.html</span></a>.</a>
+<li> 【《Objective Caml 导论》】（Introduction to Objective Caml），
+      第 12、13 章。Jason Hickey，2008。可获取于
+      <a href="https://ocaml.org/learn/books.html"><span class="inlineref" <a href='https://ocaml.org/learn/books.html</span></a>。'>https://ocaml.org/learn/books.html</span></a>。</a>
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> The OCaml System Manual, chapter 2.  Xavier Leroy et al.,
-      2020. Available from
-      <a href="http://caml.inria.fr/pub/docs/manual-ocaml/"><span class="inlineref" <a href='http://caml.inria.fr/pub/docs/manual-ocaml/</span></a>.'>http://caml.inria.fr/pub/docs/manual-ocaml/</span></a>.</a> 
+<li> 《OCaml 系统手册》（The OCaml System Manual），第 2 章。
+      Xavier Leroy 等，2020。可获取于
+      <a href="http://caml.inria.fr/pub/docs/manual-ocaml/"><span class="inlineref" <a href='http://caml.inria.fr/pub/docs/manual-ocaml/</span></a>。'>http://caml.inria.fr/pub/docs/manual-ocaml/</span></a>。</a>
 
 </li>
 </ul>
 </div>
 
 <div class="doc">
-<a id="lab163"></a><h1 class="section">The Table ADT</h1>
+<a id="lab163"></a><h1 class="section">表（Table）ADT</h1>
 
 <div class="paragraph"> </div>
 
- An <i>association table</i> is an ADT that binds keys to values.  There
-    are many other names for this concept, including <i>map</i>.  We've
-    already used that name before, though, for a specific data
-    structure using higher-order functions.  So for clarity in this
-    chapter we use <i>table</i>.
+ 【关联表|Association Table】是一种将键绑定到值的 ADT。这一概念
+    还有许多其他名称，包括【映射|Map】。不过我们此前已将「映射」用于一种
+    基于高阶函数的特定数据结构，因此为清晰起见，本章使用【表|Table】。
 
 <div class="paragraph"> </div>
 
-    Below is a Coq <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="keyword">Type</span></span> that declares an <i>interface</i> for the
-    table ADT. A <i>parameter</i> is like a definition, except it declares
-    only the type of an identifier, not the value to which it is
-    bound.  An <i>axiom</i> is similarly like a theorem, except no proof is
-    provided. 
+    下面是一个 Coq 的 <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="keyword">Type</span></span>，它为表 ADT 声明了一个【接口|Interface】。
+    【参数|Parameter】类似于定义，只不过它只声明标识符的类型，而不声明它所
+    绑定的值。类似地，【公理|Axiom】类似于定理，但不提供证明。 
 </div>
 <div class="code">
 
@@ -107,59 +99,57 @@
 </div>
 
 <div class="doc">
-A <span class="inlinecode"><span class="id" title="var">table</span></span> is a binding from keys to values. It is <i>total</i>,
-      meaning it binds all keys. 
+<span class="inlinecode"><span class="id" title="var">table</span></span> 是从键到值的绑定。它是【全的|Total】，意即它为所有键都提供了
+      绑定。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="Table.table" class="idref" href="#Table.table"><span class="id" title="axiom">table</span></a> : <span class="id" title="keyword">Type</span>.<br/>
 </div>
 
 <div class="doc">
-Keys are natural numbers. 
+键为自然数。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="Table.key" class="idref" href="#Table.key"><span class="id" title="definition">key</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>.<br/>
 </div>
 
 <div class="doc">
-Values are an arbitrary type <span class="inlinecode"><span class="id" title="var">V</span></span>. 
+值为任意类型 <span class="inlinecode"><span class="id" title="var">V</span></span>。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="Table.V" class="idref" href="#Table.V"><span class="id" title="axiom">V</span></a> : <span class="id" title="keyword">Type</span>.<br/>
 </div>
 
 <div class="doc">
-The default value to which keys are bound. 
+键所绑定的默认值。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="Table.default" class="idref" href="#Table.default"><span class="id" title="axiom">default</span></a> : <a class="idref" href="ADT.html#Table.V"><span class="id" title="axiom">V</span></a>.<br/>
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">empty</span></span> is the table that binds all keys to the default value. 
+<span class="inlinecode"><span class="id" title="var">empty</span></span> 是将所有键都绑定到默认值的表。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="Table.empty" class="idref" href="#Table.empty"><span class="id" title="axiom">empty</span></a> : <a class="idref" href="ADT.html#Table.table"><span class="id" title="axiom">table</span></a>.<br/>
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">get</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> is the value <span class="inlinecode"><span class="id" title="var">v</span></span> to which <span class="inlinecode"><span class="id" title="var">k</span></span> is bound in <span class="inlinecode"><span class="id" title="var">t</span></span>. 
+<span class="inlinecode"><span class="id" title="var">get</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> 是键 <span class="inlinecode"><span class="id" title="var">k</span></span> 在表 <span class="inlinecode"><span class="id" title="var">t</span></span> 中所绑定的值 <span class="inlinecode"><span class="id" title="var">v</span></span>。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="Table.get" class="idref" href="#Table.get"><span class="id" title="axiom">get</span></a> : <a class="idref" href="ADT.html#Table.key"><span class="id" title="definition">key</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="ADT.html#Table.table"><span class="id" title="axiom">table</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="ADT.html#Table.V"><span class="id" title="axiom">V</span></a>.<br/>
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="tactic">set</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> is the table that binds <span class="inlinecode"><span class="id" title="var">k</span></span> to <span class="inlinecode"><span class="id" title="var">v</span></span> and otherwise has
-      the same bindings as <span class="inlinecode"><span class="id" title="var">t</span></span>. 
+<span class="inlinecode"><span class="id" title="tactic">set</span></span> <span class="inlinecode"><span class="id" title="var">k</span></span> <span class="inlinecode"><span class="id" title="var">v</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> 是将 <span class="inlinecode"><span class="id" title="var">k</span></span> 绑定到 <span class="inlinecode"><span class="id" title="var">v</span></span>、且其余绑定与 <span class="inlinecode"><span class="id" title="var">t</span></span> 相同的表。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="Table.set" class="idref" href="#Table.set"><span class="id" title="axiom">set</span></a> : <a class="idref" href="ADT.html#Table.key"><span class="id" title="definition">key</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="ADT.html#Table.V"><span class="id" title="axiom">V</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="ADT.html#Table.table"><span class="id" title="axiom">table</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="ADT.html#Table.table"><span class="id" title="axiom">table</span></a>.<br/>
 </div>
 
 <div class="doc">
-The following three axioms are an equational specification for
-      the table ADT. 
+以下三条公理构成了表 ADT 的【等式规约|Equational Specification】。 
 </div>
 <div class="code">
 
@@ -173,19 +163,17 @@ The following three axioms are an equational specification for
 </div>
 
 <div class="doc">
-<a id="lab164"></a><h1 class="section">Implementing <span class="inlinecode"><span class="id" title="var">Table</span></span> with Functions</h1>
+<a id="lab164"></a><h1 class="section">用函数实现 <span class="inlinecode"><span class="id" title="var">Table</span></span></h1>
 
 <div class="paragraph"> </div>
 
- We can <i>implement</i> <span class="inlinecode"><span class="id" title="var">Table</span></span> with a <span class="inlinecode"><span class="id" title="keyword">Module</span></span> that is
-    parameterized on the type of values -- or, rather, parameterized
-    on a module that contains such a type.  A parameterized module is
-    also called a <i>functor</i>.
+ 我们可以用一个对值类型参数化的 <span class="inlinecode"><span class="id" title="keyword">Module</span></span> 来【实现|Implement】
+    <span class="inlinecode"><span class="id" title="var">Table</span></span>，更确切地说，是对包含该类型的模块进行参数化。参数化模块也称为
+    【函子|Functor】。
 
 <div class="paragraph"> </div>
 
-    Module type <span class="inlinecode"><span class="id" title="var">ValType</span></span> says that there must be a type named <span class="inlinecode"><span class="id" title="var">V</span></span>,
-    with a default value provided: 
+    模块类型 <span class="inlinecode"><span class="id" title="var">ValType</span></span> 要求必须存在名为 <span class="inlinecode"><span class="id" title="var">V</span></span> 的类型，并提供一个默认值： 
 </div>
 <div class="code">
 
@@ -196,11 +184,10 @@ The following three axioms are an equational specification for
 </div>
 
 <div class="doc">
-Functor <span class="inlinecode"><span class="id" title="var">FunTable</span></span> takes as input a module of type
-    <span class="inlinecode"><span class="id" title="var">ValType</span></span>, which must therefore contain a type <span class="inlinecode"><span class="id" title="var">V</span></span>.  As output,
-    <span class="inlinecode"><span class="id" title="var">FunTable</span></span> produces a module of type <span class="inlinecode"><span class="id" title="var">Table</span></span>.  By writing <span class="inlinecode">&lt;:</span>
-    <span class="inlinecode"><span class="id" title="var">Table</span></span>, below, we ask Coq to check that the output module contains
-    all the components required by <span class="inlinecode"><span class="id" title="var">Table</span></span>. 
+函子 <span class="inlinecode"><span class="id" title="var">FunTable</span></span> 接受一个类型为 <span class="inlinecode"><span class="id" title="var">ValType</span></span> 的模块作为输入，因此
+    该模块必定包含类型 <span class="inlinecode"><span class="id" title="var">V</span></span>。作为输出，<span class="inlinecode"><span class="id" title="var">FunTable</span></span> 生成一个类型为 <span class="inlinecode"><span class="id" title="var">Table</span></span> 的
+    模块。我们在下方写出 <span class="inlinecode">&lt;:</span> <span class="inlinecode"><span class="id" title="var">Table</span></span>，以要求 Coq 检查输出模块包含 <span class="inlinecode"><span class="id" title="var">Table</span></span>
+    所需的全部组件。 
 </div>
 <div class="code">
 
@@ -211,7 +198,7 @@ Functor <span class="inlinecode"><span class="id" title="var">FunTable</span></s
 </div>
 
 <div class="doc">
-A <span class="inlinecode"><span class="id" title="var">table</span></span> is a function from keys to values. 
+<span class="inlinecode"><span class="id" title="var">table</span></span> 是从键到值的函数。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="FunTable.table" class="idref" href="#FunTable.table"><span class="id" title="definition">table</span></a> := <a class="idref" href="ADT.html#FunTable.key"><span class="id" title="definition">key</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="ADT.html#FunTable.V"><span class="id" title="definition">V</span></a>.<br/><hr class='doublespaceincode'/>
@@ -224,8 +211,7 @@ A <span class="inlinecode"><span class="id" title="var">table</span></span> is a
 </div>
 
 <div class="doc">
-The implementation must prove the theorems that the interface
-      specified as axioms. 
+实现必须证明接口中作为公理给出的定理。 
 </div>
 <div class="code">
 
@@ -242,8 +228,7 @@ The implementation must prove the theorems that the interface
 </div>
 
 <div class="doc">
-As an example, let's instantiate <span class="inlinecode"><span class="id" title="var">FunTable</span></span> with strings as
-    values. 
+作为示例，我们来用字符串作为值实例化 <span class="inlinecode"><span class="id" title="var">FunTable</span></span>。 
 </div>
 <div class="code">
 
@@ -269,9 +254,8 @@ As an example, let's instantiate <span class="inlinecode"><span class="id" title
 
 <div class="paragraph"> </div>
 
- Define a module that uses <span class="inlinecode"><span class="id" title="var">FunTable</span></span> to implement a table mapping
-    keys to values, where the values have type <span class="inlinecode"><span class="id" title="var">nat</span></span>, with a default of <span class="inlinecode">0</span>.
-    Write unit tests to check the operation of <span class="inlinecode"><span class="id" title="var">get</span></span> and <span class="inlinecode"><span class="id" title="tactic">set</span></span>. 
+ 定义一个使用 <span class="inlinecode"><span class="id" title="var">FunTable</span></span> 的模块，实现从键到值的表，其中值的类型为 <span class="inlinecode"><span class="id" title="var">nat</span></span>，
+    默认值为 <span class="inlinecode">0</span>。编写单元测试来检验 <span class="inlinecode"><span class="id" title="var">get</span></span> 和 <span class="inlinecode"><span class="id" title="tactic">set</span></span> 的行为。 
 </div>
 <div class="code">
 
@@ -283,7 +267,7 @@ As an example, let's instantiate <span class="inlinecode"><span class="id" title
 
 
 <div class="doc">
-<a id="lab166"></a><h1 class="section">Implementing <span class="inlinecode"><span class="id" title="var">Table</span></span> with Lists</h1>
+<a id="lab166"></a><h1 class="section">用列表实现 <span class="inlinecode"><span class="id" title="var">Table</span></span></h1>
 
 <div class="paragraph"> </div>
 
@@ -291,7 +275,7 @@ As an example, let's instantiate <span class="inlinecode"><span class="id" title
 
 <div class="paragraph"> </div>
 
- Use association lists to implement <span class="inlinecode"><span class="id" title="var">Table</span></span>. 
+ 用【关联列表|Association List】实现 <span class="inlinecode"><span class="id" title="var">Table</span></span>。 
 </div>
 <div class="code">
 
@@ -321,7 +305,7 @@ As an example, let's instantiate <span class="inlinecode"><span class="id" title
 </div>
 
 <div class="doc">
-Instantiate your table and prove the following facts. 
+实例化你的表，并证明以下事实。 
 </div>
 <div class="code">
 
@@ -344,12 +328,12 @@ Instantiate your table and prove the following facts.
 
 
 <div class="doc">
-<a id="lab168"></a><h1 class="section">Implementing <span class="inlinecode"><span class="id" title="var">Table</span></span> with BSTs</h1>
+<a id="lab168"></a><h1 class="section">用二叉搜索树实现 <span class="inlinecode"><span class="id" title="var">Table</span></span></h1>
 
 <div class="paragraph"> </div>
 
- Tables implemented with functions and association lists are, of course,
-    inefficient.  For a more efficient implementation, we can use BSTs. 
+ 用函数和关联列表实现的表显然效率不高。为了获得更高效的实现，我们可以使用
+    二叉搜索树（BST）。 
 </div>
 <div class="code">
 
@@ -367,9 +351,8 @@ Instantiate your table and prove the following facts.
 </div>
 
 <div class="doc">
-The three basic equations we proved about <span class="inlinecode"><span class="id" title="var">tree</span></span> in
-      <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> make short work of the theorems we need to
-      prove for <span class="inlinecode"><span class="id" title="var">Table</span></span>. 
+我们在 <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> 中为 <span class="inlinecode"><span class="id" title="var">tree</span></span> 证明的三条基本等式，让 <span class="inlinecode"><span class="id" title="var">Table</span></span>
+      所需证明的定理轻而易举。 
 </div>
 <div class="code">
 
@@ -392,15 +375,15 @@ The three basic equations we proved about <span class="inlinecode"><span class="
 </div>
 
 <div class="doc">
-<a id="lab169"></a><h1 class="section">Tables with an <span class="inlinecode"><span class="id" title="var">elements</span></span> Operation</h1>
+<a id="lab169"></a><h1 class="section">带 <span class="inlinecode"><span class="id" title="var">elements</span></span> 操作的表</h1>
 
 <div class="paragraph"> </div>
 
- Now let's consider a richer interface <span class="inlinecode"><span class="id" title="var">ETable</span></span> for Tables that support
-    <span class="inlinecode"><span class="id" title="var">bound</span></span> and <span class="inlinecode"><span class="id" title="var">elements</span></span> operation. 
+ 现在我们来考虑一个更丰富的接口 <span class="inlinecode"><span class="id" title="var">ETable</span></span>，它支持 <span class="inlinecode"><span class="id" title="var">bound</span></span> 和 <span class="inlinecode"><span class="id" title="var">elements</span></span>
+    操作。 
 <div class="paragraph"> </div>
 
-<a id="lab170"></a><h2 class="section">A First Attempt at <span class="inlinecode"><span class="id" title="var">ETable</span></span></h2>
+<a id="lab170"></a><h2 class="section"><span class="inlinecode"><span class="id" title="var">ETable</span></span> 的初次尝试</h2>
 
 </div>
 <div class="code">
@@ -409,10 +392,9 @@ The three basic equations we proved about <span class="inlinecode"><span class="
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="keyword">Include</span></span>, as the name suggests, includes all the declarations
-      from <span class="inlinecode"><span class="id" title="var">Table</span></span>.  Not only does that save keystrokes, it also means
-      if we ever update <span class="inlinecode"><span class="id" title="var">Table</span></span> to have new operations or new types,
-      they automatically get included here, too. 
+顾名思义，<span class="inlinecode"><span class="id" title="keyword">Include</span></span> 会包含来自 <span class="inlinecode"><span class="id" title="var">Table</span></span> 的所有声明。这不仅能减少敲击键盘
+      的次数，还意味着若我们日后为 <span class="inlinecode"><span class="id" title="var">Table</span></span> 添加新操作或新类型，它们也会自动
+      包含在这里。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Include</span> <a class="idref" href="ADT.html#Table"><span class="id" title="module">Table</span></a>.<br/><hr class='doublespaceincode'/>
@@ -429,9 +411,8 @@ The three basic equations we proved about <span class="inlinecode"><span class="
 </div>
 
 <div class="doc">
-We proved in <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> that the BST <span class="inlinecode"><span class="id" title="var">elements</span></span> operation is
-    correct and complete.  So we ought to be able to implement
-    <span class="inlinecode"><span class="id" title="var">ETable</span></span> with BSTs.  Let's try. 
+我们在 <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> 中证明了 BST 的 <span class="inlinecode"><span class="id" title="var">elements</span></span> 操作是正确且完备的。
+    因此我们应当能够用 BST 实现 <span class="inlinecode"><span class="id" title="var">ETable</span></span>。我们来试试看。 
 </div>
 <div class="code">
 
@@ -439,16 +420,14 @@ We proved in <a href="SearchTree.html"><span class="inlineref">SearchTree</span>
 </div>
 
 <div class="doc">
-Include all the definitions from <span class="inlinecode"><span class="id" title="var">TreeTable</span></span>, instantiated on
-      <span class="inlinecode"><span class="id" title="var">VT</span></span>. 
+包含在 <span class="inlinecode"><span class="id" title="var">VT</span></span> 上实例化的 <span class="inlinecode"><span class="id" title="var">TreeTable</span></span> 中的所有定义。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Include</span> <a class="idref" href="ADT.html#TreeTable"><span class="id" title="module">TreeTable</span></a> <a class="idref" href="ADT.html#VT"><span class="id" title="module">VT</span></a>.<br/>
 </div>
 
 <div class="doc">
-Thanks to the <span class="inlinecode"><span class="id" title="keyword">Include</span></span>, we now have all the tree operations
-      defined "for free" in this module.  For example: 
+借助 <span class="inlinecode"><span class="id" title="keyword">Include</span></span>，我们在此模块中「免费」获得了所有的树操作。例如： 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Check</span> <a class="idref" href="ADT.html#TreeETable_first_attempt.get"><span class="id" title="definition">get</span></a> : <a class="idref" href="ADT.html#TreeETable_first_attempt.key"><span class="id" title="definition">key</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="ADT.html#TreeETable_first_attempt.table"><span class="id" title="definition">table</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="ADT.html#TreeETable_first_attempt.V"><span class="id" title="definition">V</span></a>.<br/><hr class='doublespaceincode'/>
@@ -475,7 +454,7 @@ Thanks to the <span class="inlinecode"><span class="id" title="keyword">Include<
 &nbsp;&nbsp;&nbsp;&nbsp;- </div>
 
 <div class="doc">
-Stuck! We don't know that <span class="inlinecode"><span class="id" title="var">t</span></span> satisfies the BST invariant. 
+卡住了！我们不知道 <span class="inlinecode"><span class="id" title="var">t</span></span> 满足 BST 不变式。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
@@ -483,17 +462,14 @@ Stuck! We don't know that <span class="inlinecode"><span class="id" title="var">
 </div>
 
 <div class="doc">
-<a id="lab171"></a><h2 class="section">A Revised <span class="inlinecode"><span class="id" title="var">ETable</span></span></h2>
+<a id="lab171"></a><h2 class="section">改进后的 <span class="inlinecode"><span class="id" title="var">ETable</span></span></h2>
 
 <div class="paragraph"> </div>
 
- To prove that <span class="inlinecode"><span class="id" title="var">elements</span></span> is correct, we need to know that
-    trees satisfy the BST invariant. So, we declare a function
-    <span class="inlinecode"><span class="id" title="var">rep_ok</span></span> in the interface, and use it as a precondition for values
-    of type <span class="inlinecode"><span class="id" title="var">table</span></span>. We also add axioms to state that the ADT
-    operations produce values that satisfy the representation
-    invariant, i.e., it is a postcondition. And, we add a
-    specification of <span class="inlinecode"><span class="id" title="var">bound</span></span>. 
+ 要证明 <span class="inlinecode"><span class="id" title="var">elements</span></span> 正确，我们需要知道树满足 BST 不变式。因此，我们在
+    接口中声明函数 <span class="inlinecode"><span class="id" title="var">rep_ok</span></span>，并将其用作 <span class="inlinecode"><span class="id" title="var">table</span></span> 类型值的前置条件。同时，我们
+    添加公理说明 ADT 的操作会产生满足表示不变式的值，即将其作为后置条件。
+    此外，我们还添加了 <span class="inlinecode"><span class="id" title="var">bound</span></span> 的规约。 
 </div>
 <div class="code">
 
@@ -505,7 +481,7 @@ Stuck! We don't know that <span class="inlinecode"><span class="id" title="var">
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">empty</span></span> and <span class="inlinecode"><span class="id" title="tactic">set</span></span> produce valid representations. 
+<span class="inlinecode"><span class="id" title="var">empty</span></span> 和 <span class="inlinecode"><span class="id" title="tactic">set</span></span> 产生合法的表示。 
 </div>
 <div class="code">
 
@@ -515,7 +491,7 @@ Stuck! We don't know that <span class="inlinecode"><span class="id" title="var">
 </div>
 
 <div class="doc">
-The specification of <span class="inlinecode"><span class="id" title="var">bound</span></span>: 
+<span class="inlinecode"><span class="id" title="var">bound</span></span> 的规约： 
 </div>
 <div class="code">
 
@@ -528,7 +504,7 @@ The specification of <span class="inlinecode"><span class="id" title="var">bound
 </div>
 
 <div class="doc">
-The specification of <span class="inlinecode"><span class="id" title="var">elements</span></span>: 
+<span class="inlinecode"><span class="id" title="var">elements</span></span> 的规约： 
 </div>
 <div class="code">
 
@@ -599,7 +575,7 @@ The specification of <span class="inlinecode"><span class="id" title="var">eleme
 </div>
 
 <div class="doc">
-Now we can use the table. 
+现在我们可以使用这张表了。 
 </div>
 <div class="code">
 
@@ -617,38 +593,33 @@ Now we can use the table.
 </div>
 
 <div class="doc">
-<a id="lab172"></a><h1 class="section">Encapsulation with the Coq Module System (Advanced)</h1>
+<a id="lab172"></a><h1 class="section">使用 Coq 模块系统进行封装（进阶）</h1>
 
 <div class="paragraph"> </div>
 
- Functor <span class="inlinecode"><span class="id" title="var">TreeETable</span></span>, above, reveals internal implementation
-    details that your data structures class probably taught you are
-    better kept private.  For example, the constructors <span class="inlinecode"><span class="id" title="var">E</span></span> and <span class="inlinecode"><span class="id" title="var">T</span></span> of
-    trees and the implementation of <span class="inlinecode"><span class="id" title="var">get</span></span> are publicly exposed: 
+ 上述函子 <span class="inlinecode"><span class="id" title="var">TreeETable</span></span> 暴露了内部实现细节，而数据结构课程可能
+    教过你，这些细节最好保持私有。例如，树的构造子 <span class="inlinecode"><span class="id" title="var">E</span></span> 和 <span class="inlinecode"><span class="id" title="var">T</span></span> 以及 <span class="inlinecode"><span class="id" title="var">get</span></span>
+    的实现都被公开暴露了： 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Example</span> <a id="exposed_trees_ex" class="idref" href="#exposed_trees_ex"><span class="id" title="definition">exposed_trees_ex</span></a> :<br/>
 &nbsp;&nbsp;(<a class="idref" href="ADT.html#get"><span class="id" title="definition">StringTreeETableExample.StringTreeETable.get</span></a> 0 (<a class="idref" href="SearchTree.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="SearchTree.html#E"><span class="id" title="constructor">E</span></a> 0 "A" <a class="idref" href="SearchTree.html#E"><span class="id" title="constructor">E</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> "A")%<span class="id" title="var">string</span>.<br/>
 <span class="id" title="keyword">Proof</span>.<br/>
-&nbsp;&nbsp;<span class="id" title="tactic">unfold</span> <a class="idref" href="ADT.html#get"><span class="id" title="definition">StringTreeETableExample.StringTreeETable.get</span></a>. <span class="comment">(*&nbsp;we&nbsp;can&nbsp;see&nbsp;<span class="inlinecode"><span class="id" title="var">lookup</span></span>&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="tactic">unfold</span> <a class="idref" href="ADT.html#get"><span class="id" title="definition">StringTreeETableExample.StringTreeETable.get</span></a>. <span class="comment">(*&nbsp;我们可以看到&nbsp;<span class="inlinecode"><span class="id" title="var">lookup</span></span>&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">reflexivity</span>.<br/>
 <span class="id" title="keyword">Qed</span>.<br/>
 </div>
 
 <div class="doc">
-Like many languages, Coq makes it possible to <i>encapsulate</i>
-    these details, meaning that they become hidden outside the module.
-    It's a simple matter of changing the <span class="inlinecode">&lt;:</span> syntax to <span class="inlinecode">:</span> in the
-    functor's type.  The only change in the implementation below is
-    that one character. 
+与许多语言一样，Coq 允许【封装|Encapsulate】这些细节，使它们在
+    模块外部不可见。只需将函子类型中的 <span class="inlinecode">&lt;:</span> 语法改为 <span class="inlinecode">:</span> 即可。下面的实现
+    唯一改动的就是这一个字符。 
 <div class="paragraph"> </div>
 
- The <span class="inlinecode">:</span> syntax makes the module type <i>opaque</i>: only what is
-    revealed in the type is available for code outside the module to
-    use.  The <span class="inlinecode">&lt;:</span> syntax, however, makes the module type
-    <i>transparent</i>: the module must conform to the type, but everything
-    about the module is still revealed. 
+ <span class="inlinecode">:</span> 语法会使模块类型变得【不透明|Opaque】：模块外部的代码只能使用该类型中
+    所公开的内容。而 <span class="inlinecode">&lt;:</span> 语法则会使模块类型保持【透明|Transparent】：模块
+    必须符合该类型，但其全部细节依然对外公开。 
 </div>
 <div class="code">
 
@@ -709,7 +680,7 @@ Like many languages, Coq makes it possible to <i>encapsulate</i>
 </div>
 
 <div class="doc">
-Unfortunately, the module is now too encapsulated to be useful: 
+遗憾的是，这个模块如今封装得过于严密，以至于无法使用： 
 </div>
 <div class="code">
 
@@ -718,19 +689,16 @@ Unfortunately, the module is now too encapsulated to be useful:
 &nbsp;&nbsp;<span class="id" title="keyword">Import</span> <a class="idref" href="ADT.html#OverlyEncapsulatedExample.StringTreeETableFullyEncapsulated"><span class="id" title="module">StringTreeETableFullyEncapsulated</span></a>.<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Open</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">string_scope</span>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;<span class="id" title="var">Fail</span> <span class="id" title="keyword">Example</span> <a id="OverlyEncapsulatedExample.ex1" class="idref" href="#OverlyEncapsulatedExample.ex1"><span class="id" title="definition">ex<sub>1</sub></span></a> : <a class="idref" href="ADT.html#OverlyEncapsulatedExample.get"><span class="id" title="axiom">get</span></a> 0 <a class="idref" href="ADT.html#OverlyEncapsulatedExample.empty"><span class="id" title="axiom">empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> "".<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;fails&nbsp;with&nbsp;an&nbsp;error&nbsp;about&nbsp;<span class="inlinecode">&quot;&quot;</span>&nbsp;not&nbsp;having&nbsp;type&nbsp;<span class="inlinecode"><span class="id" title="var">V</span></span>&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;失败并报错，提示&nbsp;<span class="inlinecode">&quot;&quot;</span>&nbsp;的类型不是&nbsp;<span class="inlinecode"><span class="id" title="var">V</span></span>&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">End</span> <a class="idref" href="ADT.html#OverlyEncapsulatedExample"><span class="id" title="module">OverlyEncapsulatedExample</span></a>.<br/>
 </div>
 
 <div class="doc">
-The problem is that the module now hides not only the internal
-    implementation, but also the value type <span class="inlinecode"><span class="id" title="var">V</span></span>. The functor was
-    instantiated on <span class="inlinecode"><span class="id" title="var">StringVal</span></span>, which defines that type as <span class="inlinecode"><span class="id" title="var">string</span></span>.
-    But the output of the functor has type <span class="inlinecode"><span class="id" title="var">ETable</span></span>, which doesn't
-    reveal anything about <span class="inlinecode"><span class="id" title="var">V</span></span> except that it is a <span class="inlinecode"><span class="id" title="keyword">Type</span></span>. Note in the
-    output of the following command how <span class="inlinecode"><span class="id" title="var">V</span></span> is printed like an axiom
-    would be, indicating that nothing is known (externally) about its
-    implementation: 
+问题在于，该模块现在不仅隐藏了内部实现，还隐藏了值类型 <span class="inlinecode"><span class="id" title="var">V</span></span>。该函子
+    是在 <span class="inlinecode"><span class="id" title="var">StringVal</span></span> 上实例化的，而 <span class="inlinecode"><span class="id" title="var">StringVal</span></span> 将该类型定义为 <span class="inlinecode"><span class="id" title="var">string</span></span>。
+    但函子的输出类型为 <span class="inlinecode"><span class="id" title="var">ETable</span></span>，除了说明 <span class="inlinecode"><span class="id" title="var">V</span></span> 是一个 <span class="inlinecode"><span class="id" title="keyword">Type</span></span> 之外，没有透露
+    关于 <span class="inlinecode"><span class="id" title="var">V</span></span> 的任何信息。注意下面命令的输出中，<span class="inlinecode"><span class="id" title="var">V</span></span> 像公理一样被打印出来，
+    表明外部对其实现一无所知： 
 </div>
 <div class="code">
 
@@ -738,14 +706,11 @@ The problem is that the module now hides not only the internal
 </div>
 
 <div class="doc">
-We need to selectively expose certain implementation details.
-    We've just seen that <span class="inlinecode"><span class="id" title="var">V</span></span> should be exposed.  Along with it, we'll
-    also want <span class="inlinecode"><span class="id" title="var">default</span></span> to be exposed.  We can accomplish that with an
-    advanced feature of Coq's module system.  The Coq manual doesn't
-    give this feature a name, but OCaml (in which Coq is implemented)
-    calls it a <i>sharing constraint</i>, so we'll use that term here. A
-    sharing constraint enables us to constrain definitions shared by
-    modules to be the same. 
+我们需要有选择地暴露某些实现细节。刚才我们已经看到应当暴露 <span class="inlinecode"><span class="id" title="var">V</span></span>。
+    除此之外，我们还希望暴露 <span class="inlinecode"><span class="id" title="var">default</span></span>。借助 Coq 模块系统的一项高级特性，
+    我们可以做到这一点。Coq 手册并未为该特性命名，但 OCaml（Coq 的实现语言）
+    称其为【共享约束|Sharing Constraint】，因此我们在此沿用这一术语。
+    共享约束允许我们限定不同模块之间共享的定义必须相同。 
 </div>
 <div class="code">
 
@@ -754,7 +719,7 @@ We need to selectively expose certain implementation details.
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="SimpleTable.V" class="idref" href="#SimpleTable.V"><span class="id" title="axiom">V</span></a> : <span class="id" title="keyword">Type</span>.<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="SimpleTable.default" class="idref" href="#SimpleTable.default"><span class="id" title="axiom">default</span></a> : <a class="idref" href="ADT.html#SimpleTable.V"><span class="id" title="axiom">V</span></a>.<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Parameter</span> <a id="SimpleTable.table" class="idref" href="#SimpleTable.table"><span class="id" title="axiom">table</span></a> : <span class="id" title="keyword">Type</span>.<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;We&nbsp;omit&nbsp;everything&nbsp;else&nbsp;for&nbsp;sake&nbsp;of&nbsp;a&nbsp;simple&nbsp;example.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;为使示例简洁，此处省略其余部分。&nbsp;*)</span><br/>
 <span class="id" title="keyword">End</span> <a class="idref" href="ADT.html#SimpleTable"><span class="id" title="module">SimpleTable</span></a>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Module</span> <a id="SimpleStringTable1" class="idref" href="#SimpleStringTable1"><span class="id" title="module">SimpleStringTable1</span></a> : <a class="idref" href="ADT.html#SimpleTable"><span class="id" title="module">SimpleTable</span></a>.<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="SimpleStringTable1.key" class="idref" href="#SimpleStringTable1.key"><span class="id" title="definition">key</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>.<br/>
@@ -762,7 +727,7 @@ We need to selectively expose certain implementation details.
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="SimpleStringTable1.default" class="idref" href="#SimpleStringTable1.default"><span class="id" title="definition">default</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#string"><span class="id" title="inductive">string</span></a> := "".<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="SimpleStringTable1.table" class="idref" href="#SimpleStringTable1.table"><span class="id" title="definition">table</span></a> := <a class="idref" href="SearchTree.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="ADT.html#SimpleStringTable1.V"><span class="id" title="definition">V</span></a>.<br/>
 <span class="id" title="keyword">End</span> <a class="idref" href="ADT.html#SimpleStringTable1"><span class="id" title="module">SimpleStringTable1</span></a>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">V</span></span>&nbsp;is&nbsp;abstract.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">V</span></span>&nbsp;是抽象的。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Print</span> <span class="id" title="var">SimpleStringTable1.V</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Module</span> <span class="id" title="keyword">Type</span> <a id="SimpleTable2" class="idref" href="#SimpleTable2"><span class="id" title="module">SimpleTable2</span></a> := <a class="idref" href="ADT.html#SimpleTable"><span class="id" title="module">SimpleTable</span></a> <span class="id" title="keyword">with</span> <span class="id" title="keyword">Definition</span> <span class="id" title="var">V</span> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#string"><span class="id" title="inductive">string</span></a>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Module</span> <a id="SimpleStringTable2" class="idref" href="#SimpleStringTable2"><span class="id" title="module">SimpleStringTable2</span></a> : <a class="idref" href="ADT.html#SimpleTable2"><span class="id" title="module">SimpleTable2</span></a>.<br/>
@@ -771,7 +736,7 @@ We need to selectively expose certain implementation details.
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="SimpleStringTable2.default" class="idref" href="#SimpleStringTable2.default"><span class="id" title="definition">default</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#string"><span class="id" title="inductive">string</span></a> := "".<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="SimpleStringTable2.table" class="idref" href="#SimpleStringTable2.table"><span class="id" title="definition">table</span></a> := <a class="idref" href="SearchTree.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="ADT.html#SimpleStringTable2.V"><span class="id" title="definition">V</span></a>.<br/>
 <span class="id" title="keyword">End</span> <a class="idref" href="ADT.html#SimpleStringTable2"><span class="id" title="module">SimpleStringTable2</span></a>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">V</span></span>&nbsp;is&nbsp;exposed,&nbsp;but&nbsp;<span class="inlinecode"><span class="id" title="var">default</span></span>&nbsp;is&nbsp;abstract.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">V</span></span>&nbsp;已被暴露，但&nbsp;<span class="inlinecode"><span class="id" title="var">default</span></span>&nbsp;仍是抽象的。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Print</span> <span class="id" title="var">SimpleStringTable2.V</span>.<br/>
 <span class="id" title="keyword">Print</span> <span class="id" title="var">SimpleStringTable2.default</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Module</span> <span class="id" title="keyword">Type</span> <a id="SimpleTable3" class="idref" href="#SimpleTable3"><span class="id" title="module">SimpleTable3</span></a> := <a class="idref" href="ADT.html#SimpleTable"><span class="id" title="module">SimpleTable</span></a><br/>
@@ -783,14 +748,13 @@ We need to selectively expose certain implementation details.
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="SimpleStringTable3.default" class="idref" href="#SimpleStringTable3.default"><span class="id" title="definition">default</span></a> : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#string"><span class="id" title="inductive">string</span></a> := "".<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="SimpleStringTable3.table" class="idref" href="#SimpleStringTable3.table"><span class="id" title="definition">table</span></a> := <a class="idref" href="SearchTree.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="ADT.html#SimpleStringTable3.V"><span class="id" title="definition">V</span></a>.<br/>
 <span class="id" title="keyword">End</span> <a class="idref" href="ADT.html#SimpleStringTable3"><span class="id" title="module">SimpleStringTable3</span></a>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;Both&nbsp;<span class="inlinecode"><span class="id" title="var">V</span></span>&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">default</span></span>&nbsp;are&nbsp;exposed.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;<span class="inlinecode"><span class="id" title="var">V</span></span>&nbsp;和&nbsp;<span class="inlinecode"><span class="id" title="var">default</span></span>&nbsp;均已被暴露。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Print</span> <span class="id" title="var">SimpleStringTable3.V</span>.<br/>
 <span class="id" title="keyword">Print</span> <span class="id" title="var">SimpleStringTable3.default</span>.<br/>
 </div>
 
 <div class="doc">
-Putting sharing constraints to use, let's expose <span class="inlinecode"><span class="id" title="var">V</span></span> and <span class="inlinecode"><span class="id" title="var">default</span></span>
-    in our implementation of tree-based tables. 
+下面运用共享约束，在基于树的表实现中暴露 <span class="inlinecode"><span class="id" title="var">V</span></span> 和 <span class="inlinecode"><span class="id" title="var">default</span></span>。 
 </div>
 <div class="code">
 
@@ -854,68 +818,60 @@ Putting sharing constraints to use, let's expose <span class="inlinecode"><span 
 &nbsp;&nbsp;<span class="id" title="keyword">Open</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">string_scope</span>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;<span class="id" title="keyword">Example</span> <a id="NicelyEncapsulatedExample.ex1" class="idref" href="#NicelyEncapsulatedExample.ex1"><span class="id" title="definition">ex<sub>1</sub></span></a> : <a class="idref" href="ADT.html#NicelyEncapsulatedExample.get"><span class="id" title="axiom">get</span></a> 0 <a class="idref" href="ADT.html#NicelyEncapsulatedExample.empty"><span class="id" title="axiom">empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> "".<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Proof</span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;We&nbsp;can't&nbsp;directly&nbsp;simplify,&nbsp;because&nbsp;<span class="inlinecode"><span class="id" title="var">get</span></span>&nbsp;is&nbsp;encapsulated.&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;由于&nbsp;<span class="inlinecode"><span class="id" title="var">get</span></span>&nbsp;已被封装，我们无法直接化简。&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Fail</span> <span class="id" title="tactic">reflexivity</span>.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;But&nbsp;we&nbsp;can&nbsp;use&nbsp;the&nbsp;specifications&nbsp;exposed&nbsp;in&nbsp;the&nbsp;interface.&nbsp;*)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;但我们可以使用接口中暴露出的规约。&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="ADT.html#NicelyEncapsulatedExample.get_empty_default"><span class="id" title="axiom">get_empty_default</span></a>.<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Qed</span>.<br/><hr class='doublespaceincode'/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;We&nbsp;can't&nbsp;fabricate&nbsp;trees&nbsp;with&nbsp;<span class="inlinecode"><span class="id" title="var">T</span></span>&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">E</span></span>&nbsp;anymore,&nbsp;because&nbsp;<span class="inlinecode"><span class="id" title="var">tree</span></span><br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;is&nbsp;encapsulated.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;由于&nbsp;<span class="inlinecode"><span class="id" title="var">tree</span></span>&nbsp;已被封装，我们不能再通过&nbsp;<span class="inlinecode"><span class="id" title="var">T</span></span>&nbsp;和&nbsp;<span class="inlinecode"><span class="id" title="var">E</span></span>&nbsp;构造树了。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="var">Fail</span> <span class="id" title="keyword">Example</span> <a id="NicelyEncapsulatedExample.ex2" class="idref" href="#NicelyEncapsulatedExample.ex2"><span class="id" title="definition">ex<sub>2</sub></span></a> : <a class="idref" href="ADT.html#NicelyEncapsulatedExample.get"><span class="id" title="axiom">get</span></a> 0 (<a class="idref" href="SearchTree.html#T"><span class="id" title="constructor">T</span></a> <a class="idref" href="SearchTree.html#E"><span class="id" title="constructor">E</span></a> 0 "A" <a class="idref" href="SearchTree.html#E"><span class="id" title="constructor">E</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> "A".<br/>
 <span class="id" title="keyword">End</span> <a class="idref" href="ADT.html#NicelyEncapsulatedExample"><span class="id" title="module">NicelyEncapsulatedExample</span></a>.<br/>
 </div>
 
 <div class="doc">
-Note what we've happily achieved: we can reason about the behavior
-    of an ADT entirely from its specification, rather than depending
-    on the implementation code.  This is what specification comments
-    in interfaces attempt to achieve in real-world code. 
+请注意我们欣喜地达成的目标：我们可以完全依据 ADT 的规约来推理其行为，
+    而不必依赖实现代码。这正是现实代码中接口规约注释所力求实现的效果。 
 <div class="paragraph"> </div>
 
 <a id="lab173"></a><h4 class="section">练习： 4 stars，高级，可选 (elements_spec)</h4>
 
 <div class="paragraph"> </div>
 
- Develop a nicely-encapsulated interface and implementation of
-    tree-based tables that exposes the rest of the specification of
-    <span class="inlinecode"><span class="id" title="var">elements</span></span> from <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a>, including the inverses of
-    correctness and completenesss, sortedness, and
-    non-duplication. Send us your solution, so we can include it! 
+ 为基于树的表设计一个良好封装的接口与实现，暴露 <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> 中
+    <span class="inlinecode"><span class="id" title="var">elements</span></span> 的其余规约，包括正确性与完备性的逆命题、有序性以及无重复性。
+    欢迎将你的解答发送给我们，以便我们收录！ 
 <div class="paragraph"> </div>
 
  <font size=-2>&#9744;</font> 
 </div>
 
 <div class="doc">
-<a id="lab174"></a><h1 class="section">Model-based Specification</h1>
+<a id="lab174"></a><h1 class="section">基于模型的规约</h1>
 
 <div class="paragraph"> </div>
 
- The interfaces above have been based on equational specification
-    of tables.  Let's consider model-based specifications.  Recall
-    from <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> that in this style of specification, we
+ 上述接口都基于表的等式规约。现在我们来考察【基于模型的规约|Model-Based
+    Specification】。回顾 <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a>，在这种规约风格中，我们：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> introduce an abstraction function (or relation) that associates
-      a <i>concrete value</i> of the ADT implementation with an <i>abstract
-      value</i> in an already well-understood type; and
+<li> 引入一个【抽象函数|Abstraction Function】（或【抽象关系|Abstraction
+      Relation】），将 ADT 实现中的【具体值|Concrete Value】与某个已被充分
+      理解的类型中的【抽象值|Abstract Value】关联起来；并且
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> show that the concrete and abstract operations are related in a
-      sensible way. 
+<li> 证明具体操作与抽象操作以合理的方式相互对应。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- We begin by defining a new map operation, <span class="inlinecode"><span class="id" title="var">bound</span></span>, and redefining
-    existing operations to make them more clear in the table
-    specification we are about to write. 
+ 我们先定义一个新的映射操作 <span class="inlinecode"><span class="id" title="var">bound</span></span>，并重新定义已有操作，使接下来要编写的
+    表规约更加清晰。 
 </div>
 <div class="code">
 
@@ -927,9 +883,8 @@ Note what we've happily achieved: we can reason about the behavior
 </div>
 
 <div class="doc">
-Now we can define an interface for tables that includes an
-    abstraction function <span class="inlinecode"><span class="id" title="var">Abs</span></span>, and specifications written in terms of
-    it. 
+现在我们可以为表定义一个接口，其中包含抽象函数 <span class="inlinecode"><span class="id" title="var">Abs</span></span> 以及用它编写的
+    规约。 
 </div>
 <div class="code">
 
@@ -971,8 +926,7 @@ Now we can define an interface for tables that includes an
 
 <div class="paragraph"> </div>
 
- Implement <span class="inlinecode"><span class="id" title="var">ETableAbs</span></span> using association lists as the
-    representation type. 
+ 使用关联列表作为表示类型来实现 <span class="inlinecode"><span class="id" title="var">ETableAbs</span></span>。 
 </div>
 <div class="code">
 
@@ -1027,7 +981,7 @@ Now we can define an interface for tables that includes an
 &nbsp;&nbsp;<span class="id" title="keyword">Proof</span>.<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">End</span> <a class="idref" href="ADT.html#ListETableAbs"><span class="id" title="module">ListETableAbs</span></a>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;Instantiate&nbsp;functor&nbsp;for&nbsp;sake&nbsp;of&nbsp;autograding.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;为自动评分实例化函子。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Module</span> <a id="StringListETableAbs" class="idref" href="#StringListETableAbs"><span class="id" title="module">StringListETableAbs</span></a> := <a class="idref" href="ADT.html#ListETableAbs"><span class="id" title="module">ListETableAbs</span></a> <a class="idref" href="ADT.html#StringVal"><span class="id" title="module">StringVal</span></a>.<br/>
 <font size=-2>&#9744;</font>
 </div>
@@ -1036,10 +990,8 @@ Now we can define an interface for tables that includes an
 <div class="paragraph"> </div>
 
 <a id="lab176"></a><h4 class="section">练习： 3 stars，标准，可选 (TreeTableModel)</h4>
- Give an implementation of <span class="inlinecode"><span class="id" title="var">ETableAbs</span></span> using the abstraction
-    function <span class="inlinecode"><span class="id" title="var">Abs</span></span> from <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a>. All the proofs of the
-    <span class="inlinecode"><span class="id" title="var">relate</span></span> axioms should be simple applications of the lemmas
-    already proved as exercises in that chapter. 
+ 使用 <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> 中的抽象函数 <span class="inlinecode"><span class="id" title="var">Abs</span></span> 给出 <span class="inlinecode"><span class="id" title="var">ETableAbs</span></span> 的一个实现。
+    所有 <span class="inlinecode"><span class="id" title="var">relate</span></span> 公理的证明都只需简单应用该章中已作为练习证明过的引理。 
 </div>
 <div class="code">
 
@@ -1055,75 +1007,70 @@ Now we can define an interface for tables that includes an
 
 <div class="paragraph"> </div>
 
- Repeat the previous exercise, this time using the alternative
-    <span class="inlinecode"><span class="id" title="var">Abs'</span></span> function from <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a>. Hint: Just tweak your
-    solution to the previous exercise. 
+ 重复上一练习，这次改用 <a href="SearchTree.html"><span class="inlineref">SearchTree</span></a> 中的另一抽象函数 <span class="inlinecode"><span class="id" title="var">Abs'</span></span>。
+    提示：只需微调你在上一练习中的解答即可。 
 <div class="paragraph"> </div>
 
  <font size=-2>&#9744;</font> 
 </div>
 
 <div class="doc">
-<a id="lab178"></a><h1 class="section">Summary of ADT Verification</h1>
+<a id="lab178"></a><h1 class="section">ADT 验证小结</h1>
 
 <div class="paragraph"> </div>
 
- With equational specifications:
+ 使用等式规约时：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> Define a <i>representation invariant</i> to characterize which
-      values of the <i>representation type</i> are legal.  Prove that each
-      operation on the representation type <i>preserves</i> the representation
-      invariant.
+<li> 定义一个【表示不变式|Representation Invariant】，用以刻画
+      【表示类型|Representation Type】中的哪些值是合法的。证明表示类型上的
+      每个操作都【保持|Preserve】该表示不变式。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Using the representation invariant, verify the equational
-      specification.
+<li> 借助该表示不变式，验证等式规约。
 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
-    With model-based specifications:
+    使用基于模型的规约时：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> Define and verify preservation of the the representation invariant.
+<li> 定义表示不变式并验证各操作对其的保持性。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Define an <i>abstraction function</i> that relates the
-      representation type to another type that is easier to reason
-      about.
+<li> 定义一个【抽象函数|Abstraction Function】，将表示类型关联到另一个
+      更易于推理的类型。
 
 <div class="paragraph"> </div>
 
 
 </li>
-<li> Prove that operations of the abstract and concrete types commute
-      with the abstraction function. 
+<li> 证明抽象类型与具体类型的操作与该抽象函数可交换。 
 
 </li>
 </ul>
 </div>
 
 <div class="doc">
-<a id="lab179"></a><h1 class="section">Another ADT: Queue</h1>
+<a id="lab179"></a><h1 class="section">另一个 ADT：队列</h1>
 
 <div class="paragraph"> </div>
 
- Here is an interface and algebraic specification for FIFO queues. To
-    ensure totality, <span class="inlinecode"><span class="id" title="var">peek</span></span> takes a default value and <span class="inlinecode"><span class="id" title="var">deq</span></span> returns the
-    empty queue when applied to the empty queue. 
+ 下面是先进先出（FIFO）队列的接口与【代数规约|Algebraic Specification】。
+    为确保操作都是全函数，<span class="inlinecode"><span class="id" title="var">peek</span></span> 接受一个默认值，而 <span class="inlinecode"><span class="id" title="var">deq</span></span> 作用于空队列时返回
+    空队列。 
 </div>
 <div class="code">
 
@@ -1149,15 +1096,13 @@ Now we can define an interface for tables that includes an
 
 <div class="paragraph"> </div>
 
- Implement that interface and verify your implementation.  As the
-    representation type, use <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">V</span></span>.  At least one operation will
-    have to be linear time; we recommend that it be <span class="inlinecode"><span class="id" title="var">enq</span></span>. All the
-    proofs should be quite easy. 
+ 实现上述接口并验证你的实现。使用 <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">V</span></span> 作为表示类型。至少有一个操作
+    需要线性时间，我们建议将该操作选为 <span class="inlinecode"><span class="id" title="var">enq</span></span>。所有证明都应当相当容易。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Module</span> <a id="ListQueue" class="idref" href="#ListQueue"><span class="id" title="module">ListQueue</span></a> &lt;: <a class="idref" href="ADT.html#Queue"><span class="id" title="module">Queue</span></a>.<br/>
-&nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="ListQueue.V" class="idref" href="#ListQueue.V"><span class="id" title="definition">V</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>. <span class="comment">(*&nbsp;for&nbsp;simplicity&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="ListQueue.V" class="idref" href="#ListQueue.V"><span class="id" title="definition">V</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>. <span class="comment">(*&nbsp;为简便起见&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="ListQueue.queue" class="idref" href="#ListQueue.queue"><span class="id" title="definition">queue</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="ADT.html#ListQueue.V"><span class="id" title="definition">V</span></a>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="ListQueue.empty" class="idref" href="#ListQueue.empty"><span class="id" title="definition">empty</span></a> : <a class="idref" href="ADT.html#ListQueue.queue"><span class="id" title="definition">queue</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">(*&nbsp;将本行替换成&nbsp;":=&nbsp;【你的定义】&nbsp;."&nbsp;*)</span>. <span class="id" title="var">Admitted</span>.<br/><hr class='doublespaceincode'/>
@@ -1199,9 +1144,8 @@ Now we can define an interface for tables that includes an
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- Here is an interface and model-based specification for queues. We omit
-    <span class="inlinecode"><span class="id" title="var">rep_ok</span></span> from it, because our intended implementation isn't going
-    to require a representation invariant. 
+ 下面是队列的接口与基于模型的规约。我们省略了 <span class="inlinecode"><span class="id" title="var">rep_ok</span></span>，因为我们打算采用
+    的实现不需要表示不变式。 
 </div>
 <div class="code">
 
@@ -1226,17 +1170,16 @@ Now we can define an interface for tables that includes an
 
 <div class="paragraph"> </div>
 
- Below is an implementation of <span class="inlinecode"><span class="id" title="var">QueueAbs</span></span> using two lists.  It
-    achieves amortized constant-time performance, improving on the
-    single-list implementation. Verify this implementation. 
+ 下面是用两个列表给出的 <span class="inlinecode"><span class="id" title="var">QueueAbs</span></span> 实现。它达到了均摊常数时间的性能，
+    较单列表实现有所改进。请验证该实现。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Module</span> <a id="TwoListQueueAbs" class="idref" href="#TwoListQueueAbs"><span class="id" title="module">TwoListQueueAbs</span></a> &lt;: <a class="idref" href="ADT.html#QueueAbs"><span class="id" title="module">QueueAbs</span></a>.<br/>
-&nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="TwoListQueueAbs.V" class="idref" href="#TwoListQueueAbs.V"><span class="id" title="definition">V</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>. <span class="comment">(*&nbsp;for&nbsp;simplicity&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+&nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="TwoListQueueAbs.V" class="idref" href="#TwoListQueueAbs.V"><span class="id" title="definition">V</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>. <span class="comment">(*&nbsp;为简便起见&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="TwoListQueueAbs.queue" class="idref" href="#TwoListQueueAbs.queue"><span class="id" title="definition">queue</span></a> : <span class="id" title="keyword">Type</span> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="ADT.html#TwoListQueueAbs.V"><span class="id" title="definition">V</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="ADT.html#TwoListQueueAbs.V"><span class="id" title="definition">V</span></a>.<br/><hr class='doublespaceincode'/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;<span class="inlinecode">(<span class="id" title="var">f</span>,</span> <span class="inlinecode"><span class="id" title="var">b</span>)</span>&nbsp;represents&nbsp;a&nbsp;queue&nbsp;with&nbsp;a&nbsp;front&nbsp;list&nbsp;<span class="inlinecode"><span class="id" title="var">f</span></span>&nbsp;and&nbsp;a&nbsp;back&nbsp;list<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="inlinecode"><span class="id" title="var">b</span></span>,&nbsp;where&nbsp;the&nbsp;back&nbsp;list&nbsp;is&nbsp;stored&nbsp;in&nbsp;reverse&nbsp;order.&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;<span class="inlinecode">(<span class="id" title="var">f</span>,</span> <span class="inlinecode"><span class="id" title="var">b</span>)</span>&nbsp;表示一个由前列表&nbsp;<span class="inlinecode"><span class="id" title="var">f</span></span>&nbsp;和后列表&nbsp;<span class="inlinecode"><span class="id" title="var">b</span></span>&nbsp;组成的队列，其中后列表按<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;逆序存储。&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="TwoListQueueAbs.Abs" class="idref" href="#TwoListQueueAbs.Abs"><span class="id" title="definition">Abs</span></a> '(<a id="pat:356" class="idref" href="#pat:356"><span class="id" title="binder">(</span></a><a id="f:355" class="idref" href="#f:355"><span class="id" title="binder"><span id="pat:356" class="id">f</span></span></a><a id="pat:356" class="idref" href="#pat:356"><span class="id" title="binder">,</span></a> <a id="b:354" class="idref" href="#b:354"><span class="id" title="binder"><span id="pat:356" class="id">b</span></span></a><a id="pat:356" class="idref" href="#pat:356"><span class="id" title="binder">)</span></a> <a id="pat:356" class="idref" href="#pat:356"><span class="id" title="binder">:</span></a> <a id="pat:356" class="idref" href="#pat:356"><span class="id" title="binder">queue</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="ADT.html#TwoListQueueAbs.V"><span class="id" title="definition">V</span></a> :=<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="ADT.html#f:355"><span class="id" title="variable">f</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">++</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">(</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#rev"><span class="id" title="definition">rev</span></a> <a class="idref" href="ADT.html#b:354"><span class="id" title="variable">b</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#bc347c51eaf667706ae54503b26d52c<sub>6</sub>"><span class="id" title="notation">)</span></a>.<br/><hr class='doublespaceincode'/>
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="TwoListQueueAbs.empty" class="idref" href="#TwoListQueueAbs.empty"><span class="id" title="definition">empty</span></a> : <a class="idref" href="ADT.html#TwoListQueueAbs.queue"><span class="id" title="definition">queue</span></a> :=<br/>
@@ -1289,36 +1232,30 @@ Now we can define an interface for tables that includes an
 
 
 <div class="doc">
-<a id="lab182"></a><h1 class="section">Representation Invariants and Subset Types</h1>
+<a id="lab182"></a><h1 class="section">表示不变式与子集类型</h1>
 
 <div class="paragraph"> </div>
 
- In specifications thus far, whenever there was a representation
-    invariant that needed to be enforced we had to add it as a
-    precondition and postcondition for operations.  For example, the
-    correctness of the table <span class="inlinecode"><span class="id" title="var">get</span></span> operation depended on its <span class="inlinecode"><span class="id" title="var">table</span></span>
-    input satisfying <span class="inlinecode"><span class="id" title="var">rep_ok</span></span>.  We had to write propositions like <span class="inlinecode"><span class="id" title="keyword">∀</span></span>
-    <span class="inlinecode">(<span class="id" title="var">t</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">table</span>),</span> <span class="inlinecode"><span class="id" title="var">rep_ok</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">→</span> <span class="inlinecode">...</span>, in which we had a type <span class="inlinecode"><span class="id" title="var">table</span></span> with
-    lots of values, and we got rid of some of those values by
-    requiring <span class="inlinecode"><span class="id" title="var">rep_ok</span></span> to hold of them. 
+ 在迄今为止的规约中，每当需要强制满足某个表示不变式时，我们都不得不
+    将其添加为操作的前置条件和后置条件。例如，表的 <span class="inlinecode"><span class="id" title="var">get</span></span> 操作的正确性依赖于
+    其输入 <span class="inlinecode"><span class="id" title="var">table</span></span> 满足 <span class="inlinecode"><span class="id" title="var">rep_ok</span></span>。我们不得不写出形如
+    <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode">(<span class="id" title="var">t</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">table</span>),</span> <span class="inlinecode"><span class="id" title="var">rep_ok</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">→</span> <span class="inlinecode">...</span> 的命题：类型 <span class="inlinecode"><span class="id" title="var">table</span></span> 中包含许多值，
+    而我们通过要求 <span class="inlinecode"><span class="id" title="var">rep_ok</span></span> 对其成立来剔除其中一部分值。 
 <div class="paragraph"> </div>
 
- Coq makes it possible to directly express the requirement that
-    values of a type must satisfy a proposition.  The type
+ Coq 允许直接表达「某类型的值必须满足某个命题」这一要求。类型
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{<span class="id" title="var">x</span> : <span class="id" title="var">A</span> | <span class="id" title="var">P</span>}
-</span>    is the type of all values <span class="inlinecode"><span class="id" title="var">x</span></span> of type <span class="inlinecode"><span class="id" title="var">A</span></span> that satisfy property
-    <span class="inlinecode"><span class="id" title="var">P</span></span>, which itself has type <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>.  The notation is deliberately
-    suggestive of set-builder notation used in mathematics. Such types
-    are known as <i>subset types</i>. 
+</span>    表示所有类型为 <span class="inlinecode"><span class="id" title="var">A</span></span> 且满足性质 <span class="inlinecode"><span class="id" title="var">P</span></span>（其本身类型为 <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>）的值 <span class="inlinecode"><span class="id" title="var">x</span></span>
+    构成的类型。这一记法刻意呼应了数学中的集合构造记法。此类类型称为
+    【子集类型|Subset Type】。 
 <div class="paragraph"> </div>
 
-<a id="lab183"></a><h2 class="section">Example: The Even Naturals</h2>
+<a id="lab183"></a><h2 class="section">示例：偶自然数</h2>
 
 <div class="paragraph"> </div>
 
- We can define the subset type of even natural numbers using
-    the property <span class="inlinecode"><span class="id" title="var">Nat.Even</span></span> from the standard library: 
+ 我们可以利用标准库中的性质 <span class="inlinecode"><span class="id" title="var">Nat.Even</span></span> 来定义偶自然数的子集类型： 
 </div>
 <div class="code">
 
@@ -1326,8 +1263,7 @@ Now we can define an interface for tables that includes an
 </div>
 
 <div class="doc">
-But when we try to say that <span class="inlinecode">2</span> is an <span class="inlinecode"><span class="id" title="var">even_nat</span></span>, Coq rejects the
-    definition: 
+但当我们试图说明 <span class="inlinecode">2</span> 是一个 <span class="inlinecode"><span class="id" title="var">even_nat</span></span> 时，Coq 拒绝了该定义： 
 </div>
 <div class="code">
 
@@ -1335,8 +1271,8 @@ But when we try to say that <span class="inlinecode">2</span> is an <span class=
 </div>
 
 <div class="doc">
-The problem is that <span class="inlinecode">2</span> is a <span class="inlinecode"><span class="id" title="var">nat</span></span>, but we haven't proved <span class="inlinecode"><span class="id" title="var">Nat.Even</span></span> <span class="inlinecode">2</span>.
-    The proof is easy: 
+问题在于 <span class="inlinecode">2</span> 是一个 <span class="inlinecode"><span class="id" title="var">nat</span></span>，而我们尚未证明 <span class="inlinecode"><span class="id" title="var">Nat.Even</span></span> <span class="inlinecode">2</span>。这个证明
+    很简单： 
 </div>
 <div class="code">
 
@@ -1345,9 +1281,8 @@ The problem is that <span class="inlinecode">2</span> is a <span class="inlineco
 </div>
 
 <div class="doc">
-Now we can provide that proof to convince Coq <span class="inlinecode"><span class="id" title="var">two</span></span> is an <span class="inlinecode"><span class="id" title="var">even_nat</span></span>.
-    We can do that with function <span class="inlinecode"><span class="id" title="var">exist</span></span>, which is suggestive of
-    "there exists an <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">A</span></span> such that <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>." 
+现在我们可以提供该证明，让 Coq 相信 <span class="inlinecode"><span class="id" title="var">two</span></span> 是一个 <span class="inlinecode"><span class="id" title="var">even_nat</span></span>。我们可以用
+    函数 <span class="inlinecode"><span class="id" title="var">exist</span></span> 做到这一点，其名称意指「存在 <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">A</span></span> 使得 <span class="inlinecode"><span class="id" title="var">P</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>」。 
 </div>
 <div class="code">
 
@@ -1356,8 +1291,8 @@ Now we can provide that proof to convince Coq <span class="inlinecode"><span cla
 </div>
 
 <div class="doc">
-Another way of constructing <span class="inlinecode"><span class="id" title="var">two</span></span> is to enter Coq's proof scripting
-    mode and use tactics.  We saw this briefly in <a href="https://softwarefoundations.cis.upenn.edu/lf-current/ProofObjects.html"><span class="inlineref">ProofObjects</span></a>. 
+构造 <span class="inlinecode"><span class="id" title="var">two</span></span> 的另一种方式是进入 Coq 的证明脚本模式并使用策略。我们在
+    <a href="https://softwarefoundations.cis.upenn.edu/lf-current/ProofObjects.html"><span class="inlineref">ProofObjects</span></a> 中曾简要见过这种做法。 
 </div>
 <div class="code">
 
@@ -1369,14 +1304,12 @@ Another way of constructing <span class="inlinecode"><span class="id" title="var
 </div>
 
 <div class="doc">
-That technique is often useful with subset types, because it
-    helps us more easily build the proof objects, rather than have to
-    write them ourselves. 
+这种技巧在使用子集类型时非常有用，因为它能帮我们更轻松地构造证明
+    对象，而不必亲手书写它们。 
 <div class="paragraph"> </div>
 
- A value of type <span class="inlinecode"><span class="id" title="var">even_nat</span></span> is like a "package" containing the <span class="inlinecode"><span class="id" title="var">nat</span></span>
-    and the proof that the <span class="inlinecode"><span class="id" title="var">nat</span></span> is even.  We have to use functions to
-    extract those components from the package. 
+ 类型为 <span class="inlinecode"><span class="id" title="var">even_nat</span></span> 的值就像一个「包裹」，里面装着一个 <span class="inlinecode"><span class="id" title="var">nat</span></span> 以及该 <span class="inlinecode"><span class="id" title="var">nat</span></span>
+    为偶数的证明。我们必须使用函数从包裹中取出这些组成部分。 
 </div>
 <div class="code">
 
@@ -1389,13 +1322,12 @@ That technique is often useful with subset types, because it
 </div>
 
 <div class="doc">
-<a id="lab184"></a><h2 class="section">Defining Subset Types</h2>
+<a id="lab184"></a><h2 class="section">定义子集类型</h2>
 
 <div class="paragraph"> </div>
 
- Like nearly everything else we've seen in Coq's logic, subset
-    types are actually defined in the standard library rather than
-    being built-in to the language. 
+ 与我们在 Coq 逻辑中见过的几乎所有其他东西一样，子集类型实际上也是
+    定义在标准库中，而非语言内置的。 
 </div>
 <div class="code">
 
@@ -1403,7 +1335,7 @@ That technique is often useful with subset types, because it
 </div>
 
 <div class="doc">
-Subset types are just a syntactic notation for <span class="inlinecode"><span class="id" title="var">sig</span></span>: 
+子集类型只是 <span class="inlinecode"><span class="id" title="var">sig</span></span> 的一种语法记法： 
 </div>
 <div class="code">
 
@@ -1413,13 +1345,11 @@ Subset types are just a syntactic notation for <span class="inlinecode"><span cl
 </div>
 
 <div class="doc">
-The name <span class="inlinecode"><span class="id" title="var">sig</span></span> is short for the Greek capital letter sigma,
-      because subset types are similar to something known in type
-      theory as <i>sigma types</i>, aka <i>dependent sums</i>. 
+名称 <span class="inlinecode"><span class="id" title="var">sig</span></span> 是希腊大写字母西格玛（sigma）的缩写，因为子集类型类似于
+      类型论中的【Sigma 类型|Sigma Type】，又称【依值和|Dependent Sum】。 
 <div class="paragraph"> </div>
 
- Subset types and existential quantification are quite similar.
-      Recall how the latter is defined: 
+ 子集类型与存在量化颇为相似。回顾后者的定义方式： 
 </div>
 <div class="code">
 
@@ -1428,11 +1358,9 @@ The name <span class="inlinecode"><span class="id" title="var">sig</span></span>
 </div>
 
 <div class="doc">
-The only difference is that <span class="inlinecode"><span class="id" title="var">sig</span></span> creates a <span class="inlinecode"><span class="id" title="keyword">Type</span></span> whereas <span class="inlinecode"><span class="id" title="var">ex</span></span>
-      creates a <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>.  That is, the former is computational in content,
-      whereas the latter is logical.  Therefore we can pattern match
-      to recover the witness from a <span class="inlinecode"><span class="id" title="var">sig</span></span>, but we cannot do the same
-      with an <span class="inlinecode"><span class="id" title="var">ex</span></span>. 
+唯一的区别在于 <span class="inlinecode"><span class="id" title="var">sig</span></span> 构造的是 <span class="inlinecode"><span class="id" title="keyword">Type</span></span>，而 <span class="inlinecode"><span class="id" title="var">ex</span></span> 构造的是 <span class="inlinecode"><span class="id" title="keyword">Prop</span></span>。
+      也就是说，前者具有计算内容，而后者则是逻辑性的。因此我们可以通过模式
+      匹配从 <span class="inlinecode"><span class="id" title="var">sig</span></span> 中取出见证，却无法对 <span class="inlinecode"><span class="id" title="var">ex</span></span> 这样做。 
 </div>
 <div class="code">
 
@@ -1452,13 +1380,12 @@ The only difference is that <span class="inlinecode"><span class="id" title="var
 </div>
 
 <div class="doc">
-<a id="lab185"></a><h2 class="section">Example: Vectors</h2>
+<a id="lab185"></a><h2 class="section">示例：向量</h2>
 
 <div class="paragraph"> </div>
 
- A <i>vector</i> is a list of a known length. Type <span class="inlinecode"><span class="id" title="var">vector</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> contains
-    values <span class="inlinecode">(<span class="id" title="var">xs</span>,</span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> with a particular representation invariant: <span class="inlinecode"><span class="id" title="var">n</span></span>
-    must be the length of <span class="inlinecode"><span class="id" title="var">xs</span></span>.  
+ 【向量|Vector】是已知长度的列表。类型 <span class="inlinecode"><span class="id" title="var">vector</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 包含满足特定表示不变式
+    的值 <span class="inlinecode">(<span class="id" title="var">xs</span>,</span> <span class="inlinecode"><span class="id" title="var">n</span>)</span>：<span class="inlinecode"><span class="id" title="var">n</span></span> 必须是 <span class="inlinecode"><span class="id" title="var">xs</span></span> 的长度。 
 </div>
 <div class="code">
 
@@ -1467,16 +1394,15 @@ The only difference is that <span class="inlinecode"><span class="id" title="var
 </div>
 
 <div class="doc">
-The type itself enforces the representation invariant, because a
-    value of type <span class="inlinecode"><span class="id" title="var">vector</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> cannot be constructed without first
-    proving that the invariant holds. 
+类型本身强制执行了该表示不变式，因为若不先证明不变式成立，就无法构造出
+    类型为 <span class="inlinecode"><span class="id" title="var">vector</span></span> <span class="inlinecode"><span class="id" title="var">X</span></span> 的值。 
 <div class="paragraph"> </div>
 
 <a id="lab186"></a><h4 class="section">练习： 1 star，标准 (a_vector)</h4>
 
 <div class="paragraph"> </div>
 
- Construct any vector of your choice. 
+ 构造任意一个你喜欢的向量。 
 </div>
 <div class="code">
 
@@ -1493,8 +1419,7 @@ The type itself enforces the representation invariant, because a
 
 <div class="paragraph"> </div>
 
- Define a cons operation on vectors. Remember to end with
-    <span class="inlinecode"><span class="id" title="keyword">Defined</span></span> rather than <span class="inlinecode"><span class="id" title="keyword">Qed</span></span>. 
+ 定义向量上的 cons 操作。记得以 <span class="inlinecode"><span class="id" title="keyword">Defined</span></span> 而非 <span class="inlinecode"><span class="id" title="keyword">Qed</span></span> 结束。 
 </div>
 <div class="code">
 
@@ -1504,7 +1429,7 @@ The type itself enforces the representation invariant, because a
 </div>
 
 <div class="doc">
-Prove the correctness of your cons operation. 
+证明你所定义的 cons 操作的正确性。 
 </div>
 <div class="code">
 
@@ -1524,7 +1449,7 @@ Prove the correctness of your cons operation.
 
 <div class="paragraph"> </div>
 
- Define an append operation on vectors. 
+ 定义向量上的追加（append）操作。 
 </div>
 <div class="code">
 
@@ -1534,7 +1459,7 @@ Prove the correctness of your cons operation.
 </div>
 
 <div class="doc">
-Prove the correctness of your append operation. 
+证明你所定义的追加操作的正确性。 
 </div>
 <div class="code">
 
@@ -1549,14 +1474,12 @@ Prove the correctness of your append operation.
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab189"></a><h2 class="section">Using Subset Types to Enforce the BST Invariant</h2>
+<a id="lab189"></a><h2 class="section">用子集类型强制满足 BST 不变式</h2>
 
 <div class="paragraph"> </div>
 
- Let's use subset types to reimplement tree-based tables with an
-    <span class="inlinecode"><span class="id" title="var">elements</span></span> operation.  Previously we had to add <span class="inlinecode"><span class="id" title="var">rep_ok</span></span> to the
-    interface and specifications.  With subset types we can eliminate
-    that. 
+ 下面我们用子集类型重新实现带 <span class="inlinecode"><span class="id" title="var">elements</span></span> 操作的基于树的表。此前我们
+    不得不在接口与规约中添加 <span class="inlinecode"><span class="id" title="var">rep_ok</span></span>，而借助子集类型，我们可以将其省去。 
 </div>
 <div class="code">
 
@@ -1565,7 +1488,7 @@ Prove the correctness of your append operation.
 </div>
 
 <div class="doc">
-Note: no <span class="inlinecode"><span class="id" title="var">rep_ok</span></span> anywhere. 
+注意：此处完全没有 <span class="inlinecode"><span class="id" title="var">rep_ok</span></span>。 
 </div>
 <div class="code">
 
@@ -1592,16 +1515,15 @@ Note: no <span class="inlinecode"><span class="id" title="var">rep_ok</span></sp
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">table</span></span> now is required to enforce <span class="inlinecode"><span class="id" title="var">BST</span></span>. 
+<span class="inlinecode"><span class="id" title="var">table</span></span> 现在必须强制满足 <span class="inlinecode"><span class="id" title="var">BST</span></span>。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="TreeETableSubset.table" class="idref" href="#TreeETableSubset.table"><span class="id" title="definition">table</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#6556914db359db999889decec6a4a562"><span class="id" title="notation">{</span></a> <a id="t:455" class="idref" href="#t:455"><span class="id" title="binder">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#6556914db359db999889decec6a4a562"><span class="id" title="notation">:</span></a> <a class="idref" href="SearchTree.html#tree"><span class="id" title="inductive">tree</span></a> <a class="idref" href="ADT.html#TreeETableSubset.V"><span class="id" title="definition">V</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#6556914db359db999889decec6a4a562"><span class="id" title="notation">|</span></a> <a class="idref" href="SearchTree.html#BST"><span class="id" title="inductive">BST</span></a> <a class="idref" href="ADT.html#t:455"><span class="id" title="variable">t</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Specif.html#6556914db359db999889decec6a4a562"><span class="id" title="notation">}</span></a>.<br/>
 </div>
 
 <div class="doc">
-Now instead of proving separate theorems that operations return
-      valid representations, the proofs are "baked in" to the
-      operations. 
+现在，我们不必单独证明各操作返回合法表示，而是将这些证明直接「内嵌」
+      到操作定义之中。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="TreeETableSubset.empty" class="idref" href="#TreeETableSubset.empty"><span class="id" title="definition">empty</span></a> : <a class="idref" href="ADT.html#TreeETableSubset.table"><span class="id" title="definition">table</span></a>.<br/>
@@ -1612,7 +1534,7 @@ Now instead of proving separate theorems that operations return
 </div>
 
 <div class="doc">
-Now we insert a projection to get to the tree. 
+现在我们插入一次投影来取出底层的树。 
 </div>
 <div class="code">
 &nbsp;&nbsp;<span class="id" title="keyword">Definition</span> <a id="TreeETableSubset.get" class="idref" href="#TreeETableSubset.get"><span class="id" title="definition">get</span></a> (<a id="k:456" class="idref" href="#k:456"><span class="id" title="binder">k</span></a> : <a class="idref" href="ADT.html#TreeETableSubset.key"><span class="id" title="definition">key</span></a>) (<a id="t:457" class="idref" href="#t:457"><span class="id" title="binder">t</span></a> : <a class="idref" href="ADT.html#TreeETableSubset.table"><span class="id" title="definition">table</span></a>) : <a class="idref" href="ADT.html#TreeETableSubset.V"><span class="id" title="definition">V</span></a> :=<br/>
@@ -1635,9 +1557,8 @@ Now we insert a projection to get to the tree.
 </div>
 
 <div class="doc">
-Now the rest of the proofs require minor modifications to
-      destruct the table to get the tree and the representation
-      invariant, and use the latter where needed. 
+其余证明只需稍作修改：解构表以得到树及其表示不变式，并在需要时使用
+      后者即可。 
 </div>
 <div class="code">
 
@@ -1702,13 +1623,9 @@ Now the rest of the proofs require minor modifications to
 
 <div class="paragraph"> </div>
 
- Implement <span class="inlinecode"><span class="id" title="var">ETableSubset</span></span> using association lists that are not
-    permitted to contain duplicate keys.  Enforce that representation
-    invariant with a subset type.  Note that you do not have to keep
-    the lists in a sorted order. The implementation of <span class="inlinecode"><span class="id" title="var">elements</span></span>
-    should therefore just be quite easy: just return the association
-    list.  The implementation of <span class="inlinecode"><span class="id" title="tactic">set</span></span>, though, will have to be a
-    linear-time operation. 
+ 使用不允许包含重复键的关联列表实现 <span class="inlinecode"><span class="id" title="var">ETableSubset</span></span>，并用子集类型强制满足
+    该表示不变式。注意你无需保持列表有序，因此 <span class="inlinecode"><span class="id" title="var">elements</span></span> 的实现应当非常简单：
+    直接返回该关联列表即可。不过 <span class="inlinecode"><span class="id" title="tactic">set</span></span> 的实现将是线性时间操作。 
 </div>
 <div class="code">
 
@@ -1719,7 +1636,7 @@ Now the rest of the proofs require minor modifications to
 
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-06&nbsp;15:10&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-11&nbsp;18:07&nbsp;*)</span><br/>
 </div>
 </div>
 

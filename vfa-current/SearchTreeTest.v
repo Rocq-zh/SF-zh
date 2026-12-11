@@ -298,4 +298,4 @@ idtac "---------- sorted_elements ---------".
 Print Assumptions sorted_elements.
 Abort.
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

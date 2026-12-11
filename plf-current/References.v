@@ -1966,4 +1966,4 @@ Qed.
 End RefsAndNontermination.
 End STLCRef.
 
-(* 2026-12-06 15:05 *)
+(* 2026-12-11 18:02 *)

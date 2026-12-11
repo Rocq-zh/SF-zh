@@ -1,79 +1,69 @@
-(** * ADT: Abstract Data Types *)
+(** * ADT: 抽象数据类型 *)
 
-(** An _abstract data type_ (ADT) can be defined as a set of values
-    together with some operations.  From the perspective of formal
-    verification, the specifications of those operations should also
-    be a part of an ADT.
+(** 【抽象数据类型|Abstract Data Type】（ADT）可定义为一组值以及
+    作用于其上的若干操作。从形式化验证的角度来看，这些操作的规约也应是
+    ADT 的一部分。
 
-    When we implemented BSTs in [SearchTree], we saw that
-    maintaining a representation invariant was important to rule out
-    trees that could never be constructed through operations of the
-    data structure.  That invariant became a precondition for many
-    operations, though there was no need for _clients_ of the data
-    structure to know any details of the invariant.
+    在 [SearchTree] 中实现二叉搜索树（BST）时，我们看到维护
+    【表示不变式|Representation Invariant】十分重要，它能排除那些绝不可能
+    通过数据结构操作构造出来的树。该不变式成为了许多操作的前置条件，尽管
+    数据结构的【客户|Client】并不需要了解该不变式的任何细节。
 
-    In this chapter we'll study a little of Coq's _module system_,
-    which enables hiding some details of the implementation of an ADT,
-    while also exposing the formal specification of the ADT.
+    本章将初步学习 Coq 的【模块系统|Module System】，它既能隐藏 ADT 实现的
+    部分细节，又能暴露出 ADT 的形式化规约。
 
-    Some prior knowledge of an ML-style module system, especially
-    OCaml's, will be helpful.  Here are some sources that cover it:
+    若事先了解 ML 风格的模块系统（尤其是 OCaml 的模块系统），将会很有帮助。
+    以下是一些介绍相关内容的资料：
 
-    - _Introduction to Objective Caml_, chapters 12 and 13.  Jason
-      Hickey, 2008.  Available from
-      {https://ocaml.org/learn/books.html}.
+    - 【《Objective Caml 导论》】（Introduction to Objective Caml），
+      第 12、13 章。Jason Hickey，2008。可获取于
+      {https://ocaml.org/learn/books.html}。
 
-    - The OCaml System Manual, chapter 2.  Xavier Leroy et al.,
-      2020. Available from
-      {http://caml.inria.fr/pub/docs/manual-ocaml/}.  *)
+    - 《OCaml 系统手册》（The OCaml System Manual），第 2 章。
+      Xavier Leroy 等，2020。可获取于
+      {http://caml.inria.fr/pub/docs/manual-ocaml/}。 *)
 
-From Stdlib Require Import String.  (* for manual grading *)
+From Stdlib Require Import String.  (* 用于手动评分 *)
 From VFA Require Import Perm.
 From VFA Require Import Maps.
 From VFA Require Import SearchTree.
 
 (* ################################################################# *)
-(** * The Table ADT *)
+(** * 表（Table）ADT *)
 
-(** An _association table_ is an ADT that binds keys to values.  There
-    are many other names for this concept, including _map_.  We've
-    already used that name before, though, for a specific data
-    structure using higher-order functions.  So for clarity in this
-    chapter we use _table_.
+(** 【关联表|Association Table】是一种将键绑定到值的 ADT。这一概念
+    还有许多其他名称，包括【映射|Map】。不过我们此前已将「映射」用于一种
+    基于高阶函数的特定数据结构，因此为清晰起见，本章使用【表|Table】。
 
-    Below is a Coq [Module Type] that declares an _interface_ for the
-    table ADT. A _parameter_ is like a definition, except it declares
-    only the type of an identifier, not the value to which it is
-    bound.  An _axiom_ is similarly like a theorem, except no proof is
-    provided. *)
+    下面是一个 Coq 的 [Module Type]，它为表 ADT 声明了一个【接口|Interface】。
+    【参数|Parameter】类似于定义，只不过它只声明标识符的类型，而不声明它所
+    绑定的值。类似地，【公理|Axiom】类似于定理，但不提供证明。 *)
 
 Module Type Table.
 
-  (** A [table] is a binding from keys to values. It is _total_,
-      meaning it binds all keys. *)
+  (** [table] 是从键到值的绑定。它是【全的|Total】，意即它为所有键都提供了
+      绑定。 *)
   Parameter table : Type.
 
-  (** Keys are natural numbers. *)
+  (** 键为自然数。 *)
   Definition key := nat.
 
-  (** Values are an arbitrary type [V]. *)
+  (** 值为任意类型 [V]。 *)
   Parameter V : Type.
 
-  (** The default value to which keys are bound. *)
+  (** 键所绑定的默认值。 *)
   Parameter default : V.
 
-  (** [empty] is the table that binds all keys to the default value. *)
+  (** [empty] 是将所有键都绑定到默认值的表。 *)
   Parameter empty : table.
 
-  (** [get k t] is the value [v] to which [k] is bound in [t]. *)
+  (** [get k t] 是键 [k] 在表 [t] 中所绑定的值 [v]。 *)
   Parameter get : key -> table -> V.
 
-  (** [set k v t] is the table that binds [k] to [v] and otherwise has
-      the same bindings as [t]. *)
+  (** [set k v t] 是将 [k] 绑定到 [v]、且其余绑定与 [t] 相同的表。 *)
   Parameter set : key -> V -> table -> table.
 
-  (** The following three axioms are an equational specification for
-      the table ADT. *)
+  (** 以下三条公理构成了表 ADT 的【等式规约|Equational Specification】。 *)
 
   Axiom get_empty_default : forall (k : key),
       get k empty = default.
@@ -87,26 +77,23 @@ Module Type Table.
 End Table.
 
 (* ################################################################# *)
-(** * Implementing [Table] with Functions *)
+(** * 用函数实现 [Table] *)
 
-(** We can _implement_ [Table] with a [Module] that is
-    parameterized on the type of values -- or, rather, parameterized
-    on a module that contains such a type.  A parameterized module is
-    also called a _functor_.
+(** 我们可以用一个对值类型参数化的 [Module] 来【实现|Implement】
+    [Table]，更确切地说，是对包含该类型的模块进行参数化。参数化模块也称为
+    【函子|Functor】。
 
-    Module type [ValType] says that there must be a type named [V],
-    with a default value provided: *)
+    模块类型 [ValType] 要求必须存在名为 [V] 的类型，并提供一个默认值： *)
 
 Module Type ValType.
   Parameter V : Type.
   Parameter default : V.
 End ValType.
 
-(** Functor [FunTable] takes as input a module of type
-    [ValType], which must therefore contain a type [V].  As output,
-    [FunTable] produces a module of type [Table].  By writing [<:
-    Table], below, we ask Coq to check that the output module contains
-    all the components required by [Table]. *)
+(** 函子 [FunTable] 接受一个类型为 [ValType] 的模块作为输入，因此
+    该模块必定包含类型 [V]。作为输出，[FunTable] 生成一个类型为 [Table] 的
+    模块。我们在下方写出 [<: Table]，以要求 Coq 检查输出模块包含 [Table]
+    所需的全部组件。 *)
 
 Module FunTable (VT : ValType) <: Table.
 
@@ -114,7 +101,7 @@ Module FunTable (VT : ValType) <: Table.
   Definition default := VT.default.
   Definition key := nat.
 
-  (** A [table] is a function from keys to values. *)
+  (** [table] 是从键到值的函数。 *)
   Definition table := key -> V.
 
   Definition empty : table :=
@@ -126,8 +113,7 @@ Module FunTable (VT : ValType) <: Table.
   Definition set (k : key) (v : V) (t : table) : table :=
     fun k' => if k =? k' then v else t k'.
 
-  (** The implementation must prove the theorems that the interface
-      specified as axioms. *)
+  (** 实现必须证明接口中作为公理给出的定理。 *)
 
   Theorem get_empty_default: forall (k : key),
       get k empty = default.
@@ -142,8 +128,7 @@ Module FunTable (VT : ValType) <: Table.
   Proof. intros. unfold get, set. bdall. Qed.
 End FunTable.
 
-(** As an example, let's instantiate [FunTable] with strings as
-    values. *)
+(** 作为示例，我们来用字符串作为值实例化 [FunTable]。 *)
 
 Module StringVal.
   Definition V := string.
@@ -169,9 +154,8 @@ End FunTableExamples.
 
 (** **** 练习： 2 stars，标准，可选 (NatFunTableExamples) *)
 
-(** Define a module that uses [FunTable] to implement a table mapping
-    keys to values, where the values have type [nat], with a default of [0].
-    Write unit tests to check the operation of [get] and [set]. *)
+(** 定义一个使用 [FunTable] 的模块，实现从键到值的表，其中值的类型为 [nat]，
+    默认值为 [0]。编写单元测试来检验 [get] 和 [set] 的行为。 *)
 
 Module NatFunTableExamples.
   (* 在这里填写 *)
@@ -180,11 +164,11 @@ End NatFunTableExamples.
 (** [] *)
 
 (* ################################################################# *)
-(** * Implementing [Table] with Lists *)
+(** * 用列表实现 [Table] *)
 
 (** **** 练习： 3 stars，标准 (lists_table) *)
 
-(** Use association lists to implement [Table]. *)
+(** 用【关联列表|Association List】实现 [Table]。 *)
 
 Module ListsTable (VT : ValType) <: Table.
 
@@ -218,7 +202,7 @@ Module ListsTable (VT : ValType) <: Table.
 
 End ListsTable.
 
-(** Instantiate your table and prove the following facts. *)
+(** 实例化你的表，并证明以下事实。 *)
 
 Module StringListsTableExamples.
 
@@ -243,10 +227,10 @@ End StringListsTableExamples.
 (** [] *)
 
 (* ################################################################# *)
-(** * Implementing [Table] with BSTs *)
+(** * 用二叉搜索树实现 [Table] *)
 
-(** Tables implemented with functions and association lists are, of course,
-    inefficient.  For a more efficient implementation, we can use BSTs. *)
+(** 用函数和关联列表实现的表显然效率不高。为了获得更高效的实现，我们可以使用
+    二叉搜索树（BST）。 *)
 
 Module TreeTable (VT : ValType) <: Table.
 
@@ -264,9 +248,8 @@ Module TreeTable (VT : ValType) <: Table.
   Definition set (k : key) (v : V) (t : table) : table :=
     insert k v t.
 
-  (** The three basic equations we proved about [tree] in
-      [SearchTree] make short work of the theorems we need to
-      prove for [Table]. *)
+  (** 我们在 [SearchTree] 中为 [tree] 证明的三条基本等式，让 [Table]
+      所需证明的定理轻而易举。 *)
 
   Theorem get_empty_default: forall (k : key),
       get k empty = default.
@@ -289,20 +272,19 @@ Module TreeTable (VT : ValType) <: Table.
 End TreeTable.
 
 (* ################################################################# *)
-(** * Tables with an [elements] Operation *)
+(** * 带 [elements] 操作的表 *)
 
-(** Now let's consider a richer interface [ETable] for Tables that support
-    [bound] and [elements] operation. *)
+(** 现在我们来考虑一个更丰富的接口 [ETable]，它支持 [bound] 和 [elements]
+    操作。 *)
 
 (* ================================================================= *)
-(** ** A First Attempt at [ETable] *)
+(** ** [ETable] 的初次尝试 *)
 
 Module Type ETable_first_attempt.
 
-  (** [Include], as the name suggests, includes all the declarations
-      from [Table].  Not only does that save keystrokes, it also means
-      if we ever update [Table] to have new operations or new types,
-      they automatically get included here, too. *)
+  (** 顾名思义，[Include] 会包含来自 [Table] 的所有声明。这不仅能减少敲击键盘
+      的次数，还意味着若我们日后为 [Table] 添加新操作或新类型，它们也会自动
+      包含在这里。 *)
   Include Table.
 
   Parameter bound : key -> table -> bool.
@@ -319,18 +301,15 @@ Module Type ETable_first_attempt.
 
 End ETable_first_attempt.
 
-(** We proved in [SearchTree] that the BST [elements] operation is
-    correct and complete.  So we ought to be able to implement
-    [ETable] with BSTs.  Let's try. *)
+(** 我们在 [SearchTree] 中证明了 BST 的 [elements] 操作是正确且完备的。
+    因此我们应当能够用 BST 实现 [ETable]。我们来试试看。 *)
 
 Module TreeETable_first_attempt (VT : ValType) <: ETable_first_attempt.
 
-  (** Include all the definitions from [TreeTable], instantiated on
-      [VT]. *)
+  (** 包含在 [VT] 上实例化的 [TreeTable] 中的所有定义。 *)
   Include TreeTable VT.
 
-  (** Thanks to the [Include], we now have all the tree operations
-      defined "for free" in this module.  For example: *)
+  (** 借助 [Include]，我们在此模块中「免费」获得了所有的树操作。例如： *)
   Check get : key -> table -> V.
 
   Definition bound (k : key) (t : table) : bool :=
@@ -356,21 +335,18 @@ Module TreeETable_first_attempt (VT : ValType) <: ETable_first_attempt.
     pose proof (SearchTree.elements_correct) as Hcorrect.
     unfold elements_correct_spec in Hcorrect.
     apply Hcorrect.
-    - (** Stuck! We don't know that [t] satisfies the BST invariant. *)
+    - (** 卡住了！我们不知道 [t] 满足 BST 不变式。 *)
   Admitted.
 
 End TreeETable_first_attempt.
 
 (* ================================================================= *)
-(** ** A Revised [ETable] *)
+(** ** 改进后的 [ETable] *)
 
-(** To prove that [elements] is correct, we need to know that
-    trees satisfy the BST invariant. So, we declare a function
-    [rep_ok] in the interface, and use it as a precondition for values
-    of type [table]. We also add axioms to state that the ADT
-    operations produce values that satisfy the representation
-    invariant, i.e., it is a postcondition. And, we add a
-    specification of [bound]. *)
+(** 要证明 [elements] 正确，我们需要知道树满足 BST 不变式。因此，我们在
+    接口中声明函数 [rep_ok]，并将其用作 [table] 类型值的前置条件。同时，我们
+    添加公理说明 ADT 的操作会产生满足表示不变式的值，即将其作为后置条件。
+    此外，我们还添加了 [bound] 的规约。 *)
 
 Module Type ETable.
 
@@ -380,14 +356,14 @@ Module Type ETable.
   Parameter bound : key -> table -> bool.
   Parameter elements : table -> list (key * V).
 
-  (** [empty] and [set] produce valid representations. *)
+  (** [empty] 和 [set] 产生合法的表示。 *)
 
   Axiom empty_ok : rep_ok empty.
 
   Axiom set_ok : forall (k : key) (v : V) (t : table),
       rep_ok t -> rep_ok (set k v t).
 
-  (** The specification of [bound]: *)
+  (** [bound] 的规约： *)
 
   Axiom bound_empty : forall (k : key),
       bound k empty = false.
@@ -398,7 +374,7 @@ Module Type ETable.
   Axiom bound_set_other : forall (k k' : key) (v : V) (t : table),
       k <> k' -> bound k' (set k v t) = bound k' t.
 
-  (** The specification of [elements]: *)
+  (** [elements] 的规约： *)
 
   Axiom elements_complete : forall (k : key) (v : V) (t : table),
       rep_ok t ->
@@ -480,7 +456,7 @@ Module TreeETable (VT : ValType) <: ETable.
 
 End TreeETable.
 
-(** Now we can use the table. *)
+(** 现在我们可以使用这张表了。 *)
 
 Module StringTreeETableExample.
 
@@ -498,31 +474,26 @@ Module StringTreeETableExample.
 End StringTreeETableExample.
 
 (* ################################################################# *)
-(** * Encapsulation with the Coq Module System (Advanced) *)
+(** * 使用 Coq 模块系统进行封装（进阶） *)
 
-(** Functor [TreeETable], above, reveals internal implementation
-    details that your data structures class probably taught you are
-    better kept private.  For example, the constructors [E] and [T] of
-    trees and the implementation of [get] are publicly exposed: *)
+(** 上述函子 [TreeETable] 暴露了内部实现细节，而数据结构课程可能
+    教过你，这些细节最好保持私有。例如，树的构造子 [E] 和 [T] 以及 [get]
+    的实现都被公开暴露了： *)
 
 Example exposed_trees_ex :
   (StringTreeETableExample.StringTreeETable.get 0 (T E 0 "A" E) = "A")%string.
 Proof.
-  unfold StringTreeETableExample.StringTreeETable.get. (* we can see [lookup] *)
+  unfold StringTreeETableExample.StringTreeETable.get. (* 我们可以看到 [lookup] *)
   reflexivity.
 Qed.
 
-(** Like many languages, Coq makes it possible to _encapsulate_
-    these details, meaning that they become hidden outside the module.
-    It's a simple matter of changing the [<:] syntax to [:] in the
-    functor's type.  The only change in the implementation below is
-    that one character. *)
+(** 与许多语言一样，Coq 允许【封装|Encapsulate】这些细节，使它们在
+    模块外部不可见。只需将函子类型中的 [<:] 语法改为 [:] 即可。下面的实现
+    唯一改动的就是这一个字符。 *)
 
-(** The [:] syntax makes the module type _opaque_: only what is
-    revealed in the type is available for code outside the module to
-    use.  The [<:] syntax, however, makes the module type
-    _transparent_: the module must conform to the type, but everything
-    about the module is still revealed. *)
+(** [:] 语法会使模块类型变得【不透明|Opaque】：模块外部的代码只能使用该类型中
+    所公开的内容。而 [<:] 语法则会使模块类型保持【透明|Transparent】：模块
+    必须符合该类型，但其全部细节依然对外公开。 *)
 
 Module TreeETableFullyEncapsulated (VT : ValType) : ETable.
   Include TreeTable VT.
@@ -590,7 +561,7 @@ Module TreeETableFullyEncapsulated (VT : ValType) : ETable.
 
 End TreeETableFullyEncapsulated.
 
-(** Unfortunately, the module is now too encapsulated to be useful: *)
+(** 遗憾的是，这个模块如今封装得过于严密，以至于无法使用： *)
 
 Module OverlyEncapsulatedExample.
 
@@ -599,36 +570,30 @@ Module OverlyEncapsulatedExample.
   Open Scope string_scope.
 
   Fail Example ex1 : get 0 empty = "".
-  (* fails with an error about [""] not having type [V] *)
+  (* 失败并报错，提示 [""] 的类型不是 [V] *)
 
 End OverlyEncapsulatedExample.
 
-(** The problem is that the module now hides not only the internal
-    implementation, but also the value type [V]. The functor was
-    instantiated on [StringVal], which defines that type as [string].
-    But the output of the functor has type [ETable], which doesn't
-    reveal anything about [V] except that it is a [Type]. Note in the
-    output of the following command how [V] is printed like an axiom
-    would be, indicating that nothing is known (externally) about its
-    implementation: *)
+(** 问题在于，该模块现在不仅隐藏了内部实现，还隐藏了值类型 [V]。该函子
+    是在 [StringVal] 上实例化的，而 [StringVal] 将该类型定义为 [string]。
+    但函子的输出类型为 [ETable]，除了说明 [V] 是一个 [Type] 之外，没有透露
+    关于 [V] 的任何信息。注意下面命令的输出中，[V] 像公理一样被打印出来，
+    表明外部对其实现一无所知： *)
 
 Print OverlyEncapsulatedExample.StringTreeETableFullyEncapsulated.V.
 
-(** We need to selectively expose certain implementation details.
-    We've just seen that [V] should be exposed.  Along with it, we'll
-    also want [default] to be exposed.  We can accomplish that with an
-    advanced feature of Coq's module system.  The Coq manual doesn't
-    give this feature a name, but OCaml (in which Coq is implemented)
-    calls it a _sharing constraint_, so we'll use that term here. A
-    sharing constraint enables us to constrain definitions shared by
-    modules to be the same. *)
+(** 我们需要有选择地暴露某些实现细节。刚才我们已经看到应当暴露 [V]。
+    除此之外，我们还希望暴露 [default]。借助 Coq 模块系统的一项高级特性，
+    我们可以做到这一点。Coq 手册并未为该特性命名，但 OCaml（Coq 的实现语言）
+    称其为【共享约束|Sharing Constraint】，因此我们在此沿用这一术语。
+    共享约束允许我们限定不同模块之间共享的定义必须相同。 *)
 
 Module Type SimpleTable.
   Parameter key : Type.
   Parameter V : Type.
   Parameter default : V.
   Parameter table : Type.
-  (* We omit everything else for sake of a simple example. *)
+  (* 为使示例简洁，此处省略其余部分。 *)
 End SimpleTable.
 
 Module SimpleStringTable1 : SimpleTable.
@@ -638,7 +603,7 @@ Module SimpleStringTable1 : SimpleTable.
   Definition table := tree V.
 End SimpleStringTable1.
 
-(* [V] is abstract. *)
+(* [V] 是抽象的。 *)
 Print SimpleStringTable1.V.
 
 Module Type SimpleTable2 := SimpleTable with Definition V := string.
@@ -650,7 +615,7 @@ Module SimpleStringTable2 : SimpleTable2.
   Definition table := tree V.
 End SimpleStringTable2.
 
-(* [V] is exposed, but [default] is abstract. *)
+(* [V] 已被暴露，但 [default] 仍是抽象的。 *)
 Print SimpleStringTable2.V.
 Print SimpleStringTable2.default.
 
@@ -665,12 +630,11 @@ Module SimpleStringTable3 : SimpleTable3.
   Definition table := tree V.
 End SimpleStringTable3.
 
-(* Both [V] and [default] are exposed. *)
+(* [V] 和 [default] 均已被暴露。 *)
 Print SimpleStringTable3.V.
 Print SimpleStringTable3.default.
 
-(** Putting sharing constraints to use, let's expose [V] and [default]
-    in our implementation of tree-based tables. *)
+(** 下面运用共享约束，在基于树的表实现中暴露 [V] 和 [default]。 *)
 
 Module TreeETableEncapsulated (VT : ValType) : (ETable with Definition V := VT.V with Definition default := VT.default).
 
@@ -747,49 +711,41 @@ Module NicelyEncapsulatedExample.
 
   Example ex1 : get 0 empty = "".
   Proof.
-    (* We can't directly simplify, because [get] is encapsulated. *)
+    (* 由于 [get] 已被封装，我们无法直接化简。 *)
     Fail reflexivity.
-    (* But we can use the specifications exposed in the interface. *)
+    (* 但我们可以使用接口中暴露出的规约。 *)
     apply get_empty_default.
   Qed.
 
-  (* We can't fabricate trees with [T] and [E] anymore, because [tree]
-     is encapsulated. *)
+  (* 由于 [tree] 已被封装，我们不能再通过 [T] 和 [E] 构造树了。 *)
   Fail Example ex2 : get 0 (T E 0 "A" E) = "A".
 End NicelyEncapsulatedExample.
 
-(** Note what we've happily achieved: we can reason about the behavior
-    of an ADT entirely from its specification, rather than depending
-    on the implementation code.  This is what specification comments
-    in interfaces attempt to achieve in real-world code. *)
+(** 请注意我们欣喜地达成的目标：我们可以完全依据 ADT 的规约来推理其行为，
+    而不必依赖实现代码。这正是现实代码中接口规约注释所力求实现的效果。 *)
 
 (** **** 练习： 4 stars，高级，可选 (elements_spec) *)
 
-(** Develop a nicely-encapsulated interface and implementation of
-    tree-based tables that exposes the rest of the specification of
-    [elements] from [SearchTree], including the inverses of
-    correctness and completenesss, sortedness, and
-    non-duplication. Send us your solution, so we can include it! *)
+(** 为基于树的表设计一个良好封装的接口与实现，暴露 [SearchTree] 中
+    [elements] 的其余规约，包括正确性与完备性的逆命题、有序性以及无重复性。
+    欢迎将你的解答发送给我们，以便我们收录！ *)
 
 (** [] *)
 
 (* ################################################################# *)
-(** * Model-based Specification *)
+(** * 基于模型的规约 *)
 
-(** The interfaces above have been based on equational specification
-    of tables.  Let's consider model-based specifications.  Recall
-    from [SearchTree] that in this style of specification, we
+(** 上述接口都基于表的等式规约。现在我们来考察【基于模型的规约|Model-Based
+    Specification】。回顾 [SearchTree]，在这种规约风格中，我们：
 
-    - introduce an abstraction function (or relation) that associates
-      a _concrete value_ of the ADT implementation with an _abstract
-      value_ in an already well-understood type; and
+    - 引入一个【抽象函数|Abstraction Function】（或【抽象关系|Abstraction
+      Relation】），将 ADT 实现中的【具体值|Concrete Value】与某个已被充分
+      理解的类型中的【抽象值|Abstract Value】关联起来；并且
 
-    - show that the concrete and abstract operations are related in a
-      sensible way. *)
+    - 证明具体操作与抽象操作以合理的方式相互对应。 *)
 
-(** We begin by defining a new map operation, [bound], and redefining
-    existing operations to make them more clear in the table
-    specification we are about to write. *)
+(** 我们先定义一个新的映射操作 [bound]，并重新定义已有操作，使接下来要编写的
+    表规约更加清晰。 *)
 
 Definition map_update {V : Type}
            (k : key) (v : V) (m : partial_map V) : partial_map V :=
@@ -799,9 +755,8 @@ Definition map_find {V : Type} := @find V.
 
 Definition empty_map {V : Type} := @Maps.empty V.
 
-(** Now we can define an interface for tables that includes an
-    abstraction function [Abs], and specifications written in terms of
-    it. *)
+(** 现在我们可以为表定义一个接口，其中包含抽象函数 [Abs] 以及用它编写的
+    规约。 *)
 
 Module Type ETableAbs.
 
@@ -848,8 +803,7 @@ End ETableAbs.
 
 (** **** 练习： 4 stars，标准 (list_etable_abs) *)
 
-(** Implement [ETableAbs] using association lists as the
-    representation type. *)
+(** 使用关联列表作为表示类型来实现 [ETableAbs]。 *)
 
 Module ListETableAbs (VT : ValType) <: ETableAbs.
 
@@ -919,17 +873,15 @@ Module ListETableAbs (VT : ValType) <: ETableAbs.
 
 End ListETableAbs.
 
-(* Instantiate functor for sake of autograding. *)
+(* 为自动评分实例化函子。 *)
 Module StringListETableAbs := ListETableAbs StringVal.
 
 (** [] *)
 
 (** **** 练习： 3 stars，标准，可选 (TreeTableModel)
 
-    Give an implementation of [ETableAbs] using the abstraction
-    function [Abs] from [SearchTree]. All the proofs of the
-    [relate] axioms should be simple applications of the lemmas
-    already proved as exercises in that chapter. *)
+    使用 [SearchTree] 中的抽象函数 [Abs] 给出 [ETableAbs] 的一个实现。
+    所有 [relate] 公理的证明都只需简单应用该章中已作为练习证明过的引理。 *)
 
 (* 不要修改下面这行： *)
 Definition manual_grade_for_TreeTableModel : option (nat*string) := None.
@@ -938,42 +890,37 @@ Definition manual_grade_for_TreeTableModel : option (nat*string) := None.
 
 (** **** 练习： 2 stars，高级，可选 (TreeTableModel') *)
 
-(** Repeat the previous exercise, this time using the alternative
-    [Abs'] function from [SearchTree]. Hint: Just tweak your
-    solution to the previous exercise. *)
+(** 重复上一练习，这次改用 [SearchTree] 中的另一抽象函数 [Abs']。
+    提示：只需微调你在上一练习中的解答即可。 *)
 
 (** [] *)
 
 (* ################################################################# *)
-(** * Summary of ADT Verification *)
+(** * ADT 验证小结 *)
 
-(** With equational specifications:
+(** 使用等式规约时：
 
-    - Define a _representation invariant_ to characterize which
-      values of the _representation type_ are legal.  Prove that each
-      operation on the representation type _preserves_ the representation
-      invariant.
+    - 定义一个【表示不变式|Representation Invariant】，用以刻画
+      【表示类型|Representation Type】中的哪些值是合法的。证明表示类型上的
+      每个操作都【保持|Preserve】该表示不变式。
 
-    - Using the representation invariant, verify the equational
-      specification.
+    - 借助该表示不变式，验证等式规约。
 
-    With model-based specifications:
+    使用基于模型的规约时：
 
-    - Define and verify preservation of the the representation invariant.
+    - 定义表示不变式并验证各操作对其的保持性。
 
-    - Define an _abstraction function_ that relates the
-      representation type to another type that is easier to reason
-      about.
+    - 定义一个【抽象函数|Abstraction Function】，将表示类型关联到另一个
+      更易于推理的类型。
 
-    - Prove that operations of the abstract and concrete types commute
-      with the abstraction function. *)
+    - 证明抽象类型与具体类型的操作与该抽象函数可交换。 *)
 
 (* ################################################################# *)
-(** * Another ADT: Queue *)
+(** * 另一个 ADT：队列 *)
 
-(** Here is an interface and algebraic specification for FIFO queues. To
-    ensure totality, [peek] takes a default value and [deq] returns the
-    empty queue when applied to the empty queue. *)
+(** 下面是先进先出（FIFO）队列的接口与【代数规约|Algebraic Specification】。
+    为确保操作都是全函数，[peek] 接受一个默认值，而 [deq] 作用于空队列时返回
+    空队列。 *)
 
 Module Type Queue.
   Parameter V : Type.
@@ -993,13 +940,11 @@ End Queue.
 
 (** **** 练习： 3 stars，标准 (list_queue) *)
 
-(** Implement that interface and verify your implementation.  As the
-    representation type, use [list V].  At least one operation will
-    have to be linear time; we recommend that it be [enq]. All the
-    proofs should be quite easy. *)
+(** 实现上述接口并验证你的实现。使用 [list V] 作为表示类型。至少有一个操作
+    需要线性时间，我们建议将该操作选为 [enq]。所有证明都应当相当容易。 *)
 
 Module ListQueue <: Queue.
-  Definition V := nat. (* for simplicity *)
+  Definition V := nat. (* 为简便起见 *)
   Definition queue := list V.
 
   Definition empty : queue
@@ -1050,9 +995,8 @@ End ListQueue.
 
 (** [] *)
 
-(** Here is an interface and model-based specification for queues. We omit
-    [rep_ok] from it, because our intended implementation isn't going
-    to require a representation invariant. *)
+(** 下面是队列的接口与基于模型的规约。我们省略了 [rep_ok]，因为我们打算采用
+    的实现不需要表示不变式。 *)
 
 Module Type QueueAbs.
   Parameter V : Type.
@@ -1071,17 +1015,16 @@ End QueueAbs.
 
 (** **** 练习： 3 stars，标准 (two_list_queue) *)
 
-(** Below is an implementation of [QueueAbs] using two lists.  It
-    achieves amortized constant-time performance, improving on the
-    single-list implementation. Verify this implementation. *)
+(** 下面是用两个列表给出的 [QueueAbs] 实现。它达到了均摊常数时间的性能，
+    较单列表实现有所改进。请验证该实现。 *)
 
 Module TwoListQueueAbs <: QueueAbs.
-  Definition V := nat. (* for simplicity *)
+  Definition V := nat. (* 为简便起见 *)
 
   Definition queue : Type := list V * list V.
 
-  (* [(f, b)] represents a queue with a front list [f] and a back list
-     [b], where the back list is stored in reverse order. *)
+  (* [(f, b)] 表示一个由前列表 [f] 和后列表 [b] 组成的队列，其中后列表按
+     逆序存储。 *)
   Definition Abs '((f, b) : queue) : list V :=
     f ++ (rev b).
 
@@ -1143,56 +1086,48 @@ End TwoListQueueAbs.
 (** [] *)
 
 (* ################################################################# *)
-(** * Representation Invariants and Subset Types *)
+(** * 表示不变式与子集类型 *)
 
-(** In specifications thus far, whenever there was a representation
-    invariant that needed to be enforced we had to add it as a
-    precondition and postcondition for operations.  For example, the
-    correctness of the table [get] operation depended on its [table]
-    input satisfying [rep_ok].  We had to write propositions like [forall
-    (t : table), rep_ok t -> ...], in which we had a type [table] with
-    lots of values, and we got rid of some of those values by
-    requiring [rep_ok] to hold of them. *)
+(** 在迄今为止的规约中，每当需要强制满足某个表示不变式时，我们都不得不
+    将其添加为操作的前置条件和后置条件。例如，表的 [get] 操作的正确性依赖于
+    其输入 [table] 满足 [rep_ok]。我们不得不写出形如
+    [forall (t : table), rep_ok t -> ...] 的命题：类型 [table] 中包含许多值，
+    而我们通过要求 [rep_ok] 对其成立来剔除其中一部分值。 *)
 
-(** Coq makes it possible to directly express the requirement that
-    values of a type must satisfy a proposition.  The type
+(** Coq 允许直接表达「某类型的值必须满足某个命题」这一要求。类型
 
       {x : A | P}
 
-    is the type of all values [x] of type [A] that satisfy property
-    [P], which itself has type [A -> Prop].  The notation is deliberately
-    suggestive of set-builder notation used in mathematics. Such types
-    are known as _subset types_. *)
+    表示所有类型为 [A] 且满足性质 [P]（其本身类型为 [A -> Prop]）的值 [x]
+    构成的类型。这一记法刻意呼应了数学中的集合构造记法。此类类型称为
+    【子集类型|Subset Type】。 *)
 
 (* ================================================================= *)
-(** ** Example: The Even Naturals *)
+(** ** 示例：偶自然数 *)
 
-(** We can define the subset type of even natural numbers using
-    the property [Nat.Even] from the standard library: *)
+(** 我们可以利用标准库中的性质 [Nat.Even] 来定义偶自然数的子集类型： *)
 
 Definition even_nat := {x : nat | Nat.Even x}.
 
-(** But when we try to say that [2] is an [even_nat], Coq rejects the
-    definition: *)
+(** 但当我们试图说明 [2] 是一个 [even_nat] 时，Coq 拒绝了该定义： *)
 
 Fail Definition two : even_nat := 2.
 
-(** The problem is that [2] is a [nat], but we haven't proved [Nat.Even 2].
-    The proof is easy: *)
+(** 问题在于 [2] 是一个 [nat]，而我们尚未证明 [Nat.Even 2]。这个证明
+    很简单： *)
 
 Lemma Even2 : Nat.Even 2.
 Proof. exists 1. reflexivity. Qed.
 
-(** Now we can provide that proof to convince Coq [two] is an [even_nat].
-    We can do that with function [exist], which is suggestive of
-    "there exists an [x : A] such that [P x]." *)
+(** 现在我们可以提供该证明，让 Coq 相信 [two] 是一个 [even_nat]。我们可以用
+    函数 [exist] 做到这一点，其名称意指「存在 [x : A] 使得 [P x]」。 *)
 
 Check exist : forall {A : Type} (P : A -> Prop) (x : A), P x -> {x : A | P x}.
 
 Definition two : even_nat := exist Nat.Even 2 Even2.
 
-(** Another way of constructing [two] is to enter Coq's proof scripting
-    mode and use tactics.  We saw this briefly in [ProofObjects]. *)
+(** 构造 [two] 的另一种方式是进入 Coq 的证明脚本模式并使用策略。我们在
+    [ProofObjects] 中曾简要见过这种做法。 *)
 
 Definition two' : even_nat.
 Proof.
@@ -1200,13 +1135,11 @@ Proof.
   exists 1. reflexivity.
 Defined.
 
-(** That technique is often useful with subset types, because it
-    helps us more easily build the proof objects, rather than have to
-    write them ourselves. *)
+(** 这种技巧在使用子集类型时非常有用，因为它能帮我们更轻松地构造证明
+    对象，而不必亲手书写它们。 *)
 
-(** A value of type [even_nat] is like a "package" containing the [nat]
-    and the proof that the [nat] is even.  We have to use functions to
-    extract those components from the package. *)
+(** 类型为 [even_nat] 的值就像一个「包裹」，里面装着一个 [nat] 以及该 [nat]
+    为偶数的证明。我们必须使用函数从包裹中取出这些组成部分。 *)
 
 Fail Example plus_two : 1 + two = 3.
 
@@ -1220,36 +1153,31 @@ Check proj2_sig : forall {A : Type} {P : A -> Prop} (e : {x : A | P x}), P (proj
 Example Even2' : Nat.Even 2 := proj2_sig two.
 
 (* ================================================================= *)
-(** ** Defining Subset Types *)
+(** ** 定义子集类型 *)
 
-(** Like nearly everything else we've seen in Coq's logic, subset
-    types are actually defined in the standard library rather than
-    being built-in to the language. *)
+(** 与我们在 Coq 逻辑中见过的几乎所有其他东西一样，子集类型实际上也是
+    定义在标准库中，而非语言内置的。 *)
 
 Module SigSandbox.
 
-  (** Subset types are just a syntactic notation for [sig]: *)
+  (** 子集类型只是 [sig] 的一种语法记法： *)
 
   Inductive sig {A : Type} (P : A -> Prop) : Type :=
   | exist (x : A) : P x -> sig P.
 
   Notation "{ x : A | P }" := (sig A (fun x => P)).
 
-  (** The name [sig] is short for the Greek capital letter sigma,
-      because subset types are similar to something known in type
-      theory as _sigma types_, aka _dependent sums_. *)
+  (** 名称 [sig] 是希腊大写字母西格玛（sigma）的缩写，因为子集类型类似于
+      类型论中的【Sigma 类型|Sigma Type】，又称【依值和|Dependent Sum】。 *)
 
-  (** Subset types and existential quantification are quite similar.
-      Recall how the latter is defined: *)
+  (** 子集类型与存在量化颇为相似。回顾后者的定义方式： *)
 
   Inductive ex {A : Type} (P : A -> Prop) : Prop :=
   | ex_intro (x : A) : P x -> ex P.
 
-  (** The only difference is that [sig] creates a [Type] whereas [ex]
-      creates a [Prop].  That is, the former is computational in content,
-      whereas the latter is logical.  Therefore we can pattern match
-      to recover the witness from a [sig], but we cannot do the same
-      with an [ex]. *)
+  (** 唯一的区别在于 [sig] 构造的是 [Type]，而 [ex] 构造的是 [Prop]。
+      也就是说，前者具有计算内容，而后者则是逻辑性的。因此我们可以通过模式
+      匹配从 [sig] 中取出见证，却无法对 [ex] 这样做。 *)
 
   Definition proj1_sig {A : Type} {P : A -> Prop} (e : sig P) : A :=
     match e with
@@ -1269,22 +1197,20 @@ Module SigSandbox.
 End SigSandbox.
 
 (* ================================================================= *)
-(** ** Example: Vectors *)
+(** ** 示例：向量 *)
 
-(** A _vector_ is a list of a known length. Type [vector X] contains
-    values [(xs, n)] with a particular representation invariant: [n]
-    must be the length of [xs].  *)
+(** 【向量|Vector】是已知长度的列表。类型 [vector X] 包含满足特定表示不变式
+    的值 [(xs, n)]：[n] 必须是 [xs] 的长度。 *)
 
 Definition vector (X : Type) :=
   { '(xs, n) : list X * nat | length xs = n }.
 
-(** The type itself enforces the representation invariant, because a
-    value of type [vector X] cannot be constructed without first
-    proving that the invariant holds. *)
+(** 类型本身强制执行了该表示不变式，因为若不先证明不变式成立，就无法构造出
+    类型为 [vector X] 的值。 *)
 
 (** **** 练习： 1 star，标准 (a_vector) *)
 
-(** Construct any vector of your choice. *)
+(** 构造任意一个你喜欢的向量。 *)
 
 Example a_vector : vector nat.
 Proof.
@@ -1294,14 +1220,13 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (vector_cons_correct) *)
 
-(** Define a cons operation on vectors. Remember to end with
-    [Defined] rather than [Qed]. *)
+(** 定义向量上的 cons 操作。记得以 [Defined] 而非 [Qed] 结束。 *)
 
 Definition vector_cons {X : Type} (x : X) (v : vector X) : vector X.
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Prove the correctness of your cons operation. *)
+(** 证明你所定义的 cons 操作的正确性。 *)
 
 Definition list_of_vector {X : Type} (v : vector X) : list X :=
   fst (proj1_sig v).
@@ -1315,13 +1240,13 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (vector_app_correct) *)
 
-(** Define an append operation on vectors. *)
+(** 定义向量上的追加（append）操作。 *)
 
 Definition vector_app {X : Type} (v1 v2 : vector X) : vector X.
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Prove the correctness of your append operation. *)
+(** 证明你所定义的追加操作的正确性。 *)
 
 Theorem vector_app_correct : forall (X : Type) (v1 v2 : vector X),
     list_of_vector (vector_app v1 v2) =
@@ -1332,18 +1257,16 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Using Subset Types to Enforce the BST Invariant *)
+(** ** 用子集类型强制满足 BST 不变式 *)
 
-(** Let's use subset types to reimplement tree-based tables with an
-    [elements] operation.  Previously we had to add [rep_ok] to the
-    interface and specifications.  With subset types we can eliminate
-    that. *)
+(** 下面我们用子集类型重新实现带 [elements] 操作的基于树的表。此前我们
+    不得不在接口与规约中添加 [rep_ok]，而借助子集类型，我们可以将其省去。 *)
 
 Module Type ETableSubset.
 
   Include Table.
 
-  (** Note: no [rep_ok] anywhere. *)
+  (** 注意：此处完全没有 [rep_ok]。 *)
 
   Parameter bound : key -> table -> bool.
   Parameter elements : table -> list (key * V).
@@ -1374,19 +1297,18 @@ Module TreeETableSubset (VT : ValType) <: ETableSubset.
   Definition default := VT.default.
   Definition key := nat.
 
-  (** [table] now is required to enforce [BST]. *)
+  (** [table] 现在必须强制满足 [BST]。 *)
   Definition table := { t : tree V | BST t }.
 
-  (** Now instead of proving separate theorems that operations return
-      valid representations, the proofs are "baked in" to the
-      operations. *)
+  (** 现在，我们不必单独证明各操作返回合法表示，而是将这些证明直接「内嵌」
+      到操作定义之中。 *)
   Definition empty : table.
   Proof.
     apply (exist _ empty_tree).
     apply empty_tree_BST.
   Defined.
 
-  (** Now we insert a projection to get to the tree. *)
+  (** 现在我们插入一次投影来取出底层的树。 *)
   Definition get (k : key) (t : table) : V :=
     lookup default k (proj1_sig t).
 
@@ -1409,9 +1331,8 @@ Module TreeETableSubset (VT : ValType) <: ETableSubset.
     apply lookup_empty.
   Qed.
 
-  (** Now the rest of the proofs require minor modifications to
-      destruct the table to get the tree and the representation
-      invariant, and use the latter where needed. *)
+  (** 其余证明只需稍作修改：解构表以得到树及其表示不变式，并在需要时使用
+      后者即可。 *)
 
   Theorem get_set_same: forall (k : key) (v : V) (t : table),
       get k (set k v t) = v.
@@ -1477,16 +1398,12 @@ End TreeETableSubset.
 
 (** **** 练习： 4 stars，高级 (ListsETable) *)
 
-(** Implement [ETableSubset] using association lists that are not
-    permitted to contain duplicate keys.  Enforce that representation
-    invariant with a subset type.  Note that you do not have to keep
-    the lists in a sorted order. The implementation of [elements]
-    should therefore just be quite easy: just return the association
-    list.  The implementation of [set], though, will have to be a
-    linear-time operation. *)
+(** 使用不允许包含重复键的关联列表实现 [ETableSubset]，并用子集类型强制满足
+    该表示不变式。注意你无需保持列表有序，因此 [elements] 的实现应当非常简单：
+    直接返回该关联列表即可。不过 [set] 的实现将是线性时间操作。 *)
 
 (* 不要修改下面这行： *)
 Definition manual_grade_for_ListsETable : option (nat*string) := None.
 (** [] *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

@@ -1,22 +1,21 @@
-(** * Decide: Programming with Decision Procedures *)
+(** * Decide: 使用判定过程编程 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From VFA Require Import Perm.
 
 (* ################################################################# *)
-(** * Using [reflect] to characterize decision procedures *)
+(** * 使用 [reflect] 刻画判定过程 *)
 
-(** Thus far in _Verified Functional Algorithms_ we have been using
-   - propositions ([Prop]) such as [a<b] (which is Notation for [lt a b])
-   - booleans ([bool]) such as [a<?b] (which is Notation for [ltb a b]). *)
+(** 到目前为止，在【《已验证函数式算法》】中，我们一直在使用：
+   - 命题（[Prop]），如 [a<b]（它是 [lt a b] 的记法）
+   - 布尔值（[bool]），如 [a<?b]（它是 [ltb a b] 的记法）。 *)
 
 Check Nat.lt.  (* : nat -> nat -> Prop *)
 Check Nat.ltb.  (* : nat -> nat -> bool *)
 
-(** The [Perm] chapter defined a tactic called [bdestruct] that
-    does case analysis on (x <? y) while giving you hypotheses (above
-    the line) of the form (x<y).   This tactic is built using the [reflect]
-    type and the [ltb_reflect] theorem. *)
+(** [Perm] 一章定义了名为 [bdestruct] 的策略，它对 (x <? y)
+    进行分类讨论，同时在横线上方为你给出形如 (x<y) 的假设。该策略基于
+    [reflect] 类型与 [ltb_reflect] 定理构建。 *)
 
 Print reflect.
 (* Inductive reflect (P : Prop) : bool -> Set :=
@@ -25,66 +24,55 @@ Print reflect.
 
 Check ltb_reflect.  (* : forall x y, reflect (x<y) (x <? y) *)
 
-(** The name [reflect] for this type is a reference to _computational
-   reflection_,  a technique in logic.  One takes a logical formula, or
-   proposition, or predicate,  and designs a syntactic embedding of
-   this formula as an "object value" in the logic.  That is, _reflect_ the
-   formula back into the logic. Then one can design computations
-   expressible inside the logic that manipulate these syntactic object
-   values.  Finally, one proves that the computations make transformations
-   that are equivalent to derivations (or equivalences) in the logic.
+(** 该类型之所以命名为 [reflect]，源于逻辑学中的一种技术：【计算反射|Computational
+   Reflection】。具体而言，我们取一个逻辑公式、命题或谓词，并设计其语法嵌入，
+   将该公式表示为逻辑中的「对象值」，亦即将该公式【反射】回逻辑之中。随后，
+   便可在逻辑内部设计可表达的计算来操纵这些语法对象值。最后，再证明这些计算
+   所做的变换等价于逻辑中的推导（或等价关系）。
 
-   The first use of computational reflection was by Goedel, in 1931:
-   his syntactic embedding encoded formulas as natural numbers, a
-   "Goedel numbering."  The second and third uses of reflection were
-   by Church and Turing, in 1936: they encoded (respectively)
-   lambda-expressions and Turing machines.
+   计算反射最早由哥德尔（Goedel）于 1931 年使用：他的语法嵌入将公式编码为自然数，
+   即所谓「哥德尔配数」。反射的第二次与第三次应用分别由邱奇（Church）和图灵
+   （Turing）于 1936 年完成：他们分别编码了 lambda 表达式与图灵机。
 
-   In Coq it is easy to do reflection, because the Calculus of Inductive
-   Constructions (CiC) has Inductive data types that can easily encode
-   syntax trees.  We could, for example, take some of our propositional
-   operators such as [and], [or], and make an [Inductive] type that is an
-   encoding of these, and build a computational reasoning system for
-   boolean satisfiability.
+   在 Coq 中进行反射非常容易，因为【归纳构造演算|Calculus of Inductive
+   Constructions】（CiC）拥有可以轻松编码语法树的归纳数据类型。例如，我们可以
+   选取 [and]、[or] 等命题运算符，构造一个 [Inductive] 类型来对它们进行编码，
+   进而构建用于布尔可满足性的计算式推理系统。
 
-   But in this chapter I will show something much simpler.  When
-   reasoning about less-than comparisons on natural numbers, we have
-   the advantage that [nat] is already an inductive type; it is "pre-reflected,"
-   in some sense.  (The same for [Z], [list], [bool], etc.)  *)
+   不过，本章将展示一种简单得多的方法。在推理自然数的小于比较时，我们有一个优势：
+   [nat] 本身已是归纳类型，在某种意义上属于「预先反射」好的类型。（[Z]、[list]、
+   [bool] 等亦然。） *)
 
-(** Now, let's examine how [reflect] expresses the coherence between
-  [lt] and [ltb]. Suppose we have a value [v] whose type is
-  [reflect (3<7) (3<?7)].  What is [v]?  Either it is
-  - ReflectT [P] (3<?7), where [P] is a proof of [3<7],  and [3<?7] is [true], or
-  - ReflectF [Q] (3<?7), where [Q] is a proof of [~(3<7)], and [3<?7] is [false].
-  In the case of [3,7], we are well advised to use [ReflectT], because
-   (3<?7) cannot match the [false] required by [ReflectF]. *)
+(** 现在，我们来看看 [reflect] 如何表达 [lt] 与 [ltb] 之间的一致性。假设我们有
+  一个类型为 [reflect (3<7) (3<?7)] 的值 [v]。[v] 是什么？它要么是：
+  - ReflectT [P] (3<?7)，其中 [P] 是 [3<7] 的证明，且 [3<?7] 为 [true]；要么是
+  - ReflectF [Q] (3<?7)，其中 [Q] 是 [~(3<7)] 的证明，且 [3<?7] 为 [false]。
+  对于 [3,7] 而言，我们最好使用 [ReflectT]，因为 (3<?7) 无法匹配 [ReflectF]
+  所要求的 [false]。 *)
 
 Goal (3<?7 = true). Proof. reflexivity. Qed.
 
-(** So [v] cannot be [ReflectF Q (3<?7)] for any [Q], because that would
-   not type-check.  Now, the next question:  must there exist a value
-   of type [reflect (3<7) (3<?7)]  ?  The answer is yes; that is the
-   [ltb_reflect] theorem.  The result of [Check ltb_reflect], above, says that
-   for any [x,y], there does exist a value (ltb_reflect x y) whose type
-   is exactly [reflect (x<y)(x<?y)].     So let's look at that value!  That is,
-   examine what [H], and [P], and [Q] are equal to at "Case 1" and "Case 2": *)
+(** 因此，对任何 [Q] 而言，[v] 都不可能是 [ReflectF Q (3<?7)]，因为那无法通过
+   类型检查。接下来的问题是：类型为 [reflect (3<7) (3<?7)] 的值是否必然存在？
+   答案是肯定的，这正是 [ltb_reflect] 定理的内容。上方 [Check ltb_reflect] 的
+   结果表明，对任意 [x,y]，确实存在一个值 (ltb_reflect x y)，其类型恰好为
+   [reflect (x<y)(x<?y)]。下面让我们观察这个值，即在「情况 1」和「情况 2」中
+   查看 [H]、[P] 和 [Q] 分别等于什么： *)
 
 Theorem three_less_seven_1: 3<7.
 Proof.
 assert (H := ltb_reflect 3 7).
 remember (3<?7) as b.
 destruct H as [P|Q] eqn:?.
-* (* Case 1: H = ReflectT (3<7) P *)
+* (* 情况 1：H = ReflectT (3<7) P *)
 apply P.
-* (* Case 2: H = ReflectF (3<7) Q *)
+* (* 情况 2：H = ReflectF (3<7) Q *)
 compute in Heqb.
 inversion Heqb.
 Qed.
 
-(** Here is another proof that uses [inversion] instead of [destruct].
-   The [ReflectF] case is eliminated automatically by [inversion]
-   because [3<?7] does not match [false]. *)
+(** 下面是另一个使用 [inversion] 而非 [destruct] 的证明。由于 [3<?7] 与
+   [false] 不匹配，[ReflectF] 情况会被 [inversion] 自动消去。 *)
 
 Theorem three_less_seven_2: 3<7.
 Proof.
@@ -93,36 +81,31 @@ inversion H as [P|Q].
 apply P.
 Qed.
 
-(** The [reflect] inductive data type is a way of relating a _decision
-   procedure_ (a function from X to [bool]) with a predicate (a function
-   from X to [Prop]).   The convenience of [reflect], in the verification
-   of functional programs, is that we can do [destruct (ltb_reflect a b)],
-   which relates [a<?b] (in the program) to the [a<b] (in the proof).
-   That's just how the [bdestruct] tactic works; you can go back
-   to [Perm.v] and examine how it is implemented in the [Ltac]
-   tactic-definition language. *)
+(** 归纳数据类型 [reflect] 可将【判定过程|Decision Procedure】（从 X 到 [bool]
+   的函数）与谓词（从 X 到 [Prop] 的函数）关联起来。在函数式程序验证中，
+   [reflect] 的便利之处在于我们可以执行 [destruct (ltb_reflect a b)]，从而将
+   程序中的 [a<?b] 与证明中的 [a<b] 联系在一起。这正是 [bdestruct] 策略的
+   工作原理；你可以回到 [Perm.v] 中查看它在 [Ltac] 策略定义语言中的实现。 *)
 
 (* ################################################################# *)
-(** * Using [sumbool] to Characterize Decision Procedures *)
+(** * 使用 [sumbool] 刻画判定过程 *)
 
 Module ScratchPad.
 
-(** An alternate way to characterize decision procedures,
-   widely used in Coq, is via the inductive type [sumbool].
+(** 另一种在 Coq 中广泛用于刻画判定过程的方式是通过归纳类型 [sumbool]。
 
-   Suppose [Q]  is a proposition, that is, [Q: Prop].  We say [Q] is
-   _decidable_ if there is an algorithm for computing a proof of
-   [Q] or [~Q].  More generally, when [P] is a predicate (a function
-   from some type [T] to [Prop]), we say [P] is decidable when
-   [forall x:T, decidable(P)].
+   假设 [Q] 是一个命题，即 [Q: Prop]。若存在算法可以计算出 [Q] 或 [~Q] 的证明，
+   则称 [Q] 是【可判定|Decidable】的。更一般地，当 [P] 是一个谓词（从某个类型
+   [T] 到 [Prop] 的函数）时，若满足 [forall x:T, decidable(P)]，则称 [P] 是
+   可判定的。
 
-   We represent this concept in Coq by an inductive datatype: *)
+   我们在 Coq 中用如下归纳数据类型来表示这一概念： *)
 
 Inductive sumbool (A B : Prop) : Set :=
  | left : A -> sumbool A B
  | right : B -> sumbool A B.
 
-(** Let's consider [sumbool] applied to two propositions: *)
+(** 让我们考察 [sumbool] 应用于两个命题的情形： *)
 
 Definition t1 := sumbool (3<7) (3>2).
 Lemma less37: 3<7. Proof. lia. Qed.
@@ -131,36 +114,33 @@ Lemma greater23: 3>2. Proof. lia. Qed.
 Definition v1a: t1 := left (3<7) (3>2) less37.
 Definition v1b: t1 := right (3<7) (3>2) greater23.
 
-(** A value of type [sumbool (3<7) (3>2)] is either one of:
-  - [left] applied to a proof of (3<7), or
-  - [right] applied to a proof of (3>2).   *)
+(** 类型为 [sumbool (3<7) (3>2)] 的值必为以下两者之一：
+  - 将 [left] 应用于 (3<7) 的证明，或
+  - 将 [right] 应用于 (3>2) 的证明。 *)
 
-(** Now let's consider: *)
+(** 现在再来看： *)
 
 Definition t2 := sumbool (3<7) (2>3).
 Definition v2a: t2 := left (3<7) (2>3) less37.
 
-(** A value of type [sumbool (3<7) (2>3)] is either one of:
-  - [left] applied to a proof of (3<7), or
-  - [right] applied to a proof of (2>3).
-  But since there are no proofs of 2>3, only [left] values (such as [v2a])
-  exist.  That's OK. *)
+(** 类型为 [sumbool (3<7) (2>3)] 的值必为以下两者之一：
+  - 将 [left] 应用于 (3<7) 的证明，或
+  - 将 [right] 应用于 (2>3) 的证明。
+  但由于 2>3 不存在证明，只有 [left] 形式的值（如 [v2a]）存在。这完全没有问题。 *)
 
-(** [sumbool] is in the Coq standard library, where there is [Notation]
-   for it:  the expression [ {A}+{B} ] means [sumbool A B]. *)
+(** [sumbool] 位于 Coq 标准库中，并配有相应记法（[Notation]）：表达式
+   [ {A}+{B} ] 即表示 [sumbool A B]。 *)
 
 Notation "{ A } + { B }" := (sumbool A B) : type_scope.
 
-(** A very common use of [sumbool] is on a proposition and its negation.
-   For example, *)
+(** [sumbool] 的一种非常常见的用法是将其应用于某个命题及其否定。例如： *)
 
 Definition t4 := forall a b, {a<b}+{~(a<b)}.
 
-(** That expression, [forall a b, {a<b}+{~(a<b)}], says that for any
- natural numbers [a] and [b], either [a<b] or [a>=b].  But it is _more_
- than that!  Because [sumbool] is an Inductive type with two constructors
- [left] and [right], then given the [{3<7}+{~(3<7)}] you can pattern-match
- on it and learn _constructively_ which thing is true.  *)
+(** 表达式 [forall a b, {a<b}+{~(a<b)}] 表明，对任意自然数 [a] 和 [b]，要么
+ [a<b]，要么 [a>=b]。但它的含义【不止】于此！因为 [sumbool] 是具有两个构造子
+ [left] 和 [right] 的归纳类型，给定 [{3<7}+{~(3<7)}]，你可以对其模式匹配，
+ 从而【构造性地】获知究竟哪一项成立。 *)
 
 Definition v3: {3<7}+{~(3<7)} := left _ _ less37.
 
@@ -174,20 +154,17 @@ Eval compute in is_3_less_7. (* = true : bool *)
 
 Print t4.  (* = forall a b : nat, {a < b} + {~ a < b} *)
 
-(** Suppose there existed a value [lt_dec] of type [t4].  That would be a
-  _decision procedure_ for the less-than function on natural numbers.
-  For any nats [a] and [b], you could calculate [lt_dec a b], which would
-  be either [left ...] (if [a<b] was provable) or [right ...] (if [~(a<b)] was
-  provable).
+(** 假设存在一个类型为 [t4] 的值 [lt_dec]，它便是自然数小于关系的【判定过程】。
+  对任意自然数 [a] 和 [b]，你可以计算 [lt_dec a b]，其结果要么是 [left ...]
+  （若 [a<b] 可证），要么是 [right ...]（若 [~(a<b)] 可证）。
 
-  Let's go ahead and implement [lt_dec].  We can base it on the function
-  [ltb: nat -> nat -> bool] which calculates whether [a] is less than [b],
-  as a boolean.  We already have a theorem that this function on booleans
-  is related to the proposition [a<b]; that theorem is called [ltb_reflect]. *)
+  下面让我们来实现 [lt_dec]。我们可以基于函数 [ltb: nat -> nat -> bool] 来构造它，
+  该函数以布尔值形式计算 [a] 是否小于 [b]。我们已经有一个定理将这个布尔函数与命题
+  [a<b] 关联起来，即 [ltb_reflect]。 *)
 
 Check ltb_reflect.  (* : forall x y, reflect (x<y) (x<?y) *)
 
-(** It's not too hard to use [ltb_reflect] to define [lt_dec] *)
+(** 使用 [ltb_reflect] 来定义 [lt_dec] 并不困难： *)
 
 Definition lt_dec (a: nat) (b: nat) : {a<b}+{~(a<b)} :=
 match ltb_reflect a b with
@@ -195,8 +172,7 @@ match ltb_reflect a b with
 | ReflectF _ Q => right (a < b) (~ a < b) Q
 end.
 
-(** Another, equivalent way to define [lt_dec] is to use
-     definition-by-tactic: *)
+(** 另一种等价的定义 [lt_dec] 的方式是使用策略式定义： *)
 
 Definition lt_dec' (a: nat) (b: nat) : {a<b}+{~(a<b)}.
   destruct (ltb_reflect a b) as [P|Q]. left. apply P.  right. apply Q.
@@ -212,22 +188,20 @@ unfold lt_dec, lt_dec'.
 reflexivity.
 Qed.
 
-(** Warning: these definitions of [lt_dec] are not as nice as the
-  definition in the Coq standard library, because these are not
-  fully computable.  See the discussion below. *)
+(** 警告：这些 [lt_dec] 的定义不如 Coq 标准库中的定义好用，因为它们并非
+  完全可计算的。详见下文的讨论。 *)
 
 End ScratchPad.
 
 (* ================================================================= *)
-(** ** [sumbool] in the Coq Standard Library *)
+(** ** Coq 标准库中的 [sumbool] *)
 
 Module ScratchPad2.
 Locate sumbool. (* Coq.Init.Specif.sumbool *)
 Print sumbool.
 
-(** The output of [Print sumbool] explains that the first two arguments
-   of [left] and [right] are implicit.  We use them as follows (notice that
-   [left] has only one explicit argument [P]:  *)
+(** [Print sumbool] 的输出说明，[left] 和 [right] 的前两个参数是隐式的。
+   我们按如下方式使用它们（注意 [left] 只有一个显式参数 [P]）： *)
 
 Definition lt_dec (a: nat) (b: nat) : {a<b}+{~(a<b)} :=
 match ltb_reflect a b with
@@ -241,8 +215,7 @@ match leb_reflect a b with
 | ReflectF _ Q => right Q
 end.
 
-(** Now, let's use [le_dec] directly in the implementation of insertion
-   sort, without mentioning [ltb] at all. *)
+(** 现在，让我们在插入排序的实现中直接使用 [le_dec]，而完全不提及 [ltb]。 *)
 
 Fixpoint insert (x:nat) (l: list nat) :=
   match l with
@@ -274,93 +247,81 @@ Proof.
   - unfold insert.
     destruct (le_dec a x) as [ Hle | Hgt].
 
-   (** Look at the proof state now.  In the first subgoal, we have
-      above the line, [Hle: a <= x].  In the second subgoal, we have
-      [Hgt: ~ (a < x)].  These are put there automatically by the
-      [destruct (le_dec a x)].  Now, the rest of the proof can proceed
-      as it did in [Sort.v], but using [destruct (le_dec _ _)] instead of
-      [bdestruct (_ <=? _)]. *)
+   (** 观察此时的证明状态。在第一个子目标中，横线上方有 [Hle: a <= x]；
+      在第二个子目标中，有 [Hgt: ~ (a < x)]。这些都是由 [destruct (le_dec a x)]
+      自动放入的。现在，其余证明可以像 [Sort.v] 中那样进行，只需用
+      [destruct (le_dec _ _)] 代替 [bdestruct (_ <=? _)]。 *)
 
 (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ################################################################# *)
-(** * Decidability and Computability *)
+(** * 可判定性与可计算性 *)
 
-(** Before studying the rest of this chapter, it is helpful to study the
-   [ProofObjects] chapter of _Software Foundations volume 1_ if you
-   have not done so already.
+(** 在学习本章其余内容之前，若你尚未学过【《软件基础》第一卷】的
+   [ProofObjects] 一章，建议先阅读该章。
 
-   A predicate [P: T->Prop] is _decidable_ if there is a computable
-   function [f: T->bool] such that, forall [x:T], [f x = true <-> P x].
-   The second and most famous example of an _undecidable_ predicate
-   is the Halting Problem (Turing, 1936): [T] is the type of Turing-machine
-   descriptions, and [P(x)] is, Turing machine [x] halts.  The first, and not
-   as famous, example is due to Church, 1936 (six months earlier): test
-   whether a lambda-expression has a normal form.  In 1936-37, as a
-   first-year PhD student before beginning his PhD thesis work, Turing
-   proved these two problems are equivalent.
+   若存在可计算函数 [f: T->bool]，使得对任意 [x:T] 均有
+   [f x = true <-> P x]，则称谓词 [P: T->Prop] 是【可判定】的。
+   【不可判定|Undecidable】谓词的第二个也是最著名的例子是【停机问题|Halting
+   Problem】（图灵，1936 年）：[T] 为图灵机描述的类型，而 [P(x)] 表示图灵机
+   [x] 停机。第一个不那么著名的例子由邱奇于 1936 年（早六个月）提出：判定一个
+   lambda 表达式是否具有正规形式。1936 至 1937 年间，图灵在读博第一年、尚未
+   开始撰写博士论文时，便证明了这两个问题等价。
 
-   Classical logic contains the axiom [forall P, P \/ ~P].  This is not provable
-   in core Coq, that is, in the bare Calculus of Inductive Constructions.  But
-   its negation is not provable either.   You could add this axiom to Coq
-   and the system would still be consistent (i.e., no way to prove [False]).
+   经典逻辑包含公理 [forall P, P \/ ~P]。这在核心 Coq（即裸归纳构造演算）中
+   不可证，但其否定同样不可证。你可以将此公理添加到 Coq 中，系统仍将保持
+   一致（即无法证明 [False]）。
 
-   But [P \/ ~P] is a weaker statement than [ {P}+{~P} ], that is,
-   [sumbool P (~P)].  From [ {P}+{~P} ] you can actually _calculate_ or
-   [compute] either [left (x:P)] or [right(y: ~P)].     From [P \/ ~P] you cannot
-   [compute] whether [P] is true.  Yes, you can [destruct] it in a proof,
-   but not in a calculation.
+   但 [P \/ ~P] 是比 [ {P}+{~P} ]（即 [sumbool P (~P)]）更弱的陈述。借助
+   [ {P}+{~P} ]，你可以真正地【计算】或 [compute] 出 [left (x:P)] 或
+   [right(y: ~P)]；而从 [P \/ ~P] 出发，你无法 [compute] 出 [P] 是否为真。
+   诚然，你可以在证明中对其使用 [destruct]，却无法在计算中这样做。
 
-   For most purposes its unnecessary to add the axiom [P \/ ~P] to Coq,
-   because for specific predicates there's a specific way to prove [P \/ ~P]
-   as a theorem.  For example,  less-than on natural numbers is decidable,
-   and the existence of [ltb_reflect] or [lt_dec] (as a theorem, not as an axiom)
-   is a demonstration of that.
+   在大多数情形下，没有必要向 Coq 添加公理 [P \/ ~P]，因为对于具体的谓词，
+   总有具体的方法将 [P \/ ~P] 作为定理来证明。例如，自然数上的小于关系是
+   可判定的，[ltb_reflect] 或 [lt_dec] 的存在（作为定理而非公理）正说明了这一点。
 
-   Furthermore, in this "book" we are interested in _algorithms_.  An axiom
-   [P \/ ~P] does not give us an algorithm to compute whether P is true.  As
-   you saw in the definition of [insert] above, we can use [lt_dec] not only as
-   a theorem that either [3<7] or [~(3<7)], we can use it as a function to
-   compute whether [3<7].  In Coq, you can't compute with axioms!
-   Let's try it: *)
+   此外，在这本「书」中，我们关注的是【算法】。公理 [P \/ ~P] 并不能为我们提供
+   计算 P 是否为真的算法。正如你在上文 [insert] 的定义中所见，我们不仅可以把
+   [lt_dec] 当作「[3<7] 或 [~(3<7)]」的定理来使用，还可以将其作为函数来计算
+   [3<7] 是否成立。在 Coq 中，你无法用公理进行计算！让我们来试试看： *)
 
 Axiom lt_dec_axiom_1:  forall i j: nat, i<j \/ ~(i<j).
 
-(** Now, can we use this axiom to compute with?  *)
+(** 现在，我们能用这条公理进行计算吗？ *)
 
-(* Uncomment and try this:
+(* 取消注释并试试看：
 Definition max (i j: nat) : nat :=
    if lt_dec_axiom_1 i j then j else i.
 *)
 
-(** That doesn't work, because an [if] statement requires an [Inductive]
-  data type with exactly two constructors; but [lt_dec_axiom_1 i j] has
-  type [i<j \/ ~(i<j)],  which is not Inductive.  But let's try a different axiom: *)
+(** 这行不通，因为 [if] 语句要求一个恰好有两个构造子的 [Inductive] 数据类型；
+  但 [lt_dec_axiom_1 i j] 的类型是 [i<j \/ ~(i<j)]，并非归纳类型。
+  让我们换一条公理试试： *)
 
 Axiom lt_dec_axiom_2:  forall i j: nat, {i<j} + {~(i<j)}.
 
 Definition max_with_axiom (i j: nat) : nat :=
    if lt_dec_axiom_2 i j then j else i.
 
-(** This typechecks, because [lt_dec_axiom_2 i j]  belongs to type
-     [sumbool (i<j) (~(i<j))]   (also written [ {i<j} + {~(i<j)} ]), which does have
-     two constructors.
+(** 这能通过类型检查，因为 [lt_dec_axiom_2 i j] 属于类型
+     [sumbool (i<j) (~(i<j))]（也写作 [ {i<j} + {~(i<j)} ]），它确实有
+     两个构造子。
 
-     Now, let's use this function: *)
+     现在，我们来使用这个函数： *)
 
 Eval compute in max_with_axiom 3 7.
   (*  = if lt_dec_axiom_2 3 7 then 7 else 3
      : nat *)
 
-(** This [compute] didn't compute very much!  Let's try to evaluate it
-    using [unfold]: *)
+(** 这次 [compute] 并没有算出多少东西！让我们试着用 [unfold] 来求值： *)
 
 Lemma prove_with_max_axiom:   max_with_axiom 3 7 = 7.
 Proof.
 unfold max_with_axiom.
-try reflexivity.  (* does not do anything, reflexivity fails *)
-(* uncomment this line and try it:
+try reflexivity.  (* 毫无效果，reflexivity 会失败 *)
+(* 取消这一行的注释并试试看：
    unfold lt_dec_axiom_2.
 *)
 destruct (lt_dec_axiom_2 3 7).
@@ -368,40 +329,38 @@ reflexivity.
 contradiction n. lia.
 Qed.
 
-(** It is dangerous to add Axioms to Coq: if you add one that's inconsistent,
-   then it leads to the ability to prove [False].  While that's a convenient way
-   to get a lot of things proved, it's unsound; the proofs are useless.
+(** 向 Coq 添加公理是很危险的：若添加了不一致的公理，便会导致能够证明
+   [False]。虽然这看起来像是轻松证明大量命题的捷径，但它并不可靠，所得的
+   证明也毫无用处。
 
-   The Axioms above, [lt_dec_axiom_1] and [lt_dec_axiom_2], are safe enough:
-   they are consistent.  But they don't help in computation.  Axioms are not
-   useful here. *)
+   上面的两条公理 [lt_dec_axiom_1] 和 [lt_dec_axiom_2] 足够安全，因为它们是
+   一致的。但它们无助于计算。公理在这里派不上用场。 *)
 
 End ScratchPad2.
 
 (* ################################################################# *)
-(** * Opacity of [Qed] *)
+(** * [Qed] 的不透明性 *)
 
-(** This lemma [prove_with_max_axiom] turned out to be _provable_, but the proof
-    could not go by _computation_.  In contrast, let's use [lt_dec], which was built
-    without any axioms: *)
+(** 引理 [prove_with_max_axiom] 虽然【可证】，但无法通过【计算】完成证明。
+    作为对比，让我们使用不依赖任何公理构造的 [lt_dec]： *)
 
 Lemma compute_with_lt_dec:  (if ScratchPad2.lt_dec 3 7 then 7 else 3) = 7.
 Proof.
 compute.
-(* uncomment this line and try it:
+(* 取消这一行的注释并试试看：
    unfold ltb_reflect.
 *)
 Abort.
 
-(** Unfortunately, even though [ltb_reflect] was proved without any axioms, it
-    is an _opaque theorem_  (proved with [Qed] instead of with [Defined]), and
-    one cannot compute with opaque theorems.  Not only that, but it is proved with
-    other opaque theorems such as [iff_sym] and [Nat.ltb_lt].  If we want to
-    compute with an implementation of [lt_dec] built from [ltb_reflect], then
-    we will have to rebuild [ltb_reflect] without using [Qed] anywhere, only [Defined].
+(** 遗憾的是，尽管 [ltb_reflect] 的证明没有用到任何公理，它却是一个
+    【不透明定理|Opaque Theorem】（以 [Qed] 而非 [Defined] 结束证明），而我们
+    无法使用不透明定理进行计算。不仅如此，它的证明还依赖于 [iff_sym] 和
+    [Nat.ltb_lt] 等其他不透明定理。若想用基于 [ltb_reflect] 构建的 [lt_dec]
+    实现来进行计算，我们就必须重构 [ltb_reflect]，全程不使用 [Qed]，而只使用
+    [Defined]。
 
-    Instead, let's use the version of [lt_dec] from the Coq standard library,
-    which _is_ carefully built without any opaque ([Qed]) theorems.
+    相反，让我们直接使用 Coq 标准库中的 [lt_dec] 版本，它【确实】经过精心构造，
+    不含任何不透明（[Qed]）定理。
 *)
 
 Lemma compute_with_StdLib_lt_dec:  (if lt_dec 3 7 then 7 else 3) = 7.
@@ -410,10 +369,9 @@ compute.
 reflexivity.
 Qed.
 
-(** The Coq standard library has many decidability theorems.  You can
-   examine them by doing the following [Search] command. The results
-   shown here are only for the subset of the library that's currently
-   imported (by the [Import] commands above); there's even more out there. *)
+(** Coq 标准库中包含许多可判定性定理。你可以通过下面的 [Search] 命令来查看它们。
+   这里列出的结果仅涵盖当前已导入（通过上方的 [Import] 命令）的那部分标准库；
+   标准库中还有更多此类定理。 *)
 
 Search ({_}+{~_}).
 (*
@@ -442,10 +400,9 @@ Z_gt_dec: forall x y : Z, {(x > y)%Z} + {~ (x > y)%Z}
 Z_ge_dec: forall x y : Z, {(x >= y)%Z} + {~ (x >= y)%Z}
 *)
 
-(** The type of [list_eq_dec] is worth looking at.  It says that if you
-     have  a decidable equality for an element type [A], then
-    [list_eq_dec] calculates for you a decidable equality for type [list A].
-    Try it out: *)
+(** [list_eq_dec] 的类型值得一看。它表明，若元素类型 [A] 具有可判定相等性，
+    则 [list_eq_dec] 就能为你计算出类型 [list A] 的可判定相等性。
+    不妨一试： *)
 
 Definition list_nat_eq_dec:
     (forall al bl : list nat, {al=bl}+{al<>bl}) :=
@@ -459,7 +416,7 @@ Eval compute in if list_nat_eq_dec [1;3;4] [1;3;4] then true else false.
 
 (** **** 练习： 2 stars，标准 (list_nat_in)
 
-    Use [in_dec] to build this function. *)
+    使用 [in_dec] 构造此函数。 *)
 
 Definition list_nat_in: forall (i: nat) (al: list nat), {In i al}+{~ In i al}
  (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
@@ -471,36 +428,30 @@ simpl.
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** In general, beyond [list_eq_dec] and [in_dec], one can construct a
-     whole programmable calculus of decidability, using the
-     programs-as-proof  language of Coq.  But is it a good idea?  Read on! *)
+(** 一般而言，除了 [list_eq_dec] 和 [in_dec]，我们还可以利用 Coq「程序即证明」的
+     语言特性，构造出一整套可编程的可判定性演算。但这真的是个好主意吗？请继续阅读！ *)
 
 (* ################################################################# *)
-(** * Advantages and Disadvantages of [reflect] Versus [sumbool] *)
+(** * [reflect] 与 [sumbool] 的优缺点比较 *)
 
-(** I have shown two ways to program decision procedures in Coq,
-    one using [reflect] and the other using [{_}+{~_}], i.e., [sumbool].
+(** 我已经展示了在 Coq 中编写判定过程的两种方法：一种使用 [reflect]，
+    另一种使用 [{_}+{~_}]（即 [sumbool]）。
 
-   - With [sumbool], you define _two_ things: the operator in [Prop]
-      such as [lt: nat -> nat -> Prop] and the decidability "theorem"
-      in [sumbool], such as [lt_dec: forall i j, {lt i j}+{~ lt i j}].  I say
-      "theorem" in quotes because it's not _just_ a theorem, it's also
-      a (nonopaque) computable function.
+   - 使用 [sumbool] 时，你需要定义【两】样东西：[Prop] 中的运算符（如
+      [lt: nat -> nat -> Prop]）以及 [sumbool] 中的可判定性「定理」（如
+      [lt_dec: forall i j, {lt i j}+{~ lt i j}]）。我之所以给「定理」加上引号，
+      是因为它【不仅仅】是一个定理，同时也是一个（透明的）可计算函数。
 
-   - With [reflect], you define _three_ things:  the operator in [Prop],
-      the operator in [bool] (such as [ltb: nat -> nat -> bool], and the
-      theorem that relates them (such as [ltb_reflect]).
+   - 使用 [reflect] 时，你需要定义【三】样东西：[Prop] 中的运算符、[bool] 中的
+      运算符（如 [ltb: nat -> nat -> bool]），以及将二者联系起来的定理
+      （如 [ltb_reflect]）。
 
-   Defining three things seems like more work than defining two.
-   But it may be easier and more efficient.  Programming in [bool],
-   you may have more control over how your functions are implemented,
-   you will have fewer difficult uses of dependent types, and you
-   will run into fewer difficulties with opaque theorems.
+   定义三样东西看起来比定义两样工作量更大，但实际上可能更轻松且更高效。
+   在 [bool] 中编程时，你对函数的实现方式有更强的控制力，遇到的棘手依值类型
+   用法更少，而且更少碰到不透明定理带来的麻烦。
 
-   However, among Coq programmers, [sumbool] seems to be more
-   widely used, and it seems to have better support in the Coq standard
-   library.  So you may encounter it, and it is worth understanding what
-   it does.   Either of these two methods is a reasonable way of programming
-   with proof.  *)
+   不过，在 Coq 程序员中，[sumbool] 似乎应用得更为广泛，在 Coq 标准库中
+   也获得了更好的支持。因此你很可能会遇到它，值得了解其工作原理。这两种方法
+   都是带证明编程的合理途径。 *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

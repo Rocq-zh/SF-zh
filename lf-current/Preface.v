@@ -384,4 +384,4 @@
     的部分资助，项目为 NSF Expeditions 资助项目 1521523 号《深度规约的科学》
     （The Science of Deep Specification）。 *)
 
-(* 2026-12-06 15:03 *)
+(* 2026-12-11 18:01 *)

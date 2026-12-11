@@ -1,4 +1,4 @@
-(** * Bib: Bibliography *)
+(** * Bib: 参考文献 *)
 
 (**
 
@@ -9,4 +9,4 @@ ad-hoc Polymorphism Less ad-hoc_. POPL 1989.
 *)
 
 
-(* 2026-12-06 15:15 *)
+(* 2026-12-11 18:12 *)

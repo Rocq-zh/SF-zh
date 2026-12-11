@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Binom: Binomial Queues</title>
+<title>Binom: 二项队列</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,45 +31,43 @@
 
 <div id="main">
 
-<h1 class="libtitle">Binom<span class="subtitle">Binomial Queues</span></h1>
+<h1 class="libtitle">Binom<span class="subtitle">二项队列</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- Implementation and correctness proof of fast mergeable priority queues
-   using binomial queues.
+ 本章使用【二项队列|Binomial Queue】实现快速可合并【优先队列|Priority Queue】，
+    并证明其正确性。
 
 <div class="paragraph"> </div>
 
-  Operation <span class="inlinecode"><span class="id" title="var">empty</span></span> is constant time,  <span class="inlinecode"><span class="id" title="var">insert</span></span>, <span class="inlinecode"><span class="id" title="var">delete_max</span></span>, and <span class="inlinecode"><span class="id" title="var">merge</span></span>
-  are logN time.  (Well, except that comparisons on <span class="inlinecode"><span class="id" title="var">nat</span></span> take linear time.
-  Read the <a href="Extract.html"><span class="inlineref">Extract</span></a> chapter to see what can be done about that.) 
+    <span class="inlinecode"><span class="id" title="var">empty</span></span> 操作为常数时间，<span class="inlinecode"><span class="id" title="var">insert</span></span>、<span class="inlinecode"><span class="id" title="var">delete_max</span></span> 与 <span class="inlinecode"><span class="id" title="var">merge</span></span> 操作均为 logN 时间。
+    （不过 <span class="inlinecode"><span class="id" title="var">nat</span></span> 上的比较需要线性时间。可参阅 <a href="Extract.html"><span class="inlineref">Extract</span></a> 一章了解如何解决此问题。） 
 <div class="paragraph"> </div>
 
-<a id="lab255"></a><h1 class="section">Required Reading</h1>
-
-<div class="paragraph"> </div>
-
-  Binomial Queues <a href="https://www.cs.princeton.edu/~appel/Binom.pdf"><span class="inlineref" <a href='https://www.cs.princeton.edu/~appel/Binom.pdf</span></a>'>https://www.cs.princeton.edu/~appel/Binom.pdf</span></a></a>
-  by Andrew W. Appel, 2016.
+<a id="lab255"></a><h1 class="section">必读材料</h1>
 
 <div class="paragraph"> </div>
 
-  Binomial Queues <a href="https://www.cs.princeton.edu/~appel/BQ.pdf"><span class="inlineref" <a href='https://www.cs.princeton.edu/~appel/BQ.pdf</span></a>'>https://www.cs.princeton.edu/~appel/BQ.pdf</span></a></a>
-  Section 9.7 of <i>Algorithms 3rd Edition in Java, Parts 1-4:
-    Fundamentals, Data Structures, Sorting, and Searching</i>,
-  by Robert Sedgewick.  Addison-Wesley, 2002.
+  《Binomial Queues》<a href="https://www.cs.princeton.edu/~appel/Binom.pdf"><span class="inlineref" <a href='https://www.cs.princeton.edu/~appel/Binom.pdf</span></a>，'>https://www.cs.princeton.edu/~appel/Binom.pdf</span></a>，</a>
+  Andrew W. Appel 著，2016 年。
 
 <div class="paragraph"> </div>
 
-<a id="lab256"></a><h1 class="section">The Program</h1>
+  《Binomial Queues》<a href="https://www.cs.princeton.edu/~appel/BQ.pdf"><span class="inlineref" <a href='https://www.cs.princeton.edu/~appel/BQ.pdf</span></a>，'>https://www.cs.princeton.edu/~appel/BQ.pdf</span></a>，</a>
+  摘自 Robert Sedgewick 著【《Java 算法（第 3 版，第 1-4 部分）：基础、数据结构、排序与搜索》】
+  第 9.7 节，Addison-Wesley 出版，2002 年。
+
+<div class="paragraph"> </div>
+
+<a id="lab256"></a><h1 class="section">程序实现</h1>
 
 </div>
 <div class="code">
 
-<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#"><span class="id" title="library">Strings.String</span></a>. <span class="comment">(*&nbsp;for&nbsp;manual&nbsp;grading&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Strings.String.html#"><span class="id" title="library">Strings.String</span></a>. <span class="comment">(*&nbsp;用于人工评分&nbsp;*)</span><br/>
 <span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>.<br/>
 <span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Priqueue.html#"><span class="id" title="library">Priqueue</span></a>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Module</span> <a id="BinomQueue" class="idref" href="#BinomQueue"><span class="id" title="module">BinomQueue</span></a> &lt;: <a class="idref" href="Priqueue.html#PRIQUEUE"><span class="id" title="module">PRIQUEUE</span></a>.<br/><hr class='doublespaceincode'/>
@@ -80,14 +78,12 @@
 </div>
 
 <div class="doc">
-A priority queue (using the binomial queues data structure) is a
-   list of trees.  The <span class="inlinecode"><span class="id" title="var">i</span></span>'th element of the list is either <span class="inlinecode"><span class="id" title="var">Leaf</span></span> or
-   it is a power-of-2-heap with exactly <span class="inlinecode">2^<span class="id" title="var">i</span></span> nodes.
+使用二项队列数据结构实现的优先队列是一个树列表。列表的第 <span class="inlinecode"><span class="id" title="var">i</span></span> 个元素
+    要么是 <span class="inlinecode"><span class="id" title="var">Leaf</span></span>，要么是恰好包含 <span class="inlinecode">2^<span class="id" title="var">i</span></span> 个节点的【2 的幂堆|Power-of-2 Heap】。
 
 <div class="paragraph"> </div>
 
-  This program will make sense to you if you've read the Sedgewick
-  reading; otherwise it is rather mysterious.
+    若你已读过 Sedgewick 的材料，这份程序会很清晰；否则可能会显得有些晦涩。
 
 </div>
 <div class="code">
@@ -99,7 +95,7 @@ A priority queue (using the binomial queues data structure) is a
 &nbsp;&nbsp;|  <a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">x</span> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a>, <a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">y</span> <span class="id" title="var">u<sub>1</sub></span> <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a> ⇒<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">if</span>  <span class="id" title="var">x</span> <a class="idref" href="Perm.html#5ea9023a94e85f78711b2bf8cc72c8f<sub>4</sub>"><span class="id" title="notation">&gt;?</span></a> <span class="id" title="var">y</span> <span class="id" title="keyword">then</span> <a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">x</span> (<a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">y</span> <span class="id" title="var">u<sub>1</sub></span> <span class="id" title="var">t<sub>1</sub></span>) <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">y</span> (<a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">x</span> <span class="id" title="var">t<sub>1</sub></span> <span class="id" title="var">u<sub>1</sub></span>) <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a><br/>
-&nbsp;&nbsp;| <span class="id" title="var">_</span> , <span class="id" title="var">_</span> ⇒ <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a>  <span class="comment">(*&nbsp;arbitrary&nbsp;bogus&nbsp;tree&nbsp;*)</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">_</span> , <span class="id" title="var">_</span> ⇒ <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a>  <span class="comment">(*&nbsp;任意无效树&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Fixpoint</span> <a id="BinomQueue.carry" class="idref" href="#BinomQueue.carry"><span class="id" title="definition">carry</span></a> (<a id="q:7" class="idref" href="#q:7"><span class="id" title="binder">q</span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="Binom.html#BinomQueue.tree"><span class="id" title="inductive">tree</span></a>) (<a id="t:8" class="idref" href="#t:8"><span class="id" title="binder">t</span></a>: <a class="idref" href="Binom.html#BinomQueue.tree"><span class="id" title="inductive">tree</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="Binom.html#BinomQueue.tree"><span class="id" title="inductive">tree</span></a> :=<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Binom.html#q:7"><span class="id" title="variable">q</span></a>, <a class="idref" href="Binom.html#t:8"><span class="id" title="variable">t</span></a> <span class="id" title="keyword">with</span><br/>
@@ -148,7 +144,7 @@ A priority queue (using the binomial queues data structure) is a
 <span class="id" title="keyword">Definition</span> <a id="BinomQueue.heap_delete_max" class="idref" href="#BinomQueue.heap_delete_max"><span class="id" title="definition">heap_delete_max</span></a> (<a id="t:28" class="idref" href="#t:28"><span class="id" title="binder">t</span></a>: <a class="idref" href="Binom.html#BinomQueue.tree"><span class="id" title="inductive">tree</span></a>) : <a class="idref" href="Binom.html#BinomQueue.priqueue"><span class="id" title="definition">priqueue</span></a> :=<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Binom.html#t:28"><span class="id" title="variable">t</span></a> <span class="id" title="keyword">with</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">x</span> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a>  ⇒ <a class="idref" href="Binom.html#BinomQueue.unzip"><span class="id" title="definition">unzip</span></a> <span class="id" title="var">t<sub>1</sub></span> (<span class="id" title="keyword">fun</span> <a id="u:30" class="idref" href="#u:30"><span class="id" title="binder">u</span></a> ⇒ <a class="idref" href="Binom.html#u:30"><span class="id" title="variable">u</span></a>)<br/>
-&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a>   <span class="comment">(*&nbsp;bogus&nbsp;value&nbsp;for&nbsp;ill-formed&nbsp;or&nbsp;empty&nbsp;trees&nbsp;*)</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a>   <span class="comment">(*&nbsp;针对非良构树或空树的无效值&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Fixpoint</span> <a id="BinomQueue.find_max'" class="idref" href="#BinomQueue.find_max'"><span class="id" title="definition">find_max'</span></a> (<a id="current:31" class="idref" href="#current:31"><span class="id" title="binder">current</span></a>: <a class="idref" href="Binom.html#BinomQueue.key"><span class="id" title="definition">key</span></a>) (<a id="q:32" class="idref" href="#q:32"><span class="id" title="binder">q</span></a>: <a class="idref" href="Binom.html#BinomQueue.priqueue"><span class="id" title="definition">priqueue</span></a>) : <a class="idref" href="Binom.html#BinomQueue.key"><span class="id" title="definition">key</span></a> :=<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Binom.html#q:32"><span class="id" title="variable">q</span></a> <span class="id" title="keyword">with</span><br/>
@@ -170,7 +166,7 @@ A priority queue (using the binomial queues data structure) is a
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">then</span> (<span class="id" title="keyword">let</span> (<a id="j:44" class="idref" href="#j:44"><span class="id" title="binder">j</span></a>,<a id="k:45" class="idref" href="#k:45"><span class="id" title="binder">k</span></a>) := <a class="idref" href="Binom.html#delete_max_aux:40"><span class="id" title="definition">delete_max_aux</span></a> <a class="idref" href="Binom.html#m:38"><span class="id" title="variable">m</span></a> <span class="id" title="var">p'</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">in</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">x</span> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><a class="idref" href="Binom.html#j:44"><span class="id" title="variable">j</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a><a class="idref" href="Binom.html#k:45"><span class="id" title="variable">k</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">else</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a><span class="id" title="var">p'</span><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <a class="idref" href="Binom.html#BinomQueue.heap_delete_max"><span class="id" title="definition">heap_delete_max</span></a> (<a class="idref" href="Binom.html#BinomQueue.Node"><span class="id" title="constructor">Node</span></a> <span class="id" title="var">x</span> <span class="id" title="var">t<sub>1</sub></span> <a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a>)<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a><br/>
-&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a> <span class="comment">(*&nbsp;Bogus&nbsp;value&nbsp;*)</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">(</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">,</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#e6756e10c36f149b18b4a8741ed83079"><span class="id" title="notation">)</span></a> <span class="comment">(*&nbsp;无效值&nbsp;*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Definition</span> <a id="BinomQueue.delete_max" class="idref" href="#BinomQueue.delete_max"><span class="id" title="definition">delete_max</span></a> (<a id="q:46" class="idref" href="#q:46"><span class="id" title="binder">q</span></a>: <a class="idref" href="Binom.html#BinomQueue.priqueue"><span class="id" title="definition">priqueue</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> (<a class="idref" href="Binom.html#BinomQueue.key"><span class="id" title="definition">key</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a> <a class="idref" href="Binom.html#BinomQueue.priqueue"><span class="id" title="definition">priqueue</span></a>) :=<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Binom.html#BinomQueue.find_max"><span class="id" title="definition">find_max</span></a> <a class="idref" href="Binom.html#q:46"><span class="id" title="variable">q</span></a> <span class="id" title="keyword">with</span><br/>
@@ -182,11 +178,11 @@ A priority queue (using the binomial queues data structure) is a
 </div>
 
 <div class="doc">
-<a id="lab257"></a><h1 class="section">Characterization Predicates</h1>
+<a id="lab257"></a><h1 class="section">刻画谓词</h1>
 
 <div class="paragraph"> </div>
 
- <span class="inlinecode"><span class="id" title="var">t</span></span> is a complete binary tree of depth <span class="inlinecode"><span class="id" title="var">n</span></span>, with every key &lt;= <span class="inlinecode"><span class="id" title="var">m</span></span> 
+ <span class="inlinecode"><span class="id" title="var">t</span></span> 是深度为 <span class="inlinecode"><span class="id" title="var">n</span></span> 的【完全二叉树|Complete Binary Tree】，其中每个键均 &lt;= <span class="inlinecode"><span class="id" title="var">m</span></span> 
 </div>
 <div class="code">
 
@@ -201,7 +197,7 @@ A priority queue (using the binomial queues data structure) is a
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">t</span></span> is a power-of-2 heap of depth <span class="inlinecode"><span class="id" title="var">n</span></span> 
+<span class="inlinecode"><span class="id" title="var">t</span></span> 是深度为 <span class="inlinecode"><span class="id" title="var">n</span></span> 的 2 的幂堆 
 </div>
 <div class="code">
 
@@ -213,7 +209,7 @@ A priority queue (using the binomial queues data structure) is a
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">l</span></span> is the <span class="inlinecode"><span class="id" title="var">i</span></span>th tail of a binomial heap 
+<span class="inlinecode"><span class="id" title="var">l</span></span> 是【二项堆|Binomial Heap】的第 <span class="inlinecode"><span class="id" title="var">i</span></span> 个表尾 
 </div>
 <div class="code">
 
@@ -225,7 +221,7 @@ A priority queue (using the binomial queues data structure) is a
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">q</span></span> is a binomial heap 
+<span class="inlinecode"><span class="id" title="var">q</span></span> 是一个二项堆 
 </div>
 <div class="code">
 
@@ -233,15 +229,15 @@ A priority queue (using the binomial queues data structure) is a
 </div>
 
 <div class="doc">
-<a id="lab258"></a><h1 class="section">Proof of Algorithm Correctness</h1>
+<a id="lab258"></a><h1 class="section">算法正确性证明</h1>
 
 <div class="paragraph"> </div>
 
-<a id="lab259"></a><h2 class="section">Various Functions Preserve the Representation Invariant</h2>
+<a id="lab259"></a><h2 class="section">各函数保持表示不变式</h2>
 
 <div class="paragraph"> </div>
 
- ...that is, the <span class="inlinecode"><span class="id" title="var">priq</span></span> property, or the closely related property <span class="inlinecode"><span class="id" title="var">pow2heap</span></span>.
+ ……即 <span class="inlinecode"><span class="id" title="var">priq</span></span> 性质，或与之密切相关的 <span class="inlinecode"><span class="id" title="var">pow2heap</span></span> 性质。
 
 <div class="paragraph"> </div>
 
@@ -300,8 +296,7 @@ A priority queue (using the binomial queues data structure) is a
 
 </div>
 <div class="code">
-<span class="comment">(*&nbsp;This&nbsp;proof&nbsp;is&nbsp;rather&nbsp;long,&nbsp;but&nbsp;each&nbsp;step&nbsp;is&nbsp;reasonably&nbsp;straightforward.<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;There's&nbsp;just&nbsp;one&nbsp;<span class="inlinecode"><span class="id" title="tactic">induction</span></span>&nbsp;to&nbsp;do,&nbsp;right&nbsp;at&nbsp;the&nbsp;beginning.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;此证明较长，但每一步都相当直接。只需在最开头执行一次&nbsp;<span class="inlinecode"><span class="id" title="tactic">induction</span></span>。&nbsp;*)</span><br/>
 <span class="id" title="keyword">Theorem</span> <a id="BinomQueue.join_valid" class="idref" href="#BinomQueue.join_valid"><span class="id" title="lemma">join_valid</span></a>: <span class="id" title="keyword">∀</span> <a id="p:74" class="idref" href="#p:74"><span class="id" title="binder">p</span></a> <a id="q:75" class="idref" href="#q:75"><span class="id" title="binder">q</span></a> <a id="c:76" class="idref" href="#c:76"><span class="id" title="binder">c</span></a> <a id="n:77" class="idref" href="#n:77"><span class="id" title="binder">n</span></a>, <a class="idref" href="Binom.html#BinomQueue.priq'"><span class="id" title="definition">priq'</span></a> <a class="idref" href="Binom.html#n:77"><span class="id" title="variable">n</span></a> <a class="idref" href="Binom.html#p:74"><span class="id" title="variable">p</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Binom.html#BinomQueue.priq'"><span class="id" title="definition">priq'</span></a> <a class="idref" href="Binom.html#n:77"><span class="id" title="variable">n</span></a> <a class="idref" href="Binom.html#q:75"><span class="id" title="variable">q</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">(</span></a><a class="idref" href="Binom.html#c:76"><span class="id" title="variable">c</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><a class="idref" href="Binom.html#BinomQueue.Leaf"><span class="id" title="constructor">Leaf</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#f031fe1957c4a4a8e217aa46af2b4e<sub>25</sub>"><span class="id" title="notation">∨</span></a> <a class="idref" href="Binom.html#BinomQueue.pow2heap"><span class="id" title="definition">pow2heap</span></a> <a class="idref" href="Binom.html#n:77"><span class="id" title="variable">n</span></a> <a class="idref" href="Binom.html#c:76"><span class="id" title="variable">c</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">)</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="Binom.html#BinomQueue.priq'"><span class="id" title="definition">priq'</span></a> <a class="idref" href="Binom.html#n:77"><span class="id" title="variable">n</span></a> (<a class="idref" href="Binom.html#BinomQueue.join"><span class="id" title="definition">join</span></a> <a class="idref" href="Binom.html#p:74"><span class="id" title="variable">p</span></a> <a class="idref" href="Binom.html#q:75"><span class="id" title="variable">q</span></a> <a class="idref" href="Binom.html#c:76"><span class="id" title="variable">c</span></a>).<br/>
 <span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">Admitted</span>.<br/>
 <font size=-2>&#9744;</font>
@@ -329,12 +324,11 @@ A priority queue (using the binomial queues data structure) is a
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab266"></a><h2 class="section">The Abstraction Relation</h2>
+<a id="lab266"></a><h2 class="section">抽象关系</h2>
 
 <div class="paragraph"> </div>
 
- <span class="inlinecode"><span class="id" title="var">tree_elems</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>    means that the keys in t are the same as the
-   elements of l (with repetition) 
+ <span class="inlinecode"><span class="id" title="var">tree_elems</span></span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span> 表示 t 中的键与 l 中的元素相同（计入重复元素） 
 </div>
 <div class="code">
 
@@ -349,15 +343,14 @@ A priority queue (using the binomial queues data structure) is a
 
 <div class="doc">
 <a id="lab267"></a><h4 class="section">练习： 3 stars，标准 (priqueue_elems)</h4>
- Make an inductive definition, similar to <span class="inlinecode"><span class="id" title="var">tree_elems</span></span>, to relate
-  a priority queue  "l"  to a list of all its elements.
+ 请仿照 <span class="inlinecode"><span class="id" title="var">tree_elems</span></span> 写一个归纳定义，将优先队列「l」与其所有元素组成的列表
+    关联起来。
 
 <div class="paragraph"> </div>
 
-  As you can see in the definition of <span class="inlinecode"><span class="id" title="var">tree_elems</span></span>,  a <span class="inlinecode"><span class="id" title="var">tree</span></span> relates to
-  <i>any</i> permutation of its keys, not just a single permutation.
-  You should make your <span class="inlinecode"><span class="id" title="var">priqueue_elems</span></span> relation behave similarly,
-  using (basically) the same technique as in <span class="inlinecode"><span class="id" title="var">tree_elems</span></span>.
+    从 <span class="inlinecode"><span class="id" title="var">tree_elems</span></span> 的定义中可以看到，一棵 <span class="inlinecode"><span class="id" title="var">tree</span></span> 关联到其键的【任意】排列，
+    而非仅仅单个排列。你的 <span class="inlinecode"><span class="id" title="var">priqueue_elems</span></span> 关系也应具有类似行为，
+    并采用与 <span class="inlinecode"><span class="id" title="var">tree_elems</span></span> 基本相同的技巧。
 
 </div>
 <div class="code">
@@ -376,12 +369,12 @@ A priority queue (using the binomial queues data structure) is a
 </div>
 
 <div class="doc">
-<a id="lab268"></a><h2 class="section">Sanity Checks on the Abstraction Relation</h2>
+<a id="lab268"></a><h2 class="section">抽象关系的合理性检查</h2>
 
 <div class="paragraph"> </div>
 
 <a id="lab269"></a><h4 class="section">练习： 2 stars，标准 (tree_elems_ext)</h4>
- Extensionality theorem for the tree_elems relation 
+ tree_elems 关系的外延性定理 
 </div>
 <div class="code">
 
@@ -408,8 +401,8 @@ A priority queue (using the binomial queues data structure) is a
 <div class="paragraph"> </div>
 
 <a id="lab271"></a><h4 class="section">练习： 2 stars，标准 (priqueue_elems_ext)</h4>
- To prove <span class="inlinecode"><span class="id" title="var">priqueue_elems_ext</span></span>, you should almost be able to cut-and-paste the
-   proof of <span class="inlinecode"><span class="id" title="var">tree_elems_ext</span></span>, with just a few edits.  
+ 要证明 <span class="inlinecode"><span class="id" title="var">priqueue_elems_ext</span></span>，几乎可以直接复制粘贴 <span class="inlinecode"><span class="id" title="var">tree_elems_ext</span></span> 的证明，
+    只需稍作修改即可。 
 </div>
 <div class="code">
 
@@ -452,7 +445,7 @@ A priority queue (using the binomial queues data structure) is a
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab274"></a><h2 class="section">Various Functions Preserve the Abstraction Relation</h2>
+<a id="lab274"></a><h2 class="section">各函数保持抽象关系</h2>
 <a id="lab275"></a><h4 class="section">练习： 1 star，标准 (empty_relate)</h4>
 
 </div>
@@ -467,7 +460,7 @@ A priority queue (using the binomial queues data structure) is a
 <div class="paragraph"> </div>
 
 <a id="lab276"></a><h4 class="section">练习： 3 stars，标准 (smash_elems)</h4>
-  Warning:  This proof is rather long. 
+ 警告：此证明相当长。 
 </div>
 <div class="code">
 
@@ -482,11 +475,11 @@ A priority queue (using the binomial queues data structure) is a
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab277"></a><h2 class="section">Optional Exercises</h2>
+<a id="lab277"></a><h2 class="section">选做练习</h2>
 
 <div class="paragraph"> </div>
 
-  Some of these proofs are quite long, but they're not especially tricky. 
+ 其中部分证明相当长，但并不算特别棘手。 
 <div class="paragraph"> </div>
 
 <a id="lab278"></a><h4 class="section">练习： 4 stars，标准，可选 (carry_elems)</h4>
@@ -587,10 +580,9 @@ A priority queue (using the binomial queues data structure) is a
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- With the following line, we're done!  We have demonstrated that
-  Binomial Queues are a correct implementation of mergeable
-  priority queues.  That is, we have exhibited a <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="var">BinomQueue</span></span>
-  that satisfies the <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="keyword">Type</span></span> <span class="inlinecode"><span class="id" title="var">PRIQUEUE</span></span>. 
+ 写下下面这一行，我们就大功告成了！我们已证明二项队列是可合并优先队列的
+    正确实现。也就是说，我们构造出了满足 <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="keyword">Type</span></span> <span class="inlinecode"><span class="id" title="var">PRIQUEUE</span></span> 的
+    <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="var">BinomQueue</span></span>。 
 </div>
 <div class="code">
 
@@ -598,20 +590,19 @@ A priority queue (using the binomial queues data structure) is a
 </div>
 
 <div class="doc">
-<a id="lab284"></a><h1 class="section">Measurement.</h1>
+<a id="lab284"></a><h1 class="section">性能测量</h1>
 
 <div class="paragraph"> </div>
 
 <a id="lab285"></a><h4 class="section">练习： 5 stars，标准，可选 (binom_measurement)</h4>
- Adapt the program (but not necessarily the proof) to use Ocaml integers
-  as keys, in the style shown in <a href="Extract.html"><span class="inlineref">Extract</span></a>.   Write an ML program to
-  exercise it with random inputs.  Compare the runtime to the implementation
-  from <a href="Priqueue.html"><span class="inlineref">Priqueue</span></a>, also adapted for Ocaml integers.
+ 仿照 <a href="Extract.html"><span class="inlineref">Extract</span></a> 中的风格，改造本程序（不必改造证明），使其使用 OCaml
+    整数作为键。编写一个 ML 程序，用随机输入对其进行测试，并将运行时间与
+    <a href="Priqueue.html"><span class="inlineref">Priqueue</span></a> 中同样改用 OCaml 整数的实现进行对比。
  <font size=-2>&#9744;</font> 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-06&nbsp;15:10&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-11&nbsp;18:07&nbsp;*)</span><br/>
 </div>
 </div>
 

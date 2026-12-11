@@ -1,43 +1,34 @@
-(** * Selection:  Selection Sort *)
+(** * Selection: 选择排序 *)
 
-(** If you don't recall selection sort or haven't seen it in
-    a while, see Wikipedia or read any standard textbook; some
-    suggestions can be found in [Sort]. *)
+(** 若你记不清【选择排序|Selection Sort】或已经很久没见过它，可以查阅维基百科或任意
+    标准教材；[Sort] 中给出了一些参考书目。 *)
 
-(** The specification for sorting algorithms we developed in
-    [Sort] can also be used to verify selection sort.  The
-    selection-sort program itself is interesting, because writing it
-    in Coq will cause us to explore a new technique for convincing Coq
-    that a function terminates. *)
+(** 我们在 [Sort] 中为排序算法制定的规约同样可以用于验证选择排序。选择排序程序本身也很
+    有趣：在 Coq 中编写它，会促使我们探索一种让 Coq 确信函数能够终止的新技术。 *)
 
-(** A couple of notes on efficiency:
+(** 关于效率的两点说明：
 
-    - Selection sort, like insertion sort, runs in quadratic time.
-      But selection sort typically makes many more comparisons than
-      insertion sort, so insertion sort is usually preferable for
-      sorting small inputs.  Selection sort can beat insertion sort if
-      the cost of swapping elements is vastly higher than the cost of
-      comparing them, but that doesn't apply to functional lists.
+    - 与插入排序类似，选择排序的运行时间为二次时间。但选择排序通常比插入排序执行多得多的
+      比较操作，因此对于小规模输入，插入排序往往更胜一筹。若交换元素的代价远高于比较元素
+      的代价，选择排序可能会优于插入排序，但这并不适用于函数式列表。
 
-    - What you should really never use is bubble sort.  "Bubble sort
-      would be the wrong way to go."  Everybody should know that!  See
-      this video for a definitive statement:
+    - 你真正绝对不该使用的是【冒泡排序|Bubble Sort】。「用冒泡排序就走错路了。」人人都该知道
+      这一点！请看这段权威表态的视频：
         {https://www.youtube.com/watch?v=k4RRi_ntQc8&t=34} *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From VFA Require Import Perm.
 Hint Constructors Permutation : core.
-From Stdlib Require Export List.  (* for exercises involving [List.length] *)
+From Stdlib Require Export List.  (* 用于涉及 [List.length] 的练习 *)
 
 (* ################################################################# *)
-(** * The Selection-Sort Program  *)
+(** * 选择排序程序 *)
 
-(** Selection sort on lists is more challenging to code in Coq
-    than insertion sort was. First, we write a helper function
-    to select the smallest element. *)
+(** 在 Coq 中为列表编写选择排序比插入排序更具挑战性。首先，我们编写一个辅助函数来选出最小的
+    元素。 *)
 
-(* [select x l] is [(y, l')], where [y] is the smallest element
-   of [x :: l], and [l'] is all the remaining elements of [x :: l]. *)
+(* [select x l] 的结果为 [(y, l')]，其中 [y] 是 [x :: l] 中的最小元素，
+   而 [l'] 是 [x :: l] 中所有剩余的元素。 *)
 Fixpoint select (x: nat) (l: list nat) : nat * list nat :=
   match l with
   | [] => (x, [])
@@ -49,9 +40,7 @@ Fixpoint select (x: nat) (l: list nat) : nat * list nat :=
          in (j, x :: l')
   end.
 
-(** Selection sort should repeatedly extract the smallest element and
-    make a list of the results. But the following attempted definition
-    fails: *)
+(** 选择排序应当反复提取最小元素，并将结果组成一个列表。但下面尝试给出的定义会失败： *)
 
 Fail Fixpoint selsort (l : list nat) : list nat :=
   match l with
@@ -60,44 +49,37 @@ Fail Fixpoint selsort (l : list nat) : list nat :=
             in y :: selsort r'
   end.
 
-(** Coq rejects [selsort] because it doesn't satisfy Coq's
-    requirements for termination.  The problem is that the recursive
-    call in [selsort] is not _structurally decreasing_: the argument
-    [r'] at the call site is not known to be a smaller part of the
-    original input [l]. Indeed, [select] might not return such a list.
-    For example, [select 1 [0; 2]] is [(0, [1; 2])], but [[1; 2]] is
-    not a part of [[0; 2]]. *)
+(** Coq 拒绝了 [selsort]，因为它不满足 Coq 的终止性要求。问题在于 [selsort] 中的递归
+    调用并非【结构递减|Structurally Decreasing】：调用处的实参 [r'] 未必是原始输入 [l] 的更小
+    组成部分。事实上，[select] 返回的列表可能并非如此。例如，[select 1 [0; 2]] 的结果是
+    [(0, [1; 2])]，但 [[1; 2]] 并不是 [[0; 2]] 的一部分。 *)
 
-(** There are several ways to fix this problem. One programming
-    pattern is to provide _fuel_: an extra argument that has no use in
-    the algorithm except to bound the amount of recursion.  The [n]
-    argument, below, is the fuel. When it reaches [0], the recursion
-    terminates. *)
+(** 解决这个问题有多种方法。一种编程模式是提供【燃料|Fuel】：即一个在算法中仅用于限制
+    递归深度的额外参数。下面的参数 [n] 就是燃料。当它减到 [0] 时，递归便会终止。 *)
 
 Fixpoint selsort (l : list nat) (n : nat) : list nat :=
   match l, n with
-  | _, O => []  (* ran out of fuel *)
+  | _, O => []  (* 燃料耗尽 *)
   | [], _ => []
   | x :: r, S n' => let (y, r') := select x r
                   in y :: selsort r' n'
 end.
 
-(** If fuel runs out, we get the wrong output. *)
+(** 若燃料耗尽，就会得到错误的输出。 *)
 
 Example out_of_fuel: selsort [3;1;4;1;5] 3 <> [1;1;3;4;5].
 Proof.
   simpl. intro. discriminate.
 Qed.
 
-(** Extra fuel isn't a problem though. *)
+(** 不过多给一些燃料并没有问题。 *)
 
 Example extra_fuel: selsort [3;1;4;1;5] 10 = [1;1;3;4;5].
 Proof.
   simpl. reflexivity.
 Qed.
 
-(** The exact amount of fuel needed is the length of the input list.
-    So that's how we define [selection_sort]: *)
+(** 恰好够用的燃料量就是输入列表的长度。因此我们如此定义 [selection_sort]： *)
 
 Definition selection_sort (l : list nat) : list nat :=
   selsort l (length l).
@@ -110,11 +92,9 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Proof of Correctness *)
+(** * 正确性证明 *)
 
-(** We begin by repeating from [Sort] the specification of a
-    correct sorting algorithm: it rearranges the elements into a list
-    that is totally ordered. *)
+(** 我们首先复述 [Sort] 中关于正确排序算法的规约：它将元素重排为一个全序列表。 *)
 
 Inductive sorted: list nat -> Prop :=
  | sorted_nil: sorted []
@@ -126,16 +106,11 @@ Hint Constructors sorted : core.
 Definition is_a_sorting_algorithm (f: list nat -> list nat) := forall al,
     Permutation al (f al) /\ sorted (f al).
 
-(** In the following exercises, you will prove that selection sort
-    is a correct sorting algorithm.  You might wish to keep track
-    of the lemmas you have proved, so that you can spot places to
-    use them later. *)
+(** 在下面的练习中，你将证明选择排序是一个正确的排序算法。你不妨记录下已经证明的引理，以便
+    在后续步骤中发现可以使用它们的地方。 *)
 
-(** Depending on the path you have followed through _Software
-    Foundations_ it might have been a while since you have worked with
-    pairs.  Here's a brief reminder of how [destruct] can be used to
-    break a pair apart into its components.  A similar technique
-    will be needed in many of the following proofs. *)
+(** 根据你在【《软件基础》】中的学习路径，你可能已经有一段时间没有处理过二元组了。下面简要
+    回顾如何用 [destruct] 将二元组拆分为各个分量。后续的许多证明中都需要用到类似技巧。 *)
 Example pairs_example : forall (a c x : nat) (b d l : list nat),
     (a, b) = (let (c, d) := select x l in (c, d)) ->
     (a, b) = select x l.
@@ -145,10 +120,8 @@ Qed.
 
 (** **** 练习： 2 stars，标准 (select_perm) *)
 
-(** Prove that [select] returns a permutation of its input. Proceed by
-    induction on [l].  The [inv] tactic defined at the end of
-    [Perm] will be helpful. The [eauto] tactic] will be helpful
-    at finding instantiations for [perm_trans]. *)
+(** 证明 [select] 返回其输入的一个排列。请对 [l] 进行归纳。在 [Perm] 末尾定义的 [inv]
+    策略会派上用场，[eauto] 策略则有助于为 [perm_trans] 寻找实例化。 *)
 
 Lemma select_perm: forall x l y r,
     select x l = (y, r) -> Permutation (x :: l) (y :: r).
@@ -159,9 +132,8 @@ Proof.
 
 (** **** 练习： 1 star，标准 (select_rest_length) *)
 
-(** Prove that [select] returns a list that has the correct
-    length. You can do this without induction if you make use of
-    [select_perm]. *)
+(** 证明 [select] 返回的列表具有正确的长度。若利用 [select_perm]，则无需归纳即可完成
+    证明。 *)
 
 Lemma select_rest_length : forall x l y r,
     select x l = (y, r) -> length l = length r.
@@ -172,8 +144,7 @@ Proof.
 
 (** **** 练习： 3 stars，标准 (selsort_perm) *)
 
-(** Prove that if you provide sufficient fuel, [selsort] produces a
-    permutation.  Proceed by induction on [n]. *)
+(** 证明若提供足够的燃料，[selsort] 会产生一个排列。请对 [n] 进行归纳。 *)
 
 Lemma selsort_perm: forall n l,
     length l = n -> Permutation l (selsort l n).
@@ -184,7 +155,7 @@ Proof.
 
 (** **** 练习： 1 star，标准 (selection_sort_perm) *)
 
-(** Prove that [selection_sort] produces a permutation. *)
+(** 证明 [selection_sort] 会产生一个排列。 *)
 
 Lemma selection_sort_perm: forall l,
     Permutation l (selection_sort l).
@@ -195,8 +166,7 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (select_fst_leq) *)
 
-(** Prove that the first component of [select x _] is no bigger than
-    [x]. Proceed by induction on [al]. *)
+(** 证明 [select x _] 的第一个分量不大于 [x]。请对 [al] 进行归纳。 *)
 
 Lemma select_fst_leq: forall al bl x y,
     select x al = (y, bl) ->
@@ -206,8 +176,7 @@ Proof.
 
 (** [] *)
 
-(** To represent the concept of comparing a number to a list, we
-    introduce a new notation: *)
+(** 为了表示将一个数与整个列表进行比较的概念，我们引入一个新记法： *)
 
 Definition le_all x xs := Forall (fun y => x <= y) xs.
 Hint Unfold le_all : core.
@@ -215,9 +184,8 @@ Infix "<=*" := le_all (at level 70, no associativity).
 
 (** **** 练习： 1 star，标准 (le_all__le_one) *)
 
-(** Prove that if [y] is no more than any of the elements of [lst],
-    and if [n] is in [lst], then [y] is no more than [n]. Hint: a
-    library theorem about [Forall] and [In] will make this easy. *)
+(** 证明若 [y] 不大于 [lst] 中的任何元素，且 [n] 在 [lst] 中，则 [y] 不大于 [n]。提示：
+    标准库中关于 [Forall] 和 [In] 的定理会让证明变得很简单。 *)
 
 Lemma le_all__le_one : forall lst y n,
     y <=* lst -> In n lst -> y <= n.
@@ -227,9 +195,7 @@ Proof. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 2 stars，标准 (select_smallest) *)
 
-(** Prove that the first component of [select _ _] is no bigger than
-    any of the elements in the second component. Proceed by induction
-    on [al]. *)
+(** 证明 [select _ _] 的第一个分量不大于第二个分量中的任何元素。请对 [al] 进行归纳。 *)
 
 Lemma select_smallest: forall al bl x y,
     select x al = (y, bl) ->
@@ -241,8 +207,7 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (select_in) *)
 
-(** Prove that the element returned by [select] must be one of the
-    elements in its input. Proceed by induction on [al]. *)
+(** 证明 [select] 返回的元素必为其输入中的某个元素。请对 [al] 进行归纳。 *)
 
 Lemma select_in : forall al bl x y,
     select x al = (y, bl) ->
@@ -254,10 +219,8 @@ Proof.
 
 (** **** 练习： 3 stars，标准 (cons_of_small_maintains_sort) *)
 
-(** Prove that adding an element to the beginning of a
-    selection-sorted list maintains sortedness, as long as the element
-    is small enough and enough fuel is provided. No induction is
-    needed. *)
+(** 证明只要待添加元素足够小且提供的燃料足够多，将该元素添加到经选择排序后的列表头部，仍能
+    保持有序性。此处无需归纳。 *)
 
 Lemma cons_of_small_maintains_sort: forall bl y n,
     n = length bl ->
@@ -271,9 +234,8 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (selsort_sorted) *)
 
-(** Prove that [selsort] produces a sorted list when given
-    sufficient fuel.  Proceed by induction on [n].  This proof
-    will make use of a few previous lemmas. *)
+(** 证明当提供足够燃料时，[selsort] 会产生一个有序列表。请对 [n] 进行归纳。此证明会用到
+    前面的几个引理。 *)
 
 Lemma selsort_sorted : forall n al,
     length al = n -> sorted (selsort al n).
@@ -284,7 +246,7 @@ Proof.
 
 (** **** 练习： 1 star，标准 (selection_sort_sorted) *)
 
-(** Prove that [selection_sort] produces a sorted list. *)
+(** 证明 [selection_sort] 会产生一个有序列表。 *)
 
 Lemma selection_sort_sorted : forall al,
     sorted (selection_sort al).
@@ -295,7 +257,7 @@ Proof.
 
 (** **** 练习： 1 star，标准 (selection_sort_is_correct) *)
 
-(** Finish the proof of correctness! *)
+(** 完成正确性证明！ *)
 
 Theorem selection_sort_is_correct :
   is_a_sorting_algorithm selection_sort.
@@ -305,26 +267,20 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Recursive Functions That are Not Structurally Recursive *)
+(** * 非结构递归函数 *)
 
-(** We used fuel above to create a structurally recursive
-    version of [selsort] that Coq would accept as terminating.  The
-    amount of fuel decreased at each call, until it reached zero.
-    Since the fuel argument was structurally decreasing, Coq accepted
-    the definition.  But it complicated the implementation of
-    [selsort] and the proofs about it.
+(** 上文我们通过燃料构造了一个结构上递归的 [selsort] 版本，使 Coq 认可其终止性。燃料
+    在每次调用时递减，直至归零。由于燃料参数是结构递减的，Coq 接受了这个定义，但这使得
+    [selsort] 的实现及关于它的证明变得复杂。
 
-    Coq provides a command [Function] that implements a similar idea
-    as fuel, but without requiring the function definition to be
-    structurally recursive.  Instead, the function is annotated with a
-    _measure_ that is decreasing at each recursive call. To activate
-    such annotations, we need to load a library. *)
+    Coq 提供了 [Function] 命令，它实现了与燃料类似的思想，但不要求函数定义是结构上递归的。
+    相反，该函数会被注解上一个在每次递归调用时递减的【度量|Measure】。为了启用此类注解，我们
+    需要加载一个库。 *)
 
-From Stdlib Require Import Recdef.  (* needed for [measure] feature *)
+From Stdlib Require Import Recdef.  (* 使用 [measure] 特性所需 *)
 
-(** Now we can add a [measure] annotation on the definition of
-    [selsort] to tell Coq that each recursive call decreases the
-    length of [l]: *)
+(** 现在我们可以在 [selsort] 的定义上添加 [measure] 注解，告诉 Coq 每次递归调用都会
+    减小 [l] 的长度： *)
 
 Function selsort' l {measure length l} :=
   match l with
@@ -333,44 +289,35 @@ Function selsort' l {measure length l} :=
             in y :: selsort' r'
 end.
 
-(** The [measure] annotation takes two parameters, a measure
-    function and an argument name.  Above, the function is [length]
-    and the argument is [l].  The function must return a [nat] when
-    applied to the argument.  Coq then challenges us to prove that
-    [length] applied to [l] is actually decreasing at every recursive
-    call. *)
+(** [measure] 注解接受两个形参：一个度量函数和一个参数名。上例中，函数是 [length]，
+    参数是 [l]。该函数应用于参数时必须返回 [nat]。随后，Coq 会要求我们证明在每次递归调用中，
+    将 [length] 应用于 [l] 所得的值确实在递减。 *)
 
 Proof.
   intros l x r HL y r' Hsel.
   apply select_rest_length in Hsel. inv Hsel. simpl. lia.
 Defined.
 
-(** The proof must end with [Defined] instead of [Qed].  That
-    ensures the function's body can be used in computation.  For
-    example, the following unit test succeeds, but try changing
-    [Defined] to [Qed] and see how it gets stuck. *)
+(** 该证明必须以 [Defined] 而非 [Qed] 结尾，从而确保函数体能够用于计算。例如，下面的
+    单元测试可以通过；但若把 [Defined] 改成 [Qed]，你会看到它卡住了。 *)
 
 Example selsort'_example : selsort' [3;1;4;1;5;9;2;6;5] = [1;1;2;3;4;5;5;6;9].
 Proof. reflexivity. Qed.
 
-(** The definition of [selsort'] is completed by the [Function]
-    command using a helper function that it generates,
-    [selsort'_terminate].  Neither of them is going to be useful to
-    unfold in proofs: *)
+(** [Function] 命令借助自动生成的辅助函数 [selsort'_terminate] 完成了 [selsort'] 的定义。
+    在证明中展开它们中的任何一个都没有用处： *)
 
 Print selsort'.
 Print selsort'_terminate.
 
-(** Instead, anywhere you want to unfold or simplify [selsort'], you
-    should now rewrite with [selsort'_equation], which was
-    automatically defined by the [Function] command: *)
+(** 相反，无论何时想要展开或化简 [selsort']，现在都应当使用 [Function] 命令自动定义的
+    [selsort'_equation] 进行改写： *)
 
 Check selsort'_equation.
 
 (** **** 练习： 1 star，标准 (selsort'_perm) *)
 
-(** Hint: Follow the same strategy as [selsort_perm]. In our solution,
-    there was only a one-line change. *)
+(** 提示：采用与 [selsort_perm] 相同的概略。在我们的解答中，只需改动一行。 *)
 
 Lemma selsort'_perm : forall n l,
     length l = n -> Permutation l (selsort' l).
@@ -381,9 +328,8 @@ Proof.
 
 (** **** 练习： 1 star，标准 (cons_of_small_maintains_sort') *)
 
-(** Hint: Follow the same strategy as
-    [cons_of_small_maintains_sort']. In our solution, there was only a
-    one-line change. *)
+(** 提示：采用与 [cons_of_small_maintains_sort'] 相同的概略。在我们的解答中，只需改动
+    一行。 *)
 
 Lemma cons_of_small_maintains_sort': forall bl y,
     y <=* bl ->
@@ -395,8 +341,7 @@ Proof. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 1 star，标准 (selsort'_sorted) *)
 
-(** Hint: Follow the same strategy as [selsort_sorted]. In our
-    solution, there were only three small changes. *)
+(** 提示：采用与 [selsort_sorted] 相同的概略。在我们的解答中，只需做三处小改动。 *)
 
 Lemma selsort'_sorted : forall n al,
     length al = n -> sorted (selsort' al).
@@ -406,7 +351,7 @@ Proof. (* 在这里填写 *) Admitted.
 
 (** **** 练习： 1 star，标准 (selsort'_is_correct) *)
 
-(** Finish the proof of correctness! *)
+(** 完成正确性证明！ *)
 
 Theorem selsort'_is_correct :
   is_a_sorting_algorithm selsort'.
@@ -416,15 +361,14 @@ Proof. (* 在这里填写 *) Admitted.
 
 
 (* ################################################################# *)
-(** * Selection Sort with Multisets (Optional) *)
+(** * 使用多重集的选择排序（选读） *)
 
-(** This section relies on [Multiset]. *)
+(** 本节依赖于 [Multiset]。 *)
 
 From VFA Require Import Multiset.
 
-(** Let's prove the correctness of [selection_sort] using multisets
-    instead of permutations. These exercises and their proofs were
-    contributed by William Ma. *)
+(** 让我们用多重集而非排列来证明 [selection_sort] 的正确性。以下练习及其证明由 William Ma
+    贡献。 *)
 
 (** **** 练习： 3 stars，标准，可选 (select_contents) *)
 
@@ -459,4 +403,4 @@ Proof. (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

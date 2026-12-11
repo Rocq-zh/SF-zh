@@ -1,146 +1,117 @@
-(** * Preface *)
+(** * Preface: 前言 *)
 
 (* ################################################################# *)
-(** * Welcome *)
+(** * 欢迎 *)
 
-(** Here's a good way to build formally verified correct software:
- - Write your program in an expressive language with a good proof theory
-      (the Gallina language embedded in Coq's logic).
- - Prove it correct in Coq.
- - Compile it with an optimizing ML compiler.
+(** 构建经形式化验证的正确软件，以下是一条行之有效的途径：
+ - 使用一门表达能力强且拥有良好【证明论|Proof Theory】的语言来编写程序
+      （即嵌入在 Coq 逻辑中的 Gallina 语言）。
+ - 在 Coq 中证明其正确性。
+ - 使用支持优化的 ML 编译器将其编译。
 
- Since you want your programs to be _efficient_, you'll want to
- implement sophisticated data structures and algorithms.  Since
- Gallina is a _purely functional_ language, it helps to have
- purely functional algorithms.
+ 既然希望程序【高效】，就需要实现精巧的数据结构与算法。
+ 由于 Gallina 是一门【纯函数式|Purely Functional】语言，
+ 采用纯函数式算法会大有裨益。
 
- In this volume you will learn how to specify and verify (prove the
- correctness of) sorting algorithms, binary search trees, balanced
- binary search trees, and priority queues.  Before using this book,
- you should have some understanding of these algorithms and data
- structures, available in any standard undergraduate algorithms
- textbook.
+ 在本卷中，你将学习如何为排序算法、【二叉搜索树|Binary Search Tree】、
+ 平衡二叉搜索树和【优先队列|Priority Queue】编写规约并进行验证（即证明其正确性）。
+ 在使用本书之前，你应当对这些算法与数据结构有一定了解，
+ 任何标准的本科算法教材中均有介绍。
 
- This electronic book is Volume 3 of the _Software Foundations_
- series, which presents the mathematical underpinnings of reliable
- software.  It builds on _Software Foundations Volume 1_
- (Logical Foundations), but does not depend on Volume 2.
- The exposition here is intended for a broad range of readers, from
- advanced undergraduates to PhD students and researchers.
+ 本电子书是【《软件基础》】系列的第三卷，该系列旨在阐述可靠软件的数学基础。
+ 本卷建立在【《软件基础》第一卷】（《逻辑基础》）的基础之上，但不依赖于第二卷。
+ 本书的阐述面向广泛的读者群体，从高年级本科生到博士生及科研工作者皆适用。
 
- The principal novelty of _Software Foundations_ is that it is one
- hundred percent formalized and machine-checked: the entire text is
- literally a script for Coq.  It is intended to be read alongside an
- interactive session with Coq.  All the details in the text are fully
- formalized in Coq, and the exercises are designed to be worked using
- Coq.
+ 【《软件基础》】的主要创新在于其百分之百形式化并由机器检验：
+ 整本书的内容其实就是一份 Coq 脚本。它应当配合 Coq 的交互式会话一同阅读。
+ 书中所有细节均已在 Coq 中完全形式化，习题也设计为使用 Coq 完成。
 *)
 
 (* ################################################################# *)
-(** * Practicalities *)
+(** * 实践 *)
 
 (* ================================================================= *)
-(** ** Chapter Dependencies *)
+(** ** 章节依赖 *)
 
-(** Before using _Verified Functional Algorithms_, read
-    (and do the exercises in) these chapters of
-    _Software Foundations Volume I_:
-      Preface, Basics, Induction, Lists, Poly, Tactics, Logic,
-      IndProp, Maps, and perhaps (ProofObjects), (IndPrinciples).
+(** 在阅读【《已验证的函数式算法》】之前，请先阅读【《软件基础》第一卷】中的以下章节
+    （并完成其中的习题）：
+      Preface、Basics、Induction、Lists、Poly、Tactics、Logic、
+      IndProp、Maps，或许还包括 (ProofObjects)、(IndPrinciples)。
 
-    In this volume, the core path is:
+    本卷的核心阅读路径为：
 
     [Preface] -> [Perm] -> [Sort] -> [SearchTree] -> [Extract] -> [Redblack]
 
-    with many optional chapters whose dependencies are,
+    此外还有许多选修章节，其依赖关系如下：
 
-    - [Sort] -> [Multiset] or [Selection] or [Decide]
+    - [Sort] -> [Multiset] 或 [Selection] 或 [Decide]
     - [SearchTree] -> [ADT]
     - [Perm] -> [Trie]
     - [Sort] -> [Selection] -> [SearchTree] -> [ADT] -> [Priqueue] -> [Binom]
 
-    The [Color] chapter is advanced material that should not be
-    attempted until the student has had experience with most
-    of the earlier chapters, or other experience using Coq.
+    [Color] 一章属于进阶内容，建议读者在掌握前面大部分章节或具备其他
+    Coq 使用经验后再尝试阅读。
 *)
 
 (* ================================================================= *)
-(** ** System Requirements *)
+(** ** 系统要求 *)
 
-(** Coq runs on Windows, Linux, and OS X.  The Preface of Volume 1
-    describes the Coq installation you will need.  This edition was
-    built with Coq 9.0.0.
+(** Coq 可运行于 Windows、Linux 和 OS X。第一卷的 Preface 一章介绍了所需的
+    Coq 安装方式。本版本基于 Coq 9.0.0 构建。
 
-    In addition, two of the chapters ask you to compile and run an
-    OCaml program; having OCaml installed on your computer is helpful,
-    but not essential. *)
+    此外，本书有两章要求编译并运行 OCaml 程序；在计算机上安装 OCaml 会有所帮助，
+    但并非必需。 *)
 
 (* ================================================================= *)
-(** ** Exercises *)
+(** ** 习题 *)
 
-(** Each chapter includes numerous exercises.  Each is marked with a
-    "star rating," which can be interpreted as follows:
+(** 每章都包含大量习题。每道习题均标有「星级评分」，具体含义如下：
 
-       - One star: easy exercises that underscore points in the text
-         and that, for most readers, should take only a minute or two.
-         Get in the habit of working these as you reach them.
+       - 一星：简单习题，用于强调正文中的要点，对大多数读者而言只需一两分钟。
+         请养成读到此处便随手完成的习惯。
 
-       - Two stars: straightforward exercises (five or ten minutes).
+       - 二星：直接明了的习题（约五到十分钟）。
 
-       - Three stars: exercises requiring a bit of thought (ten
-         minutes to half an hour).
+       - 三星：需要稍作思考的习题（约十分钟到半小时）。
 
-       - Four and five stars: more difficult exercises (half an hour
-         and up).
+       - 四星与五星：难度较高的习题（半小时以上）。
 
-    Also, some exercises are marked "advanced", and some are marked
-    "optional."  Doing just the non-optional, non-advanced exercises
-    should provide good coverage of the core material.  Optional
-    exercises provide a bit of extra practice with key concepts and
-    introduce secondary themes that may be of interest to some
-    readers.  Advanced exercises are for readers who want an extra
-    challenge (and, in return, a deeper contact with the material).
+    此外，部分习题标有「进阶」，部分标有「选做」。仅完成非选做、非进阶的习题，
+    即可较好地覆盖核心内容。选做习题针对关键概念提供额外练习，
+    并引入部分读者可能感兴趣的次要主题。进阶习题则面向希望迎接更高挑战
+    （并借此更深入理解相关内容）的读者。
 
-    _Please do not post solutions to the exercises in any public place_:
-    Software Foundations is widely used both for self-study and for
-    university courses.  Having solutions easily available makes it
-    much less useful for courses, which typically have graded homework
-    assignments.  The authors especially request that readers not post
-    solutions to the exercises anyplace where they can be found by
-    search engines.
+    【请勿在任何公开场所发布习题解答】：
+    《软件基础》广泛用于自学与大学课程。若解答随手可得，
+    本书对通常设有计分作业的大学课程将大打折扣。
+    作者们特别请求读者不要将习题解答发布在任何可被搜索引擎检索到的地方。
 *)
 
 (* ================================================================= *)
-(** ** Downloading the Coq Files *)
+(** ** 下载 Coq 文件 *)
 
-(** A tar file containing the full sources for the "release version"
-    of this book (as a collection of Coq scripts and HTML files) is
-    available at {https://softwarefoundations.cis.upenn.edu}.
+(** 包含本书「发行版」完整源文件（即 Coq 脚本与 HTML 文件集合）的 tar 压缩包
+    可从 {https://softwarefoundations.cis.upenn.edu} 获取。
 
-    (If you are using the book as part of a class, your professor may
-    give you access to a locally modified version of the files, which
-    you should use instead of the release version.) *)
+    （若你将本书作为课程教材使用，授课教师可能会提供本地修改版的文件，
+    届时应使用该版本而非发行版。） *)
 
 (* ================================================================= *)
-(** ** Lecture Videos *)
+(** ** 课程视频 *)
 
-(** Lectures on for an intensive summer course based on some chapters
-    of this book at the DeepSpec summer school in 2017 can be
-    found at {https://deepspec.org/event/dsss17/lecture_appel.html}. *)
-
-(* ================================================================= *)
-(** ** For Instructors and Contributors *)
-
-(** If you plan to use these materials in your own course, you will
-    undoubtedly find things you'd like to change, improve, or add.
-    Your contributions are welcome!  Please see the [Preface]
-    to _Logical Foundations_ for instructions. *)
+(** 基于本书部分章节的 2017 年 DeepSpec 暑期学校强化课程讲座视频
+    可在 {https://deepspec.org/event/dsss17/lecture_appel.html} 找到。 *)
 
 (* ================================================================= *)
-(** ** Recommended Citation Format *)
+(** ** 致授课教师与贡献者 *)
 
-(** If you want to refer to this volume in your own writing, please
-    do so as follows:
+(** 若你计划在自己的课程中使用这些材料，定会发现一些希望修改、改进或增补之处。
+    我们欢迎你的贡献！具体说明请参见【《逻辑基础》】中的 [Preface] 一章。 *)
+
+(* ================================================================= *)
+(** ** 推荐的引用格式 *)
+
+(** 若希望在自己的文章中引用本卷，请采用如下格式：
 
     @book            {Appel:SF3,
     author       =   {Andrew W. Appel},
@@ -155,11 +126,10 @@
 *)
 
 (* ################################################################# *)
-(** * Thanks *)
+(** * 鸣谢 *)
 
-(** Development of the _Software Foundations_ series has been
-    supported, in part, by the National Science Foundation under the
-    NSF Expeditions grant 1521523, _The Science of Deep
-    Specification_. *)
+(** 【《软件基础》】系列的开发获得了国家科学基金会（National Science Foundation）
+    的部分资助，资助项目为 NSF Expeditions 基金 1521523 号，
+    【深度规约科学|The Science of Deep Specification】。 *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

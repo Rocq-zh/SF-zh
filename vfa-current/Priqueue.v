@@ -1,65 +1,49 @@
-(** * Priqueue: Priority Queues *)
+(** * Priqueue: 优先队列 *)
 
-(** A _priority queue_ is an abstract data type with the following operations:
+(** 【优先队列|Priority Queue】是一种【抽象数据类型|Abstract Data Type】，提供以下操作：
 
   - [ empty: priqueue ]
   - [ insert: key -> priqueue -> priqueue ]
   - [ delete_max: priqueue -> option (key * priqueue) ]
 
-  The idea is that you can find (and remove) the highest-priority element.
-  Priority queues have applications in:
-  - Discrete-event simulations: The highest-priority event is the
-     one whose scheduled time is the earliest.  Simulating one event
-     causes new events to be scheduled in the future.
-  - Sorting: _heap sort_ puts all the elements in a priority queue,
-     then removes them one at a time.
-  - Computational geometry:  algorithms such as _convex hull_ use
-     priority queues.
-  - Graph algorithms: Dijkstra's algorithm for finding the shortest path
-     uses a priority queue.
+  其核心思想是能够找出（并移除）优先级最高的元素。优先队列在以下领域均有应用：
+  - 离散事件模拟：优先级最高的事件是预定时间最早的事件。模拟一个事件会在未来调度新的事件。
+  - 排序：【堆排序|Heap Sort】将所有元素放入优先队列，再逐一取出。
+  - 计算几何：【凸包|Convex Hull】等算法会用到优先队列。
+  - 图算法：求最短路径的 Dijkstra 算法使用优先队列。
 
-  We will be considering _mergeable_ priority queues, with one
-   additional operator:
+  我们将讨论【可合并|Mergeable】优先队列，它多了一个操作：
 
   - [ merge: priqueue -> priqueue -> priqueue ]
 
-  The classic data structure for priority queues is the "heap", a balanced
-  binary tree in which the the key at any node is _bigger_ than all the
-  keys in nodes below it.  With heaps, [empty] is constant time,
-  [insert] and [delete_max] are logN time.  But [merge] takes NlogN
-  time, as one must take all the elements out of one queue and
-  insert them into the other queue.
+  优先队列的经典数据结构是「【堆|Heap】」，即一种平衡二叉树，其中任意节点的键都
+  【大于】其下方所有节点的键。使用堆时，[empty] 为常数时间，[insert] 和
+  [delete_max] 为 logN 时间。但 [merge] 需要 NlogN 时间，因为必须将一个队列中
+  的所有元素取出，再逐个插入另一个队列。
 
-  Another way to do priority queues is by _balanced binary search trees_
-  (such as red-black trees); again, [empty] is constant time,
-  [insert] and [delete_max] are logN time, and [merge] takes NlogN
-  time, as one must take all the elements out of one queue and
-  insert them into the other queue.
+  实现优先队列的另一种方式是使用【平衡二叉搜索树|Balanced Binary Search Tree】
+  （如【红黑树|Red-Black Tree】）；同样，[empty] 为常数时间，[insert] 和
+  [delete_max] 为 logN 时间，而 [merge] 需要 NlogN 时间，因为必须将一个队列中
+  的所有元素取出并插入另一个队列。
 
-  In the _Binom_ chapter we will examine an algorithm in which
-  [empty] is constant time,  [insert], [delete_max], and [merge]
-  are logN time.
+  在【Binom】章中，我们将探讨一种算法，其中 [empty] 为常数时间，[insert]、
+  [delete_max] 和 [merge] 均为 logN 时间。
 
-  In _this_ chapter we will consider a much simpler (and slower)
-  implementation, using unsorted lists, in which:
-   - [empty] takes constant time
-   - [insert] takes constant time
-   - [delete_max] takes linear time
-   - [merge] takes linear time
+  而在【本】章中，我们将考虑一种简单得多（也慢得多）的实现，它使用无序列表，其中：
+   - [empty] 为常数时间
+   - [insert] 为常数时间
+   - [delete_max] 为线性时间
+   - [merge] 为线性时间
 
 *)
 
 (* ################################################################# *)
-(** * Module Signature
+(** * 模块签名
 
-    This is the "signature" of a correct implementation of priority queues
- where the keys are natural numbers.   Using [nat] for the key type is
- a bit silly, since the comparison function Nat.ltb takes linear time
- in the value of the numbers!  But you have already seen in the
- [Extract] chapter how to define these kinds of algorithms
- on key types that have efficient comparisons, so in this chapter
- (and the [Binom] chapter) we simply won't worry about the
- time per comparison. *)
+    这是一个键为自然数的正确优先队列实现的「【签名|Signature】」。用 [nat] 作为键类型
+ 有点愚蠢，因为比较函数 Nat.ltb 的耗时与数值大小呈线性关系！但你已经在 [Extract]
+ 一章中见过如何在支持高效比较的键类型上定义这类算法，因此在本章（以及 [Binom] 一章）
+ 中，我们暂不考虑单次比较的耗时。 *)
 
 From VFA Require Import Perm.
 
@@ -100,31 +84,26 @@ Module Type PRIQUEUE.
        Permutation al (pl++ql).
 End PRIQUEUE.
 
-(** Take some time to consider whether this is the right specification!
-    As always, if we get the specification wrong, then proofs of
-    "correctness" are not so useful.
+(** 请花些时间思考这是否是正确的【规约|Specification】！一如既往，若规约本身有误，
+    则「正确性」证明也就没有多大用处。
 *)
 
 (* ################################################################# *)
-(** * Implementation *)
+(** * 实现 *)
 
 Module List_Priqueue <: PRIQUEUE.
 
-(** Now we are responsible for providing [Definitions] of all
-  those [Parameters], and proving [Theorems] for all those [Axioms],
-  so that the values in the [Module] match the types in
-  the [Module Type].   If we try to [End List_Priqueue] before
-  everything is provided, we'll get an error.  Uncomment the next
-  line and try it!
+(** 现在我们需要为所有这些 [Parameters] 提供 [Definitions]，并为所有这些 [Axioms]
+  证明 [Theorems]，使 [Module] 中的值与 [Module Type] 中的类型匹配。若在提供完
+  所有内容之前就尝试执行 [End List_Priqueue]，就会报错。取消下面一行的注释试试看！
 *)
 
 (* End List_Priqueue. *)
 
 (* ================================================================= *)
-(** ** Some Preliminaries *)
+(** ** 预备工作 *)
 
-(** A copy of the [select] function from Selection.v, but
-    getting the max element instead of the min element: *)
+(** 这是 Selection.v 中 [select] 函数的副本，只不过取出的是最大元素而非最小元素： *)
 
 Fixpoint select (i: nat) (l: list nat) : nat * list nat :=
 match l with
@@ -139,7 +118,7 @@ end.
 Lemma select_perm: forall i l,
   let (j,r) := select i l in
    Permutation (i::l) (j::r).
-Proof. (* Copy your proof from Selection.v, and change one character. *)
+Proof. (* 复制你在 Selection.v 中的证明，并修改一个字符。 *)
 intros i l; revert i.
 induction l; intros; simpl in *.
 (* 在这里填写 *) Admitted.
@@ -149,13 +128,13 @@ Lemma select_biggest_aux:
     Forall (fun x => j >= x) bl ->
     select i al = (j,bl) ->
     j >= i.
-Proof. (* Copy your proof of [select_smallest_aux] from Selection.v, and edit. *)
+Proof. (* 复制你在 Selection.v 中 [select_smallest_aux] 的证明并加以修改。 *)
 (* 在这里填写 *) Admitted.
 
 Theorem select_biggest:
   forall i al j bl, select i al = (j,bl) ->
      Forall (fun x => j >= x) bl.
-Proof. (* Copy your proof of [select_smallest] from Selection.v, and edit. *)
+Proof. (* 复制你在 Selection.v 中 [select_smallest] 的证明并加以修改。 *)
 intros i al; revert i; induction al; intros; simpl in *.
 (* 在这里填写 *) admit.
 bdestruct (i >=? a).
@@ -165,7 +144,7 @@ destruct (select i al) eqn:?H.
 (** [] *)
 
 (* ================================================================= *)
-(** ** The Program *)
+(** ** 程序 *)
 
 Definition key := nat.
 
@@ -181,17 +160,16 @@ Definition delete_max (p: priqueue) :=
 Definition merge (p q: priqueue) : priqueue := p++q.
 
 (* ################################################################# *)
-(** * Predicates on Priority Queues *)
+(** * 优先队列上的谓词 *)
 
 (* ================================================================= *)
-(** ** The Representation Invariant *)
+(** ** 表示不变式 *)
 
-(** In this implementation of priority queues as unsorted lists,
-    the representation invariant is trivial. *)
+(** 在这种以无序列表实现的优先队列中，【表示不变式|Representation Invariant】是平凡的。 *)
 
 Definition priq (p: priqueue) := True.
 
-(** The abstraction relation is trivial too. *)
+(** 【抽象关系|Abstraction Relation】同样是平凡的。 *)
 
 Inductive Abs':  priqueue -> list key -> Prop :=
 Abs_intro: forall p, Abs' p p.
@@ -199,17 +177,16 @@ Abs_intro: forall p, Abs' p p.
 Definition Abs := Abs'.
 
 (* ================================================================= *)
-(** ** Sanity Checks on the Abstraction Relation *)
+(** ** 抽象关系的合理性检查 *)
 
 Lemma can_relate : forall p, priq p -> exists al, Abs p al.
 Proof.
   intros. exists p; constructor.
 Qed.
 
-(** When the [Abs] relation says, "priority queue [p] contains elements [al]",
-   it is free to report the elements in any order.  It could even relate [p]
-   to two different lists [al] and [bl], as long as one is a permutation of
-   the other.  *)
+(** 当 [Abs] 关系断言「优先队列 [p] 包含元素 [al]」时，它可以按任意顺序列出这些元素。
+   它甚至可以将 [p] 关联到两个不同的列表 [al] 和 [bl]，只要其中一个是另一个的
+   【排列|Permutation】即可。 *)
 
 Lemma abs_perm: forall p al bl,
    priq p -> Abs p al -> Abs p bl -> Permutation al bl.
@@ -219,7 +196,7 @@ inv H0. inv H1. apply Permutation_refl.
 Qed.
 
 (* ================================================================= *)
-(** ** Characterizations of the Operations on Queues *)
+(** ** 队列操作的刻画 *)
 
 Lemma empty_priq: priq empty.
 Proof. constructor. Qed.
@@ -270,4 +247,4 @@ Proof.
 
 End List_Priqueue.
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

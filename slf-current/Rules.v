@@ -893,4 +893,4 @@ End ExamplePrograms2.
     及多种工具（Isabelle/HOL、Coq/Rocq、PVS、HOL4、HOL）。详尽列表请参阅
     [Preface] 中所链接配套讲义的最后一章。 *)
 
-(* 2026-12-06 15:08 *)
+(* 2026-12-11 18:05 *)

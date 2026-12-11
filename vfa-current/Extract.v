@@ -1,15 +1,11 @@
-(** * Extract: Running Coq Programs in OCaml *)
+(** * Extract: 在 OCaml 中运行 Coq 程序 *)
 
-(** Coq's [Extraction] feature enables you to write a functional
-    program inside Coq, use Coq's logic to prove some correctness
-    properties about it, and translate it into an OCaml program that
-    you can compile with your optimizing OCaml compiler.  Haskell is
-    also supported. *)
+(** Coq 的 [Extraction]（【提取|Extraction】）功能允许你在 Coq 中编写函数式程序，
+    利用 Coq 的逻辑证明其若干正确性性质，再将其翻译为可用优化 OCaml 编译器编译的
+    OCaml 程序。它同样支持 Haskell。 *)
 
-(** The [Extraction] chapter of _Logical Foundations_ has
-    a simple example of Coq's program extraction features, but it's
-    not required reading. This chapter starts from scratch and goes
-    deeper. *)
+(** 【《逻辑基础》】的 [Extraction] 一章包含 Coq 程序提取功能的简单示例，
+    但并非必读内容。本章将从头开始并做更深入的介绍。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From VFA Require Import Perm.
@@ -18,10 +14,9 @@ Require Extraction.
 Set Extraction Output Directory ".".
 
 (* ################################################################# *)
-(** * Extraction *)
+(** * 提取 *)
 
-(** As an example, let's extract insertion sort, which we implemented
-    in [Sort]. *)
+(** 作为示例，我们来提取在 [Sort] 一章中实现的【插入排序|Insertion Sort】。 *)
 
 Fixpoint ins (i : nat) (l : list nat) :=
   match l with
@@ -35,38 +30,31 @@ Fixpoint sort (l : list nat) : list nat :=
   | h :: t => ins h (sort t)
   end.
 
-(** The [Extraction] command prints out a function as OCaml code. *)
+(** [Extraction] 命令可将函数打印为 OCaml 代码。 *)
 
 Extraction sort.
 
-(** You can see the translation of [sort] from Rocq to OCaml in
-    your IDE.  Examine it there, and notice the similarities and
-    differences.  To get the whole program, we need [Recursive
-    Extraction]: *)
+(** 你可以在 IDE 中查看 [sort] 从 Rocq 翻译到 OCaml 的结果。
+    仔细观察其中的异同。若要获取整个程序，我们需要使用 [Recursive Extraction]： *)
 
 Recursive Extraction sort.
 
-(** The first thing you see there is a redefinition of the [bool] type.
-    But OCaml already has a [bool] type whose inductive structure is
-    isomorphic. We want our extracted functions to be compatible
-    with, i.e. callable by, ordinary OCaml code. So we want to use
-    OCaml's standard definition of [bool] in place of Coq's inductive
-    definition, [bool]. You'll notice the same issue with lists. The
-    following directive causes Coq to use OCaml's definitions of [bool]
-    and [list] in the extracted code: *)
+(** 首先映入眼帘的是对 [bool] 类型的重新定义。但 OCaml 已有归纳结构与之同构的
+    [bool] 类型。我们希望提取出的函数能够与普通 OCaml 代码兼容，即能被其调用。
+    因此，我们希望用 OCaml 对 [bool] 的标准定义取代 Coq 的归纳定义 [bool]。
+    列表也存在同样的问题。以下指令会让 Coq 在提取出的代码中使用 OCaml 对 [bool]
+    和 [list] 的定义： *)
 
 Extract Inductive bool => "bool" [ "true" "false" ].
 Extract Inductive list => "list" [ "[]" "(::)" ].
 Recursive Extraction sort.
 
-(** But the program still uses a unary representation of natural
-    numbers: the number 7 is really [(S (S (S (S (S (S (S O)))))))],
-    which in OCaml will be a data structure that's seven pointers
-    deep. The [leb] function takes linear time, proportional to the
-    difference in value between [n] and [m]. *)
+(** 但该程序仍使用自然数的【一元表示|Unary Representation】：数字 7 实际上是
+    [(S (S (S (S (S (S (S O)))))))]，在 OCaml 中会成为深度为七层指针的数据结构。
+    [leb] 函数耗时为线性时间，与 [n] 和 [m] 的差值成正比。 *)
 
-(** We could instead use Coq's [Z], which is a binary representation
-    of integers. But that is logarithmic-time, not constant. *)
+(** 我们也可以改用 Coq 的 [Z]，它采用整数的【二进制表示|Binary Representation】。
+    但它的耗时是对数时间，而非常数时间。 *)
 
 From Stdlib Require Import ZArith.
 Open Scope Z_scope.
@@ -85,43 +73,36 @@ Fixpoint sortZ (l : list Z) : list Z :=
 
 Recursive Extraction sortZ.
 
-(** Of course, for that extraction to be meaningful, we would need
-    to prove that [sortZ] is a sorting algorithm. *)
+(** 当然，要让这次提取有意义，我们还需要证明 [sortZ] 是一个排序算法。 *)
 
-(** Other alternatives include:
+(** 其他备选方案包括：
 
-    - Extract [nat] directly to OCaml [int].  But [int] is finite (2^63
-      in modern implementations), so there are theorems we could prove
-      in Coq that wouldn't hold in OCaml.
+    - 将 [nat] 直接提取为 OCaml 的 [int]。但 [int] 是有限的（现代实现中为 2^63），
+      因此在 Coq 中可证的某些定理在 OCaml 中并不成立。
 
-    - Use Coq's [Int63], which faithfully models 63-bit cyclic
-      arithmetic, and extract directly to OCaml [int]. But that's
-      painful.
+    - 使用 Coq 的 [Int63] 来忠实建模 63 位循环算术，并直接提取为 OCaml 的 [int]。
+      但这用起来很痛苦。
 
-    - Define and axiomatize our own lightweight abstract type of
-      naturals, but extract it to OCaml [int].  But, this is
-      dangerous! If our axioms are inconsistent, we can prove anything
-      at all. If they are not faithful to OCaml, our proofs will be
-      meaningless. *)
+    - 定义并公理化我们自己的轻量级自然数抽象类型，再将其提取为 OCaml 的 [int]。
+      但这很危险！若公理不一致，我们就能证明任何命题；若公理与 OCaml 不一致，
+      我们的证明就会毫无意义。 *)
 
 (* ################################################################# *)
-(** * Lightweight Extraction to [int] *)
+(** * 轻量级提取至 [int] *)
 
-(** We begin by positing a Coq type [int] that will be extracted to
-    OCaml's [int]: *)
+(** 首先，我们假定一个 Coq 类型 [int]，它将被提取为 OCaml 的 [int]： *)
 
 Parameter int : Type.
 Extract Inlined Constant int => "int".
 
-(** We'll abstract OCaml [int] to Coq [Z].  Every [int] does have a
-    representation as a [Z], though the other direction cannot
-    hold. *)
+(** 我们将 OCaml 的 [int] 抽象为 Coq 的 [Z]。每个 [int] 都有对应的 [Z] 表示，
+    但反之则不成立。 *)
 
 Parameter Abs : int -> Z.
 Axiom Abs_inj: forall (n m : int), Abs n = Abs m -> n = m.
 
-(** Nothing else is known so far about [int]. Let's add less-than
-    operators, which are extracted to OCaml's: *)
+(** 目前关于 [int] 我们还一无所知。下面添加小于运算符，并将其提取为 OCaml
+    的对应运算符： *)
 
 Parameter ltb: int -> int -> bool.
 Extract Inlined Constant ltb => "( < )".
@@ -131,33 +112,29 @@ Parameter leb: int -> int -> bool.
 Extract Inlined Constant leb => "( <= )".
 Axiom leb_le : forall (n m : int), leb n m = true <-> Abs n <= Abs m.
 
-(** Those axioms are sound: OCaml's [<] and [<=] are consistent with
-    Coq's on any [int]. Note that we do not give extraction directives
-    for [Abs], [ltb_lt], or [leb_le].  They will not appear in
-    programs, only in proofs --which are not meant to be extracted. *)
+(** 这些公理是可靠的：在任意 [int] 上，OCaml 的 [<] 和 [<=] 都与 Coq 的一致。
+    请注意，我们没有为 [Abs]、[ltb_lt] 或 [leb_le] 提供提取指令。它们不会出现在程序中，
+    只会出现在无需提取的证明里。 *)
 
-(** You could imagine doing the same thing we just did with [( + )], but
-    that would be wrong:
+(** 你或许会想到用同样的方式处理 [( + )]，但那是错误的：
 
       Parameter ocaml_plus : int -> int -> int.
       Extract Inlined Constant ocaml_plus => "( + )".
       Axiom ocaml_plus_plus: forall a b c: int,
         ocaml_plus a b = c <-> Abs a + Abs b = Abs c.
 
-    The first two lines are OK: there really is a [+] function in
-    OCaml, and its type really is [int -> int -> int].
+    前两行没有问题：OCaml 中确实存在 [+] 函数，且其类型也确实是 [int -> int -> int]。
 
-    But [ocaml_plus_plus] is unsound. From it, you could prove,
+    但 [ocaml_plus_plus] 不可靠。据此你可以证明：
 
       Abs max_int + Abs max_int = Abs (ocaml_plus max_int max_int)
 
-    which is not true in OCaml because of overflow.
+    这在 OCaml 中因【溢出|Overflow】而并不成立。
 
 *)
 
-(** In [Perm] we proved several theorems showing that Boolean
-    operators were reflected in propositions.  Below, we do that
-    for [int] and [Z] comparisons. *)
+(** 在 [Perm] 一章中，我们证明了若干定理，表明布尔运算符能够反映在命题中。
+    下面我们对 [int] 和 [Z] 的比较运算也做同样的处理。 *)
 
 Lemma int_ltb_reflect : forall x y, reflect (Abs x < Abs y) (ltb x y).
 Proof.
@@ -201,7 +178,7 @@ Proof.
   apply iff_reflect. symmetry. rewrite Z.geb_leb. rewrite Z.ge_le_iff. apply Z.leb_le.
 Qed.
 
-(** Now we upgrade [bdall] to work with [Z] and [int].  *)
+(** 现在我们升级 [bdall]，使其支持 [Z] 和 [int]。 *)
 
 Hint Resolve
      int_ltb_reflect int_leb_reflect
@@ -226,9 +203,9 @@ Ltac bdall :=
   repeat (simpl; bdestruct_guard; try lia; auto).
 
 (* ################################################################# *)
-(** * Insertion Sort, Extracted *)
+(** * 提取后的插入排序 *)
 
-(** We're ready to state insertion sort with [int], and to extract it: *)
+(** 现在我们可以用 [int] 编写插入排序并将其提取出来了： *)
 
 Fixpoint ins_int (i : int) (l : list int) :=
   match l with
@@ -244,11 +221,9 @@ Fixpoint sort_int (l : list int) : list int :=
 
 Recursive Extraction sort_int.
 
-(** Again, for that extraction to be meaningful, we need to prove that
-    [sort_int] is a sorting algorithm.  We can do that with the same
-    techniques we used in [Sort].  In particular, [lia] works
-    with [Z], so we can enjoy automation without having to do any
-    unnecessary work axiomatizing and proving lemmas about [int]. *)
+(** 同样，要让这次提取有意义，我们需要证明 [sort_int] 是一个排序算法。
+    我们可以沿用 [Sort] 一章中的技术。特别地，[lia] 支持 [Z]，
+    因此我们无需为 [int] 公理化并证明多余的引理，就能直接享受自动化带来的便利。 *)
 
 Inductive sorted : list int -> Prop :=
 | sorted_nil:
@@ -262,10 +237,9 @@ Hint Constructors sorted : core.
 
 (** **** 练习： 3 stars，标准 (sort_int_correct) *)
 
-(** Prove the correctness of [sort_int] by adapting your solution to
-    [insertion_sort_correct] from [Sort]. Note that notations
-    such as [<=?] refer to [nat] comparisons, so you might need to
-    adjust those in your proof. *)
+(** 请改写你在 [Sort] 一章中对 [insertion_sort_correct] 的解答，以证明
+    [sort_int] 的正确性。注意，诸如 [<=?] 的记法指代 [nat] 的比较运算，
+    因此在证明中你可能需要做相应调整。 *)
 
 Theorem sort_int_correct : forall (al : list int),
     Permutation al (sort_int al) /\ sorted (sort_int al).
@@ -275,9 +249,9 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Binary Search Trees, Extracted *)
+(** * 提取后的二叉搜索树 *)
 
-(** We can reimplement BSTs with [int] keys. *)
+(** 我们可以用 [int] 类型的键重新实现【二叉搜索树|Binary Search Tree】（BST）。 *)
 
 Definition key := int.
 
@@ -338,56 +312,51 @@ Proof.
 
 (** **** 练习： 4 stars，标准，可选 (int_elements) *)
 
-(** Port the definition of [BST] and re-prove the properties of
-    [elements] for [int]-keyed trees. Send us your solution so
-    we can include it! *)
+(** 将 [BST] 的定义移植到以 [int] 为键的树上，并重新证明 [elements] 的各项性质。
+    欢迎将你的解答发给我们，以便收入本书！ *)
 
 (** [] *)
 
-(** Now see the extraction in your IDE: *)
+(** 现在请在 IDE 中查看提取结果： *)
 
-Extract Inductive prod => "( * )"  [ "( , )" ]. (* extract pairs natively *)
+Extract Inductive prod => "( * )"  [ "( , )" ]. (* 原生提取二元组 *)
 Recursive Extraction empty_tree insert lookup elements.
 
 (* ################################################################# *)
-(** * Performance Tests *)
+(** * 性能测试 *)
 
-(** Let's measure the performance of BSTs.  First, we extract to
-    an OCaml file: *)
+(** 下面我们来测试二叉搜索树的性能。首先，将其提取到一个 OCaml 文件中： *)
 
 Extraction "searchtree.ml" empty_tree insert lookup elements.
 
-(** Second, in the same directory as this file ([Extract.v])
-    you will find the file [test_searchtree.ml]. You can
-    run it using the OCaml toplevel with these commands:
+(** 其次，在与本文件（[Extract.v]）相同的目录下，你可以找到文件 [test_searchtree.ml]。
+    可以使用以下命令在 OCaml 交互式顶层（toplevel）中运行它：
 
 # #use "searchtree.ml";;
 # #use "test_searchtree.ml";;
 
-On a recent machine with a 2.9 GHz Intel Core i9 that prints:
+在一台配备 2.9 GHz Intel Core i9 的现代机器上，输出如下：
 
 Insert and lookup 1000000 random integers in .889566 seconds.
 Insert and lookup 20000 random integers in 0.009918 seconds.
 Insert and lookup 20000 consecutive integers in 2.777335 seconds.
 
-That execution uses the bytecode interpreter.  The native compiler
-will have better performance:
+上述执行使用的是【字节码解释器|Bytecode Interpreter】。使用【原生编译器|Native Compiler】
+可以获得更好的性能：
 
 $ ocamlopt -c searchtree.mli searchtree.ml
 $ ocamlopt searchtree.cmx -open Searchtree test_searchtree.ml -o test_searchtree
 $ ./test_searchtree
 
-On the same machine that prints,
+在同一台机器上，输出如下：
 
 Insert and lookup 1000000 random integers in 0.488973 seconds.
 Insert and lookup 20000 random integers in 0.003237 seconds.
 Insert and lookup 20000 consecutive integers in 0.387535 seconds.
 *)
 
-(** Of course, the reason why the performance is so much worse with
-    consecutive integers is that BSTs exhibit worst-case performance
-    under that workload: linear time instead of logarithmic.  We need
-    balanced search trees to achieve logarithmic.  [Redblack]
-    will do that. *)
+(** 当然，连续整数下性能大幅下降的原因在于，二叉搜索树在此类负载下会退化到最坏情况：
+    耗时从对数时间变为线性时间。我们需要【平衡搜索树|Balanced Search Tree】
+    来实现对数时间。[Redblack] 一章将完成这一工作。 *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

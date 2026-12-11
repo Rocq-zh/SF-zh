@@ -1,21 +1,20 @@
-(** * QuickChickInterface: QuickChick Reference Manual *)
+(** * QuickChickInterface: QuickChick 参考手册 *)
 
 From QuickChick Require Import QuickChick.
 From Stdlib Require Import ZArith Strings.Ascii Strings.String.
 
 From ExtLib.Structures Require Import Functor Applicative.
 
-(** QuickChick provides a large collection of combinators and
-    notations for writing property-based random tests.  This file
-    documents the entire public interface (the module type
-    [QuickChickSig]). *)
+(** QuickChick 提供了大量【组合子|Combinator】与【记法|Notation】，用于编写
+    【基于性质的测试|Property-Based Testing】中的随机测试。本文件记录了
+    QuickChick 完整的公共接口（即模块类型 [QuickChickSig]）。 *)
 
 Module Type QuickChickSig.
 
 (* ################################################################# *)
-(** * The [Show] Typeclass *)
+(** * [Show] 类型类 *)
 
-(** [Show] typeclass allows the test case to be printed as a string.
+(** [Show] 【类型类|Typeclass】允许将测试用例打印为字符串。
 
     Class Show (A : Type) : Type :=
       {
@@ -23,7 +22,7 @@ Module Type QuickChickSig.
       }.
 *)
 
-(** Here are some [Show] instances for some basic types: *)
+(** 以下为部分基本类型的 [Show] 实例： *)
 #[export] Declare Instance showNat    : Show nat.
 #[export] Declare Instance showBool   : Show bool.
 #[export] Declare Instance showZ      : Show Z.
@@ -38,105 +37,95 @@ Module Type QuickChickSig.
 #[export] Declare Instance showEx :
   forall {A} `{Show A} P, Show ({x : A | P x}).
 
-(** When defining [Show] instance for your own datatypes, you sometimes need to
-    start a new line for better printing. [nl] is a shorthand for it. *)
+(** 为自定义数据类型定义 [Show] 实例时，有时需要换行以获得更清晰的打印效果。
+    [nl] 即为换行符的简写。 *)
 Definition nl : string := String (ascii_of_nat 10) EmptyString.
 
 (* ################################################################# *)
-(** * Generators *)
+(** * 生成器 *)
 
 (* ================================================================= *)
-(** ** Fundamental Types *)
+(** ** 基本类型 *)
 
-(** A [RandomSeed] represents a particular starting point in a
-    pseudo-random sequence. *)
+(** [RandomSeed] 表示伪随机序列中的某个特定起点。 *)
 Parameter RandomSeed : Type.
 
-(** [G A] is the type of random generators for type [A]. *)
+(** [G A] 是类型为 [A] 的随机【生成器|Generator】的类型。 *)
 Parameter G : Type -> Type.
 
-(** Run a generator with a size parameter (a natural number denoting
-    the maximum depth of the generated A) and a random seed. *)
+(** 使用大小参数（表示所生成 [A] 的最大深度的自然数）和随机种子运行生成器。 *)
 Parameter run  : forall {A : Type}, G A -> nat -> RandomSeed -> A.
 
-(** The semantics of a generator is its set of possible outcomes. *)
+(** 生成器的语义是其所有可能结果的集合。 *)
 Parameter semGen : forall {A : Type} (g : G A), set A.
 Parameter semGenSize : forall {A : Type} (g : G A) (size : nat), set A.
 
 
 (* ================================================================= *)
-(** ** Structural Combinators *)
+(** ** 结构组合子 *)
 
-(** Generators are also instances of several generic typeclasses.
-    Many handy generator combinators can be found in the [Monad],
-    [Functor], [Applicative], [Foldable], and [Traversable] modules in
-    the [ExtLib.Structures] library from [coq-ext-lib]. *)
+(** 生成器同时也是多个通用类型类的实例。在 [coq-ext-lib] 的
+    [ExtLib.Structures] 库中，[Monad]、[Functor]、[Applicative]、
+    [Foldable] 与 [Traversable] 模块提供了许多实用的生成器组合子。 *)
 
 #[export] Declare Instance Monad_G : Monad G.
 #[export] Declare Instance Functor_G : Functor G.
 #[export] Declare Instance Applicative_G : Applicative G.
 
-(** A variant of bind for the [(G (option --))] monad.  Useful for
-    chaining generators that can fail / backtrack. *)
+(** [(G (option --))] 【单子|Monad】的绑定操作变体，适用于串联可能失败或
+    【回溯|Backtracking】的生成器。 *)
 Parameter bindGenOpt : forall {A B : Type},
     G (option A) -> (A -> G (option B)) -> G (option B).
 
 (* ================================================================= *)
-(** ** Basic Generator Combinators *)
+(** ** 基本生成器组合子 *)
 
-(** The [listOf] and [vectorOf] combinators construct generators for
-    [list A], provided a generator [g] for type [A]: [listOf g] yields
-    an arbitrary-sized list (which might be empty), while [vectorOf n
-    g] yields a list of fixed size [n]. *)
+(** 给定类型 [A] 的生成器 [g]，[listOf] 与 [vectorOf] 组合子可构造 [list A]
+    的生成器：[listOf g] 生成任意长度的列表（可能为空），而 [vectorOf n g]
+    生成固定长度 [n] 的列表。 *)
 Parameter listOf : forall {A : Type}, G A -> G (list A).
 Parameter vectorOf : forall {A : Type}, nat -> G A -> G (list A).
 
-(** [elems_ a l] constructs a generator from a list [l] and a
-    default element [a]. If [l] is non-empty, the generator picks an
-    element from [l] uniformly; otherwise it always yields [a]. *)
+(** [elems_ a l] 根据列表 [l] 和默认元素 [a] 构造生成器。若 [l] 非空，则
+    生成器从 [l] 中均匀随机选取一个元素；否则始终产生 [a]。 *)
 Parameter elems_ : forall {A : Type}, A -> list A -> G A.
 
-(** Similar to [elems_], instead of choosing from a list of [A]s,
-    [oneOf_ g l] returns [g] if [l] is empty; otherwise it uniformly
-    picks a generator for [A] in [l]. *)
+(** 与 [elems_] 类似，[oneOf_ g l] 并非从 [A] 的列表中选取，而是在 [l] 为空
+    时返回 [g]；否则从 [l] 中均匀随机选取一个 [A] 的生成器。 *)
 Parameter oneOf_ : forall {A : Type}, G A -> list (G A) -> G A.
 
-(** We can also choose generators with distributions other than the
-    uniform one. [freq_ g l] returns [g] if [l] is empty;
-    otherwise it chooses a generator from [l], where the first field
-    indicates the chance that the second field is chosen. For example,
-    [freq_ z [(2, x); (3, y)]] has 40%% probability of choosing
-    [x] and 60%% probability of choosing [y]. *)
+(** 我们也可以按非均匀分布选取生成器。若 [l] 为空，则 [freq_ g l] 返回 [g]；
+    否则从 [l] 中选取生成器，其中二元组的第一个字段表示选中第二个字段的权重。
+    例如，[freq_ z [(2, x); (3, y)]] 选中 [x] 的概率为 40%%，选中 [y] 的概率
+    为 60%%。 *)
 Parameter freq_ :
   forall {A : Type}, G A -> list (nat * G A) -> G A.
 
-(** Try all generators until one returns a [Some] value or all failed once with
-    [None]. The generators are picked at random according to their weights
-    (like [frequency]), and each one is run at most once. *)
+(** 依次尝试所有生成器，直到某个生成器返回 [Some] 值，或所有生成器都已失败一次
+    并返回 [None]。生成器按权重随机选取（与 [frequency] 类似），且每个生成器
+    至多运行一次。 *)
 Parameter backtrack :
   forall {A : Type}, list (nat * G (option A)) -> G (option A).
 
-(** Internally, the G monad hides a [size] parameter that can be accessed by
-    generators. The [sized] combinator provides such access. The [resize]
-    combinator sets it. *)
+(** 在内部，[G] 单子隐藏了一个可供生成器访问的 [size] 参数。[sized] 组合子
+    提供对该参数的访问，而 [resize] 组合子用于设置它。 *)
 Parameter sized : forall {A: Type}, (nat -> G A) -> G A.
 Parameter resize : forall {A: Type}, nat -> G A -> G A.
 
-(** Generate-and-test approach to generate data with preconditions. *)
+(** 采用生成并测试的方式生成满足前置条件的数据。 *)
 Parameter suchThatMaybe :
   forall {A : Type}, G A -> (A -> bool) -> G (option A).
 Parameter suchThatMaybeOpt :
   forall {A : Type}, G (option A) -> (A -> bool) -> G (option A).
 
-(** The [elems_], [oneOf_], and [freq_] combinators all take
-    default values; these are only used if their list arguments are
-    empty, which should not normally happen. The [QcDefaultNotation]
-    sub-module exposes notation (without the underscores) to hide this default.
+(** [elems_]、[oneOf_] 与 [freq_] 组合子均接收默认值，仅在列表参数为空时
+    使用（正常情况下不应发生）。[QcDefaultNotation] 子模块公开了不带下划线
+    的记法以隐藏这一默认值。
 *)
 
 Module QcDefaultNotation.
 
-  (** [elems] is a shorthand for [elems_] without a default argument. *)
+  (** [elems] 是不带默认参数的 [elems_] 简写。 *)
   Notation " 'elems' [ x ] " :=
     (elems_ x (cons x nil)) : qc_scope.
   Notation " 'elems' [ x ; y ] " :=
@@ -144,7 +133,7 @@ Module QcDefaultNotation.
   Notation " 'elems' [ x ; y ; .. ; z ] " :=
     (elems_ x (cons x (cons y .. (cons z nil) ..))) : qc_scope.
 
-  (** [oneOf] is a shorthand for [oneOf_] without a default argument. *)
+  (** [oneOf] 是不带默认参数的 [oneOf_] 简写。 *)
   Notation " 'oneOf' [ x ] " :=
     (oneOf_ x (cons x nil)) : qc_scope.
   Notation " 'oneOf' [ x ; y ] " :=
@@ -152,7 +141,7 @@ Module QcDefaultNotation.
   Notation " 'oneOf' [ x ; y ; .. ; z ] " :=
     (oneOf_ x (cons x (cons y .. (cons z nil) ..))) : qc_scope.
 
-  (** [freq] is a shorthand for [freq_] without a default argument. *)
+  (** [freq] 是不带默认参数的 [freq_] 简写。 *)
   Notation " 'freq' [ x ] " :=
     (freq_ x (cons x nil)) : qc_scope.
   Notation " 'freq' [ ( n , x ) ; y ] " :=
@@ -162,50 +151,43 @@ Module QcDefaultNotation.
 
 End QcDefaultNotation.
 
-(** The original version of QuickChick used [elements], [oneof] and [frequency]
-    as the default-argument versions of the corresponding combinators.
-    These have since been deprecated in favor of a more consistent
-    naming scheme.
+(** QuickChick 早期版本使用 [elements]、[oneof] 与 [frequency] 作为对应
+    组合子的带默认参数版本。为采用更一致的命名方案，这些名称现已弃用。
 *)
 
 (* ================================================================= *)
-(** ** Choosing from Intervals *)
+(** ** 从区间中选取 *)
 
-(** The combinators above allow us to generate elements by enumeration
-    and lifting. However, for numeric data types, we sometimes hope to
-    choose from an interval without writing down all the possible
-    values.
+(** 上述组合子支持通过枚举和提升生成元素。然而，对于数值数据类型，我们有时希望
+    直接从区间中选取，而无需列出所有可能的值。
 
-    We also expect the random function to be able to pick every element in any
-    given interval. This is encoded in the [ChoosableFromInterval] typeclass. *)
+    同时，我们也期望随机函数能够选出给定区间内的每一个元素。这一性质编码在
+    [ChoosableFromInterval] 类型类中。 *)
 
-(** QuickChick has provided some instances for ordered data types that are
-    choosable from intervals, including [nat] and [Z], using
-the ordering available in the standard library. *)
+(** QuickChick 为若干可从区间选取的有序数据类型提供了实例，包括 [nat] 与
+    [Z]，并使用标准库中的序关系。 *)
 #[export] Declare Instance ChooseNat : ChoosableFromInterval nat Nat.le.
 #[export] Declare Instance ChooseZ : ChoosableFromInterval Z Z.le.
 
-(** [choose l r] generates a value between [l] and [r], inclusive the two
-    extremes. It causes a runtime error if [r < l]. *)
+(** [choose l r] 生成介于 [l] 与 [r] 之间的值（包含两端点）。若 [r < l]，则
+    会触发运行时错误。 *)
 Parameter choose :
   forall {A : Type} {le} `{ChoosableFromInterval A le}, (A * A) -> G A.
 
 (* ================================================================= *)
-(** ** The [Gen] and [GenSized] Typeclasses *)
+(** ** [Gen] 与 [GenSized] 类型类 *)
 
-(** [GenSized] and [Gen] are typeclasses whose instances can be generated
-    randomly. More specifically, [GenSized] depends on a generator for any given
-    natural number that indicate the size of output.
+(** [GenSized] 与 [Gen] 是其实例可被随机生成的类型类。更具体地说，[GenSized]
+    依赖于一个接受自然数（指示输出大小）并返回生成器的函数。
 
     Class GenSized (A : Type) := { arbitrarySized : nat -> G A }.
     Class Gen (A : Type) := { arbitrary : G A }.
 *)
 
-(** Given an instance of [GenSized], we can convert it to [Gen] automatically,
-    using [sized] function. *)
+(** 给定 [GenSized] 的实例，可借助 [sized] 函数自动将其转换为 [Gen] 实例。 *)
 #[export] Declare Instance GenOfGenSized {A} `{GenSized A} : Gen A.
 
-(** Here are some basic instances for generators: *)
+(** 以下为生成器的若干基本实例： *)
 #[export] Declare Instance genBoolSized : GenSized bool.
 #[export] Declare Instance genNatSized  : GenSized nat.
 #[export] Declare Instance genZSized    : GenSized Z.
@@ -222,13 +204,11 @@ Parameter choose :
   forall {A B : Type} `{Gen A} `{Gen B}, Gen (A * B).
 
 (* ================================================================= *)
-(** ** Generators for Data Satisfying Inductive Predicates *)
+(** ** 满足归纳谓词的数据生成器 *)
 
-(** Just as QuickChick provides the [GenSized] and [Gen] typeclasses
-    for generators of type [A], it provides constrained variants for
-    generators of type [A] such that [P : A -> Prop] holds of all
-    generated values.  Since it is not guaranteed that any such [A]
-    exist, these generators are partial.
+(** 正如 QuickChick 为类型 [A] 的生成器提供 [GenSized] 与 [Gen] 类型类一样，
+    它也为满足谓词 [P : A -> Prop] 的受限生成器提供了对应变体，确保所有生成
+    的值均满足 [P]。由于无法保证一定存在这样的 [A]，这类生成器是偏的。
 
      Class GenSizedSuchThat (A : Type) (P : A -> Prop) :=
        {
@@ -241,37 +221,32 @@ Parameter choose :
        }.
 *)
 
-(** So, for example, if you have a typing relation
-    [has_type : exp -> type -> Prop] for some language, you could,
-    given some type [T] as input, write (or derive as we will see later on)
-    an instance of [GenSizedSuchThat (fun e => has_type e T)], that produces
-    an expression of with type [T].
+(** 例如，若某语言具有定型关系 [has_type : exp -> type -> Prop]，则给定类型
+    [T] 作为输入，你可以编写（或如后文所述自动推导）一个
+    [GenSizedSuchThat (fun e => has_type e T)] 实例，用于生成类型为 [T] 的
+    表达式。
 
-    Calling [arbitraryST] through such an instance would require
-    making an explicit application to [@arbitraryST] as follows:
+    通过此类实例调用 [arbitraryST] 时，需按如下方式显式应用 [@arbitraryST]：
 
     @arbitraryST _ (fun e => has_type e T) _
-]]
-    where the first placeholder is the type of expressions [exp]
-    and the second placeholder is the actual instance to be inferred.
 
-    To avoid this, QuickChick also provides convenient notation to call
-    by providing only the predicate [P] that constraints the generation.
-    The typeclass constraint is inferred. *)
+    其中第一个占位符是表达式类型 [exp]，第二个占位符是待推导的实际实例。
+
+    为避免繁琐写法，QuickChick 还提供了便捷记法，调用时只需给出约束生成的谓词
+    [P]，类型类约束将自动推导。 *)
 
 (*
 Notation "'genST' x" := (@arbitraryST _ x _) (at level 70).
  *)
 
 (* ################################################################# *)
-(** * Shrinking *)
+(** * 缩减 *)
 
 (* ================================================================= *)
-(** ** The [Shrink] Typeclass *)
+(** ** [Shrink] 类型类 *)
 
-(** [Shrink] is a typeclass whose instances have an operation for
-    shrinking larger elements to smaller ones, allowing QuickChick to
-    search for a minimal counter example when errors occur.
+(** [Shrink] 是一个提供将较大元素【缩减|Shrinking】为较小元素操作的类型类，
+    使 QuickChick 在发现错误时能够搜索极小【反例|Counterexample】。
 
     Class Shrink (A : Type) :=
       {
@@ -279,7 +254,7 @@ Notation "'genST' x" := (@arbitraryST _ x _) (at level 70).
       }.
 *)
 
-(** Default shrinkers for some basic datatypes: *)
+(** 部分基本数据类型的默认【缩减器|Shrinker】： *)
 #[export] Declare Instance shrinkBool : Shrink bool.
 #[export] Declare Instance shrinkNat : Shrink nat.
 #[export] Declare Instance shrinkZ : Shrink Z.
@@ -289,15 +264,15 @@ Notation "'genST' x" := (@arbitraryST _ x _) (at level 70).
 #[export] Declare Instance shrinkOption {A : Type} `{Shrink A} : Shrink (option A).
 
 (* ================================================================= *)
-(** ** The [Arbitrary] Typeclass *)
+(** ** [Arbitrary] 类型类 *)
 
-(** The [Arbitrary] typeclass combines generation and shrinking.
+(** [Arbitrary] 类型类将生成与缩减合二为一。
 
     Class Arbitrary (A : Type) `{Gen A} `{Shrink A}.
 *)
 
 (* ================================================================= *)
-(** ** The Generator Typeclass Hierarchy *)
+(** ** 生成器类型类层次结构 *)
 
 (**
                             GenSized
@@ -309,21 +284,21 @@ Notation "'genST' x" := (@arbitraryST _ x _) (at level 70).
                                Arbitrary
 *)
 
-(** If a type has a [Gen] and a [Shrink] instance, it automatically gets
-    an [Arbitrary] one. *)
+(** 若某类型同时具有 [Gen] 与 [Shrink] 实例，则它会自动获得一个 [Arbitrary]
+    实例。 *)
 #[export] Declare Instance ArbitraryOfGenShrink :
   forall {A} `{Gen A} `{Shrink A}, Arbitrary A.
 
 (* ################################################################# *)
-(** * Checkers *)
+(** * 检查器 *)
 
 (* ================================================================= *)
-(** ** Basic Definitions *)
+(** ** 基本定义 *)
 
-(** [Checker] is the opaque type of QuickChick properties. *)
+(** [Checker] 是 QuickChick 性质的不透明类型。 *)
 Parameter Checker : Type.
 
-(** The [Checkable] class indicates we can check a type A.
+(** [Checkable] 类型类表示我们可以检查类型 [A]。
 
     Class Checkable (A : Type) : Type :=
       {
@@ -331,88 +306,77 @@ Parameter Checker : Type.
       }.
 *)
 
-(** Boolean checkers always pass or always fail. *)
+(** 布尔【检查器|Checker】总是通过或总是失败。 *)
 #[export] Declare Instance testBool : Checkable bool.
 
-(** The unit checker is always discarded (that is, it represents a
-    useless test).  It is used, for example, in the implementation of
-    the "implication [Checker]" combinator [==>]. *)
+(** 单元检查器总是被丢弃（即它表示一次无效测试）。例如，它用于实现「蕴含检查器」
+    组合子 [==>]。 *)
 #[export] Declare Instance testUnit : Checkable unit.
 
-(** Given a generator for showable [A]s, construct a [Checker]. *)
+(** 给定可打印类型 [A] 的生成器，构造一个 [Checker]。 *)
 Parameter forAll :
   forall {A prop : Type} `{Checkable prop} `{Show A}
          (gen : G A)  (pf : A -> prop), Checker.
 
-(** A variant of [forAll] that provides evidence that the generated
-    values are members of the semantics of the generator. (Such evidence
-    can be useful when constructing dependently typed data, such as
-    bounded integers.) *)
+(** [forAll] 的变体，提供所生成值属于该生成器语义集合的证据。（此类证据在构造
+    依值类型数据时很有用，例如有界整数。） *)
 Parameter forAllProof :
   forall {A prop : Type} `{Checkable prop} `{Show A}
          (gen : G A)  (pf : forall (x : A), semGen gen x -> prop), Checker.
 
-(** Given a generator and a shrinker for showable [A]s, construct a
-    [Checker]. *)
+(** 给定可打印类型 [A] 的生成器与缩减器，构造一个 [Checker]。 *)
 Parameter forAllShrink :
   forall {A prop : Type} `{Checkable prop} `{Show A}
          (gen : G A) (shrinker : A -> list A) (pf : A -> prop), Checker.
 
-(** Lift ([Show], [Gen], [Shrink]) instances for [A]
-    to a [Checker] for functions [A] -> prop.  This is what makes it
-    possible to write (for some example property [foo := fun x => x >?
-    0], say) [QuickChick foo] instead of [QuickChick (forAllShrink
-    arbitrary shrink foo)]. *)
+(** 将 [A] 的（[Show]、[Gen]、[Shrink]）实例提升为函数 [A -> prop] 的
+    [Checker]。正是它使我们可以直接编写（例如对示例性质 [foo := fun x => x >? 0]）
+    [QuickChick foo]，而非 [QuickChick (forAllShrink arbitrary shrink foo)]。 *)
 #[export] Declare Instance testFun :
   forall {A prop : Type} `{Show A} `{Arbitrary A} `{Checkable prop},
     Checkable (A -> prop).
 
-(** Lift products similarly. *)
+(** 类似地提升积类型。 *)
 #[export] Declare Instance testProd :
   forall {A : Type} {prop : A -> Type} `{Show A} `{Arbitrary A}
          `{forall x : A, Checkable (prop x)},
     Checkable (forall (x : A), prop x).
 
-(** Lift polymorphic functions by instantiating to 'nat'. :-) *)
+(** 通过实例化为 [nat] 来提升多态函数。:-) *)
 #[export] Declare Instance testPolyFun :
   forall {prop : Type -> Type} `{Checkable (prop nat)},
     Checkable (forall T, prop T).
 
 (* ================================================================= *)
-(** ** Checker Combinators *)
+(** ** 检查器组合子 *)
 
-(** Print a specific string if the property fails. *)
+(** 若性质失败，则打印指定的字符串。 *)
 Parameter whenFail :
   forall {prop : Type} `{Checkable prop} (str : string), prop -> Checker.
 
-(** Record an expectation that a property should fail, i.e.
-    the property will fail if all the tests succeed. *)
+(** 记录对某性质应当失败的预期，即若所有测试均成功，则该性质视为失败。 *)
 Parameter expectFailure :
   forall {prop: Type} `{Checkable prop} (p: prop), Checker.
 
-(** Collect statistics across all tests. *)
+(** 收集所有测试中的统计信息。 *)
 Parameter collect :
   forall {A prop : Type} `{Show A} `{Checkable prop} (x : A),
     prop -> Checker.
 
-(** Set the reason for failure.  Will only count shrinks as valid if
-    they preserve the tag. *)
+(** 设置失败原因。只有保留该标签的缩减才被视为有效。 *)
 Parameter tag :
   forall {prop : Type} `{Checkable prop} (t : string), prop -> Checker.
 
-(** Form the conjunction / disjunction of a list of checkers. *)
+(** 构造检查器列表的合取或析取。 *)
 Parameter conjoin : forall (l : list Checker), Checker.
 Parameter disjoin : forall (l : list Checker), Checker.
 
-(** Define a checker for a conditional property. Invalid generated
-    inputs (ones for which the antecedent fails) are discarded. *)
+(** 为条件性质定义检查器。无效的生成输入（即前件失败的输入）将被丢弃。 *)
 Parameter implication :
   forall {prop : Type} `{Checkable prop} (b : bool) (p : prop), Checker.
 
-(** Notation for implication. Clashes with many other notations in
-    other libraries, so it lives in its own module. Note that this
-    includes the notations for the generator combinators above
-    to avoid needing to import two modules.
+(** 蕴含的记法。由于它与其他库中的许多记法冲突，因此单独置于独立模块中。注意，
+    该模块也包含了上述生成器组合子的记法，以避免用户需要导入两个模块。
  *)
 Module QcNotation.
   Export QcDefaultNotation.
@@ -423,32 +387,32 @@ Module QcNotation.
 End QcNotation.
 
 (* ################################################################# *)
-(** * Decidability *)
+(** * 可判定性 *)
 
 (* ================================================================= *)
-(** ** The [Dec] Typeclass
+(** ** [Dec] 类型类
 
-    Decidability typeclass using ssreflect's 'decidable'.
+    基于 ssreflect 的 [decidable] 定义的【可判定性|Decidability】类型类。
 
      Class Dec (P : Prop) : Type := { dec : decidable P }.
 *)
 
-(** Decidable properties are Checkable. *)
+(** 【可判定|Decidable】性质是可检查的（[Checkable]）。 *)
 #[export] Declare Instance testDec {P} `{H : Dec P} : Checkable P.
 
-(** Logic Combinator instances. *)
+(** 逻辑组合子实例。 *)
 #[export] Declare Instance Dec_neg {P} {H : Dec P} : Dec (~ P).
 #[export] Declare Instance Dec_conj {P Q} {H : Dec P} {I : Dec Q} : Dec (P /\ Q).
 #[export] Declare Instance Dec_disj {P Q} {H : Dec P} {I : Dec Q} : Dec (P \/ Q).
 
-(** A convenient notation for coercing a decidable proposition to a [bool]. *)
+(** 将可判定命题强制转换为 [bool] 的便捷记法。 *)
 Notation "P '?'" := (match (@dec P _) with
                      | left _ => true
                      | right _ => false
                      end) (at level 100).
 
 (* ================================================================= *)
-(** ** The [Dec_Eq] Typeclass *)
+(** ** [Dec_Eq] 类型类 *)
 
 (**
      Class Dec_Eq (A : Type) :=
@@ -457,18 +421,17 @@ Notation "P '?'" := (match (@dec P _) with
        }.
 *)
 
-(** Automation and conversions for Dec. *)
+(** [Dec] 的自动化与转换。 *)
 #[export] Declare Instance Eq__Dec {A} `{H : Dec_Eq A} (x y : A) : Dec (x = y).
 
-(** Since deciding equalities is a very common requirement in testing,
-    QuickChick provides a tactic that can define instances of the form
-    [Dec (x = y)].
+(** 由于判定相等性是测试中非常常见的需求，QuickChick 提供了一个可用于定义形如
+    [Dec (x = y)] 实例的【策略|Tactic】。
 *)
 (**
      Ltac dec_eq.
 *)
 
-(** QuickChick also lifts common decidable instances to the [Dec] typeclass. *)
+(** QuickChick 还将常见的可判定实例提升至 [Dec] 类型类。 *)
 #[export] Declare Instance Dec_eq_bool (x y : bool) : Dec (x = y).
 #[export] Declare Instance Dec_eq_nat (m n : nat) : Dec (m = n).
 #[export] Declare Instance Dec_eq_opt (A : Type) (m n : option A)
@@ -484,41 +447,35 @@ Notation "P '?'" := (match (@dec P _) with
 #[export] Declare Instance Dec_string (m n : string) : Dec (m = n).
 
 (* ################################################################# *)
-(** * Automatic Instance Derivation *)
+(** * 自动实例推导 *)
 
-(** QuickChick allows the automatic derivation of typeclass instances
-    for simple types:
+(** QuickChick 支持为简单类型自动推导【类型类实例|Typeclass Instance】：
 
        Derive <class> for T.
 
-    Here [<class>] must be one of [GenSized], [Shrink], [Arbitrary],
-    or [Show], and [T] must be an inductive defined datatype (think
-    Haskell/OCaml).
+    其中 [<class>] 必须是 [GenSized]、[Shrink]、[Arbitrary] 或 [Show] 之一，
+    且 [T] 必须是归纳定义的数据类型（可类比 Haskell/OCaml）。
 
-    To derive multiple classes at once, write:
+    若要一次推导多个类型类，可写作：
 
        Derive (<class>,...,<class>) for T.
 *)
 
-(** QuickChick also allows for the automatic derivation of generators
-    satisfying preconditions in the form of inductive relations:
+(** QuickChick 还支持自动推导满足归纳关系形式前置条件的生成器：
 
      Derive ArbitrarySizedSuchThat for (fun x => P x1 ... x .... xn).
 
-    <P> must be an inductively defined relation.
-    <x> is the function to be generated.
-    <x1...xn> are (implicitly universally quantified) variable names.
+    <P> 必须是归纳定义的关系。
+    <x> 是待生成的项。
+    <x1...xn> 是（隐式全称量化的）变量名。
 *)
 
-(** QuickChick also allows automatic derivations of proofs of
-    correctness of its derived generators! For more, look
-    at:
+(** QuickChick 甚至支持自动推导所生成之生成器的正确性证明！更多内容可参阅：
 
-    - A paper on deriving QuickChick generators for a large class of
-      inductive relations.
+    - 关于为一大类归纳关系推导 QuickChick 生成器的论文：
       {https://lemonidas.github.io/pdf/GeneratingGoodGenerators.pdf}
 
-    - Leo's PhD dissertation.
+    - Leo 的博士学位论文：
       {https://lemonidas.github.io/pdf/Leo-PhD-Thesis.pdf}
 
     - examples/DependentTest.v
@@ -526,49 +483,48 @@ Notation "P '?'" := (match (@dec P _) with
 *)
 
 (* ################################################################# *)
-(** * Top-level Commands and Settings *)
+(** * 顶层命令与设置 *)
 
-(** QuickChick provides a series of toplevel commands to sample
-    generators, test properties, and derive useful typeclass
-    instances. *)
+(** QuickChick 提供了一系列顶层命令，用于对生成器采样、测试性质以及推导实用的
+    类型类实例。 *)
 
-(** The [Sample] command samples a generator. The argument [g] needs
-    to have type [G A] for some showable type [A].
+(** [Sample] 命令用于对生成器采样。实参 [g] 的类型需为 [G A]，其中 [A] 为可打印
+    类型。
 
     Sample g.
 *)
 
-(** The main testing command, [QuickChick], runs a test. The argument
-    [prop] must belong to a type that is an instance of [Checkable].
+(** 主测试命令 [QuickChick] 用于运行测试。实参 [prop] 必须属于某个 [Checkable]
+    实例的类型。
 
      QuickChick prop.
 *)
 
-(** QuickChick uses arguments to customize execution. *)
+(** QuickChick 使用参数记录来定制执行行为。 *)
 Record Args :=
   MkArgs
     {
-      (* Re-execute a test. *)
-      (* Default: None *)
+      (* 重新执行一次测试。 *)
+      (* 默认值：None *)
       replay     : option (RandomSeed * nat);
-      (* Maximum number of successful tests to run. *)
-      (* Default: 10000 *)
+      (* 要运行的最大成功测试次数。 *)
+      (* 默认值：10000 *)
       maxSuccess : nat;
-      (* Maximum number of discards to accept. *)
-      (* Default: 20000 *)
+      (* 允许的最大丢弃次数。 *)
+      (* 默认值：20000 *)
       maxDiscard : nat;
-      (* Maximum number of shrinks to perform before terminating. *)
-      (* Default : 1000 *)
+      (* 终止前最多执行的缩减次数。 *)
+      (* 默认值：1000 *)
       maxShrinks : nat;
-      (* Maximum size of terms to generate (depth). *)
-      (* Default : 7 *)
+      (* 待生成项的最大大小（深度）。 *)
+      (* 默认值：7 *)
       maxSize    : nat;
-      (* Verbosity. Note: Doesn't do much... *)
-      (* Default true. *)
+      (* 详细输出开关。注：目前作用不大…… *)
+      (* 默认值：true。 *)
       chatty     : bool
     }.
 
-(** Instead of record updates, you should overwrite extraction constants.
+(** 建议覆写提取常量，而非直接更新记录体。
 
    Extract Constant defNumTests    => "10000".
    Extract Constant defNumDiscards => "(2 * defNumTests)".
@@ -577,39 +533,32 @@ Record Args :=
 *)
 
 (* ################################################################# *)
-(** * The [quickChick] Command-Line Tool *)
+(** * [quickChick] 命令行工具 *)
 
-(** QuickChick comes with a command-line tool that supports:
-      - Batch processing, compilation and execution of tests
-      - Mutation testing
-      - Sectioning of tests and mutants
+(** QuickChick 附带一个命令行工具，支持以下功能：
+      - 测试的批量处理、编译与执行
+      - 【变异测试|Mutation Testing】
+      - 测试与【变异体|Mutant】的分节组织
 
-    Comments that begin with an exclamation mark are special to the
-    QuickChick command-line tool parser and signify a test, a section,
-    or a mutant. *)
+    以感叹号开头的注释对 QuickChick 命令行工具解析器具有特殊含义，用于标识测试、
+    节或变异体。 *)
 
 (* ================================================================= *)
-(** ** Test Annotations *)
+(** ** 测试注解 *)
 
-(** A test annotation is just a [QuickChick] command wrapped inside
-    a comment with an exclamation mark.
+(** 测试注解就是包裹在带感叹号注释中的 [QuickChick] 命令：
 
     (*! QuickChick prop. *)
 
-   Only tests that are annotated this way will be processed. Only property
-   names are allowed. *)
+   只有按此方式注解的测试才会被处理，且仅允许使用性质名称。 *)
 
 (* ================================================================= *)
-(** ** Mutant Annotations *)
+(** ** 变异体注解 *)
 
-(** A mutant annotation consists of 4 components. First an anottation
-    that signifies the beginning of the mutant [(*! *)]. That is followed
-    by the actual code. Then, we can include an optional annotation
-    (in a comment with double exclamation marks) that corresponds to
-    the mutant names. Finally, we can add a list of mutations inside
-    normal annotated comments. Each mutant should be able to be
-    syntactically substituted in for the normal code.
-
+(** 变异体注解由 4 个部分组成。首先是标识变异体起始的注解 [(*! *)]，紧随其后的
+    是实际代码。接着可以包含一个可选注解（位于双感叹号注释中），用于指定变异体
+    名称。最后，在普通注解注释中添加一系列变异。每个变异体都应能在语法上替换原
+    代码。
 
     (*! *)
     Normal code
@@ -620,45 +569,40 @@ Record Args :=
 *)
 
 (* ================================================================= *)
-(** ** Section Annotations *)
+(** ** 分节注解 *)
 
-(** To organize larger developments better, we can group together
-    different tests and mutants in sections. A section annotation is
-    a single annotation that defines the beginning of the section
-    (which lasts until the next section or the end of the file).
+(** 为更好地组织大型开发项目，我们可以将不同的测试与变异体按节分组。分节注解是
+    单条定义节起始位置的注解（该节持续至下一节或文件末尾）：
 
       (*! Section section-name *)
 
-    Optionally, one can include an extends clause
+    也可以可选地附带 extends 子句：
 
       (*! Section section-name *)(*! extends other-section-name *)
 
-   This signifies that the section being defined also
-   contains all tests and mutants from [other-section-name].
+   这表示当前定义的节同时包含 [other-section-name] 中的所有测试与变异体。
 *)
 
 (* ================================================================= *)
-(** ** Command-Line Tool Flags *)
+(** ** 命令行工具选项 *)
 
-(** The QuickChick command line tool can be passed the following options:
-    - [-s <section>]: Specify which sections properties and mutants to test
-    - [-v]: Verbose mode for debugging
-    - [-failfast]: Stop as soon as a problem is detected
-    - [-color]: Use colors on an ANSI-compatible terminal
-    - [-cmd <command>]: What compile command is used to compile the current directory
-      if it is not [make]
-    - [-top <name>]: Specify the name of the top-level logical module. That should
-      be the same as the [-Q] or [-R] directive in [_CoqProject] or [Top]
-      which is the default
-    - [-ocamlbuild <args>]: Any arguments necessary to pass to ocamlbuild when
-      compiling the extracted code (e.g. linked libraries)
-    - [-nobase]: Pass this option to not test the base mutant
-    - [-m <number>]: Pass this to only test a mutant with a specific id number
-    - [-tag <name>]: Pass this to only test a mutant with a specific tag
-    - [-include <name>]: Specify a to include in the compilation
-    - [-exclude <names>]: Specify files to be excluded from compilation. Must be the last argument passed.
+(** 可向 QuickChick 命令行工具传递以下选项：
+    - [-s <section>]：指定要测试哪一节的性质与变异体
+    - [-v]：用于调试的详细模式
+    - [-failfast]：一旦检测到问题立即停止
+    - [-color]：在兼容 ANSI 的终端上启用彩色输出
+    - [-cmd <command>]：当编译当前目录的命令并非 [make] 时，指定所用的编译命令
+    - [-top <name>]：指定顶层逻辑模块的名称，应与 [_CoqProject] 中的 [-Q] 或
+      [-R] 指令一致，默认为 [Top]
+    - [-ocamlbuild <args>]：编译提取代码时需传递给 ocamlbuild 的任意参数（例如
+      需链接的库）
+    - [-nobase]：传入此选项以跳过基础变异体的测试
+    - [-m <number>]：传入此选项以仅测试具有指定编号的变异体
+    - [-tag <name>]：传入此选项以仅测试具有指定标签的变异体
+    - [-include <name>]：指定编译时需包含的文件
+    - [-exclude <names>]：指定编译时需排除的文件，必须作为最后一个参数传入
 *)
 
 End QuickChickSig.
 
-(* 2026-12-06 15:14 *)
+(* 2026-12-11 18:12 *)

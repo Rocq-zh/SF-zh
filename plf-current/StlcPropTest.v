@@ -248,4 +248,4 @@ idtac "---------- STLCProp.substitution_preserves_typing_from_typing_ind -------
 Print Assumptions STLCProp.substitution_preserves_typing_from_typing_ind.
 Abort.
 
-(* 2026-12-06 15:05 *)
+(* 2026-12-11 18:03 *)

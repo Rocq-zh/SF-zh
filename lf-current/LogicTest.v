@@ -418,4 +418,4 @@ idtac "---------- not_exists_dist ---------".
 Print Assumptions not_exists_dist.
 Abort.
 
-(* 2026-12-06 15:03 *)
+(* 2026-12-11 18:01 *)

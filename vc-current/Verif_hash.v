@@ -1134,4 +1134,4 @@ erewrite (wand_slice_array h (h+1) N _ (tptr tcell))
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-12-06 15:12 *)
+(* 2026-12-11 18:10 *)

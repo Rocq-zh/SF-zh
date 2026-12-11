@@ -1,4 +1,4 @@
-(** * StaticIFC: Information-Flow-Control Type Systems *)
+(** * StaticIFC: 信息流控制类型系统 *)
 
 Set Warnings "-notation-overridden,-parsing".
 Set Warnings "-deprecated-hint-without-locality".
@@ -16,48 +16,42 @@ Set Default Goal Selector "!".
 Open Scope label_scope.
 
 (* ################################################################# *)
-(** * Noninterference recap and more *)
+(** * 非干扰性回顾与进阶 *)
 
-(** As explained in the [Noninterference] chapter, data
-    confidentiality is most often expressed formally as a property
-    called _noninterference_. *)
+(** 如 [Noninterference] 一章所述，数据【机密性|Confidentiality】
+    在形式化层面通常表达为一种称为【非干扰性|Noninterference】的性质。 *)
 
-(** To formalize noninterference for Imp programs, we partitioned the
-    variables as either [public] or [secret] using a total map
-    [L : label_map] assigning each variable a label: *)
+(** 为了在 Imp 程序上形式化非干扰性，我们使用一个全映射 [L : label_map]
+    为每个变量分配一个标签，从而将变量划分为 [public]（公开）或
+    [secret]（机密）： *)
 
 Print label. (* = Inductive label := public | secret *)
 Print label_map. (* = total_map label = string -> label *)
 
-(** For simplicity, we assume that the label of each variable is
-    assigned once and for all, and cannot change during execution. *)
+(** 为简单起见，我们假定每个变量的标签一经分配便固定不变，在执行过程中无法更改。 *)
 
-(** We assume a noninterference attacker that can observe the
-    final values of public variables, but not of secret ones.
-    This may not sound particularly realistic, but:
-    - as is, Imp doesn't have any other notion of outputs, so we use
-      this model to keep things simple in the beginning, before we
-      add more realistic outputs (e.g. an output command or side-channels);
-    - in an imperative language like Imp, being able to reason about
-      how secrets influence the state will remain technically
-      necessary even once we add more realistic forms of output. *)
+(** 我们假定非干扰性攻击者能够观察公开变量的最终值，但无法观察机密变量的最终值。
+    这听起来或许不够贴近现实，但是：
+    - 目前的 Imp 语言尚未引入其他输出概念，因此在引入更贴近现实的输出（例如输出命令
+      或侧信道）之前，我们先采用这一模型，以在起步阶段保持简洁；
+    - 在 Imp 这样的指令式语言中，即使后续加入了更现实的输出形式，能够推理机密信息
+      如何影响程序状态在技术上依然必不可少。 *)
 
-(** We formalized this as a notion of _publicly equivalent states_
-    that agree on the values of all public variables: *)
+(** 我们将其形式化为【公开等价状态|Publicly Equivalent States】的概念，
+    即在所有公开变量上取值一致的两个状态： *)
 
 Print pub_equiv.
 (* fun L s1 s2 => forall x : string, L x = public -> s1 x = s2 x *)
 
-(** For any label map [L], [pub_equiv L] is an equivalence relation
-    on states, so reflexive, symmetric, and transitive. *)
+(** 对任意标签映射 [L]，[pub_equiv L] 都是状态上的等价关系，因此满足自反性、
+    对称性和传递性。 *)
 
-(** These three lemmas ([pub_equiv_refl], [pub_equiv_sym], and
-    [pub_equiv_trans]) are proved in the [Noninterference] chapter. *)
+(** 这三条引理（[pub_equiv_refl]、[pub_equiv_sym] 和
+    [pub_equiv_trans]）已在 [Noninterference] 一章中证明。 *)
 
-(** Program [c] is (termination-insensitive) _noninterferent_ if
-    for any two terminating program runs from two publicly equivalent
-    initial states [s1] and [s2], the obtained final states [s1'] and
-    [s2'] are also publicly equivalent. *)
+(** 若程序 [c] 从任意两个公开等价的初始状态 [s1] 和 [s2] 出发，
+    在两次均终止的执行后所得到的最终状态 [s1'] 和 [s2'] 依然公开等价，
+    则称程序 [c] 满足（终止不敏感的）【非干扰性|Noninterference】。 *)
 
 Print noninterferent_com. (* [[
 fun L c => forall s1 s2 s1' s2',
@@ -67,45 +61,36 @@ fun L c => forall s1 s2 s1' s2',
   pub_equiv L s1' s2'. ]]
 *)
 
-(** Intuitively, changing the value of the secret variables in the
-    initial state (as allowed by [pub_equiv L s1 s2]) should lead to
-    no change in the final value of the public variables (as required
-    by [pub_equiv L s1' s2']). *)
+(** 直观上，改变初始状态中机密变量的值（如 [pub_equiv L s1 s2] 所允许的那样），
+    不应引起最终状态中公开变量值的任何变化（如 [pub_equiv L s1' s2'] 所要求的那样）。 *)
 
-(** For instance, consider the following command
-    (taken from [Noninterference]): *)
+(** 例如，考虑以下命令（取自 [Noninterference]）： *)
 
 Print secure_com. (* = <{ X := X+1; Y := (X-1)+Y*2 }> *)
 
-(** Assuming that variable [X] is public and variable [Y] is secret,
-    we have stated noninterference for [secure_com] as follows: *)
+(** 假定变量 [X] 是公开的而变量 [Y] 是机密的，我们将 [secure_com]
+    的非干扰性陈述如下： *)
 
 Print LXP. (* = (X !-> public; __ !-> secret) *)
 
 Check noninterferent_secure_com_a_bit_harder :
   noninterferent_com LXP secure_com.
 
-(** We have already proved that [secure_com] is indeed noninterferent
-    directly using the semantics (in [Noninterference]).
-    This proof was manual though, while in this chapter we will show
-    how this proof can be done syntactically and automatically
-    using several _information-flow-control_ (IFC) type systems that
-    enforce noninterference for all well-typed programs
-    [Sabelfeld and Myers 2003] (in Bib.v). *)
+(** 我们已经在 [Noninterference] 中直接借助语义证明了 [secure_com]
+    确实满足非干扰性。然而该证明是手动完成的；在本章中，我们将展示如何借助若干
+    【信息流控制|Information Flow Control】（IFC）类型系统，以语法方式自动完成
+    此类证明，从而为所有良型程序强制保证非干扰性 [Sabelfeld and Myers 2003] (in Bib.v)。 *)
 
-(** To understand what kinds of information leaks an IFC type system
-    has to prevent, let us look at programs that are _not_ noninterferent.
-    For instance, a program that reads the contents of a secret
-    variable and uses that to change the value of a public variable is
-    unlikely to be noninterferent. We call this an _explicit flow_ and
-    all our type systems will prevent _all_ explicit flows.
+(** 为了理解 IFC 类型系统必须防范哪些类型的信息泄漏，我们先来看【不】满足非干扰性
+    的程序。例如，一个读取机密变量内容并据此修改公开变量值的程序，通常无法满足
+    非干扰性。我们称这种泄漏为【显式流|Explicit Flow】，本章所有的类型系统都会
+    阻止【所有】显式流。
 
-    Here is a program that has an explicit flow, which in this case
-    breaks noninterference (as we also proved in
-    [Noninterference]): *)
+    下面这个程序包含一条显式流，并且在本例中破坏了非干扰性（正如我们在
+    [Noninterference] 中已经证明的那样）： *)
 
 Print insecure_com1.
-(* = <{ X := Y+1; (* <- bad explicit flow! *)
+(* = <{ X := Y+1; (* <- 有害的显式流！ *)
         Y := (X-1)+Y*2 }> *)
 
 Lemma interferent_com_insecure_com1 :
@@ -121,28 +106,24 @@ Proof.
   assert (Heq : pub_equiv LXP (Y !-> 0) (Y !-> 1)).
   { intros x Hx. apply LXP_public in Hx. subst. reflexivity. }
   specialize (Hni _ _ _ _ Heq H1 H2 X LXPX).
-  (* Computing the final values of [X] yields contradiction [1 = 2] *)
+  (* 计算 [X] 的最终值导出矛盾 [1 = 2] *)
   unfold t_update in Hni. simpl in Hni. discriminate Hni.
 Qed.
 
-(** Explicit flows are not the only way to leak secrets though: one
-    can also leak secrets using the control flow of the program, by
-    branching on secrets and then assigning to public variables. We
-    call these leaks _implicit flows_. *)
+(** 不过，显式流并非泄漏机密信息的唯一途径：程序还可能通过控制流泄漏机密，
+    即先根据机密信息进行分支，再对公开变量赋值。我们称这类泄漏为
+    【隐式流|Implicit Flow】。 *)
 
 Print insecure_com2.
 (* = <{ if Y = 0
         then Y := 42
-        else X := X+1 (* <- bad implicit flow! *)
+        else X := X+1 (* <- 有害的隐式流！ *)
         end }> *)
 
-(** Here the expression [X+1] we are assigning to [X] is public
-    information, but we are doing this assignment after we branched on
-    a secret condition [Y = 0], so we are indirectly leaking
-    information about the value of [Y]. In this case we can infer that
-    if [X] gets incremented the value of [Y] is not [0]. This program
-    is insecure, so it will be rejected by our type systems, which
-    enforce noninterference by also preventing _all_ implicit flows. *)
+(** 此处赋给 [X] 的表达式 [X+1] 本身是公开信息，但这次赋值发生在根据机密条件
+    [Y = 0] 进行分支之后，因此间接泄漏了关于 [Y] 取值的信息。在本例中，若观察到
+    [X] 的值增加了，便能推断出 [Y] 的值不是 [0]。该程序不安全，因此会被我们的
+    类型系统拒绝；这些类型系统同时阻止【所有】隐式流，以强制保证非干扰性。 *)
 
 Lemma interferent_insecure_com2_a_bit_harder :
   ~noninterferent_com LXP insecure_com2.
@@ -157,82 +138,74 @@ Proof.
   assert (Heq : pub_equiv LXP (Y !-> 0) (Y !-> 1)).
   { intros x Hx. apply LXP_public in Hx. subst. reflexivity. }
   specialize (Hni _ _ _ _ Heq H1 H2 X LXPX).
-  (* Computing the final values of [X] yields contradiction [0 = 1] *)
+  (* 计算 [X] 的最终值导出矛盾 [0 = 1] *)
   unfold t_update in Hni. simpl in Hni. discriminate Hni.
 Qed.
 
-(** Our noninterference theorems will show that preventing all explicit
-    and implicit flows is _sufficient_ for enforcing noninterference. *)
+(** 我们的非干扰性定理将表明，阻止所有显式流和隐式流对于强制保证非干扰性是
+    【充分】的。 *)
 
-(** Not all explicit/implicit flows break noninterference though.
-    Here is a program that is noninterferent, even though it contains
-    both an explicit and an implicit flow: *)
+(** 不过，并非所有显式流和隐式流都会破坏非干扰性。下面这个程序同时包含一条显式流
+    和一条隐式流，但依然满足非干扰性： *)
 
 Definition secure_com2 :=
   <{ if Y = 0
-     then X := Y (* <- harmless explicit flow *)
-     else X := 0 (* <- harmless implicit flow *)
+     then X := Y (* <- 无害的显式流 *)
+     else X := 0 (* <- 无害的隐式流 *)
      end }>.
 
-(** Despite the explicit and the implicit flow, this program always
-    assigns [0] to [X], so no secret is leaked. We first prove
-    semantically that this program always leaves [X] set to [0]: *)
+(** 尽管存在显式流和隐式流，该程序始终将 [0] 赋给 [X]，因此不会泄漏任何机密。
+    我们先在语义上证明该程序最终总是令 [X] 等于 [0]： *)
 
 Lemma secure_com2_leaves_X_eq_0 : forall s s',
   s =[ secure_com2 ]=> s' -> s' X = 0.
 Proof.
   unfold secure_com2. intros s s' H.
   invert H.
-  - (* then branch: [X := Y], but the guard says [Y = 0] *)
+  - (* then 分支：[X := Y]，但守卫条件表明 [Y = 0] *)
     invert H6. simpl. rewrite t_update_eq.
     simpl in H5. rewrite Nat.eqb_eq in H5. apply H5.
-  - (* else branch: [X := 0] *)
+  - (* else 分支：[X := 0] *)
     invert H6. simpl. rewrite t_update_eq. reflexivity.
 Qed.
 
-(** From this it follows that [secure_com2] is noninterferent: *)
+(** 由此即可推出 [secure_com2] 满足非干扰性： *)
 
 Lemma noninterference_secure_com2 :
   noninterferent_com LXP secure_com2.
 Proof.
   unfold noninterferent_com, pub_equiv.
   intros s1 s2 s1' s2' H H1 H2 x Hx.
-  (* [LXP_public] is proved in the [Noninterference] chapter *)
+  (* [LXP_public] 已在 [Noninterference] 一章中证明 *)
   apply LXP_public in Hx. subst.
   apply secure_com2_leaves_X_eq_0 in H1. rewrite H1.
   apply secure_com2_leaves_X_eq_0 in H2. rewrite H2.
   reflexivity.
 Qed.
 
-(** Still, our type systems will reject programs containing any
-    explicit or implicit flows, this one included. C'est la vie!
-    Statically ensuring any non-trivial semantic property of programs
-    is undecidable (Rice's theorem), and noninterference is definitely
-    not trivial, so we need to statically overapproximate. *)
+(** 尽管如此，我们的类型系统仍会拒绝任何包含显式流或隐式流的程序，这个程序也不例外。
+    这实属无奈！静态地确保程序的任意非平凡语义性质都是不可判定的（莱斯定理），
+    而非干扰性显然非平凡，因此我们必须进行静态过近似。 *)
 
 (** **** 练习： 2 stars，标准 (noninterferent_secure_com1') *)
 
-(** As shown above, not all explicit flows break noninterference. As
-    another example, the following variant of [insecure_com1] is
-    noninterferent even though it has an explicit flow. The reason for
-    this is that the variable [X] is overwritten with public
-    information in a subsequent assignment and our noninterference
-    attacker only observes the _final_ values of public variables. *)
+(** 如上所示，并非所有显式流都会破坏非干扰性。再举一例：下面这个 [insecure_com1]
+    的变体虽然包含一条显式流，却仍然满足非干扰性。原因在于变量 [X] 在随后的赋值中
+    被公开信息覆写了，而我们的非干扰性攻击者只能观察公开变量的【最终】值。 *)
 
 Definition secure_com1' : com :=
-  <{ X := Y+1; (* <- harmless explicit flow *)
+  <{ X := Y+1; (* <- 无害的显式流 *)
      Y := X+Y*2;
-     X := 42 (* <- X is overwritten afterwards *) }>.
+     X := 42 (* <- X 随后被覆写 *) }>.
 
-(** Prove that the final value of [X] is the constant [42] in any
-    execution: *)
+(** 证明在任意执行中 [X] 的最终值都是常量 [42]： *)
 
 Lemma secure_com1'_leaves_X_eq_42 : forall s s',
   s =[ secure_com1' ]=> s' -> s' X = 42.
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Using this prove that [secure_com1'] is noninterferent: *)
+(** 利用该引理证明 [secure_com1'] 满足非干扰性： *)
 
 Lemma noninterferent_secure_com1' :
   noninterferent_com LXP secure_com1'.
@@ -241,34 +214,29 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Type system for labeling expressions *)
+(** * 为表达式标记标签的类型系统 *)
 
-(** We will build IFC type systems that prevent all explicit and
-    implicit flows in order to statically enforce noninterference.
+(** 为了静态地强制保证非干扰性，我们将构造能够阻止所有显式流与隐式流的 IFC 类型系统。
 
-    Let's start with a simple component of such type systems, an IFC
-    type system for arithmetic expressions: our typing judgement
-    [L |-a- a \in l] specifies the label [l] of an arithmetic
-    expression [a] in terms of the labels of the variables it reads.
+    先从此类类型系统的一个简单组件入手，即针对算术表达式的 IFC 类型系统：
+    定型判断 [L |-a- a \in l] 根据算术表达式 [a] 所读取变量的标签，
+    刻画 [a] 的标签 [l]。
 
-    In particular, [L |-a- a \in public] says that expression [a] only
-    reads public variables, so it computes a public value.  [L |-a- a
-    \in secret] says that expression [a] reads some secret variable,
-    so it computes a value that may depend on secrets. *)
+    具体而言，[L |-a- a \in public] 表示表达式 [a] 仅读取公开变量，因而计算得到
+    公开值；[L |-a- a \in secret] 表示表达式 [a] 读取了某些机密变量，因而计算结果
+    可能依赖于机密信息。 *)
 
-(** Here are some examples:
-    - For a constant [n] the label is [public], so
-      [L |-a- n \in public].
-    - For a variable [X] we just look up its label in L, so
-      [L |-a- X \in (L X)].
-    - Given variable [X1] with label [l1] and variable [X2] with
-      label [l2], what should be the label of [X1 + X2] though? *)
+(** 下面是一些例子：
+    - 常量 [n] 的标签是 [public]，因此 [L |-a- n \in public]。
+    - 变量 [X] 的标签只需在 L 中查找即可，因此 [L |-a- X \in (L X)]。
+    - 给定标签为 [l1] 的变量 [X1] 与标签为 [l2] 的变量 [X2]，那么 [X1 + X2]
+      的标签应当是什么呢？ *)
 
 (* ================================================================= *)
-(** ** Combining labels *)
+(** ** 组合标签 *)
 
-(** We need a way to combine the labels of two sub-expressions, which
-    we call the _join_ (or least upper bound) of the two labels: *)
+(** 我们需要一种方式来组合两个子表达式的标签，称之为这两个标签的【并|Join】
+    （或最小上界）： *)
 
 Definition join (l1 l2 : label) : label :=
   match l1 with
@@ -276,9 +244,9 @@ Definition join (l1 l2 : label) : label :=
   | secret => secret
   end.
 
-(** If we add up two expressions [e1] labeled [l1] and [e2] labeled
-    [l2], the result of the addition will be labeled [join l1 l2],
-    which is public iff [l1] is public _and_ [l2] is public: *)
+(** 若将标签为 [l1] 的表达式 [e1] 与标签为 [l2] 的表达式 [e2] 相加，
+    加法结果的标签为 [join l1 l2]；当且仅当 [l1] 为公开【且】 [l2]
+    也为公开时，该结果为公开： *)
 
 Lemma join_public_iff : forall {l1 l2},
   join l1 l2 = public <-> l1 = public /\ l2 = public.
@@ -287,8 +255,8 @@ Proof.
     try destruct H; auto.
 Qed.
 
-(** The [join] operation is commutative, associative, and idempotent,
-    so the labels together with [join] form a _join-semilattice_. *)
+(** [join] 运算满足交换律、结合律和幂等律，因此标签集合与 [join]
+    共同构成一个【并半格|Join-Semilattice】。 *)
 
 Lemma join_commutative : forall {l1 l2},
   join l1 l2 = join l2 l1.
@@ -323,11 +291,10 @@ Lemma join_secret_r : forall {l},
 Proof. intros l. rewrite join_commutative.  reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Typing of arithmetic expressions *)
+(** ** 算术表达式的定型 *)
 
-(** We now define a set of rules for the IFC typing relation for
-    arithmetic expressions [L |-a- a \in l], which we read as follows:
-    "given the label map [L] expression [a] has label [l]:" *)
+(** 下面为算术表达式的 IFC 定型关系 [L |-a- a \in l] 定义一组规则，
+    读作「给定标签映射 [L]，表达式 [a] 具有标签 [l]」： *)
 
 (**
                           -------------------                  (T_Num)
@@ -372,11 +339,10 @@ Inductive aexp_has_label (L:label_map) : aexp -> label -> Prop :=
 where "L '|-a-' a '\in' l" := (aexp_has_label L a l).
 
 (* ================================================================= *)
-(** ** Computing labels of arithmetic expressions *)
+(** ** 计算算术表达式的标签 *)
 
-(** Beyond _specifying_ when an expression has a certain label as an
-    inductive relation, we can also easily _compute_ the label of an
-    expression: *)
+(** 除了用归纳关系来【规约】表达式何时具有某个标签之外，我们还可以很容易地直接
+    【计算】表达式的标签： *)
 
 Fixpoint label_of_aexp (L:label_map) (a:aexp) : label :=
   match a with
@@ -399,7 +365,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Noninterference by typing for arithmetic expressions *)
+(** ** 算术表达式通过定型获得的非干扰性 *)
 
 Theorem noninterferent_aexp : forall {L s1 s2 a},
   pub_equiv L s1 s2 ->
@@ -419,7 +385,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Typing of Boolean expressions *)
+(** ** 布尔表达式的定型 *)
 
 (**
                          ----------------------               (T_True)
@@ -477,7 +443,7 @@ Inductive bexp_has_label (L:label_map) : bexp -> label -> Prop :=
 where "L '|-b-' b '\in' l" := (bexp_has_label L b l).
 
 (* ================================================================= *)
-(** ** Computing labels of boolean expressions *)
+(** ** 计算布尔表达式的标签 *)
 
 Fixpoint label_of_bexp (L:label_map) (a:bexp) : label :=
   match a with
@@ -512,7 +478,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Noninterference by typing for Boolean expressions *)
+(** ** 布尔表达式通过定型获得的非干扰性 *)
 
 Theorem noninterferent_bexp : forall {L s1 s2 b},
   pub_equiv L s1 s2 ->
@@ -541,15 +507,13 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Restrictive type system preventing branching on secrets *)
+(** * 禁止基于机密分支的严格类型系统 *)
 
-(** For commands, we start with a simple type system that doesn't
-    allow any branching on secrets, which is so strong that on its own
-    it prevents all implicit flows. *)
+(** 对于命令，我们先从一个禁止任何基于机密信息进行分支的简单类型系统入手；
+    这一限制本身就足够强，足以阻止所有隐式流。 *)
 
-(** For preventing explicit flows for assignments, we need to define
-    when it is okay for information to flow from an expression with
-    label [l1] to a variable with label [l2]. *)
+(** 为了在赋值语句中阻止显式流，我们需要定义何时允许信息从标签为 [l1]
+    的表达式流向标签为 [l2] 的变量。 *)
 
 Definition can_flow (la lx : label) : bool :=
   match la, lx with
@@ -557,16 +521,12 @@ Definition can_flow (la lx : label) : bool :=
   | _, _ => true
   end.
 
-(** [can_flow la lx] is only [false] when [la = secret] and
-    [lx = public], which disallows that the value of secret
-    expressions be assigned to public variables. This allows public
-    information to flow everywhere, and secret information to flow to
-    secret variables. *)
+(** 仅当 [la = secret] 且 [lx = public] 时，[can_flow la lx] 才为 [false]，
+    这禁止将机密表达式的值赋给公开变量。公开信息可以流向任何地方，而机密信息
+    只能流向机密变量。 *)
 
-(** Formally, [can_flow l1 l2] holds precisely when the source label
-    [l1] is public or the target label [l2] is secret. We use this
-    characterization below to case split on why an assignment was
-    accepted by our type systems: *)
+(** 形式化地说，[can_flow l1 l2] 成立当且仅当源标签 [l1] 为公开或目标标签
+    [l2] 为机密。下文将使用这一刻画来分类讨论赋值语句被类型系统接受的原因： *)
 
 Lemma can_flow_true_iff : forall {l1 l2},
   can_flow l1 l2 = true <-> l1 = public \/ l2 = secret.
@@ -628,8 +588,7 @@ Lemma can_flow_join_r2 : forall {l l1 l2},
   can_flow l (join l1 l2) = true.
 Proof. intros l l1 l2 H. destruct l; destruct l1; simpl in *; auto. Qed.
 
-(** For commands we use the previous relations to define a
-    [cf_well_typed] relation inductively using the following rules: *)
+(** 对于命令，我们利用前述关系，通过以下规则归纳定义 [cf_well_typed] 关系： *)
 
 (**
                             ------------                    (CFWT_Skip)
@@ -652,10 +611,8 @@ Proof. intros l l1 l2 H. destruct l; destruct l1; simpl in *; auto. Qed.
                     L |-cf- while b do c end
 *)
 
-(** Intuitively, explicit flows are prevented by the [can_flow]
-    requirement in the assignment rule and implicit flows are
-    prevented by the requirement that the boolean condition of [if]
-    and [while] has to be a public expression. *)
+(** 直观上，显式流由赋值规则中的 [can_flow] 条件阻止，而隐式流则由要求
+    [if] 和 [while] 的布尔条件必须为公开表达式来阻止。 *)
 
 Reserved Notation "L '|-cf-' c" (at level 40).
 
@@ -683,7 +640,7 @@ Inductive cf_well_typed (L:label_map) : com -> Prop :=
 where "L '|-cf-' c" := (cf_well_typed L c).
 
 (* ================================================================= *)
-(** ** Type-Checker for [cf_well_typed] *)
+(** ** [cf_well_typed] 的类型检查器 *)
 
 Fixpoint cf_type_checker (L:label_map) (c:com) : bool :=
   match c with
@@ -697,9 +654,8 @@ Fixpoint cf_type_checker (L:label_map) (c:com) : bool :=
       (label_of_bexp L b =? public) && cf_type_checker L c1
   end.
 
-(** This type-checker is sound and complete with respect to the
-    [cf_well_typed] relation (but as explained above,
-    it can't be complete with respect to noninterference). *)
+(** 该类型检查器相对于 [cf_well_typed] 关系是可靠且完备的（但如前所述，
+    它相对于非干扰性不可能是完备的）。 *)
 
 Lemma cf_type_checker_sound : forall L c,
   cf_type_checker L c = true ->
@@ -716,16 +672,12 @@ Proof.
     rewrite <- H1. apply label_of_bexp_sound.
 Qed.
 
-(** The proof above makes use of the [econstructor] tactic,
-    which can be seen as a mix between [constructor] and
-    [eapply]. Like [constructor], it applies the first constructor
-    that successfully applies to the goal. Like [eapply], not all
-    universally quantified variables of the applied constructor have
-    to be instantiated right away, but can instead be left as
-    existential variables to be instantiated later (e.g. by
-    [eassumption] or [eauto]). We use this tactic extensively in this
-    chapter, together with [eexists], which delays providing a witness
-    to an existential quantifier by introducing an existential variable. *)
+(** 上述证明使用了 [econstructor] 策略，它可视为 [constructor]
+    与 [eapply] 的结合。与 [constructor] 类似，它会自动应用第一个能成功
+    匹配目标的构造子；与 [eapply] 类似，所应用构造子的全称量化变量不必立即
+    全部实例化，而可以留作存在性变量，待后续步骤（如 [eassumption] 或
+    [eauto]）再行实例化。本章将大量使用该策略，并配合 [eexists] 一同使用；
+    [eexists] 通过引入存在性变量，推迟为存在量词提供见证。 *)
 
 Lemma cf_type_checker_complete : forall L c,
   cf_type_checker L c = false ->
@@ -743,57 +695,53 @@ Proof.
     apply label_of_bexp_unique in H0. congruence.
 Qed.
 
-(** It is worth noting that, while our type-checker is sound and
-    complete wrt the [cf_well_typed] relation, this relation is only a
-    sound overapproximation of noninterference (proved below), but not
-    complete. So the type-checker is also not complete wrt
-    noninterference, but it still provides an efficient way of proving
-    it. For a start, let's use the type-checker to prove or disprove the
-    [cf_well_typed] relation for concrete programs by computation: *)
+(** 值得注意的是，尽管我们的类型检查器相对于 [cf_well_typed] 关系是
+    可靠且完备的，但该关系本身只是非干扰性的可靠过近似（下文将予证明），而非
+    完备刻画。因此，类型检查器相对于非干扰性同样不完备，但它仍为证明非干扰性
+    提供了一种高效手段。首先，我们用该类型检查器通过计算来证明或反驳具体程序的
+    [cf_well_typed] 关系： *)
 
 (* ================================================================= *)
-(** ** Secure program that is [cf_well_typed]: *)
+(** ** 满足 [cf_well_typed] 的安全程序： *)
 
 Example cf_wt_secure_com :
-  LXP |-cf- <{ X := X+1;  (* check: can_flow public public (OK!)  *)
-               Y := X+Y*2 (* check: can_flow secret secret (OK!)  *)
+  LXP |-cf- <{ X := X+1;  (* 检查：can_flow public public（通过！） *)
+               Y := X+Y*2 (* 检查：can_flow secret secret（通过！） *)
              }>.
 Proof. apply cf_type_checker_sound. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Explicit flow prevented by [cf_well_typed]: *)
+(** ** 被 [cf_well_typed] 阻止的显式流： *)
 
 Example not_cf_wt_insecure_com1 :
-  ~(LXP |-cf- <{ X := Y+1;  (* check: can_flow secret public (FAILS!) *)
-                 Y := X+Y*2 (* check: can_flow secret secret (OK!)  *)
+  ~(LXP |-cf- <{ X := Y+1;  (* 检查：can_flow secret public（失败！） *)
+                 Y := X+Y*2 (* 检查：can_flow secret secret（通过！） *)
                }>).
 Proof. apply cf_type_checker_complete. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Implicit flow prevented by [cf_well_typed]: *)
+(** ** 被 [cf_well_typed] 阻止的隐式流： *)
 
 Example not_cf_wt_insecure_com2 :
-  ~(LXP |-cf- <{ if Y=0  (* check: L |-b- Y=0 \in public (FAILS!) *)
+  ~(LXP |-cf- <{ if Y=0  (* 检查：L |-b- Y=0 \in public（失败！） *)
                  then Y := 42
-                 else X := X+1 (* <- bad implicit flow! *)
+                 else X := X+1 (* <- 有害的隐式流！ *)
                  end }>).
 Proof. apply cf_type_checker_complete. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Noninterference enforced by [cf_well_typed] *)
+(** ** [cf_well_typed] 所强制保证的非干扰性 *)
 
-(** We start with a few lemmas connecting public equivalence with
-    state updates: public equivalence of two states is preserved by
-    assigning the _same_ value to a variable in both states, and also
-    by updating a _secret_ variable on either side (or on both sides,
-    with _any_ two values). *)
+(** 我们先给出几条将公开等价性与状态更新联系起来的引理：在两个状态中为同一变量
+    赋以【相同】的值，或者在任一侧（或在两侧以【任意】两个值）更新一个【机密】
+    变量，都会保持两个状态的公开等价性。 *)
 
 Lemma pub_equiv_update_same : forall L s1 s2 x v,
   pub_equiv L s1 s2 ->
   pub_equiv L (x !-> v; s1) (x !-> v; s2).
 Proof.
   intros L s1 s2 x v Heq y Hy. unfold t_update.
-  (* the two sides differ only in the [else] branch *)
+  (* 两侧仅在 [else] 分支中有所不同 *)
   rewrite (Heq y Hy). reflexivity.
 Qed.
 
@@ -803,7 +751,7 @@ Lemma pub_equiv_update_secret_l : forall L s1 s2 x v,
   pub_equiv L (x !-> v; s1) s2.
 Proof.
   intros L s1 s2 x v Heq Hx y Hy.
-  (* the secret [x] cannot be the public [y] *)
+  (* 机密变量 [x] 不可能是公开变量 [y] *)
   assert (Hxy : x <> y).
   { intro Hc. subst. rewrite Hy in Hx. discriminate Hx. }
   rewrite (t_update_neq _ _ _ _ _ Hxy). apply Heq. apply Hy.
@@ -833,7 +781,7 @@ Proof.
   - apply Hx.
 Qed.
 
-(** We show that all [cf_well_typed] commands are [noninterferent]: *)
+(** 下面证明所有满足 [cf_well_typed] 的命令都满足 [noninterferent]： *)
 
 Theorem cf_well_typed_noninterferent : forall L c,
   L |-cf- c ->
@@ -847,34 +795,34 @@ Proof.
   - (* Asgn *)
     apply can_flow_true_iff in H8.
     destruct H8 as [Hla | Hx].
-    + (* la = public: both sides assign the same value to x *)
+    + (* la = public：两侧为 x 赋以相同的值 *)
       rewrite Hla in H7. rewrite (noninterferent_aexp Heq H7).
       apply pub_equiv_update_same. assumption.
-    + (* L x = secret: the assigned values don't matter *)
+    + (* L x = secret：所赋的值无关紧要 *)
       apply pub_equiv_update_secret; assumption.
   - (* Seq *)
     eapply IHHeval1_2; try eassumption.
     eapply IHHeval1_1; eassumption.
   - (* IfTrue + IfTrue *) eapply IHHeval1; eassumption.
-  - (* IfTrue + IfFalse - contradiction (prevented by typing) *)
+  - (* IfTrue + IfFalse - 矛盾（由定型排除） *)
     rewrite (noninterferent_bexp Heq H10) in H.
     rewrite H in H5. discriminate H5.
-  - (* IfFalse + IfTrue - contradiction (prevented by typing) *)
+  - (* IfFalse + IfTrue - 矛盾（由定型排除） *)
     rewrite (noninterferent_bexp Heq H10) in H.
     rewrite H in H5. discriminate H5.
   - (* IfFalse + IfFalse *) eapply IHHeval1; eassumption.
   - (* WhileFalse + WhileFalse *) assumption.
-  - (* WhileFalse + WhileTrue - contradiction (prevented by typing) *)
+  - (* WhileFalse + WhileTrue - 矛盾（由定型排除） *)
     rewrite (noninterferent_bexp Heq H9) in H.
     rewrite H in H2. discriminate H2.
-  - (* WhileTrue + WhileFalse - contradiction (prevented by typing) *)
+  - (* WhileTrue + WhileFalse - 矛盾（由定型排除） *)
     rewrite (noninterferent_bexp Heq H7) in H.
     rewrite H in H4. discriminate H4.
   - (* WhileTrue + WhileTrue *)
     eapply IHHeval1_2; try eassumption. eapply IHHeval1_1; eassumption.
 Qed.
 
-(** Remember the definition of [noninterferent_com] is as follows:
+(** 回顾 [noninterferent_com] 的定义如下：
 
 forall s1 s2 s1' s2',
   pub_equiv L s1 s2 ->
@@ -882,62 +830,51 @@ forall s1 s2 s1' s2',
   s2 =[ c ]=> s2' ->
   pub_equiv L s1' s2'.
 
-   The main intuition is that the two executions will proceed "in
-   lockstep", because all the branch conditions are enforced to be
-   public, so they will evaluate to the same boolean in both executions. *)
+   主要直观在于两次执行将「步调一致」地推进，因为所有分支条件都被强制要求为公开的，
+   因而在两次执行中总会求值为相同的布尔值。 *)
 
-(** The proof is by induction on [s1 =[ c ]=> s1'] and inversion
-    on [s2 =[ c ]=> s2'] and [L |-cf- c]. Here is an informal sketch of
-    the two most interesting cases:
+(** 该证明对 [s1 =[ c ]=> s1'] 做归纳，并对 [s2 =[ c ]=> s2'] 与
+    [L |-cf- c] 做反演。下面是非形式化的两种最关键情况的证明梗概：
 
-    - In the conditional case we have that [c] is [if b then c1 else c2],
-      [L |-cf- c1], [L |-cf- c2], and [L |-b- b \in public]. Given this
-      last fact we can apply noninterference of boolean expressions to
-      show that [beval s1 b = beval s2 b]. If they are both [true],
-      we use the induction hypothesis for [c1], and if they are both
-      false we use the induction hypothesis for [c2] to conclude.
+    - 条件分支情况：[c] 为 [if b then c1 else c2]，且有 [L |-cf- c1]、
+      [L |-cf- c2] 与 [L |-b- b \in public]。根据最后这一事实，我们可以应用
+      布尔表达式的非干扰性得到 [beval s1 b = beval s2 b]。若两者均为 [true]，
+      则对 [c1] 应用归纳假设；若两者均为 [false]，则对 [c2] 应用归纳假设即可得证。
 
-    - In the assignment case we have that [c] is [X := a],
-      [L |-a- a \in la], and [can_flow la (L X) = true], which by
-      lemma [can_flow_true_iff] expands out to
-      [la = public \/ L X = secret].
+    - 赋值情况：[c] 为 [X := a]，且有 [L |-a- a \in la] 与
+      [can_flow la (L X) = true]，由引理 [can_flow_true_iff] 可展开为
+      [la = public \/ L X = secret]。
 
-      If [la = public] then by noninterference of arithmetic
-      expressions [aeval s1 a = aeval s2 a], so we are
-      assigning the same value to X, which leads to public equivalent
-      final states, since the initial states were public equivalent.
-      Formally, this case uses lemma [pub_equiv_update_same] above.
+      若 [la = public]，则由算术表达式的非干扰性有 [aeval s1 a = aeval s2 a]，
+      因此两侧为 [X] 赋以相同的值；由于初始状态公开等价，最终状态也必然公开等价。
+      形式化地，这一情况使用上方的引理 [pub_equiv_update_same]。
 
-      If [L X = secret] then the value we assign to [X] doesn't matter
-      for determining whether the final states are [pub_equiv].
-      Formally, this case uses lemma [pub_equiv_update_secret] above. *)
+      若 [L X = secret]，则在判定最终状态是否满足 [pub_equiv] 时，赋给 [X]
+      的值无关紧要。形式化地，这一情况使用上方的引理 [pub_equiv_update_secret]。 *)
 
 (* ================================================================= *)
-(** ** [cf_well_typed] too strong for just noninterference *)
+(** ** 仅就非干扰性而言，[cf_well_typed] 过于严格 *)
 
-(** While we have just proved that [cf_well_typed] implies
-    noninterference, this type system is too restrictive for enforcing just
-    noninterference. For instance, the following program is rejected
-    by the type system just because it branches on a secret: *)
+(** 尽管我们刚刚证明了 [cf_well_typed] 蕴含非干扰性，但若仅以强制保证非干扰性
+    为目标，这个类型系统未免过于严格。例如，下面这个程序仅仅因为根据机密信息
+    做了分支，就被该类型系统拒绝了： *)
 
 (** **** 练习： 1 star，标准 (not_cf_wt_noninterferent_com) *)
 
-(** Use the type-checker to prove that the following program is
-    not [cf_well_typed] (Hint: This can be proved very easily, if
-    stuck see examples above): *)
+(** 使用类型检查器证明以下程序不满足 [cf_well_typed]（提示：该证明
+    非常简单，若遇阻可参考上方的例子）： *)
 Example not_cf_wt_noninterferent_com :
-  ~(LXP |-cf- <{ if Y=0 (* check: L |-b- Y=0 \in public (fails!) *)
+  ~(LXP |-cf- <{ if Y=0 (* 检查：L |-b- Y=0 \in public（失败！） *)
                  then Z := 0
                  else skip
                  end }>).
 Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Yet this program contains no explicit flows and no implicit
-    flows (since the assigned variable [Z] is secret), so it is
-    intuitively secure. *)
+(** 然而该程序既不包含显式流，也不包含隐式流（因为被赋值的变量 [Z] 是机密的），
+    所以直观上是安全的。 *)
 
-(** With a bit more work we can prove this formally: *)
+(** 稍加努力我们便能形式化地证明这一点： *)
 Example not_cf_wt_noninterferent_com_is_noninterferent:
   noninterferent_com LXP <{ if Y=0
                              then Z := 0
@@ -947,32 +884,28 @@ Proof.
   unfold noninterferent_com.
   intros s1 s2 s1' s2' H red1 red2.
   invert red1; invert red2; invert H6; invert H8.
-  - (* both runs assign to the secret [Z] *)
+  - (* 两次运行均对机密变量 [Z] 赋值 *)
     apply pub_equiv_update_secret; [apply H | reflexivity].
-  - (* only the first run assigns to [Z] *)
+  - (* 仅第一次运行对 [Z] 赋值 *)
     apply pub_equiv_update_secret_l; [apply H | reflexivity].
-  - (* only the second run assigns to [Z] *)
+  - (* 仅第二次运行对 [Z] 赋值 *)
     apply pub_equiv_update_secret_r; [apply H | reflexivity].
-  - (* neither run assigns, so the states unchanged *)
+  - (* 两次运行均未赋值，因此状态保持不变 *)
     apply H.
 Qed.
 
-(** We will later show that [cf_well_typed] enforces not just
-    noninterference, but also a security notion called Control Flow
-    security, which prevents some side-channel attacks and which also
-    serves as the base for cryptographic constant-time. *)
+(** 稍后我们将展示，[cf_well_typed] 不仅强制保证非干扰性，还强制保证一种称为
+    控制流安全性的安全概念，它能够防范部分侧信道攻击，也是密码学常量时间的基础。 *)
 
 (* ################################################################# *)
-(** * IFC type system allowing branching on secrets *)
+(** * 允许基于机密分支的 IFC 类型系统 *)
 
-(** Let's now investigate a more permissive type system for
-    noninterference in which we do allow branching on secrets
-    [Volpano et al 1996] (in Bib.v).
+(** 现在我们研究一种更宽松的非干扰性类型系统，它允许基于机密信息进行分支
+    [Volpano et al 1996] (in Bib.v)。
 
-    Now to prevent implicit flows we need to track whether we have
-    branched on secrets. We do this with a _program counter_ ([pc])
-    label, which records the labels of the branches we have taken at
-    the current point in the execution (joined together). *)
+    此时为了阻止隐式流，我们需要追踪当前是否已经基于机密信息做过分支。为此我们
+    引入一个【程序计数器标签|Program Counter (PC) Label】（[pc]），用于记录
+    执行至当前位置所经历各分支条件的标签（通过并运算合并在一起）。 *)
 
 (**
                       ----------------                      (NIWT_Skip)
@@ -996,27 +929,19 @@ Qed.
                 L ;; pc |-ni- while b do c end
 *)
 
-(** We now allow branching on arbitrary boolean expressions in [if]
-    and [while], but join the label of the branch expression to the
-    [pc]. Then in the assignment rule we require that also the [pc]
-    label flows to the label of the assigned variable, in order to
-    still prevent implicit flows. *)
+(** 现在我们允许在 [if] 和 [while] 中根据任意布尔表达式进行分支，但会把分支
+    表达式的标签并入 [pc]。随后在赋值规则中，我们要求 [pc] 标签也能流向被赋值
+    变量的标签，以继续阻止隐式流。 *)
 
-(** Also the sequence rule is more interesting than it may look: both [c1]
-    and [c2] are type-checked under the _same_ [pc] label as the whole
-    sequence. In particular, branching on secrets _inside_ [c1] raises
-    the pc label only for the branches of [c1]: once these branches
-    finish, the control flow joins back at a single program point, and
-    [c2] gets executed no matter which branch was taken. So it is fine
-    to type-check [c2] at the original [pc] label, unaffected by the
-    branching in [c1]. For instance,
-    [[if Y = 0 then Z := 0 else skip end; X := 42]] is well-typed:
-    the assignment to the public variable [X] happens
-    only after the control flow has joined, so it doesn't leak any
-    information about the secret [Y]. Resetting the pc label this way
-    is possible because Imp only has structured control flow; in a
-    language with unstructured jumps (e.g. [goto]) tracking the pc
-    label would be much harder. *)
+(** 顺序组合规则也比表面看起来更值得玩味：[c1] 与 [c2] 都在与整个顺序语句
+    【相同】的 [pc] 标签下进行类型检查。具体而言，在 [c1] 【内部】基于机密
+    分支只会在 [c1] 的各个分支中提升 [pc] 标签；一旦这些分支结束，控制流便会
+    重新汇合到同一个程序点，无论先前走了哪个分支，[c2] 都会被执行。因此，
+    在原本的 [pc] 标签下对 [c2] 进行类型检查是完全合理的，不受 [c1] 内部分支的
+    影响。例如，[[if Y = 0 then Z := 0 else skip end; X := 42]] 是良型的：
+    对公开变量 [X] 的赋值发生在控制流重新汇合之后，所以不会泄漏关于机密变量 [Y]
+    的任何信息。之所以能如此重置 [pc] 标签，是因为 Imp 仅包含结构化控制流；
+    在支持非结构化跳转（如 [goto]）的语言中，追踪 [pc] 标签会困难得多。 *)
 
 Reserved Notation "L ';;' pc '|-ni-' c" (at level 40).
 
@@ -1044,7 +969,7 @@ Inductive ni_well_typed (L:label_map) : label -> com -> Prop :=
 where "L ';;' pc '|-ni-' c" := (ni_well_typed L pc c).
 
 (* ================================================================= *)
-(** ** Type-Checker for [ni_well_typed] relation *)
+(** ** [ni_well_typed] 关系的类型检查器 *)
 
 Fixpoint ni_type_checker (L:label_map) (pc:label) (c:com) : bool :=
   match c with
@@ -1081,39 +1006,36 @@ Proof.
   - destruct H; apply label_of_bexp_unique in H0; subst; eauto.
 Qed.
 
-(** With this more permissive type system we can accept more
-    noninterferent programs that were rejected by [cf_well_typed],
-    including an extension of the one we saw above: *)
+(** 借助这一更宽松的类型系统，我们可以接受更多先前被 [cf_well_typed] 拒绝的
+    非干扰程序，包括上面那个例子的扩展版本： *)
 
 Definition secure_com3 : com :=
-  <{ if Y=0 (* raises pc label from public to secret *)
-     then Z := 0 (* check: [can_flow secret secret] (OK!) *)
+  <{ if Y=0 (* 将 pc 标签从 public 提升为 secret *)
+     then Z := 0 (* 检查：[can_flow secret secret]（通过！） *)
      else skip
      end;
-     X := 42 (* pc reset to public;
-                check: [can_flow public public] (OK!) *) }>.
+     X := 42 (* pc 重置为 public；
+                检查：[can_flow public public]（通过！） *) }>.
 
 Example secure_com3_ni_well_typed :
   LXP ;; public |-ni- secure_com3.
 Proof. apply ni_type_checker_sound. reflexivity. Qed.
 
-(** And we still prevent implicit flows: *)
+(** 同时我们依然阻止了隐式流： *)
 
 Example not_ni_wt_insecure_com2 :
   ~(LXP ;; public |-ni-
-    <{ if Y=0  (* raises pc label from public to secret *)
+    <{ if Y=0  (* 将 pc 标签从 public 提升为 secret *)
        then Y := 42
-       else X := X+1 (* check: [can_flow secret public] (FAILS!)  *)
+       else X := X+1 (* 检查：[can_flow secret public]（失败！） *)
        end }>).
 Proof. apply ni_type_checker_complete. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Dealing with unsynchronized executions running different code *)
+(** ** 处理执行不同代码的非同步运行 *)
 
-(** For proving that the type system above still enforces
-    noninterference even though it allows branching on secrets the
-    [different_code] corollary below is crucial, and its proof follows
-    easily from the following basic lemma: *)
+(** 为了证明上述类型系统尽管允许基于机密分支，却依然能强制保证非干扰性，
+    下面的 [different_code] 推论至关重要；它的证明可由下方的基础引理轻松得出： *)
 
 Lemma secret_run : forall L c s s',
   L;; secret |-ni- c ->
@@ -1122,11 +1044,10 @@ Lemma secret_run : forall L c s s',
 Proof.
   intros L c s s' Hwt Heval. induction Heval; inversion Hwt;
     subst; eauto using pub_equiv_trans, pub_equiv_refl.
-  - (* assignment case: crucial for preventing implicit flows *)
+  - (* 赋值情况：阻止隐式流的关键所在 *)
     apply pub_equiv_update_secret_r.
     + apply pub_equiv_refl.
-    + (* the type system prevents public variables from
-         being assigned after branching on secrets *)
+    + (* 类型系统禁止在基于机密分支之后对公开变量赋值 *)
       rewrite join_secret_l in H4. apply can_flow_secret_l. apply H4.
 Qed.
 
@@ -1147,7 +1068,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** We show that [ni_well_typed] commands are noninterferent *)
+(** ** 证明 [ni_well_typed] 命令满足非干扰性 *)
 
 Theorem ni_well_typed_noninterferent : forall L pc c,
   L;; pc |-ni- c ->
@@ -1161,11 +1082,11 @@ Proof.
   - assumption.
   - (* Asgn *)
     apply can_flow_true_iff in H9. destruct H9 as [Hla | Hx].
-    + (* la = public: both sides assign the same value to x *)
+    + (* la = public：两侧为 x 赋以相同的值 *)
       apply join_public in Hla. destruct Hla as [_ Hla]. subst.
       rewrite (noninterferent_aexp Heq H8).
       apply pub_equiv_update_same. assumption.
-    + (* L x = secret: the assigned values don't matter *)
+    + (* L x = secret：所赋的值无关紧要 *)
       apply pub_equiv_update_secret; assumption.
   - eapply IHHeval1_2; try eassumption. eapply IHHeval1_1; eassumption.
   - (* if true-true *)
@@ -1201,45 +1122,37 @@ Proof.
     eapply IHHeval1_2; try eassumption. eapply IHHeval1_1; eassumption.
 Qed.
 
-(** The noninterference proof is still relatively simple, since the
-    cases in which we take different branches based on secret
-    information are all handled by the [different_code] lemma.
+(** 这份非干扰性证明依然相对简洁，因为所有因机密信息而走向不同分支的情况，
+    都可以统一交给 [different_code] 引理处理。
 
-    Another key ingredient for having a simple noninterference proof
-    is working with a big-step semantics for Imp. *)
+    让非干扰性证明保持简洁的另一关键因素，在于我们为 Imp 采用的是大步语义。 *)
 
 (* ################################################################# *)
-(** * Type system for termination-sensitive noninterference *)
+(** * 终止敏感非干扰性的类型系统 *)
 
-(** The noninterference notion we used above was "termination
-    insensitive". If we reject loop conditions depending on secrets we
-    can actually enforce termination-sensitive noninterference (TSNI),
-    in which the attacker can also observe whether the program
-    terminates or not. *)
+(** 上文使用的非干扰性概念是「终止不敏感的」。若进一步拒绝依赖于机密信息的
+    循环条件，我们实际上可以强制保证【终止敏感非干扰性|Termination-Sensitive
+    Noninterference】（TSNI），在该模型下攻击者还能观察到程序是否终止。 *)
 
-(** So we can prove that [cf_well_typed] enforces TSNI, but that
-    typing relation is too restrictive, since for TSNI we can allow
-    if-then-else conditions to depend on secrets. So we define another
-    type system that only prevents _loop_ conditions from depending on
-    secrets [Volpano and Smith 1997] (in Bib.v). *)
+(** 因此我们可以证明 [cf_well_typed] 强制保证 TSNI，但该定型关系过于严格，
+    因为在 TSNI 下我们仍可允许 if-then-else 条件依赖于机密信息。于是我们定义
+    另一个仅禁止【循环】条件依赖机密信息的类型系统 [Volpano and Smith 1997] (in Bib.v)。 *)
 
-(** We just need to update the while rule of [ni_well_typed].
-    Here is the old rule for termination-insensitive
-    noninterference (TINI):
+(** 我们只需更新 [ni_well_typed] 中的 while 规则。下面是原先用于
+    【终止不敏感非干扰性|Termination-Insensitive Noninterference】（TINI）的规则：
 
               L |-b- b \in l    L ;; join pc l |-ni- c
               --------------------------------------       (NIWT_While)
                 L ;; pc |-ni- while b do c end
 
-    Here is the new rule for termination-sensitive noninterference (TSNI):
+    下面是用于终止敏感非干扰性（TSNI）的新规则：
 
           L |-b- b \in public    L ;; public |-ts- c
           ------------------------------------------       (TSWT_While)
              L ;; public |-ts- while b do c end
 
-   Beyond requiring the label of [b] to be [public], this rule also
-   requires that once one branches on secrets with if-then-else
-   (i.e. [pc=secret]) no while loops are allowed. *)
+   除了要求 [b] 的标签为 [public] 之外，该规则还要求一旦通过 if-then-else
+   基于机密信息进行了分支（即 [pc=secret]），就不允许再出现 while 循环。 *)
 
 Reserved Notation "L ';;' pc '|-ts-' c" (at level 40).
 
@@ -1260,18 +1173,17 @@ Inductive ts_well_typed (L:label_map) : label -> com -> Prop :=
       L;; (join pc l) |-ts- c2 ->
       L;; pc |-ts- <{ if b then c1 else c2 end }>
   | TSWT_While : forall b c1,
-      L |-b- b \in public -> (* <-- NEW *)
-      L;; public |-ts- c1 -> (* <-- ONLY pc=public *)
+      L |-b- b \in public -> (* <-- 新增 *)
+      L;; public |-ts- c1 -> (* <-- 仅限 pc=public *)
       L;; public |-ts- <{ while b do c1 end }>
 
 where "L ';;' pc '|-ts-' c" := (ts_well_typed L pc c).
 
 (* ================================================================= *)
-(** ** TSNI Type-Checker *)
+(** ** TSNI 类型检查器 *)
 
-(** In the following exercises you will write a type-checker for
-    the TSNI type system above and prove your type-checker sound
-    and complete. *)
+(** 在下面的练习中，你将为上述 TSNI 类型系统编写一个类型检查器，并证明该
+    类型检查器的可靠性与完备性。 *)
 
 (** **** 练习： 2 stars，标准 (ts_type_checker) *)
 Fixpoint ts_type_checker (L:label_map) (pc:label) (c:com) : bool :=
@@ -1283,7 +1195,7 @@ Fixpoint ts_type_checker (L:label_map) (pc:label) (c:com) : bool :=
       ts_type_checker L (join pc (label_of_bexp L b)) c1 &&
       ts_type_checker L (join pc (label_of_bexp L b)) c2
   (* 在这里填写 *)
-   | _ => false (* <--- Add your type-checking code for while here *)
+   | _ => false (* <--- 在此添加针对 while 的类型检查代码 *)
     end.
 (** [] *)
 
@@ -1303,24 +1215,22 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** With this termination-sensitive type system, we reject programs
-    where the termination behavior itself leaks secret information: *)
+(** 借助这一终止敏感类型系统，我们得以拒绝那些仅靠终止行为本身就泄漏机密信息
+    的程序： *)
 
 Print termination_leak.
-(* =  <{ if Y = 0                    (* Y is a secret variable *)
-         then while true do skip end (* if Y = 0 run forever *)
-         else skip                   (* if Y <> 0 terminate immediately *)
+(* =  <{ if Y = 0                    (* Y 是机密变量 *)
+         then while true do skip end (* 若 Y = 0 则永不终止 *)
+         else skip                   (* 若 Y <> 0 则立即终止 *)
          end }>. *)
 
-(** Our previous termination-insensitive type system accepts this
-    program: *)
+(** 先前的终止不敏感类型系统会接受该程序： *)
 
 Example ni_termination_leak :
   LXP ;; public |-ni- termination_leak.
 Proof. apply ni_type_checker_sound. reflexivity. Qed.
 
-(** But our new termination-sensitive type system rejects it,
-    and you can use your own type-checker to prove it: *)
+(** 但新的终止敏感类型系统会拒绝它，你可以用自己编写的类型检查器来证明这一点： *)
 
 (** **** 练习： 1 star，标准 (not_ts_non_termination_com) *)
 Example not_ts_non_termination_com :
@@ -1329,7 +1239,7 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** We defined TSNI in [Noninterference] as follows: *)
+(** 我们在 [Noninterference] 中将 TSNI 定义如下： *)
 
 Print tsni_com_R.
 (* fun R L c => *)
@@ -1338,15 +1248,14 @@ Print tsni_com_R.
 (*   pub_equiv L s1 s2 -> *)
 (*   (exists s2', R c s2 s2' /\ pub_equiv L s1' s2'). *)
 
-(** We just instantiate relation [R] in this definition to [ceval]: *)
+(** 我们只需将该定义中的关系 [R] 实例化为 [ceval]： *)
 
 Definition tsni_com := tsni_com_R ceval.
 
 (* ================================================================= *)
-(** ** Equivalent [tsni] characterization *)
+(** ** [tsni] 的等价刻画 *)
 
-(** To prove the security of the termination-sensitive type system,
-    we rely on an equivalent characterization of [tsni]: *)
+(** 为了证明终止敏感类型系统的安全性，我们依赖 [tsni] 的一种等价刻画： *)
 
 Definition pub_equiv_equiterminating L c := forall s1 s1',
   s1 =[ c ]=> s1' ->
@@ -1366,7 +1275,7 @@ Proof.
       unfold noninterferent_com.
       intros s1 s2 s1' s2' PEQ E1 E2.
       eapply H in E1; eauto. destruct E1 as [s2'' [E2' PEQ']].
-      (* The [tsni] definition requires that Imp is deterministic. *)
+      (* [tsni] 的定义要求 Imp 具有确定性。 *)
       eapply ceval_deterministic in E2; eauto. subst. eauto.
     + (* pub_equiv_equiterminating *)
       unfold pub_equiv_equiterminating. intros s1 s1' E1 s2 PEQ1.
@@ -1380,10 +1289,10 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** We first prove that [ts_well_typed] enforces [noninterference] *)
+(** ** 先证明 [ts_well_typed] 强制保证 [noninterference] *)
 
-(** We show that [ts_well_typed] implies [ni_well_typed], so by our
-    previous theorem also (termination-insensitive) [noninterference]. *)
+(** 我们首先证明 [ts_well_typed] 蕴含 [ni_well_typed]，从而由前文定理立即可得
+    （终止不敏感的）[noninterference]。 *)
 
 Theorem ts_well_typed_ni_well_typed : forall L c pc,
   L;; pc |-ts- c ->
@@ -1401,10 +1310,9 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** We use this to show [ts_well_typed] enforces equitermination *)
+(** ** 利用该结论证明 [ts_well_typed] 强制保证等终止性 *)
 
-(** Then we show that [L;; secret |-ts- c] ensures that [c] terminates
-    for all initial states: *)
+(** 接着我们证明 [L;; secret |-ts- c] 能保证 [c] 从任意初始状态出发都会终止： *)
 
 Lemma ts_secret_run_terminating : forall L c s,
   L;; secret |-ts- c ->
@@ -1424,10 +1332,9 @@ Proof.
   - discriminate Heql.
 Qed.
 
-(** We use this to show that [ts_well_typed] implies equitermination.
-    This proof uses [ts_well_typed_noninterferent], since
-    otherwise induction doesn't go through for the [E_Seq] and
-    [E_WhileTrue] cases: *)
+(** 我们据此证明 [ts_well_typed] 蕴含【等终止性|Equitermination】。
+    该证明需要用到 [ts_well_typed_noninterferent]，否则在 [E_Seq] 与
+    [E_WhileTrue] 两种情况下归纳无法顺利推进： *)
 
 Print pub_equiv_equiterminating. (* [[
 = fun L c => forall s1 s1',
@@ -1476,10 +1383,9 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** We put things together to prove [ts_well_typed] enforces [tsni] *)
+(** ** 综合上述结论证明 [ts_well_typed] 强制保证 [tsni] *)
 
-(** Finally, (termination-insensitive) noninterference together with
-    equitermination directly implies [tsni]: *)
+(** 最后，（终止不敏感的）非干扰性与等终止性合在一起，直接蕴含 [tsni]： *)
 
 Corollary ts_well_typed_tsni : forall L c,
   L;; public |-ts- c ->
@@ -1492,12 +1398,10 @@ Qed.
 
 (** **** 练习： 2 stars，标准 (cf_well_typed_tsni) *)
 
-(** The restrictive [cf_well_typed] relation from the beginning of the
-    chapter is stronger than [ts_well_typed]: it prevents not only
-    loop conditions from depending on secrets, but any branching on
-    secrets at all. Prove that any [cf_well_typed] command is also
-    [ts_well_typed] under the [public] pc label. (Hint: this proof can
-    be done in one line.) *)
+(** 本章开头引入的严格关系 [cf_well_typed] 比 [ts_well_typed] 更强：它不仅
+    禁止循环条件依赖机密信息，还禁止任何基于机密信息的分支。请证明任意满足
+    [cf_well_typed] 的命令在 [public] 的 [pc] 标签下也都满足 [ts_well_typed]
+    （提示：该证明一行即可完成）。 *)
 
 Theorem cf_well_typed_ts_well_typed : forall L c,
   L |-cf- c ->
@@ -1505,7 +1409,7 @@ Theorem cf_well_typed_ts_well_typed : forall L c,
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Use this to conclude that [cf_well_typed] also enforces [tsni]: *)
+(** 利用这一结论推导出 [cf_well_typed] 同样强制保证 [tsni]： *)
 
 Corollary cf_well_typed_tsni : forall L c,
   L |-cf- c ->
@@ -1515,29 +1419,23 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Program partitioning (optional) *)
+(** * 程序划分（选学） *)
 
-(** In [Noninterference] we proved that every noninterferent
-    function can be split into a public part, which computes the
-    public outputs using only the public inputs, and a secret part
-    (see [noninterferent_splittable]). Secure multi-execution
-    exploited this dynamically, by running the unchanged program
-    twice, once on dummy secret inputs. _Program partitioning_
-    achieves a similar split syntactically: it produces a program for
-    the public part that never even mentions the secrets. This idea
-    has been studied for distributed programs, where the public part
-    can then run on an untrusted host [Zdancewic et al 2002] (in Bib.v)
-    [Fournet et al 2009] (in Bib.v).  Here we formalize a much simpler
-    variant of this idea for Imp, showing that for [ni_well_typed]
-    programs a naive syntactic slice already does the job. In fact
-    it does more: partitioning will give us a _fully transparent_
-    enforcement mechanism for all [ni_well_typed] programs, while
-    for SME full transparency required the program to satisfy the
-    stronger TSNI property ([tsni_transparent_sme_com]).
+(** 在 [Noninterference] 中我们证明了每个满足非干扰性的函数都可以拆分为
+    一个仅使用公开输入计算公开输出的公开部分，以及一个机密部分（见
+    [noninterferent_splittable]）。安全多执行（SME）以动态方式利用了这一性质：
+    将原封不动的程序运行两遍，其中一遍传入虚拟的机密输入。
+    【程序划分|Program Partitioning】则以语法方式实现类似的拆分：它为公开部分
+    生成一个甚至完全不提及机密信息的程序。这一思想曾在分布式程序领域得到研究，
+    其中公开部分可以直接运行在不受信任的主机上 [Zdancewic et al 2002] (in Bib.v)
+    [Fournet et al 2009] (in Bib.v)。这里我们为 Imp 形式化该思想的一个极简变体，
+    展示对于满足 [ni_well_typed] 的程序，朴素的语法切片就足以胜任。事实上它
+    还能做到更多：程序划分为所有满足 [ni_well_typed] 的程序提供了一种
+    【完全透明|Fully Transparent】的强制执行机制，而 SME 的完全透明性则要求程序
+    满足更强的 TSNI 性质（[tsni_transparent_sme_com]）。
 
-    The public slice keeps only the parts of the program whose labels
-    can flow to [public], and replaces everything else, including
-    whole conditionals and loops with secret guards, by [skip]: *)
+    公开切片仅保留程序中标签可以流向 [public] 的部分，并将其他所有部分（包括
+    整个带有机密守卫的条件语句与循环）替换为 [skip]： *)
 
 Fixpoint pub_slice (L:label_map) (c:com) : com :=
   match c with
@@ -1555,23 +1453,19 @@ Fixpoint pub_slice (L:label_map) (c:com) : com :=
       else <{ skip }>
   end.
 
-(** In [pub_slice] we test [can_flow (L x) public] instead of
-    directly comparing labels for equality, since this is the
-    formulation that generalizes to richer label lattices: the
-    slice at level [l] would keep the parts of the program whose
-    labels can flow to [l], as in the distributed program
-    partitioning works cited above. With only two labels, flowing
-    to [public] simply means being [public], as the following
-    lemma records: *)
+(** 在 [pub_slice] 中，我们检测 [can_flow (L x) public] 而非直接比较标签
+    是否相等，因为这种表述可以自然推广到更丰富的标签格：在层级 [l] 处的切片会
+    保留所有标签能流向 [l] 的程序部分，正如前文引用的分布式程序划分工作所做的那样。
+    在只有两个标签的情形下，能流向 [public] 就等价于本身为 [public]，如下方引理
+    所记录的： *)
 
 Lemma can_flow_public : forall {l},
   can_flow l public = true -> l = public.
 Proof. destruct l; [reflexivity | discriminate]. Qed.
 
-(** Let us look at what [pub_slice] produces for some of our
-    earlier example programs, using the label map [LXP]
-    in which only [X] is public. Our old [termination_leak] example
-    is [ni_well_typed], which we can show using the type-checker: *)
+(** 让我们看看在仅 [X] 为公开的标签映射 [LXP] 下，[pub_slice] 对前文几个
+    示例程序会生成什么结果。老朋友 [termination_leak] 满足 [ni_well_typed]，
+    我们可以用类型检查器证明这一点： *)
 
 Print termination_leak.
 (* = <{ if Y = 0
@@ -1582,9 +1476,8 @@ Example termination_leak_ni_well_typed :
   LXP ;; public |-ni- termination_leak.
 Proof. apply ni_type_checker_sound. reflexivity. Qed.
 
-(** Its public slice drops the program entirely: the guard is
-    secret, so the whole conditional -- including the loop it
-    contains -- is replaced by [skip]: *)
+(** 它的公开切片将整个程序都丢弃了：由于守卫条件是机密的，整个条件语句（包括
+    其中的循环）都被替换为 [skip]： *)
 
 Definition pub_slice_termination_leak : com :=
   <{ skip }>.
@@ -1593,11 +1486,10 @@ Lemma pub_slice_termination_leak_check :
   pub_slice LXP termination_leak = pub_slice_termination_leak.
 Proof. reflexivity. Qed.
 
-(** For a program that also does something public, only the
-    secret-guarded part is dropped. Recall [secure_com3], which
-    branches on a secret and is nevertheless [ni_well_typed] (see
-    [secure_com3_ni_well_typed]): its whole conditional is replaced
-    by [skip], while the public assignment survives: *)
+(** 对于同时包含公开操作的程序，只有由机密守卫保护的部分会被丢弃。回顾
+    [secure_com3]，它虽然基于机密分支但依然满足 [ni_well_typed]（见
+    [secure_com3_ni_well_typed]）：其整个条件语句都被替换为 [skip]，
+    而公开赋值则得以保留： *)
 
 Print secure_com3.
 (* = <{ if Y=0 then Z := 0 else skip end; X := 42 }> *)
@@ -1611,14 +1503,13 @@ Proof. reflexivity. Qed.
 
 (** **** 练习： 1 star，标准，可选 (pub_slice_secure_com)
 
-    Write down explicitly the program that [pub_slice] produces for
-    the [secure_com] example from [Noninterference], and check
-    your answer using the transformation: *)
+    请显式写出 [pub_slice] 为 [Noninterference] 中的示例 [secure_com]
+    所生成的程序，并用该变换检验你的答案： *)
 
 Print secure_com.
 (* = <{ X := X+1; Y := (X-1)+Y*2 }> *)
 
-(** This example is also [ni_well_typed]: *)
+(** 该示例同样满足 [ni_well_typed]： *)
 
 Example secure_com_ni_well_typed :
   LXP ;; public |-ni- secure_com.
@@ -1633,18 +1524,13 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Dropping secret-guarded conditionals and loops wholesale is
-    justified for [ni_well_typed] programs: their pc discipline
-    ensures that under a secret guard only secret variables are
-    assigned, which is exactly the confinement property we proved
-    as [secret_run]. This gives the following correctness result,
-    in which the slice runs from any state [t] that agrees with the
-    original initial state [s] on the public variables -- making
-    explicit that the slice only needs the public inputs. Viewing
-    [pub_slice] as a compiler from a program to its public slice,
-    this is a _forward compiler correctness_ result, up to public
-    equivalence: every run of the original program is matched by a
-    run of the compiled one: *)
+(** 对满足 [ni_well_typed] 的程序而言，整块丢弃由机密守卫保护的条件语句与循环
+    是完全正当的：它们的 [pc] 约束保证了在机密守卫下只能对机密变量赋值，这正是
+    我们在 [secret_run] 中证明的限制性质。由此得到下面的正确性定理，其中切片
+    可以从任意在公开变量上与原初始状态 [s] 一致的状态 [t] 出发运行，从而明确
+    表明切片仅需公开输入。若将 [pub_slice] 视为把程序编译为公开切片的编译器，
+    这就是在公开等价意义下的【前向编译器正确性|Forward Compiler Correctness】
+    结果：原程序的每一次运行都对应编译后程序的一次运行： *)
 
 Theorem pub_slice_fwd_correct : forall L c s s' t,
   L ;; public |-ni- c ->
@@ -1686,12 +1572,12 @@ Proof.
   - (* E_IfTrue *)
     apply label_of_bexp_unique in Hb as Hlab.
     rewrite <- Hlab. destruct l; simpl.
-    + (* public guard *)
+    + (* 公开守卫 *)
       edestruct IH as [t' [He Hq]]; eauto.
       exists t'. split; [| assumption].
       apply E_IfTrue; [| assumption].
       rewrite <- (noninterferent_bexp Ht Hb). assumption.
-    + (* secret guard *)
+    + (* 机密守卫 *)
       exists t. split; [constructor |].
       assert (Hconf : pub_equiv L s s')
         by (eapply secret_run; [exact Hc1 | assumption]).
@@ -1719,14 +1605,14 @@ Proof.
   - (* E_WhileTrue *)
     apply label_of_bexp_unique in Hb as Hlab.
     rewrite <- Hlab. destruct l; simpl.
-    + (* public guard *)
+    + (* 公开守卫 *)
       edestruct IH1 as [t1 [He1 Hq1]]; eauto.
       edestruct IH2 as [t2 [He2 Hq2]]; eauto.
       simpl in He2. rewrite <- Hlab in He2. simpl in He2.
       exists t2. split; [| assumption].
       eapply E_WhileTrue; [| eassumption | eassumption].
       rewrite <- (noninterferent_bexp Ht Hb). assumption.
-    + (* secret guard *)
+    + (* 机密守卫 *)
       exists t. split; [constructor |].
       assert (Hwtsec : L ;; secret |-ni- <{ while b do c1 end }>).
       { eapply NIWT_While; [eassumption |]. exact Hc1. }
@@ -1738,23 +1624,18 @@ Proof.
         [apply pub_equiv_sym; eassumption | assumption].
 Qed.
 
-(** The generality of running the slice from any publicly
-    equivalent state [t] is precisely the security content of
-    [pub_slice_fwd_correct]: since [t] can differ arbitrarily from
-    [s] on the secret variables, the slice computes the right
-    public outputs even when run on a state from which the secrets
-    are simply absent. This is what makes partitioning meaningful:
-    the public part can run on a host that never receives the
-    secrets. Concretely, we can zero out all secret variables
-    using [split_state] from [Noninterference], which
-    preserves public equivalence, as we already proved there in
-    [pub_equiv_split_state]. *)
+(** 允许切片从任意公开等价状态 [t] 出发运行的这一普遍性，正是
+    [pub_slice_fwd_correct] 所蕴含的安全意义：由于 [t] 在机密变量上可以与
+    [s] 任意不同，即便在完全没有机密信息的状态上运行，切片依然能计算出正确的
+    公开输出。这正是程序划分之所以有意义的根本原因：公开部分可以运行在从未接收
+    机密信息的主机上。具体而言，我们可以用 [Noninterference] 中的
+    [split_state] 将所有机密变量清零；正如我们在那一章的 [pub_equiv_split_state]
+    中所证，该操作保持公开等价性。 *)
 
 (** **** 练习： 1 star，标准，可选 (pub_slice_fwd_correct_split)
 
-    Show that the slice still computes the same public outputs as
-    the original program when it is run on the state with the
-    secrets zeroed out, by instantiating [pub_slice_fwd_correct]: *)
+    通过实例化 [pub_slice_fwd_correct]，证明当切片在机密变量已清零的状态上
+    运行时，它依然能计算出与原程序相同的公开输出： *)
 
 Corollary pub_slice_fwd_correct_split : forall L c s s',
   L ;; public |-ni- c ->
@@ -1766,26 +1647,23 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** The [ni_well_typed] hypothesis of [pub_slice_fwd_correct]
-    cannot be dropped -- and it cannot even be weakened to semantic
-    noninterference. Recall [secure_com2] from the beginning of this
-    chapter, which is noninterferent (see
-    [noninterference_secure_com2]) but not [ni_well_typed], since it
-    assigns to the public variable [X] under a secret guard: *)
+(** [pub_slice_fwd_correct] 中的 [ni_well_typed] 假设不可省去，甚至不能弱化为
+    语义非干扰性。回顾本章开头的 [secure_com2]，它满足非干扰性（见
+    [noninterference_secure_com2]），但不满足 [ni_well_typed]，因为它在机密
+    守卫下对公开变量 [X] 赋了值： *)
 
 Print secure_com2.
 (* = <{ if Y = 0 then X := Y else X := 0 end }> *)
 
-(** Its public slice drops the whole secret-guarded conditional: *)
+(** 它的公开切片会丢弃整个带有机密守卫的条件语句： *)
 
 Lemma pub_slice_secure_com2 :
   pub_slice LXP secure_com2 = <{ skip }>.
 Proof. reflexivity. Qed.
 
-(** This slice is not correct though: [secure_com2] always ends with
-    [X = 0] (we proved this as [secure_com2_leaves_X_eq_0]), while
-    the [skip] slice leaves [X] unchanged, so starting from a state
-    with [X = 1] the two final states are not publicly equivalent: *)
+(** 然而该切片并不正确：[secure_com2] 总是以 [X = 0] 结束（我们在
+    [secure_com2_leaves_X_eq_0] 中证明了这一点），而切片 [skip] 保持 [X] 不变，
+    因此从满足 [X = 1] 的状态出发，两者的最终状态并不公开等价： *)
 
 Lemma pub_slice_secure_com2_incorrect :
   ~ (forall s s' t',
@@ -1802,35 +1680,22 @@ Proof.
   discriminate H.
 Qed.
 
-(** Interestingly, the culprit is not security: [secure_com2] is
-    noninterferent, and---since it has no loops---it can even be
-    viewed as a function on states, which is then semantically
-    splittable in the sense of [Noninterference]. The culprit
-    is rather the simple _syntactic_ slice, which cannot see that
-    the two branches happen to compute the same public result: a
-    partitioning that could see this would simply use [X := 0] as
-    the public part, which computes the correct public output
-    without mentioning any secrets. Discovering such semantic
-    coincidences is beyond a syntactic transformation though, so
-    the correctness of [pub_slice] has to rely on the type system,
-    which conservatively rejects programs like this one. *)
+(** 有趣的是，问题并不出在安全性上：[secure_com2] 满足非干扰性，而且由于没有
+    循环，它甚至可以视为状态上的函数，在 [Noninterference] 的意义下是语义
+    可拆分的。问题实际上出在简单的【语法】切片上：它无法看出两个分支碰巧计算了
+    相同的公开结果；能够发现这一点的划分机制只需直接用 [X := 0] 作为公开部分，
+    就能在不提及任何机密的情况下计算出正确的公开输出。不过，识别这类语义巧合
+    超出了语法变换的能力范围，因此 [pub_slice] 的正确性必须依赖类型系统，由后者
+    保守地拒绝这类程序。 *)
 
-(** We can also reassemble the original behavior from the two
-    parts: merging the public variables of the slice's final
-    state with the secret variables of the original run's final
-    state recovers the original final state exactly -- which is
-    what makes program partitioning not just secure, but also
-    useful. This is the program-level analogue of the equation
-    [f pi si = (pf pi, sf pi si)] from [noninterferent_splittable]:
-    the final state decomposes into a public half, computed by
-    the slice from the public inputs alone (the slice can run
-    from any state [t] that agrees with [s] on the public
-    variables, say on an untrusted host where the secret
-    variables hold arbitrary unrelated values), and a secret
-    half, taken here from the original run. In the proof below we
-    also use that Imp evaluation is deterministic, to relate the
-    given run of the slice to the one produced by
-    [pub_slice_fwd_correct]. *)
+(** 我们也可以由两部分重新拼装出原程序的行为：将切片最终状态中的公开变量与原运行
+    最终状态中的机密变量合并，便能精确还原原程序的最终状态。这使程序划分不仅安全，
+    而且实用。这正是 [noninterferent_splittable] 中等式
+    [f pi si = (pf pi, sf pi si)] 的程序级对应物：最终状态分解为公开部分与
+    机密部分，前者由切片仅凭公开输入算出（切片可从任意在公开变量上与 [s] 一致的
+    状态 [t] 出发运行，例如在机密变量存有任意无关值的不受信任主机上），后者则
+    取自原运行。下面的证明还利用了 Imp 求值的确定性，将给定的切片运行与
+    [pub_slice_fwd_correct] 构造出的运行联系起来。 *)
 
 Corollary pub_slice_merge : forall L c s s' t t',
   L ;; public |-ni- c ->
@@ -1847,16 +1712,11 @@ Proof.
   apply merge_state_pub_equiv. apply pub_equiv_sym. assumption.
 Qed.
 
-(** Instantiating [t] with the state with the secrets zeroed out
-    gives exactly the recipe of [sme_com] from
-    [Noninterference]: run one copy of the code on the state
-    with the secrets zeroed out and keep its public results, run
-    another copy on the full state and keep its secret results,
-    then merge. The only difference is that here the first copy
-    runs just the public slice, instead of the whole program. The
-    corollary below corresponds to the key step in the proof of
-    SME's transparency result [somewhat_transparent_sme_com]: the
-    merge recovers the original final state exactly: *)
+(** 将 [t] 实例化为机密变量清零后的状态，正好得到 [Noninterference] 中
+    [sme_com] 的做法：将一份代码运行在机密清零的状态上并保留其公开结果，将另一份
+    代码运行在完整状态上并保留其机密结果，再将两者合并。唯一区别在于此处第一份
+    运行的是公开切片而非整个程序。下方推论对应 SME 透明性结果
+    [somewhat_transparent_sme_com] 证明中的关键一步：合并结果精确还原了原最终状态： *)
 
 Corollary pub_slice_split_merge : forall L c s ss ps,
   L ;; public |-ni- c ->
@@ -1871,9 +1731,8 @@ Proof.
            Hwt Hev Hpe Hevp).
 Qed.
 
-(** Going one step further, we can package partitioned execution
-    as a relation between initial and final states, in the style
-    of [sme_com] from [Noninterference]: *)
+(** 更进一步，我们可以仿照 [Noninterference] 中 [sme_com] 的风格，
+    将划分执行封装为初始状态与最终状态之间的关系： *)
 
 Print sme_com. (* [[
 = fun L c s s' => exists ps ss, split_state s L public =[ c ]=> ps /\
@@ -1890,15 +1749,12 @@ From Stdlib Require Import FunctionalExtensionality.
 
 (** **** 练习： 2 stars，标准，可选 (noninterferent_com_partition)
 
-    For an _enforcement mechanism_, security should hold for all
-    programs, not just for the well-typed ones. This is indeed
-    the case: [partition_com L] is a noninterferent evaluation
-    relation for _any_ program [c], even an insecure one.
-    Intuitively, the public outputs are computed by the slice
-    from the state with the secrets zeroed out, so two publicly
-    equivalent initial states lead to the very same public
-    outputs. Prove this by adapting the proof of
-    [noninterferent_com_sme] from [Noninterference]: *)
+    作为一种【强制执行机制|Enforcement Mechanism】，安全性应当对所有程序成立，
+    而不仅限于良型程序。事实确乎如此：对【任意】程序 [c]（即便是不安全的程序），
+    [partition_com L] 都是一个满足非干扰性的求值关系。直观上，公开输出由切片在
+    机密清零的状态上计算得出，因此任意两个公开等价的初始状态必然产生完全相同的
+    公开输出。请仿照 [Noninterference] 中 [noninterferent_com_sme] 的证明
+    来证明此定理： *)
 
 Theorem noninterferent_com_partition : forall L c,
   noninterferent_com_R (partition_com L) L c.
@@ -1906,24 +1762,17 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** For [ni_well_typed] programs, partitioned execution is a _fully
-    transparent_ enforcement mechanism: it has exactly the same
-    behaviors as the original program. The intuition is that a
-    partitioned execution is nothing more than a run of the original
-    program plus a run of the slice, and our previous results already
-    relate the two. In the left-to-right direction,
-    [pub_slice_fwd_correct_split] provides the run of the slice
-    whenever the original program terminates; in the right-to-left
-    direction, [pub_slice_split_merge] shows that the merge lands back
-    exactly on the original run's final state. For SME, only the
-    right-to-left direction holds for noninterferent programs
-    ([somewhat_transparent_sme_com]); the left-to-right direction
-    needs TSNI ([tsni_transparent_sme_com]), since SME's public copy
-    runs the whole program, which can diverge on the state with the
-    secrets zeroed out even when the original run terminates (as
-    [termination_leak] does whenever [Y <> 0]). The slice can also
-    diverge, but only in loops under public control, which run the
-    same way on the zeroed state as in the original run. *)
+(** 对于满足 [ni_well_typed] 的程序，划分执行是一种【完全透明|Fully Transparent】
+    的强制执行机制：它与原程序具有完全相同的行为。直观上，一次划分执行无非是原程序
+    的一次运行加上切片的一次运行，而我们前面的结果已经将两者关联起来。在从左到右
+    的方向上，每当原程序终止时，[pub_slice_fwd_correct_split] 保证了切片也存在
+    对应运行；在从右到左的方向上，[pub_slice_split_merge] 表明合并结果恰好落回
+    原运行的最终状态。相比之下，对于 SME，非干扰程序仅满足从右到左的方向
+    （[somewhat_transparent_sme_com]）；从左到右的方向需要 TSNI
+    （[tsni_transparent_sme_com]），因为 SME 的公开副本运行的是整个程序，即便
+    原运行正常终止，它在机密清零的状态上也可能发散（例如 [termination_leak] 在
+    [Y <> 0] 时便是如此）。切片虽然也可能发散，但只会在受公开条件控制的循环中发散，
+    而这类循环在清零状态上的行为与原运行完全一致。 *)
 
 Theorem transparent_partition_com : forall L c,
   L ;; public |-ni- c ->
@@ -1944,14 +1793,11 @@ Proof.
     assumption.
 Qed.
 
-(** Since partitioned execution has exactly the same behaviors as the
-    original program, it also inherits its security. For instance, for
-    [ts_well_typed] programs ordinary execution satisfies TSNI
-    ([ts_well_typed_tsni]), so partitioned execution does too -- for
-    free. (For all other programs, [partition_com] still does not
-    enforce TSNI: a partitioned execution exists only when the
-    original program terminates, and for insecure programs termination
-    can depend on the secrets.) *)
+(** 由于划分执行与原程序具有完全相同的行为，它自然也继承了原程序的安全性。例如，
+    对于满足 [ts_well_typed] 的程序，普通执行满足 TSNI（[ts_well_typed_tsni]），
+    因此划分执行也免费满足 TSNI。（但对其他所有程序而言，[partition_com] 仍然
+    不强制保证 TSNI：只有在原程序终止时才存在划分执行，而对不安全程序来说，终止性
+    可能依赖于机密信息。） *)
 
 Corollary tsni_com_partition : forall L c,
   L ;; public |-ts- c ->
@@ -1969,40 +1815,26 @@ Proof.
   - assumption.
 Qed.
 
-(** So far the slice is only trustworthy in the company of the
-    original program: a [partition_com] execution always carries a run
-    of the original program with it, and all our results assumed that
-    run as a hypothesis -- even [tsni_com_partition], whose
-    [ts_well_typed] assumption only serves to make the original
-    program itself TSNI. Can the slice also stand on its own though?
-    That is, can we conclude from a run of the slice _alone_ what the
-    original program would do -- turning the slice from a correct
-    _component_ of partitioned execution into a correct _replacement_
-    for the original program on the public side? For this we would
-    need the converse of [pub_slice_fwd_correct]: from a run of the
-    slice, reconstruct a matching run of the original program.
+(** 到目前为止，切片只有在原程序陪伴下才可信赖：一次 [partition_com] 执行总是
+    伴随着原程序的一次运行，而且我们此前的所有结论都把原程序的运行当作前提条件
+    （即便是 [tsni_com_partition]，其中的 [ts_well_typed] 假设也只是为了保证
+    原程序本身满足 TSNI）。那么切片能否独当一面呢？也就是说，我们能否【仅】根据
+    切片的一次运行，推断出原程序的行为，从而使切片从划分执行中的一个正确【组件】，
+    变为原程序在公开侧的正确【替代品】？为此我们需要 [pub_slice_fwd_correct] 的
+    逆命题：从切片的一次运行重构出原程序的一次匹配运行。
 
-    Like the forward direction, this reconstruction can only work
-    under a typing assumption; but [ni_well_typed], which sufficed for
-    all our correctness and transparency results so far, is not strong
-    enough here. The obstacle is the very property that was a feature
-    for transparency just above. There we relied on the slice
-    terminating whenever the original program terminates; but this
-    implication only goes one way: since the slice drops
-    secret-guarded code containing loops, it can also terminate when
-    the original program does not. For instance, we saw above that the
-    slice of [termination_leak] is just [skip], which always
-    terminates, while [termination_leak] itself loops forever when
-    [Y = 0].  Like most results in this chapter, forward compiler
-    correctness is thus termination-insensitive.
+    与前向方向类似，这一重构同样需要定型假设；但此前足以支撑所有正确性与透明性
+    结果的 [ni_well_typed] 在此处不够强。症结恰恰在于刚才促成透明性的那条性质。
+    方才我们依赖的是「只要原程序终止，切片就会终止」；但这一蕴含仅单向成立：由于
+    切片丢弃了包含循环的机密守卫代码，在原程序不终止时切片仍可能终止。例如，前文
+    看到 [termination_leak] 的切片仅仅是 [skip]，它总是终止，而
+    [termination_leak] 本身在 [Y = 0] 时会无限循环。与本章大多数结果一样，前向
+    编译器正确性因此是终止不敏感的。
 
-    For [ts_well_typed] programs the situation is better:
-    secret-guarded loops are disallowed, and secret-guarded code
-    always terminates (we proved this as
-    [ts_secret_run_terminating]). This will allow us to also
-    reconstruct a run of the original program from any terminating run
-    of the slice. Towards proving this, we start with three simple
-    inversion lemmas for [ts_well_typed]: *)
+    对于满足 [ts_well_typed] 的程序，情况则大为改观：机密守卫下的循环被禁止，
+    且机密守卫下的代码必定终止（我们已在 [ts_secret_run_terminating] 中证明）。
+    这使我们能够从切片的任意终止运行重构出原程序的一次运行。为证明这一结论，
+    我们先给出三条针对 [ts_well_typed] 的简单反演引理： *)
 
 Lemma ts_asgn_inv : forall L pc x a,
   L ;; pc |-ts- <{ x := a }> ->
@@ -2036,18 +1868,13 @@ Proof.
   split; [symmetry; assumption | assumption].
 Qed.
 
-(** The following theorem delivers the promised converse for
-    [ts_well_typed] programs: from any terminating run of the
-    slice, started in a state [t] publicly equivalent to [s], we
-    can reconstruct a run of the original program from [s] that
-    ends in a state publicly equivalent to the slice's final state.
-    In compiler terminology this is a _backward compiler
-    correctness_ result: every run of the compiled program is
-    matched by a run of the original one. We will prove another
-    backward compiler correctness result for a security-related
-    program transformation in [SpecCT]. The proof goes by
-    induction on the evaluation derivation of the slice, rebuilding
-    the corresponding run of the original program step by step: *)
+(** 下面的定理为满足 [ts_well_typed] 的程序给出了所承诺的逆命题：从切片在某个
+    与 [s] 公开等价的状态 [t] 上出发的任意终止运行，我们都能重构出原程序从 [s]
+    出发的一次运行，其最终状态与切片的最终状态公开等价。用编译器的术语来说，这是
+    一条【后向编译器正确性|Backward Compiler Correctness】结果：编译后程序的
+    每一次运行都对应原程序的一次运行。在 [SpecCT] 一章中，我们还将为另一项
+    与安全相关的程序变换证明一条后向编译器正确性定理。本证明通过对切片的求值导出式
+    做归纳，逐步重建原程序的对应运行： *)
 
 Theorem pub_slice_bwd_correct : forall L c s t t',
   L ;; public |-ts- c ->
@@ -2073,13 +1900,13 @@ Proof.
     try (destruct (can_flow (label_of_bexp L B) public); discriminate).
   - (* E_Skip / skip *)
     exists s. split; [constructor | assumption].
-  - (* E_Skip / dropped assignment *)
+  - (* E_Skip / 被丢弃的赋值 *)
     destruct (can_flow (L X) public) eqn:HX; [discriminate |].
     exists (X !-> aeval s A; s). split.
     + apply E_Asgn. reflexivity.
     + apply pub_equiv_update_secret_l; [assumption |].
       destruct (L X); [discriminate | reflexivity].
-  - (* E_Skip / dropped if (secret guard) *)
+  - (* E_Skip / 被丢弃的 if（机密守卫） *)
     destruct (can_flow (label_of_bexp L B) public) eqn:Hg;
       [discriminate |].
     apply ts_if_inv in Hwt. destruct Hwt as [HcA HcB].
@@ -2102,12 +1929,12 @@ Proof.
         apply ts_well_typed_ni_well_typed. exact HcB. }
       eapply pub_equiv_trans;
         [apply pub_equiv_sym; eassumption | assumption].
-  - (* E_Skip / dropped while: impossible for [ts_well_typed] *)
+  - (* E_Skip / 被丢弃的 while：对 [ts_well_typed] 而言不可能出现 *)
     destruct (can_flow (label_of_bexp L B) public) eqn:Hg;
       [discriminate |].
     apply ts_while_inv in Hwt. destruct Hwt as [Hlab _].
     rewrite Hlab in Hg. discriminate.
-  - (* E_Asgn / kept assignment *)
+  - (* E_Asgn / 保留的赋值 *)
     destruct (can_flow (L X) public) eqn:HX; [| discriminate].
     inversion Hc; subst; clear Hc.
     apply ts_asgn_inv in Hwt. simpl in Hwt.
@@ -2125,7 +1952,7 @@ Proof.
     edestruct IH1 as [s1 [R1 Q1]]; eauto.
     edestruct IH2 as [s2 [R2 Q2]]; eauto.
     exists s2. split; [eapply E_Seq; eauto | assumption].
-  - (* E_IfTrue / kept if *)
+  - (* E_IfTrue / 保留的 if *)
     destruct (can_flow (label_of_bexp L B) public) eqn:Hg;
       [| discriminate].
     inversion Hc; subst; clear Hc.
@@ -2138,7 +1965,7 @@ Proof.
     exists s'. split; [| assumption].
     apply E_IfTrue; [| assumption].
     rewrite (noninterferent_bexp Hs Hb). assumption.
-  - (* E_IfFalse / kept if *)
+  - (* E_IfFalse / 保留的 if *)
     destruct (can_flow (label_of_bexp L B) public) eqn:Hg;
       [| discriminate].
     inversion Hc; subst; clear Hc.
@@ -2151,7 +1978,7 @@ Proof.
     exists s'. split; [| assumption].
     apply E_IfFalse; [| assumption].
     rewrite (noninterferent_bexp Hs Hb). assumption.
-  - (* E_WhileFalse / kept while *)
+  - (* E_WhileFalse / 保留的 while *)
     destruct (can_flow (label_of_bexp L B) public) eqn:Hg;
       [| discriminate].
     inversion Hc; subst; clear Hc.
@@ -2161,7 +1988,7 @@ Proof.
     exists s. split; [| assumption].
     apply E_WhileFalse.
     rewrite (noninterferent_bexp Hs Hb). assumption.
-  - (* E_WhileTrue / kept while *)
+  - (* E_WhileTrue / 保留的 while *)
     destruct (can_flow (label_of_bexp L B) public) eqn:Hg;
       [| discriminate].
     inversion Hc; subst; clear Hc.
@@ -2178,12 +2005,10 @@ Proof.
       rewrite (noninterferent_bexp Hs Hb). assumption.
 Qed.
 
-(** Together, [pub_slice_fwd_correct] and its converse
-    [pub_slice_bwd_correct] give a TSNI-style guarantee relating a
-    [ts_well_typed] program and its public slice, in the style of our
-    TSNI definitions from [Noninterference]: each terminating run
-    of one is matched by a run of the other that ends in a publicly
-    equivalent state: *)
+(** 将 [pub_slice_fwd_correct] 与其逆命题 [pub_slice_bwd_correct] 合在一起，
+    便得到一条关联 [ts_well_typed] 程序与其公开切片的 TSNI 风格保证（风格与
+    [Noninterference] 中的 TSNI 定义一致）：一方的每次终止运行都对应另一方
+    的一次运行，且两者的最终状态公开等价： *)
 
 Corollary pub_slice_tsni : forall L c s t,
   L ;; public |-ts- c ->
@@ -2203,10 +2028,8 @@ Qed.
 
 (** **** 练习： 2 stars，标准，可选 (pub_slice_equiterminating)
 
-    In particular, forgetting about the final states, a
-    [ts_well_typed] program and its public slice terminate on
-    exactly the same public inputs. Derive this by projecting the
-    [pub_slice_tsni] corollary above: *)
+    特别地，若忽略最终状态，满足 [ts_well_typed] 的程序与其公开切片在完全相同
+    的公开输入上终止。请通过对上方推论 [pub_slice_tsni] 进行投影来推导此结论： *)
 
 Corollary pub_slice_equiterminating : forall L c s t,
   L ;; public |-ts- c ->
@@ -2217,49 +2040,37 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** To recap, the results of this section add up to the
-    following story:
+(** 小结一下，本节的结果共同勾勒出如下脉络：
 
-    - For _all_ programs, even insecure ones, partitioned execution is
-      noninterferent ([noninterferent_com_partition]): this is what
-      makes partitioning an enforcement mechanism.
+    - 对【所有】程序（即便是不安全的程序），划分执行都满足非干扰性
+      （[noninterferent_com_partition]）：这使程序划分成为一种强制执行机制。
 
-    - For [ni_well_typed] programs the slice is a correct _component_:
-      running it next to the original program, as in [partition_com],
-      changes no behaviors ([transparent_partition_com]), and
-      partitioned execution thus also inherits any security guarantee
-      of the original program, such as TSNI for [ts_well_typed]
-      programs ([tsni_com_partition]).
+    - 对满足 [ni_well_typed] 的程序，切片是一个正确的【组件】：如 [partition_com]
+      那样将它与原程序并排运行不会改变任何行为（[transparent_partition_com]），
+      因此划分执行也继承了原程序的所有安全保证，例如对 [ts_well_typed] 程序
+      满足 TSNI（[tsni_com_partition]）。
 
-    - For [ts_well_typed] programs the slice is moreover a correct
-      _replacement_ for the original program on the public side: it
-      computes the same public outputs with the same termination
-      behavior ([pub_slice_tsni]), so it can also be run entirely on
-      its own to obtain the public outputs. *)
+    - 对满足 [ts_well_typed] 的程序，切片更是原程序在公开侧的正确【替代品】：
+      它以相同的终止行为计算出相同的公开输出（[pub_slice_tsni]），因此完全可以
+      独立运行以获取公开输出。 *)
 
 (* ################################################################# *)
-(** * Control Flow security *)
+(** * 控制流安全性 *)
 
-(** Especially for cryptographic code one is also worried about
-    side-channel attacks, in which secrets are for instance leaked via
-    the execution time of the program. Running different sequences of
-    instructions will likely result in different execution times.
-    Moreover, most processors have instruction caches, which make
-    executing cached instructions faster than non-cached ones.
-    To prevent such timing attacks, cryptographic code is normally
-    written without any branching on secrets.
+(** 尤其对于密码学代码，人们还担忧【侧信道|Side Channel】攻击，例如通过程序的
+    执行时间泄漏机密信息。执行不同的指令序列往往会导致不同的执行时间。此外，
+    大多数处理器都带有指令缓存，使得执行已缓存指令比未缓存指令更快。为了防范这类
+    时间攻击，密码学代码通常在编写时完全避免基于机密信息进行分支。
 
-    To formalize this at a high-level we introduce a security notion
-    called _Control Flow (CF) security_ (sometimes called PC security
-    [Molnar et al 2005] (in Bib.v)), which considers the program's branching
-    visible to the attacker. More precisely, we instrument the
-    operational semantics of [Imp] to also record the control-flow
-    decisions of the program. *)
+    为了在高层形式化这一要求，我们引入一种称为【控制流安全性|Control Flow Security】
+    （CF 安全性，有时也称 PC 安全性 [Molnar et al 2005] (in Bib.v)）的安全概念，
+    它假定程序的分支决定对攻击者可见。更精确地说，我们对 [Imp] 的操作语义进行插桩，
+    以同步记录程序的控制流决定。 *)
 
 Definition branches := list bool.
 
 (* ================================================================= *)
-(** ** Instrumented semantics with branches
+(** ** 带分支记录的插桩语义
 
                      ---------------------                       (CFE_Skip)
                      st =[ skip ]=> st, []
@@ -2309,7 +2120,7 @@ Inductive cf_ceval : com -> state -> state -> branches -> Prop :=
       st =[ c2 ]=> st', bs1 ->
       st =[ if b then c1 else c2 end]=> st', (false::bs1)
   | CFE_While : forall b st st' os c,
-      (* Nice trick: evaluate while to if+while *)
+      (* 巧妙技巧：将 while 归约为 if 加 while 求值 *)
       st =[ if b then c; while b do c end else skip end ]=> st', os ->
       st =[ while b do c end ]=> st', os
 
@@ -2320,17 +2131,16 @@ Lemma cf_ceval_ceval : forall c st st' bs,
   st =[ c ]=> st'.
 Proof.
   intros c st st' bs H. induction H; try (econstructor; eassumption).
-  - (* need to justify the while trick *)
+  - (* 需要为 while 技巧提供合理性证明 *)
     inversion IHcf_ceval.
     + inversion H6. subst. eapply E_WhileTrue; eauto.
     + subst. invert H6. eapply E_WhileFalse; eauto.
 Qed.
 
 (* ================================================================= *)
-(** ** Control Flow security definition *)
+(** ** 控制流安全性定义 *)
 
-(** Using the instrumented semantics we define Control Flow (CF)
-    security: *)
+(** 借助上述插桩语义，我们定义控制流（CF）安全性： *)
 
 Definition cf_secure L c := forall s1 s2 s1' s2' bs1 bs2,
   pub_equiv L s1 s2 ->
@@ -2338,16 +2148,14 @@ Definition cf_secure L c := forall s1 s2 s1' s2' bs1 bs2,
   s2 =[ c ]=> s2', bs2 ->
   bs1 = bs2.
 
-(** CF security is mostly orthogonal to noninterference and
-    instead of relating the final states it requires the branches of
-    the program to be independent of secrets. *)
+(** 控制流安全性与非干扰性大体正交：它并不关联最终状态，而是要求程序的分支决定
+    独立于机密信息。 *)
 
 (* ================================================================= *)
-(** ** Control Flow security proof *)
+(** ** 控制流安全性证明 *)
 
-(** Our restrictive [cf_well_typed] relation enforces both
-    noninterference (as we already proved at the beginning of the
-    chapter) and CF security, as shown below: *)
+(** 我们严格版本的 [cf_well_typed] 关系同时强制保证非干扰性（正如我们在本章开头
+    所证）与控制流安全性，如下所示： *)
 
 Theorem cf_well_typed_cf_secure : forall L c,
   L |-cf- c ->
@@ -2361,7 +2169,7 @@ Proof.
   - reflexivity.
   - reflexivity.
   - destruct (IHHeval1_1 H8 bs0 s2 Heq st'0 H1).
-    (* the proof does rely on noninterference for the sequencing case *)
+    (* 顺序组合情况的证明确实依赖非干扰性 *)
     assert (Heq': pub_equiv L st' st'0).
     { eapply cf_ceval_ceval in Heval1_1.
       eapply cf_ceval_ceval in H1.
@@ -2376,21 +2184,16 @@ Proof.
   - eapply IHHeval1; try eassumption. repeat constructor; eassumption.
 Qed.
 
-(** Similarly to our previous equitermination proof, this proof relies
-    on typing implying noninterference, since otherwise the induction
-    doesn't go through for the sequencing case (and indirectly for the
-    while case too, since in our instrumented semantics while
-    evaluates to one loop unrolling sequenced with the rest of
-    the loop). *)
+(** 与前文的等终止性证明类似，该证明依赖于「定型蕴含非干扰性」，否则顺序组合情况
+    下的归纳无法推进（间接也影响 while 情况，因为在插桩语义中，while 会求值为
+    一次循环展开与剩余循环的顺序组合）。 *)
 
-(** Finally, it is worth noting that control flow security forms the
-    foundation on which we will define cryptographic constant time in
-    the [SpecCT] chapter. *)
+(** 最后值得一提的是，控制流安全性构成了我们在 [SpecCT] 一章中定义
+    【密码学常量时间|Cryptographic Constant-Time】的基础。 *)
 
-(** This diagram summarizes the type systems from this chapter, the
-    strength relations between them, and the semantic security notions
-    they enforce. Even stronger (so at the top) is cryptographic
-    constant time, which we will see next in the [SpecCT] chapter.
+(** 下图总结了本章介绍的各个类型系统、它们之间的强弱关系以及它们所强制保证的
+    语义安全概念。位于最顶层、强度更高的是密码学常量时间，我们将在下一章
+    [SpecCT] 中学习它。
 
        typing               |          semantic security
                             |        state         observations
@@ -2410,18 +2213,16 @@ Qed.
 
 (** **** 练习： 4 stars，标准 (cf_well_typed_ts_cf_secure) *)
 
-(** We can also define a stronger, termination-sensitive version of
-    control flow security: *)
+(** 我们也可以定义一种更强的、终止敏感版本的控制流安全性： *)
 
 Definition ts_cf_secure L c := forall s1 s2 s1' bs1,
   pub_equiv L s1 s2 ->
   s1 =[ c ]=> s1', bs1 ->
   exists s2', s2 =[ c ]=> s2', bs1.
 
-(** In this exercise, you have to prove that [cf_well_typed] also
-    implies [ts_cf_secure]. The while case should actually be quite
-    easy, if you exploit how we reduced evaluation of while to
-    sequencing and [if-then-else] in rule [CFE_While] above. *)
+(** 在本练习中，你需要证明 [cf_well_typed] 也蕴含 [ts_cf_secure]。
+    若充分利用上方规则 [CFE_While] 将 while 求值归约为顺序组合与 [if-then-else]
+    的手法，while 情况其实会相当容易。 *)
 
 Theorem cf_well_typed_ts_cf_secure : forall L c,
   L |-cf- c ->
@@ -2431,17 +2232,15 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Exercise: Adding public outputs *)
+(** * 练习：添加公开输出 *)
 
 Module OUTPUT.
 
 (** **** 练习： 5 stars，标准 (public_outputs) *)
 
-(** Imp, the simple imperative language we have considered so far, doesn't
-    have an output operation. In practice, however, programs often
-    need to produce publicly-observable outputs. In this exercise, we
-    extend our language with an output command and introduce an
-    additional security property to be enforced for such programs. *)
+(** 截至目前我们所考虑的简单指令式语言 Imp 并没有输出操作。然而在实践中，
+    程序通常需要产生公开可观察的输出。在本练习中，我们为语言扩展一条输出命令，
+    并为这类程序引入一项额外的安全性质。 *)
 
 Definition outputs := list nat.
 
@@ -2451,7 +2250,7 @@ Inductive com : Type :=
   | Seq (c1 c2 : com)
   | If (b : bexp) (c1 c2 : com)
   | While (b : bexp) (c : com)
-  | Output (a: aexp). (* <-- NEW *)
+  | Output (a: aexp). (* <-- 新增 *)
 
 Open Scope com_scope.
 
@@ -2485,10 +2284,9 @@ Reserved Notation
          (at level 40, c custom com at level 99,
           st constr, st' constr at next level).
 
-(** We modify the command evaluation to explicitly track outputs.
-    Instead of the previous evaluation relation [st =[ c ]=> st'], we
-    now use the [st =[ c ]=> st', os] relation below, where [os]
-    represents the sequence of outputs produced during evaluation. *)
+(** 我们修改命令求值以显式追踪输出。不再使用先前的求值关系 [st =[ c ]=> st']，
+    而是采用下方的关系 [st =[ c ]=> st', os]，其中 [os] 表示求值过程中产生的
+    输出序列。 *)
 
 Inductive oceval : com -> state -> state -> outputs -> Prop :=
   | OE_Skip : forall st,
@@ -2501,25 +2299,23 @@ Inductive oceval : com -> state -> state -> outputs -> Prop :=
       st' =[ c2 ]=> st'', os2 ->
       st  =[ c1 ; c2 ]=> st'', (os1++os2)
   | OE_If : forall st st' b c1 c2 os,
-      (* Trick: one rule for both if branches *)
+      (* 技巧：用一条规则同时覆盖两个 if 分支 *)
       let c := if (beval st b) then c1 else c2 in
       st =[ c ]=> st', os ->
       st =[ if b then c1 else c2 end]=> st', os
   | OE_While : forall b st st' os c,
-      (* Trick: evaluate while to if+while *)
+      (* 技巧：将 while 归约为 if 加 while 求值 *)
       st =[ if b then c; while b do c end else skip end ]=> st', os ->
       st =[ while b do c end ]=> st', os
-  | OE_Output : forall st a n, (* <-- NEW *)
+  | OE_Output : forall st a n, (* <-- 新增 *)
       aeval st a = n ->
       st =[ output a ]=> st, [n]
   where "st =[ c ]=> st' , os" := (oceval c st st' os).
 
-(** The original noninterference definition, which only compares final
-    states, does not guarantee security of the publicly-observable outputs.
+(** 原先仅比较最终状态的非干扰性定义，无法保证公开可观察输出的安全性。
 
-    Although [output_insecure_com1] and [output_insecure_com2]
-    below obviously leak secrets through their outputs, they still
-    satisfy noninterference. *)
+    尽管下面的 [output_insecure_com1] 和 [output_insecure_com2] 明显通过输出
+    泄漏了机密信息，它们依然满足非干扰性。 *)
 
 Definition noninterferent L c := forall s1 s2 s1' os1 s2' os2,
   pub_equiv L s1 s2 ->
@@ -2549,9 +2345,8 @@ Proof.
   simpl in *; subst c c0; invert H8; invert H7; auto.
 Qed.
 
-(** We define an output security property inspired by control flow
-    security. Instead of relating final states like noninterference,
-    we require that a program's outputs be independent of secrets. *)
+(** 受控制流安全性启发，我们定义一项【输出安全性|Output Security】性质。
+    它不像非干扰性那样关联最终状态，而是要求程序的输出独立于机密信息。 *)
 
 Definition output_secure L c := forall s1 s2 s1' os1 s2' os2,
   pub_equiv L s1 s2 ->
@@ -2559,7 +2354,7 @@ Definition output_secure L c := forall s1 s2 s1' os1 s2' os2,
   s2 =[ c ]=> s2', os2 ->
   os1 = os2.
 
-(** This property disallows programs whose outputs depend on secrets: *)
+(** 该性质禁止输出依赖于机密信息的程序： *)
 
 Lemma output_insecure_output_insecure_com1 :
   ~ output_secure LXP output_insecure_com1.
@@ -2607,14 +2402,11 @@ Proof.
   discriminate Hcontra.
 Qed.
 
-(** In the following tasks, you will define a type system enforcing
-    both noninterference and output security. Then, you will write a
-    type-checker and prove that it is sound and complete with respect
-    to the type system. Finally, you will prove that your type system
-    implies both noninterference and output security.
+(** 在接下来的任务中，你将定义一个同时强制保证非干扰性与输出安全性的类型系统。
+    随后，你需要编写对应的类型检查器，并证明它相对于该类型系统是可靠且完备的。
+    最后，证明你的类型系统同时蕴含非干扰性与输出安全性。
 
-    All lemmas and theorems marked as [Admitted] provide partial
-    credit, even if you cannot prove everything. *)
+    即使无法证明全部内容，每一个标有 [Admitted] 的引理和定理都会计入部分得分。 *)
 
 Reserved Notation "L ';;' pc '|-ni-' c" (at level 40).
 
@@ -2639,7 +2431,7 @@ Inductive oni_well_typed (L:label_map) : label -> com -> Prop :=
       L ;; (join pc l) |-ni- c1 ->
       L ;; pc |-ni- <{ while b do c1 end }>
   (* 在这里填写 *)
-      (* <--- Add your new typing rule for output here *)
+      (* <--- 在此添加针对 output 的新定型规则 *)
 
 where "L ';;' pc '|-ni-' c" := (oni_well_typed L pc c).
 
@@ -2654,7 +2446,7 @@ Fixpoint oni_type_checker (L:label_map) (pc:label) (c:com) : bool :=
   | <{ while b do c1 end }> =>
       oni_type_checker L (join pc (label_of_bexp L b)) c1
   (* 在这里填写 *)
-   | _ => false (* <--- Add your new type-checking code for output here *)
+   | _ => false (* <--- 在此添加针对 output 的新类型检查代码 *)
     end.
 
 Lemma oni_type_checker_sound : forall L pc c,
@@ -2690,8 +2482,7 @@ Example not_ni_wt_output2 :
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** The noninterference proof follows the same structure as for
-    [ni_well_typed]: *)
+(** 非干扰性的证明与 [ni_well_typed] 的证明结构相同： *)
 
 Lemma secret_run : forall L c s s' os,
   L;; secret |-ni- c ->
@@ -2700,10 +2491,10 @@ Lemma secret_run : forall L c s s' os,
 Proof.
   intros L c s s' os Hwt Heval. induction Heval; inversion Hwt;
     subst; eauto using pub_equiv_trans, pub_equiv_refl.
-  - (* assignment case: crucial for preventing implicit flows *)
+  - (* 赋值情况：阻止隐式流的关键所在 *)
     apply pub_equiv_update_secret_r.
     + apply pub_equiv_refl.
-    + (* the type system prevents public variables from being assigned *)
+    + (* 类型系统禁止对公开变量赋值 *)
       rewrite join_secret_l in H4. apply can_flow_secret_l. apply H4.
   - simpl in *. destruct (beval st b); eapply IHHeval; eauto.
   - rewrite join_secret_l in H3.
@@ -2738,20 +2529,20 @@ Proof.
     invert Heval2; auto.
   - (* Asgn *) invert Hwt.
     apply can_flow_true_iff in H3. destruct H3 as [Hla | Hx].
-    + (* la = public: both sides assign the same value to x *)
+    + (* la = public：两侧为 x 赋以相同的值 *)
       apply join_public in Hla. destruct Hla as [_ Hla]. subst.
       rewrite (noninterferent_aexp Heq H2).
       apply pub_equiv_update_same. assumption.
-    + (* L x = secret: the assigned values don't matter *)
+    + (* L x = secret：所赋的值无关紧要 *)
       apply pub_equiv_update_secret; assumption.
   - (* Seq *) invert Hwt. eapply IHHeval1_2; try eassumption.
     eapply IHHeval1_1; eassumption.
-  (* We defined rules OE_If and OE_While so that the remaining cases
-     shouldn't be too hard (our proof has 15 lines for these cases) *)
+  (* 我们对规则 OE_If 和 OE_While 的定义使得剩余情况不应太难
+     （我们的参考证明在这些情况中共用了 15 行） *)
   (* 在这里填写 *) Admitted.
 
-(** To prove [output_secure] you can use a similar corollary to
-    [different_code], but about the outputs: *)
+(** 为了证明 [output_secure]，你可以使用一条与 [different_code] 类似但针对输出的
+    推论： *)
 
 Lemma secret_run_no_output : forall L c s s' os,
   L;; secret |-ni- c ->
@@ -2783,4 +2574,4 @@ Proof.
 
 End OUTPUT.
 
-(* 2026-12-06 15:11 *)
+(* 2026-12-11 18:08 *)

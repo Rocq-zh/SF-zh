@@ -1,4 +1,4 @@
-(** * Noninterference: Defining Secrecy and Secure Multi-Execution *)
+(** * Noninterference: 定义保密性与安全多执行 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
 From Stdlib Require Import Bool.Bool.
@@ -7,45 +7,37 @@ From Stdlib Require Import Arith.Arith.
 From Stdlib Require Import Arith.EqNat. Import Nat.
 Set Default Goal Selector "!".
 
-(** Programmers have to be very careful about how information flows in
-    the software they develop to prevent leaking secret data. For
-    instance, in course management systems students shouldn't be able
-    to obtain information about other students' grades or passwords. *)
+(** 程序员必须非常小心地处理所开发软件中的信息流，以防止机密数据泄漏。
+    例如，在课程管理系统中，学生不应能够获取其他学生的成绩或密码信息。 *)
 
-(** Information-flow control tries to prevent leaking such secret
-    information.  But how does one formalize that a program doesn't
-    leak any information about the secret inputs to public outputs? *)
+(** 【信息流控制|Information Flow Control】致力于防止此类机密信息的泄漏。
+    但我们如何形式化地刻画一个程序不会将机密输入的任何信息泄漏到公开输出？ *)
 
-(** We first investigate this question of how to define secrecy in the
-    very simple setting of Rocq functions taking two arguments, one we
-    call the public input and the other one we call the secret
-    input. Our functions return a pair where the first element is the
-    public output and the second one the secret output. *)
+(** 我们首先在一个非常简单的设定下探讨如何定义保密性：考虑接受两个参数的
+    Rocq 函数，一个称为公开输入，另一个称为机密输入。函数返回一个二元组，
+    其中第一个元素为公开输出，第二个元素为机密输出。 *)
 
-(** Say we have the following function working on natural numbers: *)
+(** 假设我们有如下处理自然数的函数： *)
 
 Definition secure_f (pi si : nat) : nat*nat := (pi+1, pi+si*2).
 
-(** This function seems intuitively secure, since the first output [pi+1], which
-    we assume to be public, only depends on the public input [pi], but not on
-    the secret input [si]. The second output [pi+si*2] depends on both the
-    public input and the secret input, but that's okay, since we assume this
-    second output to be secret. *)
+(** 这个函数直观上似乎是安全的，因为假定公开的第一个输出 [pi+1] 仅依赖于
+    公开输入 [pi]，而不依赖于机密输入 [si]。第二个输出 [pi+si*2] 同时依赖于
+    公开输入和机密输入，但这没有关系，因为我们假定第二个输出是机密的。 *)
 
-(** Still, how can we mathematically define that this function is secure? *)
+(** 然而，我们如何用数学方式定义这个函数是安全的呢？ *)
 
 (* ################################################################# *)
-(** * Naive attempt at defining secrecy *)
+(** * 定义保密性的朴素尝试 *)
 
-(** A naive security definition, which we'll only use as a
-    strawman, is one that simply requires that the public output is
-    different from the secret input, for all inputs of function [f]: *)
+(** 一个朴素的安全性定义（我们仅将其作为反面靶子）是简单地要求：
+    对函数 [f] 的所有输入，公开输出都不同于机密输入： *)
 
 Definition broken_sec_def (f : nat -> nat -> nat*nat) :=
   forall pi si, fst (f pi si) <> si.
 
-(** This broken definition would reject our [secure_f] above as
-    insecure though. Here is a counterexample: *)
+(** 然而，这个有缺陷的定义会将上面的 [secure_f] 判定为不安全并加以拒绝。
+    下面是一个反例： *)
 
 Example example_secure_f : secure_f 7 8 = (8,23).
 Proof. reflexivity. Qed.
@@ -53,22 +45,19 @@ Proof. reflexivity. Qed.
 Lemma broken_sec_def_rejects_secure_f : ~broken_sec_def secure_f.
 Proof. intros Hc. apply (Hc 7 8). reflexivity. Qed.
 
-(** In this (spurious) counterexample the public output [8] happens to
-    be equal to the value of the secret input [8]. But the secret
-    input wasn't used at all in computing the public output. The
-    public output was simply computed as [7+1], where [7] is the
-    _public_ input. The fact that this returns the same value as the
-    secret input is just a coincidence, not an information leak. *)
+(** 在这个（虚假的）反例中，公开输出 [8] 碰巧等于机密输入的值 [8]。
+    但在计算公开输出时根本没有用到机密输入。公开输出只是按 [7+1] 计算出来的，
+    其中 [7] 是【公开】输入。它恰好返回与机密输入相同的值只是巧合，
+    而非信息泄漏。 *)
 
-(** Even worse, this broken definition of security would allow _insecure_
-    functions, such as the following one whose public output is [si+1]: *)
+(** 更糟糕的是，这个有缺陷的安全性定义还会放行【不安全】的函数，
+    例如下面这个以 [si+1] 作为公开输出的函数： *)
 
 Definition insecure_f (pi si : nat) : nat*nat := (si+1, pi+si*2).
 
-(** This function's public output is _never equal_ to its secret
-    input, yet an attacker can easily compute one from the other by
-    just subtracting [1]. So the secret is entirely leaked, yet our
-    broken definition accepts this as secure: *)
+(** 这个函数的公开输出【绝不等于】其机密输入，但攻击者只需减去 [1]
+    就能轻松从前者推算出后者。因此机密信息已完全泄漏，
+    而这个有缺陷的定义却将其视为安全的： *)
 
 Lemma broken_sec_def_accepts_insecure_f : broken_sec_def insecure_f.
 Proof.
@@ -77,28 +66,23 @@ Proof.
   - simpl in *. intro Hc. injection Hc as Hc. apply IH. apply Hc.
 Qed.
 
-(** This naive attempt at defining secure information flow by looking at how
-    inputs and outputs are related for a single execution of the
-    program was a complete failure. In fact, it is well known in the
-    formal security research community that secure information flow
-    _cannot_ be defined by looking at just one single program execution. *)
+(** 这种仅通过考察程序单次执行的输入与输出关系来定义安全信息流的朴素尝试
+    彻底失败了。事实上，形式化安全研究界早已公认，安全信息流【无法】
+    仅通过考察程序的单次执行来定义。 *)
 
 (* ################################################################# *)
-(** * Noninterference for pure functions *)
+(** * 纯函数的非干扰性 *)
 
-(** The simplest correct way to define secure information flow is a
-    property called _noninterference_ [Sabelfeld and Myers 2003] (in Bib.v),
-    which in its most standard form looks at _two_ program executions:
-    for two different secret inputs the public outputs should not change: *)
+(** 定义安全信息流最简单的正确方式是一种称为【非干扰性|Noninterference】
+    [Sabelfeld and Myers 2003] (in Bib.v) 的性质。在最标准的形式下，它考察程序的【两次】
+    执行：对于两个不同的机密输入，公开输出应当保持不变： *)
 
 Definition noninterferent {PI SI PO SO : Type} (f:PI->SI->PO*SO) :=
   forall (pi:PI) (si1 si2:SI), fst (f pi si1) = fst (f pi si2).
 
-(** This definition prevents changes in secret inputs from changing the
-    public outputs, so it prevents secret inputs from interfering with
-    public outputs in any way. At the same time it allows secret
-    inputs to influence secret outputs and also public inputs to
-    influence both public and secret outputs:
+(** 这个定义阻止了机密输入的改变引起公开输出的变化，从而防止机密输入以任何方式
+    干扰公开输出。与此同时，它允许机密输入影响机密输出，也允许公开输入同时影响
+    公开输出和机密输出：
 
                                 ┌───╮
                                 │ f │
@@ -110,9 +94,8 @@ Definition noninterferent {PI SI PO SO : Type} (f:PI->SI->PO*SO) :=
                                 └───╯
 *)
 
-(** The definition above states noninterference for arbitrary types
-    of inputs and outputs, so we can instantiate them to [nat] when
-    looking at our example functions above: *)
+(** 上面的定义对任意类型的输入和输出陈述了非干扰性，因此在考察前面的示例函数时，
+    我们可以将它们实例化为 [nat]： *)
 
 Print secure_f. (* fun pi si : nat => (pi + 1, pi + si * 2) *)
 
@@ -128,19 +111,15 @@ Proof.
   specialize (contra 42 3 7). simpl in contra. discriminate contra.
 Qed.
 
-(** The [secure_f] function above is quite obviously noninterferent,
-    because the expression [pi+1] computing the public output doesn't
-    syntactically mention the secret input at all. Since
-    noninterference is a semantic property though (not a syntactic
-    one), functions where the expression computing the public output
-    does syntactically mention the secret input can still be
-    noninterferent. Here is a first example: *)
+(** 上面的 [secure_f] 函数非常明显满足非干扰性，因为计算公开输出的表达式
+    [pi+1] 在语法上根本没有提及机密输入。然而，由于非干扰性是一种语义性质
+    （而非语法性质），即使计算公开输出的表达式在语法上提及了机密输入，
+    函数仍然可能满足非干扰性。下面给出第一个例子： *)
 
 Definition less_obvious_f1 (pi si : nat) : nat*nat := (si * 0, pi+si).
 
-(** This new function is noninterferent: since the public output is
-    the constant [0], it can't depend on [si], even if it syntactically
-    mentions it: *)
+(** 这个新函数满足非干扰性：由于公开输出恒为常量 [0]，即使它在语法上提及了
+    [si]，也不可能依赖于 [si]： *)
 
 Lemma noninterferent_less_obvious_f1 : noninterferent less_obvious_f1.
 Proof.
@@ -151,15 +130,12 @@ Qed.
 
 
 
-(** Here is another example of a function that is noninterferent, even
-    if this is not syntactically obvious: *)
+(** 下面是另一个满足非干扰性的函数例子，尽管从语法上看并不明显： *)
 
 Definition less_obvious_f2 (pi si : nat) : nat*nat :=
   (if si =? 1 then si*pi else pi, pi+si).
 
-(** For proving this function noninterferent we first show that the
-    public output of this function is in fact always equal to just its
-    public input: *)
+(** 为证明该函数满足非干扰性，我们先证明它的公开输出实际上总是等于其公开输入： *)
 
 Lemma po_equal_pi_f2 : forall si pi, (if si =? 1 then si*pi else pi) = pi.
 Proof.
@@ -175,10 +151,9 @@ Proof.
   rewrite po_equal_pi_f2. rewrite po_equal_pi_f2. simpl. reflexivity.
 Qed.
 
-(** Branching on a secret is dangerous, since one can
-    easily leak the secret this way, even if both the [then] and the
-    [else] branches are public constants. For instance the following
-    function leaks whether [si] is zero or not, so it is not secure. *)
+(** 根据机密数据进行分支是危险的，因为即使 [then] 和 [else] 分支都是公开常量，
+    这样也很容易泄漏机密信息。例如，下面这个函数泄漏了 [si] 是否为零，
+    因而不安全。 *)
 
 Definition less_obvious_f3 (pi si : nat) : nat*nat :=
   (if si =? 0 then 1 else 0, pi+si).
@@ -190,11 +165,10 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Noninterference Exercises *)
+(** ** 非干扰性练习 *)
 
-(** Let's practice with some "prove or disprove noninterference"
-    exercises, for which you are required to give constructive proofs,
-    i.e. the use of classical axioms like excluded middle is not allowed. *)
+(** 下面我们来做一些「证明或反证非干扰性」练习。要求给出构造性证明，
+    即不允许使用排中律等经典公理。 *)
 
 (** **** 练习： 1 star，标准 (prove_or_disprove_obvious_f1) *)
 Definition obvious_f1 (pi si : nat) : nat*nat := (0,0).
@@ -219,7 +193,7 @@ Proof.
 Definition less_obvious_f4 (pi si : nat) : nat*nat :=
   (if si =? 0 then si * pi else pi, pi+si).
 
-(** Is the [less_obvious_f4] function noninterferent or not? *)
+(** 函数 [less_obvious_f4] 是否满足非干扰性？ *)
 
 Lemma prove_or_disprove_less_obvious_f4 :
   noninterferent less_obvious_f4 \/ ~noninterferent less_obvious_f4.
@@ -232,7 +206,7 @@ Proof.
 Definition less_obvious_f5 (pi si : nat) : nat*nat :=
   (if si =? 0 then si + pi else pi, pi+si).
 
-(** Is the [less_obvious_f5] function noninterferent or not? *)
+(** 函数 [less_obvious_f5] 是否满足非干扰性？ *)
 
 Lemma prove_or_disprove_less_obvious_f5 :
   noninterferent less_obvious_f5 \/ ~noninterferent less_obvious_f5.
@@ -245,7 +219,7 @@ Proof.
 Definition less_obvious_f6 (pi si : nat): nat*nat :=
   (if Nat.ltb si pi then 0 else pi, pi+si).
 
-(** Is the [less_obvious_f6] function noninterferent or not? *)
+(** 函数 [less_obvious_f6] 是否满足非干扰性？ *)
 
 Lemma prove_or_disprove_less_obvious_f6 :
   noninterferent less_obvious_f6 \/ ~noninterferent less_obvious_f6.
@@ -266,17 +240,14 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (noninterferent_diff_si_same) *)
 
-(** Finally, consider the following alternative definition of
-    noninterference, which requires the two secret inputs to be
-    different. It more directly captures the original intuition that
-    _changing_ the secret input should not change the public output: *)
+(** 最后，考虑下面这个非干扰性的替代定义，它要求两个机密输入互不相同。
+    这更直接地刻画了「【改变】机密输入不应改变公开输出」这一原始直觉： *)
 
 Definition noninterferent_diff_si {PI SI PO SO : Type} (f:PI->SI->PO*SO) :=
   forall (pi:PI) (si1 si2:SI), si1 <> si2 -> fst (f pi si1) = fst (f pi si2).
 
-(** Prove that this definition of noninterference is equivalent to the
-    original one, at least on type [nat] (which supports decidable
-    equality; otherwise we would need excluded middle to prove this). *)
+(** 证明该非干扰性定义至少在 [nat] 类型上与原定义等价（[nat] 支持可判定相等；
+    否则我们需要排中律才能证明这一点）。 *)
 
 Lemma noninterferent_diff_si_same : forall (f:nat->nat->nat*nat),
   noninterferent_diff_si f <-> noninterferent f.
@@ -285,19 +256,16 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * A too-strong secrecy definition *)
+(** * 过强的保密性定义 *)
 
-(** In the definition of noninterference above we pass the same public
-    inputs to the two executions and this allows public outputs to
-    depend on public inputs. To convince ourselves of this, let's look
-    at the following overly strong definition of security: *)
+(** 在上面的非干扰性定义中，我们向两次执行传入相同的公开输入，从而允许
+    公开输出依赖于公开输入。为了确信这一点，我们来看下面这个过强的安全性定义： *)
 
 Definition too_strong_sec_def {PI SI PO SO : Type} (f:PI->SI->PO*SO) :=
   forall (pi1 pi2:PI) (si1 si2:SI), fst (f pi1 si1) = fst (f pi2 si2).
 
-(** This basically says that the public output of [f] can depend
-    neither on the public input nor on the secret input, so it has to
-    be constant, which is not the case for our [secure_f]. *)
+(** 这基本上意味着 [f] 的公开输出既不能依赖于公开输入，也不能依赖于机密输入，
+    因此必须是常量，而我们的 [secure_f] 并非如此。 *)
 
 Print secure_f. (* fun pi si : nat => (pi + 1, pi + si * 2) *)
 
@@ -308,18 +276,17 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Noninterferent the same as being splittable *)
+(** * 非干扰性等价于可拆分性 *)
 
-(** Noninterference is still a very strong property, though. In
-    particular, [f] being noninterferent is equivalent to [f] being
-    splittable into two distinct functions: a public function that
-    doesn't get the secret input, and a secret function that does. *)
+(** 不过，非干扰性仍然是一个非常强的性质。特别地，[f] 满足非干扰性等价于 [f]
+    可以拆分为两个独立的函数：一个不接收机密输入的公开函数，
+    以及一个接收机密输入的机密函数。 *)
 
 Definition splittable {PI SI PO SO : Type} (f:PI->SI->PO*SO) :=
   exists (pf : PI -> PO) (sf : PI -> SI -> SO),
     forall pi si , f pi si = (pf pi, sf pi si).
 
-(** One of the equivalence directions is easy: *)
+(** 等价性的一个方向很容易证明： *)
 
 Theorem splittable_noninterferent : forall PI SI PO SO : Type,
   forall f : PI -> SI -> PO*SO, splittable f -> noninterferent f.
@@ -329,46 +296,42 @@ Proof.
   rewrite H. rewrite H. simpl. reflexivity.
 Qed.
 
-(** The other equivalence direction is more interesting: *)
+(** 等价性的另一个方向则更有意思： *)
 
 Theorem noninterferent_splittable : forall PI SI PO SO : Type,
-  forall some_si : SI, (* we require SI to be an inhabited type! *)
+  forall some_si : SI, (* 我们要求 SI 是非空类型！ *)
   forall f : PI -> SI -> PO*SO, noninterferent f -> splittable f.
 Proof.
   unfold splittable, noninterferent.
   intros PI SI PO SO some_si f NI.
-  (* we construct pf and sf using f itself *)
-  (* for pf we pass the SI inhabitant as a dummy secret value! *)
+  (* 我们利用 f 本身来构造 pf 和 sf *)
+  (* 对 pf，我们传入 SI 中的一个元素作为占位机密值！ *)
   exists (fun pi => fst (f pi some_si)).
   exists (fun pi si => snd (f pi si)).
-  (* we then use NI to change from dummy secret to real one *)
+  (* 随后利用 NI 将占位机密值替换为真实的机密值 *)
   intros pi si. rewrite (NI _ _ si).
   destruct (f pi si) as [po so]. reflexivity.
 Qed.
 
-(** This splittability result is also the key idea behind static
-    _program partitioning_ [Zdancewic et al 2002] (in Bib.v), where a
-    program is split so that its public part never even mentions
-    the secrets -- in contrast to secure multi-execution below,
-    which runs the unchanged program on dummy secret inputs. We
-    formalize a simple variant of program partitioning for Imp in
-    the "Program partitioning" section of [StaticIFC]. *)
+(** 这一可拆分性结论也是静态【程序划分|Program Partitioning】
+    [Zdancewic et al 2002] (in Bib.v) 的核心思想：将程序拆分，使其公开部分甚至
+    根本不提及机密数据。这与下文的安全多执行形成对比，后者是在占位机密输入上
+    运行未修改的程序。我们将在 [StaticIFC] 的「程序划分」一节中
+    为 Imp 形式化一种简单的程序划分变体。 *)
 
 (* ################################################################# *)
-(** * Secure Multi-Execution (SME) *)
+(** * 安全多执行（SME） *)
 
-(** The previous proof also captures the key idea behind Secure
-    Multi-Execution (SME) [Devriese and Piessens 2010] (in Bib.v), an
-    enforcement mechanism that can make _any_ function
-    noninterferent. To achieve this SME runs the function twice, once
-    passing a dummy secret as input to obtain the public output, and
-    once using the real secret input to obtain the secret output. *)
+(** 上述证明同样体现了【安全多执行|Secure Multi-Execution】（SME）
+    [Devriese and Piessens 2010] (in Bib.v) 的核心思想。这是一种能够使【任意】函数
+    满足非干扰性的强制执行机制。为此，SME 将函数运行两次：一次传入占位机密值
+    作为输入以获取公开输出，另一次使用真实机密输入以获取机密输出。 *)
 
 Definition sme {PI SI PO SO : Type} (some_si : SI)
   (f:PI->SI->PO*SO) : PI->SI->PO*SO :=
     fun pi si => (fst (f pi some_si), snd (f pi si)).
 
-(** Functions protected by [sme] are guaranteed to satisfy noninterference: *)
+(** 受 [sme] 保护的函数必然满足非干扰性： *)
 
 Theorem noninterferent_sme :  forall PI SI PO SO : Type,
   forall some_si : SI,
@@ -376,9 +339,8 @@ Theorem noninterferent_sme :  forall PI SI PO SO : Type,
     noninterferent (sme some_si f).
 Proof. intros PI SI PO SO some_si f pi si1 si2. simpl. reflexivity. Qed.
 
-(** Moreover, if the function we pass to [sme] is already noninterferent,
-    then its behavior will not change; so we say that [sme] is a _transparent_
-    enforcement mechanism for noninterference: *)
+(** 此外，若传入 [sme] 的函数本身已满足非干扰性，则其行为不会发生改变；
+    因此我们称 [sme] 是非干扰性的一种【透明|Transparent】强制执行机制： *)
 
 Theorem transparent_sme : forall PI SI PO SO : Type,
   forall some_si : SI,
@@ -386,13 +348,13 @@ Theorem transparent_sme : forall PI SI PO SO : Type,
     noninterferent f -> forall pi si, f pi si = sme some_si f pi si.
 Proof.
   unfold noninterferent, sme. intros PI SI PO SP some_si f NI.
-  (* The rest is the same as [noninterferent_splittable] proof *)
+  (* 其余部分与 [noninterferent_splittable] 的证明相同 *)
   intros pi si. rewrite (NI _ _ si).
   destruct (f pi si) as [po so]. reflexivity.
 Qed.
 
-(** It is interesting to look at what [sme] does for _interferent_ functions,
-    like [insecure_f], whose public output was its secret input plus [1]: *)
+(** 观察 [sme] 对【存在干扰的】函数（例如公开输出为机密输入加 [1] 的 [insecure_f]）
+    会做些什么，是一件很有意思的事： *)
 
 Print insecure_f. (* fun pi si : nat => (si + 1, pi + si * 2) *)
 
@@ -405,19 +367,16 @@ Proof. reflexivity. Qed.
 Example example3_sme_insecure_f: sme 0 insecure_f 1 1 = (1, 3).
 Proof. reflexivity. Qed.
 
-(** Now the public output of [sme insecure_f 0] is the dummy secret
-    [0] plus [1], so always the constant [1]. *)
+(** 现在 [sme insecure_f 0] 的公开输出是占位机密值 [0] 加 [1]，即恒为常量 [1]。 *)
 
 Lemma constant_sme_insecure_f: forall pi si,
   fst (sme 0 insecure_f pi si) = 1.
 Proof. unfold sme, insecure_f. reflexivity. Qed.
 
-(** This is a secure behavior, but it is different from that of the
-    original [insecure_f] function. So we are giving up some
-    correctness for security. There is no free lunch! *)
+(** 这是一种安全的行为，但它与原始 [insecure_f] 函数的行为不同。
+    因此我们为了安全性牺牲了一定的正确性。天下没有免费的午餐！ *)
 
-(** Of course the public output of [sme] does not always become constant,
-    since some functions still use the public input. *)
+(** 当然，[sme] 的公开输出并不总是变成常量，因为有些函数仍然会使用公开输入。 *)
 
 Definition another_insecure_f (pi si : nat) := (pi+si, pi+si).
 
@@ -448,8 +407,7 @@ Proof.
 
 (** **** 练习： 1 star，标准 (sme_correct_so)
 
-    While the public output of [sme] can be incorrect,
-    the secret output of [sme] is obviously always correct: *)
+    虽然 [sme] 的公开输出可能不正确，但其机密输出显然总是正确的： *)
 Lemma sme_correct_so : forall PI SI PO SO : Type,
   forall some_si : SI,
   forall f : PI -> SI -> PO*SO,
@@ -458,39 +416,32 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Beyond giving up on correctness for the public outputs of insecure functions,
-    the other downside of SME is that we have to run the function
-    twice for our two security levels, public and secret. In general,
-    we need to run the program as many times as we have security
-    levels, which can be a large number (e.g., exponential if we take our
-    security levels to be sets of users). This is inefficient! *)
+(** 除了会牺牲不安全函数公开输出的正确性外，SME 的另一个缺点在于：对于公开和机密
+    这两个安全级别，我们必须将函数运行两次。一般而言，有多少个安全级别，
+    就需要将程序运行多少次，而安全级别的数量可能非常庞大（例如，若将安全级别
+    取为用户集合，则会呈指数级增长）。这显然效率不高！ *)
 
-(** Other information-flow control mechanisms overcome these downsides,
-    but have their own pros and cons, for instance:
-        - _Information-flow type systems_ ([StaticIFC]) do not
-          introduce any runtime overhead, but use static
-          overapproximations that reject some secure programs.
-        - _Relational Hoare Logic_ is static and precise, but requires
-          nontrivial manual proofs for each individual program.
-        - _Dynamic information-flow control_ (a secure variant of dynamic
-          taint tracking) is generally more efficient than SME, but
-          uses dynamic overapproximations that unnecessarily change
-          some program behavior to prevent leaks, for instance forcefully
-          terminating even some secure programs (which is not transparent).
+(** 其他信息流控制机制克服了这些缺点，但各有其利弊，例如：
+        - 【信息流类型系统|Information-Flow Type Systems】（[StaticIFC]）
+          不引入任何运行时开销，但采用的静态过近似会拒绝一些安全的程序。
+        - 【关系霍尔逻辑|Relational Hoare Logic】既静态又精确，但需要对每个具体程序
+          进行颇具难度的手工证明。
+        - 【动态信息流控制|Dynamic Information-Flow Control】（动态【污点追踪|Taint Tracking】
+          的安全变体）通常比 SME 更高效，但采用动态过近似，会为了防止泄漏而
+          不必要地改变某些程序行为，例如强制终止某些本来安全的程序（因而不透明）。
 
-    Again, there is no free lunch! *)
+    同样，天下没有免费的午餐！ *)
 
 From Stdlib Require Import Lia.
 From SECF Require Import Maps.
 From SECF Require Import Imp.
 
 (* ################################################################# *)
-(** * Noninterference for state transformers *)
+(** * 状态变换器的非干扰性 *)
 
-(** The noninterference formalization above can be adapted to Rocq
-    functions that transform states to states (of type
-    [state->state]), where we label each variable as either public or
-    secret using a _label map_. *)
+(** 上述非干扰性形式化可以推广到将状态变换为状态的 Rocq 函数（类型为
+    [state->state]），其中我们通过【标签映射|Label Map】将每个变量标记为
+    公开或机密。 *)
 
 Print state. (* state = total_map nat = string -> nat *)
 
@@ -500,8 +451,7 @@ Inductive label : Type :=
 
 Definition label_map := total_map label. (* = string -> label *)
 
-(** Equality of labels is decidable, and we introduce the usual [=?]
-    notation for the corresponding boolean equality test: *)
+(** 标签的相等性是可判定的，我们按惯例为对应的布尔相等测试引入记法 [=?]： *)
 
 Definition label_eqb (l1 l2 : label) : bool :=
   match l1, l2 with
@@ -541,20 +491,17 @@ Proof.
     + intros _. reflexivity.
 Qed.
 
-(** As opposed to the state, which the transformer changes, the label
-    of the variables is fixed. *)
+(** 与会被变换器修改的状态不同，变量的标签是固定不变的。 *)
 
-(** A noninterference attacker can only observe the final values of
-    variables our label map ([L]) considers public ([L x = public]),
-    not of secret ones ([L x = secret]). We formalize this as a notion
-    of _publicly equivalent states_ that agree on the values of all
-    public variables: *)
+(** 非干扰性攻击者只能观察到标签映射（[L]）视为公开的变量（[L x = public]）的
+    最终值，而无法观察机密变量（[L x = secret]）的最终值。我们将此形式化为
+    【公开等价状态|Publicly Equivalent States】的概念，即在所有公开变量上
+    取值一致的状态： *)
 
 Definition pub_equiv (L : label_map) (s1 s2 : state) :=
   forall x:string, L x = public -> s1 x = s2 x.
 
-(** [pub_equiv L] is an equivalence relation on states -- reflexive,
-    symmetric, and transitive. *)
+(** [pub_equiv L] 是状态上的等价关系，具有自反性、对称性和传递性。 *)
 
 Lemma pub_equiv_refl : forall (L:label_map) (s:state),
   pub_equiv L s s.
@@ -572,26 +519,22 @@ Lemma pub_equiv_trans : forall (L:label_map) (s1 s2 s3:state),
 Proof. unfold pub_equiv. intros L s1 s2 s3 H12 H23 x Px.
        rewrite H12; try rewrite H23; auto. Qed.
 
-(** This makes this noninterference definition symmetric, since we can
-    use [pub_equiv] both for the initial states (i.e., inputs) and for
-    the final states (i.e., outputs): *)
+(** 这使得非干扰性的定义具有对称性，因为我们可以同时将 [pub_equiv] 用于
+    初始状态（即输入）和最终状态（即输出）： *)
 
 Definition noninterferent_state L (f : state -> state) :=
   forall s1 s2, pub_equiv L s1 s2 -> pub_equiv L (f s1) (f s2).
 
-(** Formally, a state transformer [f] is _noninterferent_
-    whenever it maps any two publicly equivalent initial states [s1]
-    and [s2] to publicly equivalent final states [f s1] and [f s2]. *)
+(** 形式化地说，若状态变换器 [f] 将任意两个公开等价的初始状态 [s1]
+    和 [s2] 映射为公开等价的最终状态 [f s1] 和 [f s2]，则称 [f] 是
+    【非干扰的|Noninterferent】。 *)
 
-(** Intuitively, this ensures that the values of the public variables
-    in the final state can only depend on the value of public
-    variables in the initial state, and do not depend on the initial
-    value of secret variables. In particular, changing the value of
-    the secret variables in the initial state (as allowed by
-    [pub_equiv L s1 s2]), should lead to no change in the final value
-    of the public variables (as required by [pub_equiv L s1' s2']). *)
+(** 直观上，这保证了最终状态中公开变量的值仅取决于初始状态中公开变量的值，
+    而不取决于机密变量的初始值。特别地，改变初始状态中机密变量的值
+    （正如 [pub_equiv L s1 s2] 所允许的），不应导致公开变量的最终值发生任何变化
+    （正如 [pub_equiv L s1' s2'] 所要求的）。 *)
 
-(** As a first example, the identity state transformer is noninterferent: *)
+(** 作为第一个例子，恒等状态变换器满足非干扰性： *)
 
 Definition tid (s:state) : state := s.
 
@@ -602,22 +545,19 @@ Proof.
   unfold tid. apply PEq.
 Qed.
 
-(** Another simple example, the transformer that assigns the constant
-    [c] to the public variable [X] is also noninterferent: *)
+(** 另一个简单例子：将常量 [c] 赋给公开变量 [X] 的变换器同样满足非干扰性： *)
 
 Definition tconstX c (s:state) : state := (X !-> c; s).
 
-(** This is just syntactic sugar defined in [Maps] for
-    [t_update s X c]. *)
+(** 这只是 [Maps] 中为 [t_update s X c] 定义的语法糖。 *)
 
-(** In this and the further examples we will consider a fixed variable
-    assignment [LXP], in which [X] is the only public variable, and
-    all other variables are secret. *)
+(** 在本例及后续示例中，我们将考虑一个固定的变量标签映射 [LXP]，
+    其中 [X] 是唯一的公开变量，其余所有变量均为机密变量。 *)
 
 Definition LXP : label_map := (X !-> public; __ !-> secret).
 
-(** For proving [tconstX] noninterferent with respect to the
-    [LXP] variable mapping we first prove a lemma specific to [LXP]: *)
+(** 为了证明 [tconstX] 关于变量映射 [LXP] 满足非干扰性，
+    我们先证明一条专门针对 [LXP] 的引理： *)
 
 Lemma LXP_public : forall x, LXP x = public -> x = X.
 Proof.
@@ -629,14 +569,12 @@ Proof.
     + intro contra. subst. contradiction.
 Qed.
 
-(** In the proof above we are using the [t_update_neq] and
-    [t_apply_empty] lemmas from [Maps]. We also used lemma
-    [String.eqb_spec] to do case analysis on whether the [x] is
-    equal to [X]. For more details on how this works, please check
-    out the explanations about the [reflect] inductive predicate in
-    the [IndProp] chapter from Logical Foundations.
+(** 上述证明用到了 [Maps] 中的引理 [t_update_neq] 和
+    [t_apply_empty]。我们还使用了引理 [String.eqb_spec] 对 [x] 是否等于 [X]
+    进行分类讨论。关于这一机制的更多细节，请参阅《逻辑基础》[IndProp]
+    一章中对归纳谓词 [reflect] 的讲解。
 
-    Now back to our noninterference proof for [tconstX]: *)
+    现在回到 [tconstX] 的非干扰性证明： *)
 
 Lemma noninterferent_tconstX : forall c,
     noninterferent_state LXP (tconstX c).
@@ -648,8 +586,7 @@ Qed.
 
 (** **** 练习： 2 stars，标准 (noninterferent_tincX) *)
 
-(** Prove that the transformer incrementing [X] is
-    noninterferent, using the [pub_equiv] hypothesis: *)
+(** 利用 [pub_equiv] 假设，证明将 [X] 递增的变换器满足非干扰性： *)
 
 Definition tincX (s:state) : state := (X !-> s X + 1; s).
 
@@ -660,8 +597,7 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (noninterferent_tincY) *)
 
-(** Prove that the transformer incrementing [Y] is also noninterferent,
-    since the value of the public variable [X] is unaffected: *)
+(** 证明将 [Y] 递增的变换器同样满足非干扰性，因为公开变量 [X] 的值不受影响： *)
 
 Definition tincY (s:state) : state := (Y !-> s Y + 1; s).
 
@@ -670,40 +606,35 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** The transformer copying the secret in [Y] to public variable [X]
-    is insecure: *)
+(** 将机密变量 [Y] 的值复制到公开变量 [X] 的变换器是不安全的： *)
 
 Definition tYtoX (s:state) : state := (X !-> s Y; s).
 
-(** We prove a trivial lemma to be used in the proof below: *)
+(** 我们先证明一条平凡的引理供下方证明使用： *)
 Lemma LXPX : LXP X = public.
 Proof. reflexivity. Qed.
 
 Lemma interferent_YtoX : ~noninterferent_state LXP tYtoX.
 Proof.
   unfold noninterferent_state, tYtoX. intros Hc.
-  (* We choose two states that differ in secret variable [Y] *)
+  (* 选取两个仅在机密变量 [Y] 上不同的状态 *)
   set (s1 := Y !-> 0; __ !-> 0).
   set (s2 := Y !-> 1; __ !-> 0).
-  (* These two states are equivalent wrt [LXP]
-     so we can instantiate [Hc] with them *)
+  (* 这两个状态关于 [LXP] 公开等价，因此可以用它们实例化 [Hc] *)
   assert (Peq: pub_equiv LXP s1 s2).
   { clear Hc. intros x H. apply LXP_public in H. subst. reflexivity. }
   specialize (Hc s1 s2 Peq). unfold pub_equiv in Hc.
   specialize (Hc X LXPX). repeat rewrite t_update_eq in Hc.
-  (* We obtained [Hc : s1 Y = s2 Y], but that is a contradiction *)
+  (* 我们得到了 [Hc : s1 Y = s2 Y]，但这是一个矛盾 *)
   unfold s1, s2, t_update in Hc. simpl in Hc. discriminate Hc.
 Qed.
 
-(** The [set] tactic in the proof above allows us to give names
-    to complex expressions, making proofs more readable and
-    manageable. It's particularly useful when constructing concrete
-    counterexamples where one needs to work with specific values. *)
+(** 上述证明中的 [set] 策略允许我们为复杂表达式命名，从而让证明更易读、
+    更便于管理。在构造具体反例、需要处理特定值时，它尤为有用。 *)
 
 (** **** 练习： 3 stars，标准 (interferent_tXtimesYtoX)
 
-    Prove that multiplying [X] and [Y] and storing the result in [X]
-    is also insecure, since [Y] is secret: *)
+    证明将 [X] 与 [Y] 相乘并将结果存入 [X] 同样是不安全的，因为 [Y] 是机密的： *)
 
 Definition tXtimesYtoX (s:state) : state := (X !-> s X * s Y; s).
 
@@ -715,59 +646,51 @@ Proof.
 
 
 (* ----------------------------------------------------------------- *)
-(** *** Relating current and previous noninterference definitions *)
+(** *** 关联当前与先前的非干扰性定义 *)
 
-(** Our [noninterferent_state] definition works for [state->state] functions. *)
+(** 我们的 [noninterferent_state] 定义适用于 [state->state] 类型的函数。 *)
 
 Print noninterferent_state.
 (* fun (L : label_map) (f : state -> state) =>
    forall s1 s2 : state, pub_equiv L s1 s2 -> pub_equiv L (f s1) (f s2) *)
 
-(** In contrast, our original [noninterferent] definition was for
-    functions on pairs: *)
+(** 相比之下，我们最初的 [noninterferent] 定义针对的是二元组上的函数： *)
 
 Print noninterferent.
 (* fun {PI SI PO SO : Type} (f : PI -> SI -> PO * SO) =>
    forall (pi : PI) (si1 si2 : SI), fst (f pi si1) = fst (f pi si2) *)
 
-(** We can prove an equivalence between [noninterferent_state]
-    and our original [noninterferent] definition. For this we need to
-    split and merge states. We also need a few helper lemmas. *)
+(** 我们可以证明 [noninterferent_state] 与最初的 [noninterferent] 定义等价。
+    为此，我们需要对状态进行拆分与合并，还需要几条辅助引理。 *)
 
-(** The way we define [split_state] and [merge_state] is a good
-    example of programming with higher-order functions, and there's
-    more of this in the [Maps] chapter of Logical Foundations.
+(** 我们定义 [split_state] 和 [merge_state] 的方式是高阶函数编程的好例子，
+    《逻辑基础》的 [Maps] 一章中有更多此类内容。
 
-    The [split_state] function takes a state [s] and zeroes out the variables
-    [x] for which [L x] is different from an argument label [l]. So
-    [split_state s L public] keeps the public variables, and zeroes out the
-    secret ones. Dually, [split_state s L secret] keeps the secret variables,
-    and zeroes out the public ones.  *)
+    函数 [split_state] 接收一个状态 [s]，并将所有满足 [L x] 不等于参数标签 [l]
+    的变量 [x] 清零。因此，[split_state s L public] 保留公开变量并将机密变量清零。
+    对偶地，[split_state s L secret] 保留机密变量并将公开变量清零。 *)
 
 Definition split_state (s:state) (L:label_map) (l:label) : state :=
   fun x : string => if L x =? l then s x else 0.
 
-(** The [merge_state] function takes in two states [ps] and [ss]
-    and produces a new state that contains the public variables from
-    [ps] and the secret variables from [ss]. *)
+(** 函数 [merge_state] 接收两个状态 [ps] 和 [ss]，生成一个新状态，
+    其中公开变量取自 [ps]，机密变量取自 [ss]。 *)
 
 Definition merge_states (ps ss:state) (L:label_map) : state :=
   fun x : string => if L x =? public then ps x else ss x.
 
-(** Using [merge_states] and [split_state] we can convert state
-    transformers working on merged states into functions working on
-    split states (which we will use to instantiate the original
-    [noninterferent] definition): *)
+(** 利用 [merge_states] 和 [split_state]，我们可以将作用于合并状态的
+    状态变换器转换为作用于拆分状态的函数（借此实例化最初的 [noninterferent]
+    定义）： *)
 
 Definition split_state_fun (L : label_map) (mf : state -> state) :=
   fun ps ss : state =>
     let ms := mf (merge_states ps ss L) in
     (split_state ms L public, split_state ms L secret).
 
-(** The technical development needed for the equivalence proof between
-    [noninterferent_state] and our original [noninterferent]
-    definition is not that interesting though, and one can skip
-    directly to the [noninterferent_state_ni] statement on first read. *)
+(** 不过，证明 [noninterferent_state] 与最初 [noninterferent] 定义等价所需的
+    技术推导本身并不算特别有趣，初次阅读时可以直接跳到 [noninterferent_state_ni]
+    的陈述。 *)
 
 Definition pub_equiv_split (L : label_map) (s1 s2 : state) :=
   forall x:string, (split_state s1 L public) x = (split_state s2 L public) x.
@@ -802,8 +725,8 @@ Proof.
   destruct (L x) eqn:Heq; reflexivity.
 Qed.
 
-(** Now we can finally state our equivalence theorem between
-    [noninterferent_state] and [noninterferent]: *)
+(** 现在我们终于可以陈述 [noninterferent_state] 与 [noninterferent] 之间的
+    等价定理： *)
 
 Theorem noninterferent_state_ni : forall L f,
   noninterferent_state L f <->
@@ -831,18 +754,17 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Secure Multi-Execution for state transformers *)
+(** * 状态变换器的安全多执行 *)
 
-(** We can use the [split_state] and [merge_states] functions above to
-    also define SME for state transformers. We call the [split_state]
-    below to zero out all secret variables before calling [f] the first
-    time to obtain the final value of the public variables. *)
+(** 我们可以利用上述 [split_state] 和 [merge_states] 函数为状态变换器定义
+    SME。在下面第一次调用 [f] 以获取公开变量的最终值之前，我们先调用
+    [split_state] 将所有机密变量清零。 *)
 
 Definition sme_state (f : state -> state) (L:label_map) :=
   fun s => merge_states (f (split_state s L public)) (f s) L.
 
-(** We will see examples of this below, but for now we prove the
-    same two theorems for [sme_state] as for [sme]; first noninterference: *)
+(** 我们将在下文看到相关例子，但现在先为 [sme_state] 证明与 [sme]
+    相同的两条定理；首先是非干扰性： *)
 
 Theorem noninterferent_sme_state : forall L f,
   noninterferent_state L (sme_state f L).
@@ -855,7 +777,7 @@ Proof.
   apply pub_equiv_merge_states.
 Qed.
 
-(** Then for transparency we first need a few extra lemmas:  *)
+(** 接下来为了证明透明性，我们先需要几条额外的引理： *)
 
 Lemma pub_equiv_split_state : forall (L:label_map) s,
   pub_equiv L (split_state s L public) s.
@@ -887,12 +809,11 @@ Proof.
   apply Hni. apply pub_equiv_split_state.
 Qed.
 
-(** Before turning to concrete [sme_state] examples we prove some
-    more lemmas that allow us to reason at a higher level, without
-    unfolding [merge_states] and [split_state] by hand everywhere.
+(** 在转向具体的 [sme_state] 例子之前，我们先证明几条引理，以便在更高的抽象
+    层次上进行推理，而不必处处手工展开 [merge_states] 和 [split_state]。
 
-    The first two characterize [split_state _ _ public]: it keeps the
-    public variables unchanged and zeroes out the secret ones. *)
+    前两条引理刻画了 [split_state _ _ public] 的行为：它保持公开变量不变，
+    并将机密变量清零。 *)
 
 Lemma split_state_public_id : forall s L x,
   L x = public -> split_state s L public x = s x.
@@ -902,11 +823,9 @@ Lemma split_state_secret_zero : forall s L x,
   L x = secret -> split_state s L public x = 0.
 Proof. intros s L x H. unfold split_state. rewrite H. reflexivity. Qed.
 
-(** The next two lemmas spell out the interaction between
-    [merge_states] and updates to public variables. Recall that a
-    merge takes its public variables from the first argument and its
-    secret variables from the second.  So updating a _public_ variable
-    [x] on the first argument survives the merge ... *)
+(** 接下来的两条引理阐明了 [merge_states] 与公开变量更新之间的交互。回忆一下，
+    合并操作从第一个实参取公开变量，从第二个实参取机密变量。因此，在第一个实参上
+    更新【公开】变量 [x] 会在合并后保留…… *)
 
 Lemma merge_states_update_pub_fst : forall (L:label_map) x v s1 s2,
   L x = public ->
@@ -918,8 +837,8 @@ Proof.
   - repeat rewrite t_update_neq; try assumption. reflexivity.
 Qed.
 
-(** ... while updating a public variable [x] on the second argument is
-    a no-op, since the merge never reads public variables from there. *)
+(** ……而在第二个实参上更新公开变量 [x] 则是空操作，因为合并从不读取第二个实参中
+    的公开变量。 *)
 
 Lemma merge_states_update_pub_snd : forall (L:label_map) x v s1 s2,
   L x = public ->
@@ -931,9 +850,8 @@ Proof.
   - rewrite t_update_neq; try assumption. reflexivity.
 Qed.
 
-(** Dually, updating a _secret_ variable [x] on the first argument is a
-    no-op (the merge reads public variables from the first argument,
-    not secret ones) ... *)
+(** 对偶地，在第一个实参上更新【机密】变量 [x] 是空操作（合并从第一个实参读取
+    公开变量，而非机密变量）…… *)
 
 Lemma merge_states_update_sec_fst : forall (L:label_map) x v s1 s2,
   L x = secret ->
@@ -945,8 +863,7 @@ Proof.
   - rewrite t_update_neq; try assumption. reflexivity.
 Qed.
 
-(** ... while updating a secret variable [x] on the second argument
-    survives the merge. *)
+(** ……而在第二个实参上更新机密变量 [x] 则会在合并后保留。 *)
 
 Lemma merge_states_update_sec_snd : forall (L:label_map) x v s1 s2,
   L x = secret ->
@@ -958,10 +875,9 @@ Proof.
   - (repeat rewrite t_update_neq); try assumption. reflexivity.
 Qed.
 
-(** Combining the previous lemmas, we get what happens when _both_ runs
-    update the same variable [x] (with possibly different values), which
-    is the situation that arises in practice.  For a public [x] the merge
-    keeps the first argument's value... *)
+(** 结合前面几条引理，我们便能得到【两次】运行都更新同一变量 [x]（可能写入
+    不同值）时的结果，这正是实践中常见的情况。对于公开变量 [x]，合并保留
+    第一个实参的值…… *)
 
 Lemma merge_states_update_pub : forall (L:label_map) x v1 v2 s1 s2,
   L x = public ->
@@ -974,7 +890,7 @@ Proof.
   reflexivity.
 Qed.
 
-(** ... while for a secret [x] it keeps the second argument's value. *)
+(** ……而对于机密变量 [x]，合并则保留第二个实参的值。 *)
 
 Lemma merge_states_update_sec : forall (L:label_map) x v1 v2 s1 s2,
   L x = secret ->
@@ -987,14 +903,11 @@ Proof.
   reflexivity.
 Qed.
 
-(** The final lemma captures what [sme_state] does to a transformer
-    that updates a single _public_ variable [x] (leaving everything
-    else untouched): the value written to [x] is computed from the
-    public projection [split_state s L public] of the state, rather
-    than from the full state [s].  This is exactly the mechanism by
-    which SME severs the dependency of public outputs on secret
-    inputs. Using the lemmas above we can prove it purely by
-    rewriting, without unfolding [merge_states]: *)
+(** 最后一条引理刻画了 [sme_state] 对只更新单个【公开】变量 [x]（其余变量
+    保持不变）的状态变换器的作用：写入 [x] 的值是根据状态的公开投影
+    [split_state s L public] 计算的，而非根据完整状态 [s] 计算的。这正是 SME
+    切断公开输出对机密输入依赖的核心机制。借助上述引理，我们只需通过改写即可
+    完成证明，无需展开 [merge_states]： *)
 
 Lemma sme_state_update_pub : forall (x:string) (e:state->nat) (L:label_map) s,
   L x = public ->
@@ -1009,8 +922,7 @@ Proof.
   - apply pub_equiv_split_state.
 Qed.
 
-(** Here is an example showing how [sme_state] changes the behavior
-    of insecure transformers so that they become secure: *)
+(** 下面的例子展示了 [sme_state] 如何改变不安全变换器的行为以使其变得安全： *)
 
 Lemma sme_state_tYtoX : sme_state tYtoX LXP = tconstX 0.
 Proof.
@@ -1019,16 +931,15 @@ Proof.
   assert (HX : LXP X = public). { reflexivity. }
   assert (HY : LXP Y = secret). { reflexivity. }
   rewrite sme_state_update_pub; try assumption.
-  (* the public run reads [Y] from the secret-zeroed state, so [X := 0] *)
+  (* 公开运行从机密已清零的状态读取 [Y]，因此 [X := 0] *)
   rewrite split_state_secret_zero; try assumption.
   reflexivity.
 Qed.
 
 (** **** 练习： 3 stars，标准 (sme_state_tXplusYtoX) *)
 
-(** Show that applying [sme_state] to the following transformer turns
-    it into identity. (Hint: It helps if, like in the proof above, one
-    uses high-level lemmas instead of unfolding everything.) *)
+(** 证明对下面这个变换器应用 [sme_state] 会将其变成恒等变换器。
+    （提示：像上面的证明那样使用高层引理而非展开所有定义会更有帮助。） *)
 
 Definition tXplusYtoX (s:state) : state := (X !-> s X + s Y; s).
 
@@ -1038,11 +949,10 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Optional: Connection between [sme] and [sme_state]  *)
+(** ** 可选：[sme] 与 [sme_state] 之间的联系 *)
 
-(** We can formally relate [sme] and [sme_state], but this gets pretty
-    technical, so the curious reader can directly skip to the two
-    theorems at the end of this subsection. *)
+(** 我们可以形式化地关联 [sme] 与 [sme_state]，不过过程颇为技术性，
+    感兴趣的读者可以直接跳至本小节末尾的两条定理。 *)
 
 Lemma split_merge_public: forall s L,
     split_state s L public = merge_states s (fun _ => 0) L.
@@ -1097,8 +1007,7 @@ Proof.
   exfalso. apply Hneq. rewrite <- Heq1. apply Heq2.
 Qed.
 
-(** First, we show a relationship between [sme] and [sme_state] using
-    [split_state_fun]: *)
+(** 首先，我们借助 [split_state_fun] 展示 [sme] 与 [sme_state] 之间的关系： *)
 
 Theorem split_sme_state_sme: forall L f,
     split_state_fun L (sme_state f L) = sme (fun _ => 0) (split_state_fun L f).
@@ -1115,8 +1024,7 @@ Proof.
     rewrite split_merge_split_secret. reflexivity.
 Qed.
 
-(** Second, we also show a relationship between [sme] and [sme_state]
-    using [merge_state_fun]: *)
+(** 其次，我们也借助 [merge_state_fun] 展示 [sme] 与 [sme_state] 之间的关系： *)
 
 Definition merge_state_fun (L : label_map) (sf : state -> state -> state*state) :=
   fun s : state =>
@@ -1138,11 +1046,10 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Noninterference for Imp programs without loops *)
+(** * 无循环 Imp 程序的非干扰性 *)
 
-(** For programs without loops the "failed attempt" evaluation function from
-    [Imp] works well and allows us to easily define a state transformer
-    function for each Imp command. *)
+(** 对于不含循环的程序，[Imp] 中的「失败尝试」求值函数已经足够好用，
+    让我们可以轻松地为每条 Imp 命令定义一个状态变换器函数。 *)
 
 Print ceval_fun_no_while.
 (* = fix ceval_fun_no_while (st : state) (c : com) : state := *)
@@ -1167,12 +1074,10 @@ Definition cinterp : com -> state -> state := flip ceval_fun_no_while.
 Definition noninterferent_no_while L c : Prop :=
   noninterferent_state L (cinterp c).
 
-(** A command [c] without loops is noninterferent if the state
-    transformer obtained by interpreting the command with [cinterp]
-    maps public-equivalent states to public-equivalent states. *)
+(** 若使用 [cinterp] 解释不含循环的命令 [c] 所得的状态变换器将公开等价
+    状态映射为公开等价状态，则称命令 [c] 满足非干扰性。 *)
 
-(** We can use this definition to prove that the following command is
-    noninterferent: *)
+(** 我们可以利用该定义证明如下命令满足非干扰性： *)
 
 Definition secure_com : com :=
   <{ X := X+1;
@@ -1184,14 +1089,13 @@ Proof.
   unfold noninterferent_no_while, noninterferent_state, secure_com.
   intros s1 s2 PEQUIV x Hx.
 
-  (* Since x is the only public variable in LXP, we know [x = X] *)
+  (* 因为 x 是 LXP 中唯一的公开变量，所以我们知道 [x = X] *)
   apply LXP_public in Hx. subst.
 
-  (* From public equivalence we show [s1 X = s2 X]. *)
+  (* 由公开等价性可知 [s1 X = s2 X]。 *)
   specialize (PEQUIV X LXPX).
 
-  (* We use computation (running [cinterp]) to show that
-     [X] in [secure_com] depends only on the initial [X]. *)
+  (* 我们通过计算（运行 [cinterp]）证明 [secure_com] 中的 [X] 仅依赖于初始的 [X]。 *)
   simpl. rewrite PEQUIV. reflexivity.
 Qed.
 
@@ -1220,18 +1124,17 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Now let's look at a couple of insecure commands: *)
+(** 现在来看几个不安全的命令： *)
 
 Definition insecure_com1 : com :=
-  <{ X := Y+1; (* <- bad explicit flow! *)
+  <{ X := Y+1; (* <- 不良显式流！ *)
      Y := (X-1)+Y*2 }>.
 
-(** An _explicit flow_ is when a command directly assigns an expression
-    depending on secret variables to a public variable, like the [X := Y+1]
-    assignment above. Explicit flows are easier to find automatically
-    and even simple taint-tracking would be enough for discovering this.
+(** 【显式流|Explicit Flow】是指命令直接将依赖于机密变量的表达式赋给公开变量，
+    例如上面的赋值语句 [X := Y+1]。显式流较容易自动检测，
+    哪怕是简单的污点追踪也足以发现它。
 
-    We prove that [insecure_com1] is insecure: *)
+    下面证明 [insecure_com1] 是不安全的： *)
 
 Lemma interferent_insecure_com1 :
   ~noninterferent_no_while LXP insecure_com1.
@@ -1239,8 +1142,7 @@ Proof.
   unfold noninterferent_no_while, noninterferent_state, insecure_com1.
   intro Hc.
 
-  (* Choose [s1] and [s2] that are [pub_equiv]
-     but that differ in secret variable [Y]. *)
+  (* 选取公开等价但机密变量 [Y] 不同的两个状态 [s1] 和 [s2]。 *)
   set (s1 := (Y !-> 0)).
   set (s2 := (Y !-> 1)).
 
@@ -1249,18 +1151,16 @@ Proof.
 
   specialize (Hc s1 s2 PEq X LXPX).
 
-  (* Computing reveals that the final value of [X] in [insecure_com1]
-     depends on the initial [Y]. *)
+  (* 计算表明 [insecure_com1] 中 [X] 的最终值依赖于初始的 [Y]。 *)
   simpl in Hc. unfold s1, s2, t_update in Hc. simpl in Hc.
 
-  (* Contradiction: LHS gives X = 1, RHS gives X = 2,
-                    but Hc claims they're equal. *)
+  (* 矛盾：左侧给出 X = 1，右侧给出 X = 2，但 Hc 声称两者相等。 *)
   discriminate Hc.
 Qed.
 
 (** **** 练习： 2 stars，标准 (interferent_insecure_com_explicit) *)
 Definition insecure_com_explicit :=
-  <{ X := Y * X; (* <- bad explicit flow! *)
+  <{ X := Y * X; (* <- 不良显式流！ *)
      Y := Y - 1 }>.
 
 Lemma interferent_insecure_com_explicit :
@@ -1269,31 +1169,28 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Noninterference can be violated not only by explicit flows,
-    but also by _implicit flows_, which leak secret information via
-    the control-flow of the program. Here is a simple example: *)
+(** 破坏非干扰性的不仅是显式流，还有【隐式流|Implicit Flow】，
+    后者通过程序的控制流泄漏机密信息。下面是一个简单例子： *)
 
 Definition insecure_com2 : com :=
   <{ if Y = 0 then
        Y := 42
      else
-       X := X+1 (* <- bad implicit flow! *)
+       X := X+1 (* <- 不良隐式流！ *)
      end }>.
 
-(** Here the expression [X+1] we are assigning to [X] is public
-    information, but we are doing this assignment after we branched on
-    a secret condition [Y = 0], which indirectly leaks information
-    about the value of [Y]: an attacker can infer that if [X] got
-    incremented the initial value of [Y] was not [0]. *)
+(** 这里赋给 [X] 的表达式 [X+1] 是公开信息，但我们在根据机密条件 [Y = 0]
+    进行分支之后才执行此赋值，从而间接泄漏了有关 [Y] 的信息：攻击者可以推断，
+    若 [X] 递增了，则 [Y] 的初始值不为 [0]。 *)
 
 Lemma interferent_insecure_com2 :
   ~noninterferent_no_while LXP insecure_com2.
 Proof.
-  (* The same proof as for [insecure_com1] does the job *)
+  (* 与 [insecure_com1] 相同的证明即可奏效 *)
   unfold noninterferent_no_while, noninterferent_state, insecure_com1.
   intro Hc.
 
-  (* Choose [s1] and [s2] that are pub_equiv but have different secret inputs. *)
+  (* 选取公开等价但机密输入不同的状态 [s1] 和 [s2]。 *)
   set (s1 := (X !-> 0 ; Y !-> 0)).
   set (s2 := (X !-> 0 ; Y !-> 1)).
   specialize (Hc s1 s2).
@@ -1303,18 +1200,17 @@ Proof.
 
   specialize (Hc PEq X LXPX).
 
-  (* Computing reveals that X in [insecure_com2] depends on the initial Y. *)
+  (* 计算表明 [insecure_com2] 中的 X 依赖于初始的 Y。 *)
   simpl in Hc. unfold s1, s2, t_update in Hc. simpl in Hc.
 
-  (* Contradiction: LHS gives X = 0, RHS gives X = 1,
-                    but Hc claims they're equal. *)
+  (* 矛盾：左侧给出 X = 0，右侧给出 X = 1，但 Hc 声称两者相等。 *)
   discriminate Hc.
 Qed.
 
 (** **** 练习： 3 stars，标准 (interferent_insecure_com_implicit) *)
 Definition insecure_com_implicit :=
   <{ if Y = 42 then
-       X := X - 1 (* <- bad implicit flow! *)
+       X := X - 1 (* <- 不良隐式流！ *)
      else
        Y := 2 * Y
      end }>.
@@ -1325,15 +1221,14 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** We will return to explicit and implicit flows in the [StaticIFC] chapter. *)
+(** 我们将在 [StaticIFC] 一章中进一步讨论显式流与隐式流。 *)
 
 (* ################################################################# *)
-(** * Optional: SME for Imp programs without loops *)
+(** * 可选：无循环 Imp 程序的 SME *)
 
-(** We can use [sme_state] on such insecure programs to obtain a
-    noninterferent state transformer which runs programs 2 times, once
-    on a state where the secrets are zeroed out and once on the
-    original input state, and then merging the final states. *)
+(** 我们可以对这类不安全程序使用 [sme_state]，从而得到一个满足非干扰性的
+    状态变换器：它会将程序运行两次，一次在机密变量清零的状态上运行，
+    另一次在原始输入状态上运行，最后再合并两个最终状态。 *)
 
 Print sme_state.
 (*  fun f L s => merge_states (f (split_state s L public)) (f s) L. *)
@@ -1341,12 +1236,10 @@ Print sme_state.
 Definition sme_no_while (c:com) : label_map -> state -> state :=
   sme_state (cinterp c).
 
-(** The result of applying [sme_no_while] to a program is not a
-    program, but a state transformer. *)
+(** 对程序应用 [sme_no_while] 得到的结果不是一个程序，而是一个状态变换器。 *)
 
-(** We prove noninterference and transparency for the state
-    transformers obtained by [sme_no_while] using our noninterference
-    and transparency theorems about [sme_state]: *)
+(** 利用此前关于 [sme_state] 的非干扰性与透明性定理，我们可以为 [sme_no_while]
+    所得的状态变换器证明非干扰性与透明性： *)
 
 Theorem noninterferent_sme_no_while : forall c L,
   noninterferent_state L (sme_no_while c L).
@@ -1360,58 +1253,54 @@ Proof.
   apply transparent_sme_state. apply NI.
 Qed.
 
-(** Perhaps more interesting is to look at how [sme_no_while]
-    changes the behavior of some insecure commands: *)
+(** 也许更有意思的是观察 [sme_no_while] 如何改变某些不安全命令的行为： *)
 
 Print insecure_com1. (* <{ X := Y + 1; Y := X - 1 + Y * 2 }> *)
 Definition secure_com1 : com :=
-  <{ X := 1; (* no explicit flow *)
-     Y := Y*3 (* but Y has to be computed in a different way *) }>.
+  <{ X := 1; (* 无显式流 *)
+     Y := Y*3 (* 但 Y 必须以不同方式计算 *) }>.
 
 Lemma sme_insecure_com1 :
   sme_no_while insecure_com1 LXP = cinterp secure_com1.
 Proof.
   apply functional_extensionality. intros st.
   unfold sme_no_while, sme_state, insecure_com1, secure_com1. simpl.
-  (* Both runs update the secret [Y]; the merge keeps the secret run's. *)
+  (* 两次运行都更新了机密变量 [Y]；合并保留机密运行的结果。 *)
   rewrite merge_states_update_sec; try reflexivity.
-  (* Both runs update the public [X]; the merge keeps the public run's. *)
+  (* 两次运行都更新了公开变量 [X]；合并保留公开运行的结果。 *)
   rewrite merge_states_update_pub; try reflexivity.
-  (* Merging the public projection with [st] gives back [st]. *)
+  (* 将公开投影与 [st] 合并会得到原来的 [st]。 *)
   rewrite merge_state_pub_equiv; try apply pub_equiv_split_state.
-  (* Both sides update [X] then [Y] over [st].  The values of [X]
-     agree definitionally (they are both [1]), so [f_equal] leaves
-     only the values of [Y], which we show are the same in the two runs: *)
+  (* 等式两边都在 [st] 上依次更新 [X] 与 [Y]。[X] 的值在定义上一致
+     （均为 [1]），因此 [f_equal] 只剩下 [Y] 的值，我们证明两者在两次运行中相等： *)
   f_equal.
   repeat rewrite t_update_eq.
   repeat (rewrite t_update_neq; try (intro c; discriminate)).
   lia.
 Qed.
 
-(** The example above shows that the effect of applying [sme_no_while]
-    is hard to predict statically and it is not just a simple
-    syntactic transformation of the original command. *)
+(** 上述例子表明，应用 [sme_no_while] 的效果很难在静态阶段预测，
+    它并非对原始命令的简单语法变换。 *)
 
-(** Here is another example of that: *)
+(** 下面是另一个展示这一点的例子： *)
 
 Definition insecure_com2' : com :=
   <{ if Y = 0 then
-       X := 42  (* <- bad implicit flow! *)
+       X := 42  (* <- 不良隐式流！ *)
      else
-       X := X + 1 (* <- bad implicit flow! *)
+       X := X + 1 (* <- 不良隐式流！ *)
      end }>.
 
 Definition secure_com2' : com :=
-  <{ X := 42 (* <- no implicit flow (no branching) *) }>.
+  <{ X := 42 (* <- 无隐式流（无分支） *) }>.
 
 Lemma sme_insecure_com2' :
   sme_no_while insecure_com2' LXP = cinterp secure_com2'.
 Proof.
   apply functional_extensionality. intros st.
   unfold sme_no_while, sme_state, insecure_com2', secure_com2'. simpl.
-  (* The public run takes the [then] branch (it sees [Y = 0]); the secret
-     run branches on [st Y].  Either way both runs update [X], and the
-     merge keeps the public run's value [42]. *)
+  (* 公开运行走 [then] 分支（它看到 [Y = 0]）；机密运行根据 [st Y] 分支。
+     无论哪种情况，两次运行都更新了 [X]，而合并保留公开运行的值 [42]。 *)
   destruct (st Y =? 0)%nat.
   - rewrite merge_states_update_pub; [|reflexivity].
     rewrite merge_state_pub_equiv; [reflexivity|].
@@ -1421,45 +1310,42 @@ Proof.
     apply pub_equiv_split_state.
 Qed.
 
-(** For simplicity, above we looked at a modified [insecure_com2'].
-    What about the effect of [sme_no_while] on the _original_ [insecure_com2]? *)
+(** 为了简单起见，上面我们考察了修改后的 [insecure_com2']。
+    那么 [sme_no_while] 对【原始】[insecure_com2] 会产生什么效果呢？ *)
 Print insecure_com2.
   (* <{ if Y = 0 then *)
-  (*      Y := 42  <- updating Y here *)
+  (*      Y := 42  <- 此处更新 Y *)
   (*    else *)
-  (*      X := X+1 <- bad implicit flow! *)
+  (*      X := X+1 <- 不良隐式流！ *)
   (*    end }>. *)
 
-(** This is more challenging, but it turns out there is a general and
-    systematic way to characterize the effect of [sme_no_while] as a single
-    program. We borrow ideas from _self-composition_ [Barthe et al 2004] (in Bib.v)
-    and construct one program that captures two executions of the
-    original program. In our case the two executions are the ones
-    performed by [sme_no_while]: first a secret execution on the unmodified
-    initial state and then a public execution with zeroed out secret
-    variables. Finally, we merge the results of these two executions. *)
+(** 这个问题更具挑战性，但实际上存在一种通用而系统的方法，能将 [sme_no_while]
+    的效果刻画为单个程序。我们借鉴【自组合|Self-Composition】
+    [Barthe et al 2004] (in Bib.v) 的思想，构造一个程序来捕获原程序的两次执行。
+    在我们的情形下，这两次执行正是 [sme_no_while] 所执行的两次运行：
+    先在未修改的初始状态上进行机密执行，再在机密变量清零的状态上进行公开执行。
+    最后，我们合并这两次执行的结果。 *)
 
 Definition pX := "pX"%string.
 Definition pY := "pY"%string.
 Definition secure_com2 :=
-  <{ (* we save a copy of the initial values of public variables *)
+  <{ (* 保存公开变量初始值的副本 *)
      pX := X;
-     (* we run the original program to simulate the secret run *)
+     (* 运行原程序以模拟机密运行 *)
      if Y = 0 then Y := 42
-              else X := X+1 end; (* <- X later overwritten *)
-     (* for the public run we zero the [p]-version of secret variables *)
+              else X := X+1 end; (* <- X 稍后会被覆写 *)
+     (* 为公开运行将 [p] 版本的机密变量清零 *)
      pY := 0;
-     (* we simulate the effect of the public run using the [p] variables *)
+     (* 使用 [p] 变量模拟公开运行的效果 *)
      if pY = 0 then pY := 42
-               else pX := pX+1 end; (* <- the branching is on pY *)
-     (* we merge the results of the two runs *)
+               else pX := pX+1 end; (* <- 此处分支依据为 pY *)
+     (* 合并两次运行的结果 *)
      X := pX
 }>.
 
-(** Because in our simple Imp language we have no way to restore the
-    [pX] and [pY] variables to their original state, the equivalence
-    lemma below needs to account for the fact that their values will be
-    different. We do this by reusing our old friend [pub_equiv]: *)
+(** 由于在简单的 Imp 语言中我们无法将 [pX] 和 [pY] 恢复到其原始状态，
+    下面的等价引理必须考虑它们的值会有所不同这一事实。
+    为此，我们复用老朋友 [pub_equiv]： *)
 
 Definition psecret := (pX !-> secret; pY !-> secret; __ !-> public).
 
@@ -1468,10 +1354,9 @@ Lemma sme_insecure_com2 : forall st,
                       (cinterp secure_com2 st).
 Proof.
   intros st.
-  (* The left side collapses directly: the public run takes the [then]
-     branch and updates the secret [Y], and the merge keeps secret
-     variables from the secret run and public ones from the public run.
-     We reuse the [merge_states_update_*] lemmas. *)
+  (* 左侧可直接化简：公开运行进入 [then] 分支并更新机密变量 [Y]，
+     而合并会从机密运行保留机密变量、从公开运行保留公开变量。
+     我们复用 [merge_states_update_*] 引理。 *)
   assert (HL : sme_no_while insecure_com2 LXP st
                = if (st Y =? 0)%nat then (Y !-> 42; st) else st).
   { unfold sme_no_while, sme_state, insecure_com2. simpl.
@@ -1484,9 +1369,8 @@ Proof.
       rewrite merge_state_pub_equiv; [reflexivity|].
       apply pub_equiv_split_state. }
   rewrite HL.
-  (* It remains to compare with [secure_com2], which also writes
-     the auxiliary secret variables [pX] and [pY].  This part is an
-     ordinary variable-by-variable check. *)
+  (* 接下来只需与 [secure_com2] 比较，后者还会写入辅助机密变量 [pX] 和 [pY]。
+     这部分是常规的逐变量检查。 *)
   unfold pub_equiv. intros x PSEC.
   assert (HpXY: x <> pX /\ x <> pY).
   { unfold psecret in PSEC.
@@ -1500,12 +1384,12 @@ Proof.
   destruct HpXY as [HpX HpY].
   unfold secure_com2. simpl.
 
-  (* The interpreter's inner branch also tests [st Y] (read via [pX := X]). *)
+  (* 解释器的内层分支同样测试 [st Y]（经由 [pX := X] 读取）。 *)
   assert (HcY : (pX !-> st X; st) Y = st Y).
   { apply t_update_neq. intro c. discriminate. }
   rewrite HcY.
 
-  (* Both sides now branch on [st Y =? 0]; check each variable. *)
+  (* 两边现在都按 [st Y =? 0] 分支；逐变量检查即可。 *)
   destruct (st Y =? 0)%nat; destruct (String.eqb_spec x X);
   destruct (String.eqb_spec x Y); subst;
   (repeat rewrite t_update_eq);
@@ -1513,14 +1397,14 @@ Proof.
   reflexivity.
 Qed.
 
-(** By optimizing the [secure_com2] program above quite a bit we
-    can finally figure out what [sme_no_while] does for [insecure_com2]: *)
+(** 通过对上面的 [secure_com2] 程序进行大幅优化，我们最终可以看清
+    [sme_no_while] 对 [insecure_com2] 究竟做了什么： *)
 
 Definition secure_com2_simple :=
   <{ if Y = 0 then
        Y := 42
      else
-       skip (* <- implicit flow gone *)
+       skip (* <- 隐式流已消除 *)
      end
 }>.
 
@@ -1529,34 +1413,31 @@ Lemma sme_insecure_com2_simple :
 Proof.
   apply functional_extensionality. intros st.
   unfold sme_no_while, sme_state, insecure_com2, secure_com2_simple. simpl.
-  (* The public run always takes the [then] branch (it sees [Y = 0]) and
-     updates the secret [Y]; the secret run branches on [st Y]. *)
+  (* 公开运行总是进入 [then] 分支（它看到 [Y = 0]）并更新机密变量 [Y]；
+     机密运行则根据 [st Y] 分支。 *)
   destruct (st Y =? 0)%nat.
-  - (* Both runs update the secret [Y]; the merge keeps the secret run's. *)
+  - (* 两次运行都更新了机密变量 [Y]；合并保留机密运行的结果。 *)
     rewrite merge_states_update_sec; [|reflexivity].
     rewrite merge_state_pub_equiv; [reflexivity|].
     apply pub_equiv_split_state.
-  - (* The public run updated the secret [Y] (dropped by the merge) and
-       the secret run updated the public [X] (also dropped), leaving [st]. *)
+  - (* 公开运行更新了机密变量 [Y]（合并时丢弃），机密运行更新了公开变量 [X]
+       （同样被丢弃），因此只剩下 [st]。 *)
     rewrite merge_states_update_sec_fst; [|reflexivity].
     rewrite merge_states_update_pub_snd; [|reflexivity].
     rewrite merge_state_pub_equiv; [reflexivity|].
     apply pub_equiv_split_state.
 Qed.
 
-(** As mentioned above, to construct [secure_com2] we used ideas
-    from self-composition [Barthe et al 2004] (in Bib.v).  Self-composition
-    and the more general concept of a _product program_
-    [Barthe et al 2011] (in Bib.v) are generally useful techniques of their
-    own (e.g., for reducing relational properties proved by Relational
-    Hoare Logic to regular properties proved by standard Hoare Logic),
-    but we will not discuss them here any further. *)
+(** 如前所述，为了构造 [secure_com2]，我们运用了自组合
+    [Barthe et al 2004] (in Bib.v) 的思想。自组合以及更通用的
+    【乘积程序|Product Program】概念 [Barthe et al 2011] (in Bib.v) 本身就是
+    非常有用的技术（例如，可将需要用关系霍尔逻辑证明的关系性质归约为用标准
+    霍尔逻辑证明的常规性质），但此处不再赘述。 *)
 
 (* ################################################################# *)
-(** * Noninterference for Imp programs with loops *)
+(** * 带循环 Imp 程序的非干扰性 *)
 
-(** In the presence of loops, we need to define noninterference using the
-    evaluation relation of Imp ([ceval]): *)
+(** 存在循环时，我们需要使用 Imp 的求值关系（[ceval]）来定义非干扰性： *)
 
 Definition noninterferent_com L c := forall s1 s2 s1' s2',
   pub_equiv L s1 s2 ->
@@ -1566,7 +1447,7 @@ Definition noninterferent_com L c := forall s1 s2 s1' s2',
 
 Ltac invert H := inversion H; subst; clear H.
 
-(** We re-prove noninterference of [secure_com] for this new definition: *)
+(** 我们针对这一新定义重新证明 [secure_com] 的非干扰性： *)
 
 Print secure_com. (* = <{ X := X+1; Y := (X-1)+Y*2 }> *)
 
@@ -1576,15 +1457,14 @@ Proof.
   unfold noninterferent_com, secure_com, pub_equiv.
   intros s1 s2 s1' s2' H H1 H2 x Hx.
   apply LXP_public in Hx. subst.
-  (* the proof is the same, but with additional ugly [invert]s *)
+  (* 证明思路相同，但需要额外调用几次略显繁琐的 [invert] *)
   invert H1. invert H4. invert H7.
   invert H2. invert H3. invert H6. simpl.
   rewrite (H X LXPX). reflexivity.
 Qed.
 
-(** Before turning to loops, here are two exercises on applying the
-    new [noninterferent_com] definition to a couple other simple
-    loop-free programs. *)
+(** 在讨论循环之前，先做两道将新的 [noninterferent_com] 定义应用于其他简单
+    无循环程序的练习。 *)
 
 (** **** 练习： 2 stars，标准 (noninterferent_incX) *)
 Lemma noninterferent_incX :
@@ -1600,12 +1480,11 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** The advantage of the new definition is that it also says
-    something meaningful about programs with while loops, since it
-    uses a proper semantics for such loops. *)
+(** 新定义的优势在于，它也能对包含 while 循环的程序做出有意义的刻画，
+    因为它为这类循环采用了恰当的语义。 *)
 
-(** For instance, we can prove that [subtract_slowly] from
-    [Imp] does not leak the initial value of [Z] to [X]: *)
+(** 例如，我们可以证明 [Imp] 中的 [subtract_slowly] 不会将 [Z] 的初始值
+    泄漏给 [X]： *)
 
 Print subtract_slowly.
 (* = <{ while X <> 0 do *)
@@ -1613,9 +1492,8 @@ Print subtract_slowly.
 (*        X := X - 1    *)
 (*      end }>.         *)
 
-(** To prove this we use the fact that in this example the final
-    value of [X] is constant [0].  The general observation is that a
-    [while] loop can only stop once its guard has become false: *)
+(** 为证明这一点，我们利用在此例中 [X] 的最终值恒为常量 [0] 这一事实。
+    更一般地，[while] 循环只有在其守卫变为假时才能停止： *)
 
 Lemma while_ends_guard_false : forall b c s s',
   s =[ while b do c end ]=> s' -> beval s' b = false.
@@ -1624,14 +1502,13 @@ Proof.
   remember <{ while b do c end }> as loopdef eqn:Eq.
   generalize dependent Eq.
   induction H; intros; try discriminate Eq.
-  - (* E_WhileFalse: the loop stopped, so the guard is false *)
+  - (* E_WhileFalse：循环已停止，因此守卫为假 *)
     invert Eq. assumption.
-  - (* E_WhileTrue: the IH gives the guard false after the rest *)
+  - (* E_WhileTrue：归纳假设表明其余部分执行完后守卫为假 *)
     invert Eq. apply IHceval2. reflexivity.
 Qed.
 
-(** For [subtract_slowly] the guard is [X <> 0], so once the
-    loop stops [X] must be [0]: *)
+(** 对于 [subtract_slowly]，其守卫为 [X <> 0]，因此循环停止后 [X] 必为 [0]： *)
 
 Lemma subtract_slowly_leaves_X_eq_0 : forall s s',
   s =[ subtract_slowly ]=> s' -> s' X = 0.
@@ -1659,11 +1536,9 @@ Print subtract_slowly.
 (*        X := X - 1    *)
 (*      end }>.         *)
 
-(** We now change to a different label map [LZP], for which
-    [subtract_slowly] is not secure. This is a nice example of leakage
-    through an implicit flow: the number of loop iterations depends on
-    the secret [X], and each iteration decreases the public [Z], so
-    the final value of [Z] leaks the initial value of [X]. *)
+(** 现在我们换成另一个标签映射 [LZP]，在此映射下 [subtract_slowly] 是不安全的。
+    这是一个通过隐式流导致泄漏的典型例子：循环迭代次数取决于机密变量 [X]，
+    而每次迭代都会递减公开变量 [Z]，因此 [Z] 的最终值泄漏了 [X] 的初始值。 *)
 
 Definition LZP : label_map := (Z !-> public; __ !-> secret).
 
@@ -1684,9 +1559,9 @@ Proof.
   intros Hc.
   remember (X !-> 1; Z !-> 2) as s1.
   remember (X !-> 0; Z !-> 2) as s2.
-  (* [s1] (with [X = 1]) runs the loop body once and ends in [s1']... *)
+  (* [s1]（其中 [X = 1]）执行一次循环体并在 [s1'] 处结束…… *)
   remember (X !-> 0; Z !-> 1; X !-> 1; Z !-> 2) as s1'.
-  (* ... while [s2] (with [X = 0]) doesn't enter the loop, so [s2' = s2]. *)
+  (* ……而 [s2]（其中 [X = 0]）不会进入循环，因此 [s2' = s2]。 *)
   remember (X !-> 0; Z !-> 2) as s2'.
   specialize (Hc s1 s2 s1' s2').
   assert (contra: s1' Z = s2' Z).
@@ -1712,8 +1587,8 @@ Qed.
 
 (** **** 练习： 2 stars，标准，可选 (noninterferent_fact_in_coq_LXP)
 
-    As an exercise, we prove that [fact_in_coq] from [Imp] does
-    not leak the initial value of [Y] or [Z] to [X]: *)
+    作为练习，我们证明 [Imp] 中的 [fact_in_coq] 不会将 [Y] 或 [Z]
+    的初始值泄漏给 [X]： *)
 
 Print fact_in_coq.
 (* = <{ Z := X;                    *)
@@ -1723,9 +1598,8 @@ Print fact_in_coq.
 (*        Z := Z - 1               *)
 (*      end }>.                    *)
 
-(** One reason for this is that the variable [X] is never assigned.
-    We capture this once and for all: a command leaves unchanged every
-    variable to which it does not assign: *)
+(** 原因之一在于变量 [X] 从未被赋值。我们可以一劳永逸地刻画这一性质：
+    一条命令不会改变任何它未曾赋值的变量： *)
 
 Fixpoint assigned_in (c : com) (x : string) : bool :=
   match c with
@@ -1752,8 +1626,7 @@ Proof.
   - rewrite IHHeval1; [| assumption]. apply IHHeval2. assumption.
 Qed.
 
-(** Hence [fact_in_coq] leaves [X] unchanged: it only assigns [Z] and
-    [Y], never [X]. *)
+(** 因此 [fact_in_coq] 保持 [X] 不变：它只对 [Z] 和 [Y] 赋值，从未对 [X] 赋值。 *)
 Lemma fact_in_coq_preserves_X : forall s s',
   s =[ fact_in_coq ]=> s' -> s X = s' X.
 Proof.
@@ -1770,13 +1643,11 @@ Proof.
 
 (** **** 练习： 2 stars，标准，可选 (noninterferent_fact_in_coq_LZP)
 
-    The same [fact_in_coq] is _also_ noninterferent under the labeling
-    [LZP], where [Z] is public and [X], [Y] are secret -- but for a very
-    different reason than under [LXP].  Here [Z] _is_ assigned (indeed
-    [Z := X] even copies the secret [X] into it!), yet the loop
-    [while Z <> 0 do ...; Z := Z - 1 end] then drives [Z] back down to
-    [0], so the final [Z] is [0] no matter what the secrets were.
-    (This is analogous to [subtract_slowly] leaving [X] equal to [0].) *)
+    同一个 [fact_in_coq] 在标签映射 [LZP]（其中 [Z] 为公开，[X]、[Y] 为机密）
+    下【同样】满足非干扰性，但其原因与在 [LXP] 下截然不同。在这里 [Z] 【确实】
+    被赋值了（实际上 [Z := X] 甚至把机密变量 [X] 复制给了它！），但随后的循环
+    [while Z <> 0 do ...; Z := Z - 1 end] 又将 [Z] 递减回 [0]，因此无论机密值
+    为何，最终的 [Z] 总是 [0]。（这与 [subtract_slowly] 使 [X] 最终等于 [0] 类似。） *)
 
 Lemma fact_in_coq_leaves_Z_eq_0 : forall s s',
   s =[ fact_in_coq ]=> s' -> s' Z = 0.
@@ -1794,10 +1665,9 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * SME for Imp programs with loops *)
+(** * 带循环 Imp 程序的 SME *)
 
-(** The definition of SME in the presence of while loops also needs to
-    be a relation, of a similar type to [ceval]: *)
+(** 在存在 while 循环时，SME 的定义同样需要是一个关系，其类型与 [ceval] 类似： *)
 
 Check ceval : com -> state -> state -> Prop.
 
@@ -1808,14 +1678,13 @@ Definition sme_com (L:label_map) (c:com) (s s':state) : Prop :=
 
 (** **** 练习： 2 stars，标准 (sme_com_YtoX)
 
-    As a warm-up, here is a concrete computation showing how
-    [sme_com] changes the behavior of a leaky program:
-    running [X := Y] under SME sets [X] to [0],
-    because the secret [Y] is zeroed out in the public run.
+    作为热身，下面给出一个具体计算，展示 [sme_com] 如何改变泄漏信息的程序行为：
+    在 SME 下运行 [X := Y] 会将 [X] 设为 [0]，因为公开运行中机密变量 [Y]
+    已被清零。
 
-    (Hint: For extra elegance [merge_states_update_pub],
-    [merge_state_pub_equiv], and [pub_equiv_split_state] let you
-    discharge the final [merge_states] goal without unfolds.) *)
+    （提示：若想让证明更优雅，可以使用 [merge_states_update_pub]、
+    [merge_state_pub_equiv] 和 [pub_equiv_split_state] 在不展开定义的情况下
+    消除最终的 [merge_states] 目标。） *)
 
 Lemma sme_com_YtoX :
   sme_com LXP <{ X := Y }> (Y !-> 5) (X !-> 0; Y !-> 5).
@@ -1823,9 +1692,8 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** To state that [sme_com] is secure, we need to generalize our noninterference
-    definition, so that we can apply it not only to [ceval], but to
-    any evaluation relation, including [sme_com L]. *)
+(** 为了陈述 [sme_com] 的安全性，我们需要泛化非干扰性的定义，
+    使其不仅适用于 [ceval]，也适用于任意求值关系，包括 [sme_com L]。 *)
 
 Definition noninterferent_com_R (R:com->state->state->Prop) L c :=
   forall s1 s2 s1' s2',
@@ -1834,9 +1702,8 @@ Definition noninterferent_com_R (R:com->state->state->Prop) L c :=
   R c s2 s2' ->
   pub_equiv L s1' s2'.
 
-(** The proof that [sme_com] is noninterferent is as before, but now it relies
-    on the determinism of [ceval], which was obvious for state transformer
-    functions, but is not obvious for evaluation relations. *)
+(** 证明 [sme_com] 满足非干扰性的思路与之前相同，但现在需要依赖 [ceval] 的
+    确定性。这一点对状态变换器函数而言是显而易见的，但对求值关系则并非显然。 *)
 
 Check ceval_deterministic : forall (c : com) (st st1 st2 : state),
     st =[ c ]=> st1 ->
@@ -1855,12 +1722,10 @@ Proof.
   apply pub_equiv_merge_states.
 Qed.
 
-(** Turns out we can only prove a weak version of transparency for
-    noninterferent programs, and this has to do with nontermination
-    (more later). *)
+(** 事实证明，我们只能为满足非干扰性的程序证明一个较弱版本的透明性，
+    而这与非终止有关（下文将进一步讨论）。 *)
 
-(** More specifically, we can only prove that an [sme_com] execution
-    implies a [ceval] execution: *)
+(** 更具体地说，我们只能证明 [sme_com] 的一次执行蕴含 [ceval] 的一次执行： *)
 
 Theorem somewhat_transparent_sme_com : forall L c,
   noninterferent_com L c ->
@@ -1875,24 +1740,19 @@ Proof.
     rewrite Hni. apply Hs.
 Qed.
 
-(** But we cannot prove the reverse implication, since a command
-    terminating when starting in state [s], does not necessarily still
-    terminate when starting in state [split_state s L public], as
-    would be needed for proving [sme_com]. *)
+(** 但我们无法证明反向蕴含，因为从状态 [s] 出发能够终止的命令，
+    从状态 [split_state s L public] 出发时未必仍然能够终止，而证明 [sme_com]
+    恰恰需要后者终止。 *)
 
-(** The _program partitioning_ mechanism from [StaticIFC] will
-    overcome precisely this limitation: instead of running the whole
-    program on the state with the secrets zeroed out, it runs only its
-    _public slice_, which drops the code guarded by secrets, and thus
-    terminates whenever the original program terminates. This will
-    make partitioned execution enforce noninterference for all
-    programs, while being _fully transparent_ for the well-typed ones. *)
+(** [StaticIFC] 中的【程序划分|Program Partitioning】机制恰好能克服这一局限：
+    它不在机密清零的状态上运行整个程序，而是只运行程序的【公开切片|Public Slice】
+    （即删去受机密数据守卫的代码），因此只要原程序终止，公开切片就必然终止。
+    这使得划分执行能够对所有程序强制执行非干扰性，同时对良型程序保持【完全透明】。 *)
 
-(** Yet it seems we can still do most of the things as in the setting
-    without while loops, including SME (just not fully transparent).
-    So is there anything special about loops and nontermination?
+(** 尽管如此，我们似乎仍然可以做大部分无 while 循环设定下的事情，包括 SME
+    （只是不再完全透明）。那么循环与非终止究竟有什么特别之处呢？
 
-    Yes, there is! Let's look at our noninterference definition again:
+    确实有！让我们再看一眼非干扰性的定义：
 
 Definition noninterferent_com L c := forall s1 s2 s1' s2',
   pub_equiv L s1 s2 ->
@@ -1900,20 +1760,20 @@ Definition noninterferent_com L c := forall s1 s2 s1' s2',
   s2 =[ c ]=> s2' ->
   pub_equiv L s1' s2'.
 
-    It says that for any two _terminating_ executions, if the initial states
-    agree on their public variables, then so do the final states. This is
-    traditionally called _termination-insensitive_ noninterference (TINI),
-    since it doesn't consider nontermination to be observable to an attacker. *)
+    它表示：对于任意两次【终止的】执行，若初始状态在公开变量上一致，
+    则最终状态在公开变量上也一致。传统上这被称为
+    【终止不敏感非干扰性|Termination-Insensitive Noninterference】（TINI），
+    因为它不将非终止视为攻击者可观察的现象。 *)
 
-(** In particular, the following program is _secure_ wrt TINI: *)
+(** 特别地，下面这个程序在 TINI 意义下是【安全】的： *)
 
 Definition termination_leak : com :=
-  <{ if Y = 0                    (* Y is a secret variable *)
-     then while true do skip end (* if Y = 0 run forever *)
-     else skip                   (* if Y <> 0 terminate immediately *)
+  <{ if Y = 0                    (* Y 是机密变量 *)
+     then while true do skip end (* 若 Y = 0 则无限循环 *)
+     else skip                   (* 若 Y <> 0 则立即终止 *)
      end }>.
 
-(** We use a lemma that is a homework exercise in Imp: *)
+(** 我们使用 Imp 中的一道课后习题引理： *)
 Check loop_never_stops : forall st st',
   ~(st =[ loop ]=> st').
 
@@ -1931,12 +1791,11 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * Termination-Sensitive Noninterference *)
+(** * 终止敏感非干扰性 *)
 
-(** We can give a stronger definition of security that disallows such
-    nontermination leaks. It is traditionally called
-    _termination-sensitive noninterference_ (TSNI) and it is defined
-    as follows: *)
+(** 我们可以给出一个更强的安全性定义，以禁止此类非终止泄漏。传统上这被称为
+    【终止敏感非干扰性|Termination-Sensitive Noninterference】（TSNI），
+    定义如下： *)
 
 Definition tsni_com_R (R:com->state->state->Prop) L c :=
   forall s1 s2 s1',
@@ -1944,9 +1803,8 @@ Definition tsni_com_R (R:com->state->state->Prop) L c :=
   pub_equiv L s1 s2 ->
   (exists s2', R c s2 s2' /\ pub_equiv L s1' s2').
 
-(** First a simple program that does satisfy TSNI.  Note that, unlike for
-    [noninterferent_com], you now have to _exhibit_ the second run and
-    show it terminates (the [exists s2']). *)
+(** 首先来看一个确实满足 TSNI 的简单程序。注意，与 [noninterferent_com] 不同，
+    这里你必须【构造出】第二次运行并证明其终止（即 [exists s2']）。 *)
 
 (** **** 练习： 2 stars，标准 (tsni_incX) *)
 Lemma tsni_incX : tsni_com_R ceval LXP <{ X := X + 1 }>.
@@ -1954,7 +1812,7 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** We can prove that [termination_leak] doesn't satisfy TSNI: *)
+(** 我们可以证明 [termination_leak] 不满足 TSNI： *)
 
 Definition tsni_insecure_termination_leak :
   ~tsni_com_R ceval LXP termination_leak.
@@ -1979,8 +1837,7 @@ Proof.
   - simpl in H4. discriminate.
 Qed.
 
-(** More generally, we can prove that TSNI is strictly stronger than
-    TINI (noninterferent_com). *)
+(** 更一般地，我们可以证明 TSNI 严格强于 TINI（即 [noninterferent_com]）。 *)
 
 Lemma tsni_noninterferent : forall L c,
   tsni_com_R ceval L c ->
@@ -1994,9 +1851,8 @@ Proof.
   apply Hequiv'.
 Qed.
 
-(** The reverse direction of the implication doesn't hold in general,
-    and we already proved above that the program called
-    [termination_leak] is a counterexample: *)
+(** 反向蕴含在一般情况下并不成立，上文已经证明 [termination_leak] 程序
+    就是一个反例： *)
 
 Lemma noninterferent_not_tsni :
   ~ (forall L c, noninterferent_com_R ceval L c ->
@@ -2006,9 +1862,8 @@ Proof.
   apply H. apply tini_secure_termination_leak.
 Qed.
 
-(** The reverse direction of the implication only holds for programs
-    that always terminate (such as most of our simple examples above,
-    except [termination_leak]). *)
+(** 反向蕴含仅对总是终止的程序成立（例如上面除 [termination_leak] 之外的
+    大多数简单例子）。 *)
 
 Lemma terminating_noninterferent_tsni: forall L c,
   (forall s, exists s', s =[ c ]=> s') ->
@@ -2022,9 +1877,8 @@ Proof.
   apply Hni with (s1 := s1) (s2 := s2); assumption.
 Qed.
 
-(** For instance, since [subtract_slowly] terminates on every initial
-    state ([X] counts down to [0]), TSNI follows from
-    [terminating_noninterferent_tsni]. *)
+(** 例如，由于 [subtract_slowly] 在每个初始状态上都会终止（[X] 不断递减至 [0]），
+    其 TSNI 性质可以直接由 [terminating_noninterferent_tsni] 推出。 *)
 
 Lemma subtract_slowly_terminates : forall s,
   exists s', s =[ subtract_slowly ]=> s'.
@@ -2051,8 +1905,8 @@ Proof.
   - apply noninterferent_subtract_slowly_LXP.
 Qed.
 
-(** Now for a more interesting use of TSNI: it turns out that
-    [sme_com] is fully transparent for programs satisfying TSNI. *)
+(** 现在看一个 TSNI 更有意思的应用：事实证明，[sme_com] 对满足 TSNI 的程序
+    是完全透明的。 *)
 
 Theorem tsni_transparent_sme_com : forall L c,
   tsni_com_R ceval L c ->
@@ -2078,28 +1932,23 @@ Proof.
     rewrite Hni. apply Hs.
 Qed.
 
-(** Unfortunately [sme_com] does not _enforce_ TSNI and this is hard
-    to fix in our current setting, where programs only return a result
-    in the end, a final state, which for [sme_com] merges the results
-    of the public and the secret executions. Instead, SME is commonly
-    defined in a setting with interactive IO, in which public outputs
-    and secret outputs can be performed independently, during the
-    execution [Devriese and Piessens 2010] (in Bib.v). In that setting,
-    an SME version was proved to transparently enforce a version of
-    noninterference called Indirect TSNI [Ngo et al 2018] (in Bib.v). *)
+(** 不幸的是，[sme_com] 并不能【强制执行】TSNI，而且在我们当前的设定下
+    这很难修复：当前程序只在结束时返回一个结果（即最终状态），而 [sme_com]
+    会合并公开执行和机密执行的结果。相反，SME 通常定义在带有交互式 IO 的
+    设定中，允许公开输出和机密输出在执行过程中各自独立地产生
+    [Devriese and Piessens 2010] (in Bib.v)。在那种设定下，已有研究表明某一版本的 SME
+    能透明地强制执行一种称为【间接终止敏感非干扰性|Indirect TSNI】的非干扰性变体
+    [Ngo et al 2018] (in Bib.v)。 *)
 
 (* ================================================================= *)
-(** ** Optional: Counterexample showing that SME doesn't enforce TSNI *)
+(** ** 可选：展示 SME 无法强制执行 TSNI 的反例 *)
 
-(** We build a counterexample command that does not satisfy TSNI and
-    for which the same publicly equivalent initial states [s1] and
-    [s2] can be used to show that it still does not satisfy TSNI when
-    run with [sme_com].
+(** 我们构造一个不满足 TSNI 的反例命令，并证明同一对公开等价的初始状态 [s1]
+    和 [s2] 同样可以用于说明该命令在 [sme_com] 下运行时依然不满足 TSNI。
 
-    In particular, we choose [s1] below so that the command terminates
-    and so that zeroing out the secret variable Y has no effect on [s1].
-    We choose [s2] so that the command loops, which implies that it
-    will still loop on [s2] also when executed with [sme_com]. *)
+    具体而言，我们在下面选取 [s1] 使得该命令能够终止，且将机密变量 Y 清零对
+    [s1] 没有影响；选取 [s2] 使得该命令陷入循环，这意味着在 [sme_com] 下从 [s2]
+    出发执行时它同样会陷入循环。 *)
 
 Section TSNICOUNTER.
 
@@ -2166,7 +2015,7 @@ Proof.
     { apply functional_extensionality. intros x.
       destruct (LXP x) eqn:Hx.
       - apply split_state_public_id. assumption.
-      - (* [x] is secret, and [s1] is zero on all secret variables *)
+      - (* [x] 是机密变量，且 [s1] 在所有机密变量上均为零 *)
         rewrite split_state_secret_zero; try assumption.
         unfold s1. symmetry.
         destruct (String.eqb_spec X x).
@@ -2201,4 +2050,4 @@ Qed.
 
 End TSNICOUNTER.
 
-(* 2026-12-06 15:11 *)
+(* 2026-12-11 18:08 *)

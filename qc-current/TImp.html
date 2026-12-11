@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>TImp: Case Study: a Typed Imperative Language</title>
+<title>TImp: 案例研究：类型化指令式语言</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -30,65 +30,50 @@
 
 <div id="main">
 
-<h1 class="libtitle">TImp: Case Study<span class="subtitle">a Typed Imperative Language</span></h1>
+<h1 class="libtitle">TImp<span class="subtitle">案例研究：类型化指令式语言</span></h1>
 
 
 
 <div class="doc">
-Having covered the basics of QuickChick in the previous
-    chapter, we are ready to dive into a more realistic case study: a
-    typed variant of Imp, the simple imperative language introduced in
-    <i>Logical Foundations</i>.
+在上一章介绍了 QuickChick 的基础知识后，我们现在准备深入一个更贴近现实的
+    案例研究：Imp 的类型化变体。Imp 是在【《逻辑基础》】中引入的简单指令式语言。
 
 <div class="paragraph"> </div>
 
-    The version of Imp presented there enforces a syntactic separation
-    between boolean and arithmetic expressions: <span class="inlinecode"><span class="id" title="var">bexp</span></span> just ranges
-    over boolean expressions, while <span class="inlinecode"><span class="id" title="var">aexp</span></span> ranges over arithmetic
-    ones.  Moreover, variables are only allowed in <span class="inlinecode"><span class="id" title="var">aexp</span></span> and hence
-    only take numeric values.  By contrast, in <i>Typed Imp</i> (TImp) we
-    collapse the expression syntax and allow variables to range over
-    both numbers and booleans. With the unified syntax, we introduce
-    the notion of <i>well-typed</i> Imp expressions and programs (where
-    every variable only ranges over values of a single type throughout
-    the whole program).  We then give an operational semantics to TImp
-    in the form of a (partial) evaluation function -- partial since,
-    in the unified syntax, we can write nonsensical expressions such
-    as <span class="inlinecode">0</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">True</span></span>.
+    原版 Imp 在语法上强制区分了布尔表达式和算术表达式：<span class="inlinecode"><span class="id" title="var">bexp</span></span> 仅表示布尔表达式，
+    而 <span class="inlinecode"><span class="id" title="var">aexp</span></span> 仅表示算术表达式。此外，变量只允许出现在 <span class="inlinecode"><span class="id" title="var">aexp</span></span> 中，因此只能取数值。
+    相比之下，在【类型化 Imp|Typed Imp】（TImp）中，我们合并了表达式语法，允许变量
+    同时取值于数值和布尔值。在统一语法的基础上，我们引入了【良型|Well-Typed】Imp
+    表达式和程序的概念（其中每个变量在整个程序中都只取单一类型的值）。随后，我们以
+    （偏）求值函数的形式为 TImp 给出操作语义。该函数之所以是偏函数，是因为在统一语法下
+    我们可以写出诸如 <span class="inlinecode">0</span> <span class="inlinecode">+</span> <span class="inlinecode"><span class="id" title="var">True</span></span> 这样无意义的表达式。
 
 <div class="paragraph"> </div>
 
-    A common mantra in functional programming is "well-typed programs
-    cannot go wrong," and TImp is no exception. The <i>soundness</i>
-    property for TImp will state that evaluating well-typed
-    expressions and programs always succeeds.
+    函数式编程中有一句常见格言：「良型程序不会出错」，TImp 也不例外。TImp 的
+    【可靠性|Soundness】性质指出，对良型表达式和程序求值总是会成功。
 
 <div class="paragraph"> </div>
 
-    From the point of view of testing, soundness is interesting
-    because it is a <i>conditional</i> property. As we saw in the previous
-    chapter, testing such properties effectively requires custom
-    generators.  In this chapter, we show how to scale the techniques
-    for writing generators explained in <a href="QC.html"><span class="inlineref">QC</span></a> to more realistic
-    generators for well-typed expressions and programs. In addition,
-    we dicuss the need for custom shrinkers preserving invariants, a
-    problem dual to that of custom generators. 
+    从测试的角度来看，可靠性之所以有趣，是因为它是一条【条件|Conditional】性质。
+    正如上一章所见，要高效地测试这类性质，需要自定义【生成器|Generator】。本章将展示
+    如何把 <a href="QC.html"><span class="inlineref">QC</span></a> 中介绍的生成器编写技术推广到更贴近现实的场景，为良型表达式和程序
+    编写生成器。此外，我们还将讨论保持不变式的自定义【缩减器|Shrinker】的必要性，这是
+    与自定义生成器对偶的问题。 
 <div class="paragraph"> </div>
 
- Acknowledgement: We are grateful to Nicolas Koh for important
-    contributions to an early version of this chapter. 
+ 致谢：衷心感谢 Nicolas Koh 对本章早期版本作出的重要贡献。 
 <div class="paragraph"> </div>
 
-<a id="lab77"></a><h1 class="section">Identifiers, Types and Contexts</h1>
+<a id="lab77"></a><h1 class="section">标识符、类型与语境</h1>
 
 <div class="paragraph"> </div>
 
-<a id="lab78"></a><h2 class="section">Identifiers</h2>
+<a id="lab78"></a><h2 class="section">标识符</h2>
 
 <div class="paragraph"> </div>
 
- For the type of identifiers of TImp we will use a wrapper around
-    plain natural numbers. 
+ 对于 TImp 的标识符类型，我们将使用普通自然数的包装类型。 
 </div>
 <div class="code">
 
@@ -97,14 +82,12 @@ Having covered the basics of QuickChick in the previous
 </div>
 
 <div class="doc">
-We will need one identifier-specific operation, <span class="inlinecode"><span class="id" title="tactic">fresh</span></span>: given any
-    finite set of identifiers, we can produce one that is distinct
-    from all other identifiers in the set.
+我们需要一个专用于标识符的操作 <span class="inlinecode"><span class="id" title="tactic">fresh</span></span>：给定任意有限的标识符集合，它能生成
+    一个与集合中所有标识符都不同的新标识符。
 
 <div class="paragraph"> </div>
 
-    To compute a fresh <span class="inlinecode"><span class="id" title="var">id</span></span> given a list of <span class="inlinecode"><span class="id" title="var">id</span></span>s we can just produce
-    the number that is 1 larger than the maximum element: 
+    要在给定 <span class="inlinecode"><span class="id" title="var">id</span></span> 列表时计算一个新的 <span class="inlinecode"><span class="id" title="var">id</span></span>，只需生成比最大元素大 1 的自然数： 
 </div>
 <div class="code">
 
@@ -118,8 +101,7 @@ We will need one identifier-specific operation, <span class="inlinecode"><span c
 </div>
 
 <div class="doc">
-We will also need a way of testing for equality, which we can
-    derive with the standard <span class="inlinecode"><span class="id" title="var">dec_eq</span></span> tactic. 
+我们还需要一种测试相等性的方法，可以用标准的 <span class="inlinecode"><span class="id" title="var">dec_eq</span></span> 策略来推导。 
 </div>
 <div class="code">
 #[<span class="id" title="var">export</span>] <span class="id" title="keyword">Instance</span> <a id="eq_id_dec" class="idref" href="#eq_id_dec"><span class="id" title="instance">eq_id_dec</span></a> (<a id="x<sub>1</sub>:7" class="idref" href="#x<sub>1</sub>:7"><span class="id" title="binder">x<sub>1</sub></span></a> <a id="x<sub>2</sub>:8" class="idref" href="#x<sub>2</sub>:8"><span class="id" title="binder">x<sub>2</sub></span></a> : <a class="idref" href="TImp.html#id"><span class="id" title="inductive">id</span></a>) : <span class="id" title="class">Dec</span> (<a class="idref" href="TImp.html#x<sub>1</sub>:7"><span class="id" title="variable">x<sub>1</sub></span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="TImp.html#x<sub>2</sub>:8"><span class="id" title="variable">x<sub>2</sub></span></a>).<br/>
@@ -127,9 +109,7 @@ We will also need a way of testing for equality, which we can
 </div>
 
 <div class="doc">
-One advantage of using natural numbers as identifiers is that
-    we can take advantage of the <span class="inlinecode"><span class="id" title="keyword">Show</span></span> instance of <span class="inlinecode"><span class="id" title="var">nat</span></span> to print
-    them. 
+使用自然数作为标识符的一个好处在于，我们可以借用 <span class="inlinecode"><span class="id" title="var">nat</span></span> 的 <span class="inlinecode"><span class="id" title="keyword">Show</span></span> 实例来打印它们。 
 </div>
 <div class="code">
 
@@ -138,13 +118,10 @@ One advantage of using natural numbers as identifiers is that
 </div>
 
 <div class="doc">
-To generate identifiers for TImp, we will not just generate
-    arbitrary natural numbers. More often than not, we will need to
-    generate a set of identifiers, or pick an identifier from such a
-    set. If we represent a set as a list, we can do the former with a
-    recursive function that generates <span class="inlinecode"><span class="id" title="var">n</span></span> fresh <span class="inlinecode"><span class="id" title="var">nat</span></span>s starting from
-    the empty list. For the latter, we have QuickChick's <span class="inlinecode"><span class="id" title="var">elems_</span></span>
-    combinator. 
+为 TImp 生成标识符时，我们不会只生成任意自然数。大多数情况下，我们需要生成一组
+    标识符，或者从这样的集合中挑选一个标识符。若用列表表示集合，则可以用一个递归函数从
+    空列表出发生成 <span class="inlinecode"><span class="id" title="var">n</span></span> 个全新的 <span class="inlinecode"><span class="id" title="var">nat</span></span> 来实现前者；对于后者，我们可以使用 QuickChick 的
+    <span class="inlinecode"><span class="id" title="var">elems_</span></span> 组合子。 
 </div>
 <div class="code">
 
@@ -157,8 +134,7 @@ To generate identifiers for TImp, we will not just generate
 
 <div class="doc">
 <a id="lab79"></a><h4 class="section">练习： 2 stars，标准 (genId)</h4>
- Write a <span class="inlinecode"><span class="id" title="var">Gen</span></span> instance for <span class="inlinecode"><span class="id" title="var">id</span></span> using the <span class="inlinecode"><span class="id" title="var">elems_</span></span>
-    combinator and <span class="inlinecode"><span class="id" title="var">get_fresh_ids</span></span>.  
+ 使用 <span class="inlinecode"><span class="id" title="var">elems_</span></span> 组合子和 <span class="inlinecode"><span class="id" title="var">get_fresh_ids</span></span> 为 <span class="inlinecode"><span class="id" title="var">id</span></span> 编写一个 <span class="inlinecode"><span class="id" title="var">Gen</span></span> 实例。 
 </div>
 <div class="code">
 
@@ -169,10 +145,8 @@ To generate identifiers for TImp, we will not just generate
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- There remains the question of how to <span class="inlinecode"><span class="id" title="var">shrink</span></span> <span class="inlinecode"><span class="id" title="var">id</span></span>s.
-    We will answer that question when <span class="inlinecode"><span class="id" title="var">id</span></span>s are used later
-    in the chapter. For now, let's leave the <span class="inlinecode"><span class="id" title="var">Shrink</span></span> instance
-    as a no-op.
+ 还有一个问题是如何对 <span class="inlinecode"><span class="id" title="var">id</span></span> 进行 <span class="inlinecode"><span class="id" title="var">shrink</span></span>。我们将在本章后面用到 <span class="inlinecode"><span class="id" title="var">id</span></span> 时再回答
+    这个问题。目前，我们先把 <span class="inlinecode"><span class="id" title="var">Shrink</span></span> 实例留作空操作。
  
 </div>
 <div class="code">
@@ -181,11 +155,11 @@ To generate identifiers for TImp, we will not just generate
 </div>
 
 <div class="doc">
-<a id="lab80"></a><h2 class="section">Types</h2>
+<a id="lab80"></a><h2 class="section">类型</h2>
 
 <div class="paragraph"> </div>
 
- Here is the type of TImp types: 
+ 以下是 TImp 类型的定义： 
 </div>
 <div class="code">
 
@@ -193,19 +167,15 @@ To generate identifiers for TImp, we will not just generate
 </div>
 
 <div class="doc">
-That is, TImp has two kinds of values: booleans and natural
-    numbers. 
+也就是说，TImp 有两种值：布尔值和自然数。 
 <div class="paragraph"> </div>
 
- To use <span class="inlinecode"><span class="id" title="var">ty</span></span> in testing, we will need <span class="inlinecode"><span class="id" title="var">Arbitrary</span></span>, <span class="inlinecode"><span class="id" title="keyword">Show</span></span>, and
-    <span class="inlinecode"><span class="id" title="var">Dec</span></span> instances. 
+ 为了在测试中使用 <span class="inlinecode"><span class="id" title="var">ty</span></span>，我们需要 <span class="inlinecode"><span class="id" title="var">Arbitrary</span></span>、<span class="inlinecode"><span class="id" title="keyword">Show</span></span> 和 <span class="inlinecode"><span class="id" title="var">Dec</span></span> 实例。 
 <div class="paragraph"> </div>
 
- In QC.v, we saw how to write such generators by hand.
-    We also saw, however, that this process can largely be automated
-    for simple inductive types (like <span class="inlinecode"><span class="id" title="var">ty</span></span>, <span class="inlinecode"><span class="id" title="var">nat</span></span>, <span class="inlinecode"><span class="id" title="var">list</span></span>, <span class="inlinecode"><span class="id" title="var">tree</span></span>, etc.).
-    QuickChick provides a top-level vernacular command to derive such
-    instances. 
+ 在 QC.v 中，我们见识了如何手动编写这类生成器。不过我们也看到，对于简单的
+    归纳类型（如 <span class="inlinecode"><span class="id" title="var">ty</span></span>、<span class="inlinecode"><span class="id" title="var">nat</span></span>、<span class="inlinecode"><span class="id" title="var">list</span></span>、<span class="inlinecode"><span class="id" title="var">tree</span></span> 等），这一过程在很大程度上可以自动化。
+    QuickChick 提供了一个顶层命令来自动派生这些实例。 
 </div>
 <div class="code">
 
@@ -224,12 +194,9 @@ That is, TImp has two kinds of values: booleans and natural
 </div>
 
 <div class="doc">
-Decidable equality instances are not yet derived fully
-    automatically by QuickChick.  However, the boilerplate we have to
-    write is largely straightforward. As we saw in the previous
-    chapters, <span class="inlinecode"><span class="id" title="var">Dec</span></span> is a typeclass wrapper around ssreflect's
-    <span class="inlinecode"><span class="id" title="var">decidable</span></span> and we can use the <span class="inlinecode"><span class="id" title="var">dec_eq</span></span> tactic to automate
-    the process. 
+QuickChick 目前尚不能完全自动地派生可判定相等性实例，但需要编写的样板代码非常
+    直接。正如前几章所见，<span class="inlinecode"><span class="id" title="var">Dec</span></span> 是围绕 ssreflect 的 <span class="inlinecode"><span class="id" title="var">decidable</span></span> 构建的
+    【类型类|Typeclass】包装，我们可以使用 <span class="inlinecode"><span class="id" title="var">dec_eq</span></span> 策略来自动化这一过程。 
 </div>
 <div class="code">
 
@@ -238,41 +205,36 @@ Decidable equality instances are not yet derived fully
 </div>
 
 <div class="doc">
-<a id="lab81"></a><h2 class="section">List-Based Maps</h2>
+<a id="lab81"></a><h2 class="section">基于列表的映射</h2>
 
 <div class="paragraph"> </div>
 
- To encode typing environments (and, later on, states), we will
-    need maps from identifiers to values. However, the function-based
-    representation in the <i>Software Foundations</i> version of Imp is not
-    well suited for testing: we need to be able to access the domain
-    of the map, fold over it, and test for equality; these are all
-    awkward to define for Rocq functions. Therefore, we introduce a
-    simple list-based map representation that uses <span class="inlinecode"><span class="id" title="var">id</span></span>s as the keys.
+ 为了编码类型环境（以及稍后的状态），我们需要从标识符到值的映射。然而，
+    【《软件基础》】版本 Imp 中基于函数的表示方式并不适合测试：我们需要访问映射的
+    定义域、对映射进行折叠，以及测试映射是否相等；这些操作对 Rocq 函数而言都很难定义。
+    因此，我们引入一种简单的、基于列表的映射表示，以 <span class="inlinecode"><span class="id" title="var">id</span></span> 作为键。
 
 <div class="paragraph"> </div>
 
-    The operations we need are:
+    我们需要的操作有：
 <ul class="doclist">
-<li> <span class="inlinecode"><span class="id" title="var">empty</span></span> : To create the empty map.
+<li> <span class="inlinecode"><span class="id" title="var">empty</span></span>：创建空映射。
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">get</span></span> : To look up the binding of an element, if any.
+<li> <span class="inlinecode"><span class="id" title="var">get</span></span>：查找元素的绑定（若存在）。
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="tactic">set</span></span> : To update the binding of an element.
+<li> <span class="inlinecode"><span class="id" title="tactic">set</span></span>：更新元素的绑定。
 
 </li>
-<li> <span class="inlinecode"><span class="id" title="var">dom</span></span> : To get the list of keys in the map. 
+<li> <span class="inlinecode"><span class="id" title="var">dom</span></span>：获取映射中所有键组成的列表。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- The implementation of a map is a simple association list.  If a
-    list contains multiple tuples with the same key, then the binding
-    of the key in the map is the one that appears first in the list;
-    that is, later bindings can be shadowed. 
+ 映射的实现就是一个简单的关联列表。若列表中包含多个具有相同键的二元组，则该键在
+    映射中的绑定取列表中首次出现的那一个；也就是说，后出现的绑定会被遮蔽。 
 </div>
 <div class="code">
 
@@ -280,7 +242,7 @@ Decidable equality instances are not yet derived fully
 </div>
 
 <div class="doc">
-The <span class="inlinecode"><span class="id" title="var">empty</span></span> map is the empty list. 
+<span class="inlinecode"><span class="id" title="var">empty</span></span> 映射即为空列表。 
 </div>
 <div class="code">
 
@@ -288,9 +250,8 @@ The <span class="inlinecode"><span class="id" title="var">empty</span></span> ma
 </div>
 
 <div class="doc">
-To <span class="inlinecode"><span class="id" title="var">get</span></span> the binding of an identifier <span class="inlinecode"><span class="id" title="var">x</span></span>, we just need to walk
-    through the list and find the first <span class="inlinecode"><span class="id" title="var">cons</span></span> cell where the key
-    is equal to <span class="inlinecode"><span class="id" title="var">x</span></span>, if any. 
+要 <span class="inlinecode"><span class="id" title="var">get</span></span> 标识符 <span class="inlinecode"><span class="id" title="var">x</span></span> 的绑定，只需遍历列表，找到第一个键等于 <span class="inlinecode"><span class="id" title="var">x</span></span> 的 <span class="inlinecode"><span class="id" title="var">cons</span></span> 单元
+    （若存在）。 
 </div>
 <div class="code">
 
@@ -302,8 +263,7 @@ To <span class="inlinecode"><span class="id" title="var">get</span></span> the b
 </div>
 
 <div class="doc">
-To <span class="inlinecode"><span class="id" title="tactic">set</span></span> the binding of an identifier, we just need to <span class="inlinecode"><span class="id" title="var">cons</span></span>
-    it at the front of the list. 
+要 <span class="inlinecode"><span class="id" title="tactic">set</span></span> 标识符的绑定，只需将其 <span class="inlinecode"><span class="id" title="var">cons</span></span> 到列表头部。 
 </div>
 <div class="code">
 
@@ -311,7 +271,7 @@ To <span class="inlinecode"><span class="id" title="tactic">set</span></span> th
 </div>
 
 <div class="doc">
-Finally, the domain of a map is just the set of its keys. 
+最后，映射的定义域就是其所有键组成的集合。 
 </div>
 <div class="code">
 <span class="id" title="keyword">Fixpoint</span> <a id="map_dom" class="idref" href="#map_dom"><span class="id" title="definition">map_dom</span></a> {<a id="A:44" class="idref" href="#A:44"><span class="id" title="binder">A</span></a>} (<a id="m:45" class="idref" href="#m:45"><span class="id" title="binder">m</span></a>:<a class="idref" href="TImp.html#Map"><span class="id" title="definition">Map</span></a> <a class="idref" href="TImp.html#A:44"><span class="id" title="variable">A</span></a>) : <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="TImp.html#id"><span class="id" title="inductive">id</span></a> :=<br/>
@@ -322,9 +282,8 @@ Finally, the domain of a map is just the set of its keys.
 </div>
 
 <div class="doc">
-We next introduce a simple inductive relation, <span class="inlinecode"><span class="id" title="var">bound_to</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span>, that
-    holds precisely when the binding of some identifier <span class="inlinecode"><span class="id" title="var">x</span></span> is equal to <span class="inlinecode"><span class="id" title="var">a</span></span> in
-    <span class="inlinecode"><span class="id" title="var">m</span></span> 
+接下来我们引入一个简单的归纳关系 <span class="inlinecode"><span class="id" title="var">bound_to</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span>，它当且仅当标识符 <span class="inlinecode"><span class="id" title="var">x</span></span> 在 <span class="inlinecode"><span class="id" title="var">m</span></span>
+    中的绑定等于 <span class="inlinecode"><span class="id" title="var">a</span></span> 时成立。 
 </div>
 <div class="code">
 
@@ -333,15 +292,13 @@ We next introduce a simple inductive relation, <span class="inlinecode"><span cl
 </div>
 
 <div class="doc">
-<a id="lab82"></a><h2 class="section">Deciding <span class="inlinecode"><span class="id" title="var">bound_to</span></span> (optional)</h2>
+<a id="lab82"></a><h2 class="section">判定 <span class="inlinecode"><span class="id" title="var">bound_to</span></span>（可选）</h2>
 
 <div class="paragraph"> </div>
 
- We can now decide whether <span class="inlinecode"><span class="id" title="var">bound_to</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> holds for a given
-    arrangement of <span class="inlinecode"><span class="id" title="var">m</span></span>, <span class="inlinecode"><span class="id" title="var">x</span></span> and <span class="inlinecode"><span class="id" title="var">a</span></span>.  On a first reading, you may
-    prefer to skip the next few paragraphs (until the start of the
-    <span class="inlinecode"><span class="id" title="keyword">Context</span></span> subsection), which deal with partially automating the
-    proofs for such instances. 
+ 现在我们可以判定对于给定的 <span class="inlinecode"><span class="id" title="var">m</span></span>、<span class="inlinecode"><span class="id" title="var">x</span></span> 和 <span class="inlinecode"><span class="id" title="var">a</span></span>，<span class="inlinecode"><span class="id" title="var">bound_to</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> 是否成立。
+    初次阅读时，你可以跳过接下来的几段（直到「语境」小节开头），它们主要介绍如何对
+    这类实例的证明进行部分自动化。 
 </div>
 <div class="code">
 
@@ -354,11 +311,9 @@ We next introduce a simple inductive relation, <span class="inlinecode"><span cl
 </div>
 
 <div class="doc">
-After unfolding <span class="inlinecode"><span class="id" title="var">decidable</span></span> and destructing <span class="inlinecode"><span class="id" title="var">map_get</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>, we are
-    left with two subgoals. In the first, we know that <span class="inlinecode"><span class="id" title="var">map_get</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span>
-    <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span> and effectively want to decide whether <span class="inlinecode"><span class="id" title="var">map_get</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">Some</span></span>
-    <span class="inlinecode"><span class="id" title="var">T</span></span> or not. Which means we need to decide whether <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">T</span></span>. Thankfully,
-    we can decide that using our hypothesis <span class="inlinecode"><span class="id" title="var">D</span></span>. 
+展开 <span class="inlinecode"><span class="id" title="var">decidable</span></span> 并解构 <span class="inlinecode"><span class="id" title="var">map_get</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> 后，我们剩下两个子目标。在第一个子目标中，
+    我们已知 <span class="inlinecode"><span class="id" title="var">map_get</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">a</span></span>，实际上需要判定 <span class="inlinecode"><span class="id" title="var">map_get</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span>
+    是否成立，也就是说需要判定 <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">T</span></span> 是否成立。幸好，我们可以利用假设 <span class="inlinecode"><span class="id" title="var">D</span></span> 来判定这一点。 
 </div>
 <div class="code">
 
@@ -366,8 +321,7 @@ After unfolding <span class="inlinecode"><span class="id" title="var">decidable<
 </div>
 
 <div class="doc">
-At this point, the first goal can be immediately decided positevely
-    using constructor. 
+此时，第一个子目标可以用构造子立即给出肯定判定。 
 </div>
 <div class="code">
 
@@ -375,7 +329,7 @@ At this point, the first goal can be immediately decided positevely
 </div>
 
 <div class="doc">
-In the second subgoal, we can show that <span class="inlinecode"><span class="id" title="var">bound_to</span></span> doesn't hold. 
+在第二个子目标中，我们可以证明 <span class="inlinecode"><span class="id" title="var">bound_to</span></span> 不成立。 
 </div>
 <div class="code">
 
@@ -384,8 +338,7 @@ In the second subgoal, we can show that <span class="inlinecode"><span class="id
 </div>
 
 <div class="doc">
-Both of these tactic patterns are very common in non-trival <span class="inlinecode"><span class="id" title="var">Dec</span></span>
-    instances. It is worth we automating them a bit using LTac. 
+这两种策略模式在非平凡的 <span class="inlinecode"><span class="id" title="var">Dec</span></span> 实例中都非常常见，值得用 Ltac 稍作自动化。 
 </div>
 <div class="code">
 
@@ -393,8 +346,7 @@ Both of these tactic patterns are very common in non-trival <span class="inlinec
 </div>
 
 <div class="doc">
-A lot of the time, we can immediately decide a property positivly
-    using constructor applications. That is captured in <span class="inlinecode"><span class="id" title="var">solve_left</span></span>. 
+很多时候，我们可以通过应用构造子立即对性质给出肯定判定，这由 <span class="inlinecode"><span class="id" title="var">solve_left</span></span> 封装。 
 </div>
 <div class="code">
 
@@ -402,9 +354,8 @@ A lot of the time, we can immediately decide a property positivly
 </div>
 
 <div class="doc">
-Much of the time, we can also immediately decide that a property
-    <i>doesn't</i> hold by assuming it, doing inversion, and using
-    <span class="inlinecode"><span class="id" title="tactic">congruence</span></span>. 
+同样，很多时候我们可以通过假定性质成立、执行反演并使用 <span class="inlinecode"><span class="id" title="tactic">congruence</span></span>，立即判定某条
+    性质【不】成立。 
 </div>
 <div class="code">
 
@@ -415,8 +366,7 @@ Much of the time, we can also immediately decide that a property
 </div>
 
 <div class="doc">
-We group both in a single tactic, which does nothing at all if
-    it fails to solve a goal, thanks to <span class="inlinecode"><span class="id" title="tactic">try</span></span> <span class="inlinecode"><span class="id" title="tactic">solve</span></span>. 
+我们将两者合二为一；得益于 <span class="inlinecode"><span class="id" title="tactic">try</span></span> <span class="inlinecode"><span class="id" title="tactic">solve</span></span>，该策略在无法解出目标时不会产生任何影响。 
 </div>
 <div class="code">
 
@@ -424,7 +374,7 @@ We group both in a single tactic, which does nothing at all if
 </div>
 
 <div class="doc">
-We can now prove the <span class="inlinecode"><span class="id" title="var">Dec</span></span> instance quite concisely. 
+现在我们可以非常简洁地证明这个 <span class="inlinecode"><span class="id" title="var">Dec</span></span> 实例了。 
 </div>
 <div class="code">
 
@@ -442,11 +392,11 @@ We can now prove the <span class="inlinecode"><span class="id" title="var">Dec</
 </div>
 
 <div class="doc">
-<a id="lab83"></a><h2 class="section">Contexts</h2>
+<a id="lab83"></a><h2 class="section">语境</h2>
 
 <div class="paragraph"> </div>
 
- Typing contexts in TImp are just maps from identifiers to types. 
+ TImp 中的定型语境就是从标识符到类型的映射。 
 </div>
 <div class="code">
 
@@ -454,20 +404,18 @@ We can now prove the <span class="inlinecode"><span class="id" title="var">Dec</
 </div>
 
 <div class="doc">
-Given a context <span class="inlinecode"><span class="id" title="var">Gamma</span></span> and a type <span class="inlinecode"><span class="id" title="var">T</span></span>, we can try to generate a
-    random <span class="inlinecode"><span class="id" title="var">identifier</span></span> whose binding in <span class="inlinecode"><span class="id" title="var">Gamma</span></span> is <span class="inlinecode"><span class="id" title="var">T</span></span>.
+给定语境 <span class="inlinecode"><span class="id" title="var">Gamma</span></span> 和类型 <span class="inlinecode"><span class="id" title="var">T</span></span>，我们可以尝试随机生成一个在 <span class="inlinecode"><span class="id" title="var">Gamma</span></span> 中绑定为 <span class="inlinecode"><span class="id" title="var">T</span></span>
+    的标识符。
 
 <div class="paragraph"> </div>
 
-    We use <span class="inlinecode"><span class="id" title="var">List.filter</span></span> to extract all of the elements in <span class="inlinecode"><span class="id" title="var">Gamma</span></span>
-    whose type is equal to <span class="inlinecode"><span class="id" title="var">T</span></span> and then, for each <span class="inlinecode">(<span class="id" title="var">a</span>,<span class="id" title="var">T'</span>)</span> that
-    remains, return the name <span class="inlinecode"><span class="id" title="var">a</span></span>. We use the <span class="inlinecode"><span class="id" title="var">oneOf_</span></span> combinator to
-    pick an generator from this list at random.
+    我们用 <span class="inlinecode"><span class="id" title="var">List.filter</span></span> 提取 <span class="inlinecode"><span class="id" title="var">Gamma</span></span> 中所有类型为 <span class="inlinecode"><span class="id" title="var">T</span></span> 的元素，然后对每个留下的
+    <span class="inlinecode">(<span class="id" title="var">a</span>,<span class="id" title="var">T'</span>)</span> 返回名称 <span class="inlinecode"><span class="id" title="var">a</span></span>，再用 <span class="inlinecode"><span class="id" title="var">oneOf_</span></span> 组合子从该列表中随机挑选一个生成器。
 
 <div class="paragraph"> </div>
 
-    Since the filtered list might be empty we return an <span class="inlinecode"><span class="id" title="var">option</span></span>,
-    we use <span class="inlinecode"><span class="id" title="var">ret</span></span> <span class="inlinecode"><span class="id" title="var">None</span></span> as the default element for <span class="inlinecode"><span class="id" title="var">oneOf_</span></span>.
+    由于过滤后的列表可能为空，我们返回一个 <span class="inlinecode"><span class="id" title="var">option</span></span>，并将 <span class="inlinecode"><span class="id" title="var">ret</span></span> <span class="inlinecode"><span class="id" title="var">None</span></span> 作为 <span class="inlinecode"><span class="id" title="var">oneOf_</span></span>
+    的默认元素。
  
 </div>
 <div class="code">
@@ -480,14 +428,12 @@ Given a context <span class="inlinecode"><span class="id" title="var">Gamma</spa
 </div>
 
 <div class="doc">
-We also need to generate typing contexts. 
+我们还需要生成定型语境。 
 <div class="paragraph"> </div>
 
- Given some natural number <span class="inlinecode"><span class="id" title="var">n</span></span> to serve as the size of the context,
-    we first create its domain, <span class="inlinecode"><span class="id" title="var">n</span></span> fresh identifiers.  We then create <span class="inlinecode"><span class="id" title="var">n</span></span>
-    arbitrary types with <span class="inlinecode"><span class="id" title="var">vectorOf</span></span>, using the <span class="inlinecode"><span class="id" title="var">Gen</span></span> instance for <span class="inlinecode"><span class="id" title="var">ty</span></span>
-    we derived earlier.  Finally, we zip (<span class="inlinecode"><span class="id" title="var">List.combine</span></span>) the domain
-    with the ranges which creates the (list-based) map.
+ 给定自然数 <span class="inlinecode"><span class="id" title="var">n</span></span> 作为语境的大小，我们首先创建其定义域，即 <span class="inlinecode"><span class="id" title="var">n</span></span> 个新标识符；
+    接着利用前面派生的 <span class="inlinecode"><span class="id" title="var">ty</span></span> 的 <span class="inlinecode"><span class="id" title="var">Gen</span></span> 实例，用 <span class="inlinecode"><span class="id" title="var">vectorOf</span></span> 生成 <span class="inlinecode"><span class="id" title="var">n</span></span> 个任意类型；最后用
+    <span class="inlinecode"><span class="id" title="var">List.combine</span></span> 将定义域与值域配对，构成（基于列表的）映射。
 
 </div>
 <div class="code">
@@ -499,16 +445,13 @@ We also need to generate typing contexts.
 </div>
 
 <div class="doc">
-<a id="lab84"></a><h1 class="section">Expressions</h1>
+<a id="lab84"></a><h1 class="section">表达式</h1>
 
 <div class="paragraph"> </div>
 
- We are now ready to introduce the syntax of expressions in TImp.
-    The original Imp had two distinct types of expressions,
-    arithmetic and boolean expressions; variables were only
-    allowed to range over natural numbers. In TImp, we extend
-    variables to range over boolean values as well, and we collapse
-    expressions into a single type <span class="inlinecode"><span class="id" title="var">exp</span></span>. 
+ 现在我们准备引入 TImp 中表达式的语法。原版 Imp 有两种不同的表达式类型，即算术表达式
+    和布尔表达式，且变量只能取值于自然数。在 TImp 中，我们将变量扩展为也可取值于布尔值，
+    并将表达式合并为单一类型 <span class="inlinecode"><span class="id" title="var">exp</span></span>。 
 </div>
 <div class="code">
 
@@ -527,7 +470,7 @@ We also need to generate typing contexts.
 </div>
 
 <div class="doc">
-To print expressions we derive a <span class="inlinecode"><span class="id" title="keyword">Show</span></span> Instance. 
+为了打印表达式，我们派生一个 <span class="inlinecode"><span class="id" title="keyword">Show</span></span> 实例。 
 </div>
 <div class="code">
 
@@ -535,13 +478,12 @@ To print expressions we derive a <span class="inlinecode"><span class="id" title
 </div>
 
 <div class="doc">
-<a id="lab85"></a><h2 class="section">Typed Expressions</h2>
+<a id="lab85"></a><h2 class="section">带类型表达式</h2>
 
 <div class="paragraph"> </div>
 
- The following inductive relation characterizes well-typed
-    expressions of a particular type. It is straightforward, using
-    <span class="inlinecode"><span class="id" title="var">bound_to</span></span> to access the typing context in the variable case 
+ 以下归纳关系刻画了具有特定类型的良型表达式。它非常直接，在变量情形下使用
+    <span class="inlinecode"><span class="id" title="var">bound_to</span></span> 来访问定型语境。 
 </div>
 <div class="code">
 
@@ -578,38 +520,30 @@ To print expressions we derive a <span class="inlinecode"><span class="id" title
 </div>
 
 <div class="doc">
-While the typing relation is almost entirely standard, there is a
-    choice to make about the <span class="inlinecode"><span class="id" title="var">Ty_Eq</span></span> rule. The <span class="inlinecode"><span class="id" title="var">Ty_Eq</span></span> constructor
-    above requires that the arguments to an equality check are both
-    arithmetic expressions (just like it was in Imp), which simplifies
-    some of the discussion in the remainder of the chapter. We could
-    have allowed for equality checks between booleans as well - that will
-    become an exercise at the end of this chapter. 
+尽管这套定型关系几乎完全是标准的，但关于 <span class="inlinecode"><span class="id" title="var">Ty_Eq</span></span> 规则仍有一个设计选择。上面的
+    <span class="inlinecode"><span class="id" title="var">Ty_Eq</span></span> 构造子要求相等性检查的两个参数都是算术表达式（正如原版 Imp 中那样），这
+    简化了本章余下部分的一些讨论。我们本也可以允许对布尔值进行相等性检查，这将作为
+    本章末尾的一道习题。 
 <div class="paragraph"> </div>
 
- Once again, we need a decidable instance for the typing relation of
-    TImp. You can skip to the next exercise if you are not interested in
-    specific proof details. Or read later in the chapter about how to automatically derive such instances! 
+ 同样地，我们需要为 TImp 的定型关系编写可判定实例。若你对具体证明细节不感兴趣，
+    可以跳过直接看下一道习题，或者阅读本章后面关于如何自动派生这类实例的内容！ 
 <div class="paragraph"> </div>
 
- We will need a bit more automation for this proof. We will
-    have a lot of hypotheses of the form:
+ 这个证明还需要一点额外的自动化。我们会遇到很多形如下式的假设：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;<span class="id" title="var">IH</span> : <span class="id" title="keyword">∀</span> (<span class="id" title="var">T</span> : <span class="id" title="var">ty</span>) (<span class="id" title="var">Gamma</span> : <span class="id" title="keyword">context</span>),<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">ssrbool.decidable</span> (<span class="id" title="var">Gamma</span> |&#x22A2; <span class="id" title="var">e<sub>1</sub></span> \<span class="id" title="var">IN</span> <span class="id" title="var">T</span>)
 </span>
 <div class="paragraph"> </div>
 
-    Using a brute-force approach, we instantiate such <span class="inlinecode"><span class="id" title="var">IH</span></span>
-    with both <span class="inlinecode"><span class="id" title="var">TNat</span></span> and <span class="inlinecode"><span class="id" title="var">TBool</span></span>, destruct them and then
-    call <span class="inlinecode"><span class="id" title="var">solve_sum</span></span>.
+    我们采用暴力方法，用 <span class="inlinecode"><span class="id" title="var">TNat</span></span> 和 <span class="inlinecode"><span class="id" title="var">TBool</span></span> 分别实例化这样的 <span class="inlinecode"><span class="id" title="var">IH</span></span>，将它们解构，
+    然后调用 <span class="inlinecode"><span class="id" title="var">solve_sum</span></span>。
 
 <div class="paragraph"> </div>
 
-    The <span class="inlinecode"><span class="id" title="tactic">pose</span></span> <span class="inlinecode"><span class="id" title="var">proof</span></span> tactic introduces a new hypothesis
-    in our context, while <span class="inlinecode"><span class="id" title="tactic">clear</span></span> <span class="inlinecode"><span class="id" title="var">IH</span></span> removes it so that
-    we don't try the same instantiations again and
-    again.
+    <span class="inlinecode"><span class="id" title="tactic">pose</span></span> <span class="inlinecode"><span class="id" title="var">proof</span></span> 策略会在语境中引入一条新假设，而 <span class="inlinecode"><span class="id" title="tactic">clear</span></span> <span class="inlinecode"><span class="id" title="var">IH</span></span> 则将其移除，以免我们
+    反复尝试相同的实例化。
 
 </div>
 <div class="code">
@@ -627,8 +561,8 @@ While the typing relation is almost entirely standard, there is a
 </div>
 
 <div class="doc">
-Typing in TImp is decidable: given an expression <span class="inlinecode"><span class="id" title="var">e</span></span>, a context <span class="inlinecode"><span class="id" title="var">Gamma</span></span>
-    and a type <span class="inlinecode"><span class="id" title="var">T</span></span>, we can decide whether <span class="inlinecode"><span class="id" title="var">has_type</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> holds. 
+TImp 中的定型是可判定的：给定表达式 <span class="inlinecode"><span class="id" title="var">e</span></span>、语境 <span class="inlinecode"><span class="id" title="var">Gamma</span></span> 和类型 <span class="inlinecode"><span class="id" title="var">T</span></span>，我们可以判定
+    <span class="inlinecode"><span class="id" title="var">has_type</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> 是否成立。 
 </div>
 <div class="code">
 
@@ -643,7 +577,7 @@ Typing in TImp is decidable: given an expression <span class="inlinecode"><span 
 &nbsp;&nbsp;<span class="id" title="tactic">induction</span> <span class="id" title="var">e</span>; <span class="id" title="tactic">intros</span> <span class="id" title="var">T</span> <span class="id" title="var">Gamma</span>; <span class="id" title="tactic">unfold</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.ssr.ssrbool.html#decidable"><span class="id" title="definition">ssrbool.decidable</span></a>;<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> <span class="id" title="tactic">solve</span> [<span class="id" title="tactic">destruct</span> <span class="id" title="var">T</span>; <span class="id" title="var">solve_sum</span>];<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">try</span> <span class="id" title="tactic">solve</span> [<span class="id" title="tactic">destruct</span> <span class="id" title="var">T</span>; <span class="id" title="var">solve_inductives</span> <span class="id" title="var">Gamma</span>].<br/>
-&nbsp;&nbsp;<span class="comment">(*&nbsp;bound_to&nbsp;case:&nbsp;*)</span><br/>
+&nbsp;&nbsp;<span class="comment">(*&nbsp;bound_to&nbsp;的情况：*)</span><br/>
 &nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="TImp.html#dec_bound_to"><span class="id" title="instance">dec_bound_to</span></a> <span class="id" title="var">Gamma</span> <span class="id" title="var">i</span> <span class="id" title="var">T</span>); <span class="id" title="tactic">destruct</span> <span class="id" title="var">dec</span>; <span class="id" title="var">solve_sum</span>.<br/>
 <span class="id" title="keyword">Defined</span>.<br/>
 </div>
@@ -651,18 +585,14 @@ Typing in TImp is decidable: given an expression <span class="inlinecode"><span 
 
 <div class="doc">
 <a id="lab86"></a><h4 class="section">练习： 3 stars，标准 (arbitraryExp)</h4>
- Derive <span class="inlinecode"><span class="id" title="var">Arbitrary</span></span> for expressions.  To see how good it is at
-    generating <i>well-typed</i> expressions, write a conditional property
-    <span class="inlinecode"><span class="id" title="var">cond_prop</span></span> that is (trivially) always true, with the precondition
-    that some expression is well-typed. Try to check that property like
-    this:
+ 为表达式派生 <span class="inlinecode"><span class="id" title="var">Arbitrary</span></span>。为了观察它在生成【良型】表达式方面的表现，编写一条
+    （平凡地）恒为真的条件性质 <span class="inlinecode"><span class="id" title="var">cond_prop</span></span>，其前置条件为某个表达式是良型的。尝试用
+    如下方式检查该性质：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">QuickChickWith</span> (<span class="id" title="var">updMaxSize</span> <span class="id" title="var">stdArgs</span> 3) <span class="id" title="var">cond_prop</span>.
-</span>    This idiom sets the maximum-size parameter for all generators to
-    <span class="inlinecode">3</span>, rather the default, which is something larger like 10.  When
-    generating examples, QuickChick will start with size 0, gradually
-    increase the size until the maximum size is reached, and then
-    start over.  What happens when you vary the size bound? 
+</span>    这一习语将所有生成器的最大大小参数设为 <span class="inlinecode">3</span>，而非默认值（默认是更大的数，比如 10）。
+    生成测试样例时，QuickChick 会从大小 0 开始，逐步增大直到达到最大大小，然后再重新
+    开始。当你改变大小上限时会发生什么？ 
 </div>
 <div class="code">
 
@@ -673,27 +603,22 @@ Typing in TImp is decidable: given an expression <span class="inlinecode"><span 
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab87"></a><h2 class="section">Generating Typed Expressions</h2>
+<a id="lab87"></a><h2 class="section">生成带类型表达式</h2>
 
 <div class="paragraph"> </div>
 
- Instead of generating expressions and filtering them using
-    <span class="inlinecode"><span class="id" title="var">has_type</span></span>, we can be smarter and generate <i>well-typed</i>
-    expressions for a given context directly.
+ 与其先生成表达式再用 <span class="inlinecode"><span class="id" title="var">has_type</span></span> 过滤，不如更聪明一些，直接为给定语境生成【良型】
+    表达式。
 
 <div class="paragraph"> </div>
 
-    It is common for conditional generators to return <span class="inlinecode"><span class="id" title="var">option</span></span>s,
-    allowing the possibility of failure if a wrong choice is made
-    internally. For example, if we wanted to generate an expression of
-    type <span class="inlinecode"><span class="id" title="var">TNat</span></span> and chose to try to do so by generating a variable,
-    then we might not be able to finish (if the context is empty or
-    only binds booleans). 
+    条件生成器通常返回 <span class="inlinecode"><span class="id" title="var">option</span></span>，以便在内部做出错误选择时允许失败。例如，若我们想
+    生成一个类型为 <span class="inlinecode"><span class="id" title="var">TNat</span></span> 的表达式，并选择尝试通过生成变量来实现，则可能无法完成
+    （比如语境为空或只绑定了布尔变量）。 
 <div class="paragraph"> </div>
 
- To chain together two generators with types of the form
-    <span class="inlinecode"><span class="id" title="var">G</span></span> <span class="inlinecode">(<span class="id" title="var">option</span></span> <span class="inlinecode">...)</span>, we need to execute the first generator, match
-    on its result, and, when it is a <span class="inlinecode"><span class="id" title="var">Some</span></span>, apply the second generator. 
+ 要将两个形如 <span class="inlinecode"><span class="id" title="var">G</span></span> <span class="inlinecode">(<span class="id" title="var">option</span></span> <span class="inlinecode">...)</span> 的生成器串联起来，我们需要先执行第一个生成器，对其
+    结果进行模式匹配，并在结果为 <span class="inlinecode"><span class="id" title="var">Some</span></span> 时应用第二个生成器。 
 </div>
 <div class="code">
 
@@ -708,9 +633,8 @@ Typing in TImp is decidable: given an expression <span class="inlinecode"><span 
 </div>
 
 <div class="doc">
-This pattern is common enough that QuickChick introduces explicit
-monadic notations, using a double arrow, that have to be explicitly
-imported. 
+这种模式非常常见，因此 QuickChick 为此引入了使用双箭头的显式单子式记法，需要
+    显式导入才能使用。 
 </div>
 <div class="code">
 
@@ -718,17 +642,13 @@ imported.
 </div>
 
 <div class="doc">
-This brings us to our first interesting generator -- one for typed
-    expressions.  We assume that <span class="inlinecode"><span class="id" title="var">Gamma</span></span> and <span class="inlinecode"><span class="id" title="var">T</span></span> are inputs to the
-    generation process.  We also use a <span class="inlinecode"><span class="id" title="var">size</span></span> parameter to control the
-    depth of generated expressions (i.e., we'll define a sized
-    generator). 
+这就引出了我们的第一个有趣生成器：带类型表达式生成器。我们假定 <span class="inlinecode"><span class="id" title="var">Gamma</span></span> 和 <span class="inlinecode"><span class="id" title="var">T</span></span> 是
+    生成过程的输入，同时使用 <span class="inlinecode"><span class="id" title="var">size</span></span> 形参控制所生成表达式的深度（也就是说，我们将定义
+    一个【带大小生成器|Sized Generator】）。 
 <div class="paragraph"> </div>
 
- Let's start with a much smaller relation: <span class="inlinecode"><span class="id" title="var">has_type_1</span></span> (which
-    consists of just the first constructor of <span class="inlinecode"><span class="id" title="var">has_type</span></span>), to
-    demonstrate how to build up complex generators for typed
-    expressions from smaller parts. 
+ 我们先从一个小得多的关系 <span class="inlinecode"><span class="id" title="var">has_type_1</span></span>（只包含 <span class="inlinecode"><span class="id" title="var">has_type</span></span> 的第一个构造子）入手，
+    以演示如何从较小的部件逐步构建出复杂的带类型表达式生成器。 
 </div>
 <div class="code">
 
@@ -740,12 +660,10 @@ This brings us to our first interesting generator -- one for typed
 </div>
 
 <div class="doc">
-To generate <span class="inlinecode"><span class="id" title="var">e</span></span> such that <span class="inlinecode"><span class="id" title="var">has_type</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> holds, we need to
-    pick one of its constructors (there is only one choice, here) and
-    then try to satisfy its preconditions by generating more things.
-    To satisfy <span class="inlinecode"><span class="id" title="var">Ty_Var</span></span> (given <span class="inlinecode"><span class="id" title="var">Gamma</span></span> and <span class="inlinecode"><span class="id" title="var">T</span></span>), we need to generate
-    <span class="inlinecode"><span class="id" title="var">x</span></span> such that <span class="inlinecode"><span class="id" title="var">bound_to</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span>. But we already have such a
-    generator!  We just need to wrap it in an <span class="inlinecode"><span class="id" title="var">EVar</span></span>.  
+要生成满足 <span class="inlinecode"><span class="id" title="var">has_type</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> 的 <span class="inlinecode"><span class="id" title="var">e</span></span>，我们需要挑选它的一个构造子（这里只有一种
+    选择），然后尝试通过生成更多内容来满足其前置条件。要满足 <span class="inlinecode"><span class="id" title="var">Ty_Var</span></span>（给定 <span class="inlinecode"><span class="id" title="var">Gamma</span></span>
+    和 <span class="inlinecode"><span class="id" title="var">T</span></span>），我们需要生成满足 <span class="inlinecode"><span class="id" title="var">bound_to</span></span> <span class="inlinecode"><span class="id" title="var">Gamma</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">T</span></span> 的 <span class="inlinecode"><span class="id" title="var">x</span></span>。但我们已经有了这样的生成器！
+    只需将结果包装在 <span class="inlinecode"><span class="id" title="var">EVar</span></span> 中即可。 
 </div>
 <div class="code">
 
@@ -755,13 +673,12 @@ To generate <span class="inlinecode"><span class="id" title="var">e</span></span
 </div>
 
 <div class="doc">
-(Note that this is the <span class="inlinecode"><span class="id" title="var">ret</span></span> of the <span class="inlinecode"><span class="id" title="var">GOpt</span></span> monad.) 
+（注意，这里的 <span class="inlinecode"><span class="id" title="var">ret</span></span> 是 <span class="inlinecode"><span class="id" title="var">GOpt</span></span> 【单子|Monad】的 <span class="inlinecode"><span class="id" title="var">ret</span></span>。） 
 <div class="paragraph"> </div>
 
- Now let's consider an extended typing relation, extending the
-    previous one with all of the constructors of <span class="inlinecode"><span class="id" title="var">has_type</span></span> that do
-    not recursively require <span class="inlinecode"><span class="id" title="var">has_type</span></span> as a side-condition. These will
-    be the <i>base cases</i> for our final generator. 
+ 现在我们考虑一个扩展的定型关系，它在前一个关系的基础上加入了 <span class="inlinecode"><span class="id" title="var">has_type</span></span> 中所有
+    不递归要求 <span class="inlinecode"><span class="id" title="var">has_type</span></span> 作为附加条件的构造子。这些构造子将构成最终生成器的
+    【基本情况|Base Case】。 
 </div>
 <div class="code">
 
@@ -777,11 +694,9 @@ To generate <span class="inlinecode"><span class="id" title="var">e</span></span
 </div>
 
 <div class="doc">
-We can already generate values satisfying <span class="inlinecode"><span class="id" title="var">Ty_Var</span></span> using
-    <span class="inlinecode"><span class="id" title="var">gen_typed_evar</span></span>.  For the rest of the rules, we will need to
-    pattern match on the input <span class="inlinecode"><span class="id" title="var">T</span></span>, since <span class="inlinecode"><span class="id" title="var">Ty_Num</span></span> can only be used if
-    <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">TNat</span></span>, while <span class="inlinecode"><span class="id" title="var">Ty_True</span></span> and <span class="inlinecode"><span class="id" title="var">Ty_False</span></span> can only be used if <span class="inlinecode"><span class="id" title="var">T</span></span>
-    <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">TBool</span></span>.  
+我们已经可以用 <span class="inlinecode"><span class="id" title="var">gen_typed_evar</span></span> 生成满足 <span class="inlinecode"><span class="id" title="var">Ty_Var</span></span> 的值。至于其余规则，我们需要对
+    输入 <span class="inlinecode"><span class="id" title="var">T</span></span> 进行模式匹配，因为 <span class="inlinecode"><span class="id" title="var">Ty_Num</span></span> 仅在 <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">TNat</span></span> 时可用，而 <span class="inlinecode"><span class="id" title="var">Ty_True</span></span> 和
+    <span class="inlinecode"><span class="id" title="var">Ty_False</span></span> 仅在 <span class="inlinecode"><span class="id" title="var">T</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">TBool</span></span> 时可用。 
 </div>
 <div class="code">
 
@@ -794,24 +709,21 @@ We can already generate values satisfying <span class="inlinecode"><span class="
 </div>
 
 <div class="doc">
-We now need to go from a list of (optional) generators to a
-    single generator. We could do that using the <span class="inlinecode"><span class="id" title="var">oneOf</span></span> combinator (which
-    chooses uniformly), or the <span class="inlinecode"><span class="id" title="var">freq</span></span> combinator (by adding weights).
+现在我们需要将一个（可选）生成器列表合并为单个生成器。我们可以用 <span class="inlinecode"><span class="id" title="var">oneOf</span></span> 组合子
+    （均匀选择），也可以用 <span class="inlinecode"><span class="id" title="var">freq</span></span> 组合子（加上权重）。
 
 <div class="paragraph"> </div>
 
-    Instead, we introduce a new one, called <span class="inlinecode"><span class="id" title="var">backtrack</span></span>:
+    不过，这里我们引入一个名为 <span class="inlinecode"><span class="id" title="var">backtrack</span></span> 的新组合子：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">backtrack</span> : <span class="id" title="var">list</span> (<span class="id" title="var">nat</span> × <span class="id" title="var">GOpt</span> ?<span class="id" title="var">A</span>) → <span class="id" title="var">GOpt</span> ?<span class="id" title="var">A</span>
 </span>
 <div class="paragraph"> </div>
 
- Just like <span class="inlinecode"><span class="id" title="var">freq</span></span>, <span class="inlinecode"><span class="id" title="var">backtrack</span></span> selects one of the generators
-    according to the input weights. Unlike <span class="inlinecode"><span class="id" title="var">freq</span></span>, if the chosen
-    generator fails (i.e. produces <span class="inlinecode"><span class="id" title="var">None</span></span>), <span class="inlinecode"><span class="id" title="var">backtrack</span></span> will discard
-    it, choose another, and keep going until one succeeds or all
-    possibilities are exhausted. Our base-case generator could then be
-    like this: 
+ 与 <span class="inlinecode"><span class="id" title="var">freq</span></span> 一样，<span class="inlinecode"><span class="id" title="var">backtrack</span></span> 根据输入权重挑选一个生成器。但与 <span class="inlinecode"><span class="id" title="var">freq</span></span> 不同的是，
+    若选中的生成器失败（即产生 <span class="inlinecode"><span class="id" title="var">None</span></span>），<span class="inlinecode"><span class="id" title="var">backtrack</span></span> 会将其丢弃并另选一个，持续
+    【回溯|Backtracking】直到某个生成器成功或耗尽所有可能。这样一来，我们的基本情况
+    生成器就可以写成如下形式： 
 </div>
 <div class="code">
 
@@ -826,8 +738,7 @@ We now need to go from a list of (optional) generators to a
 </div>
 
 <div class="doc">
-To see how we handle recursive rules, let's consider a third
-    sub-relation, <span class="inlinecode"><span class="id" title="var">has_type_3</span></span>, with just variables and addition: 
+为了演示如何处理递归规则，我们来看第三个子关系 <span class="inlinecode"><span class="id" title="var">has_type_3</span></span>，它只包含变量和加法： 
 </div>
 <div class="code">
 
@@ -842,13 +753,10 @@ To see how we handle recursive rules, let's consider a third
 </div>
 
 <div class="doc">
-Typing derivations involving <span class="inlinecode"><span class="id" title="var">EPlus</span></span> nodes are binary trees, so we
-    need to add a <span class="inlinecode"><span class="id" title="var">size</span></span> parameter to enforce termination. The base
-    case (<span class="inlinecode"><span class="id" title="var">Ty_Var3</span></span>) is handled using <span class="inlinecode"><span class="id" title="var">gen_typed_evar</span></span> just like
-    before.  The non-base case can choose between trying to generate
-    <span class="inlinecode"><span class="id" title="var">Ty_Var3</span></span> and trying to generate <span class="inlinecode"><span class="id" title="var">Ty_Plus3</span></span>. For the latter, the
-    input type <span class="inlinecode"><span class="id" title="var">T</span></span> must be <span class="inlinecode"><span class="id" title="var">TNat</span></span>, otherwise it is not
-    applicable. Once again, this leads to a match on <span class="inlinecode"><span class="id" title="var">T</span></span>: 
+涉及 <span class="inlinecode"><span class="id" title="var">EPlus</span></span> 节点的定型导出式是二叉树，因此我们需要添加 <span class="inlinecode"><span class="id" title="var">size</span></span> 参数以保证终止。
+    基本情况（<span class="inlinecode"><span class="id" title="var">Ty_Var3</span></span>）仍像之前一样用 <span class="inlinecode"><span class="id" title="var">gen_typed_evar</span></span> 处理。非基本情况则可以在尝试
+    生成 <span class="inlinecode"><span class="id" title="var">Ty_Var3</span></span> 和尝试生成 <span class="inlinecode"><span class="id" title="var">Ty_Plus3</span></span> 之间进行选择。对于后者，输入类型 <span class="inlinecode"><span class="id" title="var">T</span></span> 必须是
+    <span class="inlinecode"><span class="id" title="var">TNat</span></span>，否则该规则不适用。这再一次引出了对 <span class="inlinecode"><span class="id" title="var">T</span></span> 的模式匹配： 
 </div>
 <div class="code">
 
@@ -869,8 +777,7 @@ Typing derivations involving <span class="inlinecode"><span class="id" title="va
 </div>
 
 <div class="doc">
-Putting all this together, we get the full generator for
-    well-typed expressions. 
+将以上各部分组合起来，我们就得到了完整的良型表达式生成器。 
 </div>
 <div class="code">
 
@@ -912,14 +819,12 @@ Putting all this together, we get the full generator for
 </div>
 
 <div class="doc">
-When writing such complex generators, it's good to have some tests
-    to verify that we are generating what we expect. For example, here
-    we would expect <span class="inlinecode"><span class="id" title="var">gen_exp_typed_sized</span></span> to always return expressions
-    that are well typed.
+编写这类复杂生成器时，最好配上一些测试，以验证生成器确实在产生我们期望的数据。
+    例如，这里我们期望 <span class="inlinecode"><span class="id" title="var">gen_exp_typed_sized</span></span> 总是返回良型表达式。
 
 <div class="paragraph"> </div>
 
-    We can use <span class="inlinecode"><span class="id" title="var">forAll</span></span> to encode such a property. 
+    我们可以用 <span class="inlinecode"><span class="id" title="var">forAll</span></span> 来编码这一性质。 
 </div>
 <div class="code">
 
@@ -937,19 +842,17 @@ When writing such complex generators, it's good to have some tests
 </div>
 
 <div class="doc">
-<a id="lab88"></a><h1 class="section">Values and States</h1>
+<a id="lab88"></a><h1 class="section">值与状态</h1>
 
 <div class="paragraph"> </div>
 
-<a id="lab89"></a><h2 class="section">Values</h2>
+<a id="lab89"></a><h2 class="section">值</h2>
 
 <div class="paragraph"> </div>
 
- In the original Imp language from <i>Logical Foundations</i>, variables
-    ranged over natural numbers, so states were just maps from
-    identifiers to <span class="inlinecode"><span class="id" title="var">nat</span></span>.  Since we now want to extend this to also
-    include booleans, we need a type of <span class="inlinecode"><span class="id" title="var">value</span></span>s that includes
-    both. 
+ 在【《逻辑基础》】的原版 Imp 语言中，变量取值于自然数，因此状态只是从标识符到 <span class="inlinecode"><span class="id" title="var">nat</span></span>
+    的映射。既然现在我们希望扩展到也包含布尔值，就需要定义一个同时涵盖两者的 <span class="inlinecode"><span class="id" title="var">value</span></span>
+    类型。 
 </div>
 <div class="code">
 
@@ -958,8 +861,7 @@ When writing such complex generators, it's good to have some tests
 </div>
 
 <div class="doc">
-We can also quickly define a typing relation for values, a Dec instance
-    for it, and a generator for values of a given type. 
+我们还可以迅速为值定义定型关系、对应的 Dec 实例，以及针对给定类型的值生成器。 
 </div>
 <div class="code">
 
@@ -983,11 +885,11 @@ We can also quickly define a typing relation for values, a Dec instance
 </div>
 
 <div class="doc">
-<a id="lab90"></a><h2 class="section">States</h2>
+<a id="lab90"></a><h2 class="section">状态</h2>
 
 <div class="paragraph"> </div>
 
- <i>States</i> in TImp are just maps from identifiers to values 
+ TImp 中的【状态|State】就是从标识符到值的映射。 
 </div>
 <div class="code">
 
@@ -995,17 +897,13 @@ We can also quickly define a typing relation for values, a Dec instance
 </div>
 
 <div class="doc">
-We introduce an inductive relation that specifies when a state is
-    well typed in a context (that is, when all of its variables are
-    mapped to values of appropriate types).
+我们引入一个归纳关系来刻画状态在语境下何时是良型的（即所有变量都映射到了类型恰当
+    的值）。
 
 <div class="paragraph"> </div>
 
-    We encode this in an element-by-element style inductive relation:
-    empty states are only well typed with respect to an empty context,
-    while non-empty states need to map their head identifier to a value of
-    the appropriate type (and their tail must similarly be well
-    typed). 
+    我们以逐元素的方式将其编码为归纳关系：空状态仅相对于空语境才是良型的，而非空状态
+    必须将其表头标识符映射到类型恰当的值，且其表尾也必须同样是良型的。 
 </div>
 <div class="code">
 
@@ -1030,17 +928,14 @@ We introduce an inductive relation that specifies when a state is
 </div>
 
 <div class="doc">
-To write a generator for well-typed states given a context
-    <span class="inlinecode"><span class="id" title="var">Gamma</span></span>, we use the QuickChick combinator
-    <span class="inlinecode"><span class="id" title="var">sequenceGen</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode">(<span class="id" title="var">G</span></span> <span class="inlinecode"><span class="id" title="var">A</span>)</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">G</span></span> <span class="inlinecode">(<span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">A</span>)</span>, which takes a list of
-    generators and produces a generator for lists.
+要在给定语境 <span class="inlinecode"><span class="id" title="var">Gamma</span></span> 下编写良型状态的生成器，我们使用 QuickChick 的组合子
+    <span class="inlinecode"><span class="id" title="var">sequenceGen</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode">(<span class="id" title="var">G</span></span> <span class="inlinecode"><span class="id" title="var">A</span>)</span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">G</span></span> <span class="inlinecode">(<span class="id" title="var">list</span></span> <span class="inlinecode"><span class="id" title="var">A</span>)</span>，它接受一个生成器列表，并产生一个列表
+    生成器。
 
 <div class="paragraph"> </div>
 
-    We just need to iterate (<span class="inlinecode"><span class="id" title="var">map</span></span>) through the context, producing an
-    arbitrary value of the appropriate type for each pair <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">T</span>)</span>. The
-    <span class="inlinecode"><span class="id" title="var">sequenceGen</span></span> combinator will then chain all those generators in
-    sequence, producing a generator for well-typed states 
+    我们只需遍历（<span class="inlinecode"><span class="id" title="var">map</span></span>）语境，为每个二元组 <span class="inlinecode">(<span class="id" title="var">x</span>,<span class="id" title="var">T</span>)</span> 生成一个相应类型的任意值。随后，
+    <span class="inlinecode"><span class="id" title="var">sequenceGen</span></span> 组合子会将这些生成器依次串联起来，得到一个良型状态的生成器。 
 </div>
 <div class="code">
 
@@ -1051,14 +946,12 @@ To write a generator for well-typed states given a context
 </div>
 
 <div class="doc">
-<a id="lab91"></a><h1 class="section">Evaluation</h1>
+<a id="lab91"></a><h1 class="section">求值</h1>
 
 <div class="paragraph"> </div>
 
- The evaluation function takes a state and an expression and
-    returns an optional value, which can be <span class="inlinecode"><span class="id" title="var">None</span></span> if the expression
-    encounters a dynamic type error like trying to perform addition on
-    a boolean. 
+ 求值函数接受一个状态和一个表达式，返回一个可选值；若表达式在求值时遇到
+    【动态类型错误|Dynamic Type Error】（例如试图对布尔值做加法），则结果可能为 <span class="inlinecode"><span class="id" title="var">None</span></span>。 
 </div>
 <div class="code">
 
@@ -1100,7 +993,7 @@ To write a generator for well-typed states given a context
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
 &nbsp;&nbsp;| <a class="idref" href="TImp.html#EAnd"><span class="id" title="constructor">EAnd</span></a> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span>  ⇒<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="TImp.html#eval:224"><span class="id" title="definition">eval</span></a> <a class="idref" href="TImp.html#st:222"><span class="id" title="variable">st</span></a> <span class="id" title="var">e<sub>1</sub></span>, <a class="idref" href="TImp.html#eval:224"><span class="id" title="definition">eval</span></a> <a class="idref" href="TImp.html#st:222"><span class="id" title="variable">st</span></a> <span class="id" title="var">e<sub>2</sub></span> <span class="id" title="keyword">with</span><br/>
-<span class="comment">(*&nbsp;Let's&nbsp;include&nbsp;a&nbsp;silly&nbsp;bug&nbsp;here!&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;我们在这里故意引入一个愚蠢的错误！&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> (<a class="idref" href="TImp.html#VBool"><span class="id" title="constructor">VBool</span></a> <span class="id" title="var">b</span>), <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> (<a class="idref" href="TImp.html#VNat"><span class="id" title="constructor">VNat</span></a> <span class="id" title="var">n<sub>2</sub></span>) ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> (<a class="idref" href="TImp.html#VBool"><span class="id" title="constructor">VBool</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#negb"><span class="id" title="definition">negb</span></a> <span class="id" title="var">b</span>))<br/>
 <span class="comment">(*&nbsp;&nbsp;|&nbsp;Some&nbsp;(VBool&nbsp;b<sub>1</sub>),&nbsp;Some&nbsp;(VBool&nbsp;b<sub>2</sub>)&nbsp;=&gt;&nbsp;Some&nbsp;(VBool&nbsp;(andb&nbsp;b<sub>1</sub>&nbsp;b<sub>2</sub>))&nbsp;*)</span><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">_</span>, <span class="id" title="var">_</span> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a><br/>
@@ -1109,14 +1002,12 @@ To write a generator for well-typed states given a context
 </div>
 
 <div class="doc">
-We will see in a later chapter (<a href="QuickChickTool.html"><span class="inlineref">QuickChickTool</span></a>) how we can
-    use QuickChick to introduce such <i>mutations</i> and have them
-    automatically checked. 
+在后面的章节（<a href="QuickChickTool.html"><span class="inlineref">QuickChickTool</span></a>）中，我们将看到如何利用 QuickChick 引入这类
+    【变异|Mutation】并自动进行检查。 
 <div class="paragraph"> </div>
 
- <i>Type soundness</i> states that, if we have an expression <span class="inlinecode"><span class="id" title="var">e</span></span> of a
-    given type <span class="inlinecode"><span class="id" title="var">T</span></span> as well as a well-typed state <span class="inlinecode"><span class="id" title="var">st</span></span>, then evaluating
-    <span class="inlinecode"><span class="id" title="var">e</span></span> in <span class="inlinecode"><span class="id" title="var">st</span></span> will never fail.
+ 【类型可靠性|Type Soundness】指出：若有一个类型为 <span class="inlinecode"><span class="id" title="var">T</span></span> 的表达式 <span class="inlinecode"><span class="id" title="var">e</span></span> 和一个良型状态
+    <span class="inlinecode"><span class="id" title="var">st</span></span>，则在 <span class="inlinecode"><span class="id" title="var">st</span></span> 中对 <span class="inlinecode"><span class="id" title="var">e</span></span> 求值绝不会失败。 
 </div>
 <div class="code">
 
@@ -1131,7 +1022,7 @@ We will see in a later chapter (<a href="QuickChickTool.html"><span class="inlin
 </div>
 
 <div class="doc">
-To test this property, we construct an appropriate checker: 
+为了测试这一性质，我们构造一个合适的【检查器|Checker】： 
 </div>
 <div class="code">
 
@@ -1158,15 +1049,14 @@ To test this property, we construct an appropriate checker:
        Some EAnd (EAnd (EEq (EVar 4) (EVar 1)) (EEq (ENum 0) (EVar 4))) EFalse
        *** Failed after 8 tests and 0 shrinks. (0 discards)
 </pre>
- Where is the bug??  Looks like we need some shrinking! 
+ 错在哪里呢？看来我们需要做一点【缩减|Shrinking】！ 
 <div class="paragraph"> </div>
 
-<a id="lab92"></a><h2 class="section">Shrinking for Expressions</h2>
+<a id="lab92"></a><h2 class="section">表达式的缩减</h2>
 
 <div class="paragraph"> </div>
 
- Let's see what happens if we use the default shrinker for
-    expressions carelessly. 
+ 我们来看看若草率地使用表达式的默认缩减器会发生什么。 
 </div>
 <div class="code">
 
@@ -1197,37 +1087,27 @@ To test this property, we construct an appropriate checker:
 
 <div class="paragraph"> </div>
 
- The expression shrank to something ill-typed! Since it causes the
-    checker to fail, QuickChick views this as a succesfull shrink, even
-    though this could not actually be produced by our generator and
-    doesn't satisfy our preconditions!  One solution would be to check
-    the preconditions in the Checker, filtering out shrinks.  But that
-    would be inefficient. 
+ 表达式被缩减成了一个非良型表达式！由于它同样会导致检查器失败，QuickChick 会将其
+    视为一次成功的缩减，尽管我们的生成器实际上不可能产生它，且它并不满足前置条件！一种
+    解决办法是在检查器中检查前置条件，以过滤掉不合格的缩减结果，但这样做效率很低。 
 <div class="paragraph"> </div>
 
- We not only need to shrink expressions, we need to shrink them so
-    that their type is preserved! To accomplish this, we need to
-    intuitively follow the opposite of the procedure we did for
-    generators: look at a typing derivation and see what parts of it
-    we can shrink to while maintaining their types so that the type of
-    the entire thing is preserved.
+ 我们不仅要缩减表达式，还要在缩减的同时保持其类型不变！为此，直观上需要沿与编写
+    生成器相反的思路行事：观察一个定型导出式，看看我们可以把其中哪些部分缩减成保持类型
+    不变的更小部分，从而保持整个表达式的类型不变。
 
 <div class="paragraph"> </div>
 
-    As in the case of <span class="inlinecode"><span class="id" title="var">gen_exp_typed</span></span>, we are going to build up the
-    full shrinker in steps. Let's begin with shrinking constants.
+    和 <span class="inlinecode"><span class="id" title="var">gen_exp_typed</span></span> 一样，我们将分步构建完整的缩减器。首先从缩减常量开始：
 
 <div class="paragraph"> </div>
 
 <ul class="doclist">
-<li> If <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">ENum</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> for some <span class="inlinecode"><span class="id" title="var">x</span></span>, all we can do is try to shrink
-      <span class="inlinecode"><span class="id" title="var">x</span></span>.
+<li> 若 <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">ENum</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span>（对某个 <span class="inlinecode"><span class="id" title="var">x</span></span>），我们唯一能做的就是尝试缩减 <span class="inlinecode"><span class="id" title="var">x</span></span>。
 
 </li>
-<li> If <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">ETrue</span></span> or <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">EFalse</span></span>, we could shrink it to the other.
-      But remember, we don't want to do both, as this would lead to an
-      infinite loop in shrinking!  We choose to shrink <span class="inlinecode"><span class="id" title="var">EFalse</span></span> to
-      <span class="inlinecode"><span class="id" title="var">ETrue</span></span>. 
+<li> 若 <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">ETrue</span></span> 或 <span class="inlinecode"><span class="id" title="var">e</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">EFalse</span></span>，我们可以把其中一个缩减为另一个。但请记住，我们
+      不能两者都做，否则缩减会陷入死循环！这里我们选择将 <span class="inlinecode"><span class="id" title="var">EFalse</span></span> 缩减为 <span class="inlinecode"><span class="id" title="var">ETrue</span></span>。 
 
 </li>
 </ul>
@@ -1244,11 +1124,9 @@ To test this property, we construct an appropriate checker:
 </div>
 
 <div class="doc">
-The next case, <span class="inlinecode"><span class="id" title="var">EVar</span></span>, must take the type <span class="inlinecode"><span class="id" title="var">T</span></span> to be preserved into
-    account. To shrink an <span class="inlinecode"><span class="id" title="var">EVar</span></span> we could try shrinking the inner
-    identifier, but shrinking an identifier by shrinking its natural
-    number representation makes little sense. Better, we can try to
-    shrink the <span class="inlinecode"><span class="id" title="var">EVar</span></span> to a constant of the appropriate type. 
+下一种情况 <span class="inlinecode"><span class="id" title="var">EVar</span></span> 必须考虑需要保持的类型 <span class="inlinecode"><span class="id" title="var">T</span></span>。要缩减 <span class="inlinecode"><span class="id" title="var">EVar</span></span>，我们固然可以尝试
+    缩减其中的标识符，但通过缩减其自然数表示来缩减标识符意义不大。更好的做法是尝试将
+    <span class="inlinecode"><span class="id" title="var">EVar</span></span> 缩减为相应类型的常量。 
 </div>
 <div class="code">
 
@@ -1264,31 +1142,26 @@ The next case, <span class="inlinecode"><span class="id" title="var">EVar</span>
 </div>
 
 <div class="doc">
-Finally, we need to be able to shrink the recursive cases. Consider
-    <span class="inlinecode"><span class="id" title="var">EPlus</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>:
+最后，我们需要能够缩减递归情况。考虑 <span class="inlinecode"><span class="id" title="var">EPlus</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>：
 <ul class="doclist">
-<li> We could try (recursively) shrinking <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span> preserving their
-        <span class="inlinecode"><span class="id" title="var">TNat</span></span> type.
+<li> 我们可以尝试（递归地）缩减 <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>，同时保持它们的 <span class="inlinecode"><span class="id" title="var">TNat</span></span> 类型。
 
 </li>
-<li> We could try to shrink directly to <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span> since their type
-        is the same as <span class="inlinecode"><span class="id" title="var">EPlus</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>. 
+<li> 我们可以尝试直接缩减为 <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>，因为它们的类型与 <span class="inlinecode"><span class="id" title="var">EPlus</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span> 相同。 
 </li>
 </ul>
 
 <div class="paragraph"> </div>
 
- On the other hand, consider <span class="inlinecode"><span class="id" title="var">EEq</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>:
+ 另一方面，考虑 <span class="inlinecode"><span class="id" title="var">EEq</span></span> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>：
 <ul class="doclist">
-<li> Again, we could recursively shrink <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>.
+<li> 同样，我们可以递归地缩减 <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>。
 
 </li>
-<li> But we can't shrink <i>to</i> <span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> or <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span> since they are of a
-        different type.
+<li> 但我们不能直接缩减【为】<span class="inlinecode"><span class="id" title="var">e<sub>1</sub></span></span> 或 <span class="inlinecode"><span class="id" title="var">e<sub>2</sub></span></span>，因为它们的类型不同。
 
 </li>
-<li> For faster shrinking, we can also try to shrink such expressions
-        to boolean constants directly. 
+<li> 为了加快缩减，我们还可以尝试将这类表达式直接缩减为布尔常量。 
 
 </li>
 </ul>
@@ -1310,7 +1183,7 @@ Finally, we need to be able to shrink the recursive cases. Consider
 </div>
 
 <div class="doc">
-Putting it all together yields the following smart shrinker: 
+将以上全部组合起来，就得到了如下的智能缩减器： 
 </div>
 <div class="code">
 
@@ -1354,9 +1227,8 @@ Putting it all together yields the following smart shrinker:
 </div>
 
 <div class="doc">
-As we saw for generators, we can also perform sanity checks on our
-    shrinkers.  Here, when the shrinker is applied to an expression of
-    a given type, all of its results should have the same type. 
+正如我们对生成器所做的那样，我们也可以对缩减器进行合理性检查。在这里，当缩减器
+    应用于给定类型的表达式时，其所有结果都应该具有相同的类型。 
 </div>
 <div class="code">
 
@@ -1375,9 +1247,8 @@ As we saw for generators, we can also perform sanity checks on our
 </div>
 
 <div class="doc">
-<a id="lab93"></a><h2 class="section">Back to Soundness</h2>
- To lift the shrinker to optional expressions, QuickChick provides
-    the following function. 
+<a id="lab93"></a><h2 class="section">回到可靠性</h2>
+ 为了将缩减器提升到可选表达式上，QuickChick 提供了如下函数。 
 </div>
 <div class="code">
 
@@ -1391,8 +1262,7 @@ As we saw for generators, we can also perform sanity checks on our
 </div>
 
 <div class="doc">
-Armed with shrinking, we can pinpoint the bug in the <span class="inlinecode"><span class="id" title="var">EAnd</span></span> branch
-    of the evaluator. 
+有了缩减器的助力，我们就能精准定位求值器 <span class="inlinecode"><span class="id" title="var">EAnd</span></span> 分支中的错误。 
 </div>
 <div class="code">
 
@@ -1424,12 +1294,11 @@ Armed with shrinking, we can pinpoint the bug in the <span class="inlinecode"><s
 
 <div class="paragraph"> </div>
 
-<a id="lab94"></a><h1 class="section">Well-Typed Programs</h1>
+<a id="lab94"></a><h1 class="section">良型程序</h1>
 
 <div class="paragraph"> </div>
 
- Now we're ready to introduce TImp commands; they are just like the
-    ones in Imp. 
+ 现在我们准备引入 TImp 的命令，它们与 Imp 中的命令完全相同。 
 </div>
 <div class="code">
 
@@ -1453,15 +1322,12 @@ Armed with shrinking, we can pinpoint the bug in the <span class="inlinecode"><s
 </div>
 
 <div class="doc">
-(Of course, the derived <span class="inlinecode"><span class="id" title="keyword">Show</span></span> instance is not going to use these
-    notations!) 
+（当然，自动派生的 <span class="inlinecode"><span class="id" title="keyword">Show</span></span> 实例并不会使用这些记法！） 
 <div class="paragraph"> </div>
 
- We can now define what it means for a command to be well typed
-    for a given context. The interesting cases are <span class="inlinecode"><span class="id" title="var">TAsgn</span></span> and <span class="inlinecode"><span class="id" title="var">TIf</span></span>/<span class="inlinecode"><span class="id" title="var">TWhile</span></span>.
-    The first one, ensures that the type of the variable we are
-    assigning to is the same as that of the expression. The latter,
-    requires that the conditional is indeed a boolean expression.
+ 现在我们可以定义命令在给定语境下何谓良型。有趣的情况是 <span class="inlinecode"><span class="id" title="var">TAsgn</span></span> 和
+    <span class="inlinecode"><span class="id" title="var">TIf</span></span>/<span class="inlinecode"><span class="id" title="var">TWhile</span></span>。前者确保被赋值变量的类型与表达式的类型相同；后者则要求条件表达式
+    确实是布尔表达式。
  
 </div>
 <div class="code">
@@ -1485,12 +1351,11 @@ Armed with shrinking, we can pinpoint the bug in the <span class="inlinecode"><s
 </div>
 
 <div class="doc">
-<a id="lab95"></a><h2 class="section">Decidable instance for well-typed.</h2>
+<a id="lab95"></a><h2 class="section">良型命令的可判定实例</h2>
 
 <div class="paragraph"> </div>
 
- A couple of lemmas and a custom tactic will help the decidability
-    proof... 
+ 下面几个引理和一个自定义策略将有助于可判定性证明…… 
 </div>
 <div class="code">
 
@@ -1532,8 +1397,7 @@ Armed with shrinking, we can pinpoint the bug in the <span class="inlinecode"><s
 </div>
 
 <div class="doc">
-Now, here is a brute-force decision procedure for the typing
-    relation (which amounts to a simple typechecker). 
+下面给出该定型关系的暴力判定过程（它相当于一个简单的类型检查器）。 
 </div>
 <div class="code">
 
@@ -1563,9 +1427,8 @@ Now, here is a brute-force decision procedure for the typing
 
 <div class="doc">
 <a id="lab96"></a><h4 class="section">练习： 4 stars，标准 (arbitrary_well_typed_com)</h4>
- Write a generator and a shrinker for well_typed programs given
-    some context <span class="inlinecode"><span class="id" title="var">Gamma</span></span>.  Write some appropriate sanity checks and
-    make sure they give expected results. 
+ 为给定语境 <span class="inlinecode"><span class="id" title="var">Gamma</span></span> 下的良型程序编写一个生成器和一个缩减器。编写一些恰当的合理性
+    检查，并确保它们给出预期结果。 
 </div>
 <div class="code">
 
@@ -1576,12 +1439,9 @@ Now, here is a brute-force decision procedure for the typing
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- To complete the tour of testing for TImp, here is a (buggy??)
-    evaluation function for commands given a state. To ensure
-    termination, we've included a "fuel" parameter: if it gets to zero
-    we return <span class="inlinecode"><span class="id" title="var">OutOfGas</span></span>, signifying that we're not sure if evaluation
-    would have succeeded, failed, or diverged if we'd gone on
-    evaluating. 
+ 为了完成 TImp 的测试之旅，下面给出一个在给定状态下对命令求值的（有错的？？）求值
+    函数。为了确保终止，我们加入了一个【燃料|Fuel】参数：若它降为零，则返回
+    <span class="inlinecode"><span class="id" title="var">OutOfGas</span></span>，表示我们无法确定若继续求值下去，求值会成功、失败还是发散。 
 </div>
 <div class="code">
 
@@ -1630,7 +1490,7 @@ Now, here is a brute-force decision procedure for the typing
 </div>
 
 <div class="doc">
-<i>Type soundness</i>: well-typed commands never fail. 
+【类型可靠性】：良型命令绝不会失败。 
 </div>
 <div class="code">
 
@@ -1642,7 +1502,7 @@ Now, here is a brute-force decision procedure for the typing
 
 <div class="doc">
 <a id="lab97"></a><h4 class="section">练习： 4 stars，标准 (well_typed_state_never_stuck)</h4>
- Write a checker for the above property, find any bugs, and fix them. 
+ 为上述性质编写一个检查器，找出其中的错误并加以修复。 
 </div>
 <div class="code">
 
@@ -1651,41 +1511,35 @@ Now, here is a brute-force decision procedure for the typing
 
 <div class="doc">
 <a id="lab98"></a><h4 class="section">练习： 4 stars，标准 (ty_eq_polymorphic)</h4>
- In the <span class="inlinecode"><span class="id" title="var">has_type</span></span> relation we allowed equality checks between
-    only arithmetic expressions. Introduce an additional typing
-    rule that allows for equality checks between booleans.
+ 在 <span class="inlinecode"><span class="id" title="var">has_type</span></span> 关系中，我们只允许对算术表达式进行相等性检查。请引入一条额外的
+    定型规则，允许对布尔值也进行相等性检查：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">Ty_Eq</span> : <span class="id" title="keyword">∀</span> <span class="id" title="var">Gamma</span> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span>,<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Gamma</span> |&#x22A2; <span class="id" title="var">e<sub>1</sub></span> \<span class="id" title="var">IN</span> <span class="id" title="var">TBool</span> → <span class="id" title="var">Gamma</span> |&#x22A2; <span class="id" title="var">e<sub>2</sub></span> \<span class="id" title="var">IN</span> <span class="id" title="var">TBool</span> →<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="var">Gamma</span> |&#x22A2; <span class="id" title="var">EEq</span> <span class="id" title="var">e<sub>1</sub></span> <span class="id" title="var">e<sub>2</sub></span> \<span class="id" title="var">IN</span> <span class="id" title="var">TBool</span>
-</span>   Make sure you also update the evaluation relation to
-   compare boolean values. Update the generators and shrinkers
-   accordingly to find counterexamples to the buggy properties
-   above.
+</span>    请确保同时更新求值关系以比较布尔值，并相应更新生成器和缩减器，以便为上述有错的
+    性质找到反例。
 
 <div class="paragraph"> </div>
 
-   HINT: When updating the shrinker, you will need to
-   come up with the type of the equated expressions. The
-   <span class="inlinecode"><span class="id" title="var">Dec</span></span> instance of <span class="inlinecode"><span class="id" title="var">has_type</span></span> will come in handy.
+    提示：在更新缩减器时，你需要确定参与相等比较的两个表达式的类型。<span class="inlinecode"><span class="id" title="var">has_type</span></span> 的
+    <span class="inlinecode"><span class="id" title="var">Dec</span></span> 实例将会派上用场。
 
 <div class="paragraph"> </div>
 
-<a id="lab99"></a><h1 class="section">Automation (Revisited)</h1>
+<a id="lab99"></a><h1 class="section">再论自动化</h1>
 
 <div class="paragraph"> </div>
 
- QuickChick is under very active development.  Our vision is that
-    it should automate most of the tedious parts of testing, while
-    retaining full customizability.
+ QuickChick 正处于非常活跃的开发阶段。我们的愿景是让它自动化测试中绝大多数繁琐的
+    部分，同时保留完全的可定制性。
 
 <div class="paragraph"> </div>
 
-    We close this case study with a brief demo of some things it can
-    do now. 
+    在本案例研究的最后，我们简要演示它目前已经能够做到的一些事情。 
 <div class="paragraph"> </div>
 
- Recall the <span class="inlinecode"><span class="id" title="var">has_type_value</span></span> property and its corresponding generator:
+ 回顾 <span class="inlinecode"><span class="id" title="var">has_type_value</span></span> 性质及其对应的生成器：
 <br/>
 <span class="inlinecode">&nbsp;&nbsp;<span class="id" title="keyword">Inductive</span> <span class="id" title="var">has_type_value</span> : <span class="id" title="var">value</span> → <span class="id" title="var">ty</span> → <span class="id" title="keyword">Prop</span> :=<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">TyVNat</span>  : <span class="id" title="keyword">∀</span> <span class="id" title="var">n</span>, <span class="id" title="var">has_type_value</span> (<span class="id" title="var">VNat</span>  <span class="id" title="var">n</span>) <span class="id" title="var">TNat</span><br/>
@@ -1696,9 +1550,8 @@ Now, here is a brute-force decision procedure for the typing
 &nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">TNat</span>  ⇒ <span class="id" title="var">n</span> &lt;- <span class="id" title="var">arbitrary</span>;; <span class="id" title="var">ret</span> (<span class="id" title="var">VNat</span> <span class="id" title="var">n</span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">TBool</span> ⇒ <span class="id" title="var">b</span> &lt;- <span class="id" title="var">arbitrary</span>;; <span class="id" title="var">ret</span> (<span class="id" title="var">VBool</span> <span class="id" title="var">b</span>)<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>.
-</span>    QuickChick includes a derivation mechanism that can <i>automatically</i>
-    produce such generators -- i.e., generators for data structures
-    satisfying inductively defined properties! 
+</span>    QuickChick 包含一种派生机制，能够【自动】生成这类生成器，即用于生成满足归纳定义
+    性质的数据结构的生成器！ 
 </div>
 <div class="code">
 
@@ -1710,8 +1563,7 @@ Now, here is a brute-force decision procedure for the typing
   GenSizedSuchThathas_type_value is defined. 
 <div class="paragraph"> </div>
 
- Let's take a closer look at what is being generated (after
-    doing some renaming and reformatting). 
+ 让我们仔细看看它生成了什么（经过了适当重命名与重新排版）。 
 </div>
 <div class="code">
 
@@ -1755,28 +1607,26 @@ Now, here is a brute-force decision procedure for the typing
 
 <div class="paragraph"> </div>
 
- This is a rather more verbose version of the <span class="inlinecode"><span class="id" title="var">gen_typed_value</span></span>
-    generator, but the end result is actually exactly the same
-    distribution! 
+ 这相当于 <span class="inlinecode"><span class="id" title="var">gen_typed_value</span></span> 生成器的一个略显冗长的版本，但最终结果实际上具有完全
+    相同的分布！ 
 <div class="paragraph"> </div>
 
- Moreover, QuickChick can also derive DecOpt instances automatically, as well as proofs of correctness! 
+ 此外，QuickChick 还能自动派生 DecOpt 实例以及正确性证明！ 
 </div>
 <div class="code">
 
 <span class="id" title="var">QCDerive</span> <span class="id" title="var">DecOpt</span> <span class="id" title="keyword">for</span> (<span class="id" title="var">has_type_value</span> <span class="id" title="var">v</span> <span class="id" title="var">T</span>).<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Print</span> <span class="id" title="var">DecOpthas_type_value</span>.<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;For&nbsp;more&nbsp;information&nbsp;as&nbsp;to&nbsp;how&nbsp;that's&nbsp;possible,&nbsp;look&nbsp;at&nbsp;the&nbsp;PLDI<br/>
-'22&nbsp;paper&nbsp;<span class="inlinecode"><span class="id" title="var">Computing</span></span> <span class="inlinecode"><span class="id" title="var">Correctly</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> <span class="inlinecode"><span class="id" title="var">Relations</span></span>&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;关于这是如何实现的更多信息，请参阅&nbsp;PLDI&nbsp;'22&nbsp;论文<br/>
+&nbsp;&nbsp;&nbsp;<span class="inlinecode"><span class="id" title="var">Computing</span></span> <span class="inlinecode"><span class="id" title="var">Correctly</span></span> <span class="inlinecode"><span class="id" title="keyword">with</span></span> <span class="inlinecode"><span class="id" title="keyword">Inductive</span></span> <span class="inlinecode"><span class="id" title="var">Relations</span></span>。&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-<a id="lab100"></a><h2 class="section">(More) Typeclasses for Generation</h2>
+<a id="lab100"></a><h2 class="section">用于生成的（更多）类型类</h2>
 
 <div class="paragraph"> </div>
 
- QuickChick provides typeclasses for automating the generation
-    for data satisfying predicates. 
+ QuickChick 提供了一些类型类，用于自动化生成满足谓词的数据。 
 </div>
 <div class="code">
 
@@ -1784,7 +1634,7 @@ Now, here is a brute-force decision procedure for the typing
 </div>
 
 <div class="doc">
-A variant that takes a size,... 
+一个接受大小参数的变体，…… 
 </div>
 <div class="code">
 
@@ -1793,7 +1643,7 @@ A variant that takes a size,...
 </div>
 
 <div class="doc">
-...an unsized variant,... 
+……一个不带大小参数的变体，…… 
 </div>
 <div class="code">
 
@@ -1802,7 +1652,7 @@ A variant that takes a size,...
 </div>
 
 <div class="doc">
-...convenient notation,... 
+……便捷的记法，…… 
 </div>
 <div class="code">
 
@@ -1812,7 +1662,7 @@ Notation&nbsp;"'genST'&nbsp;x"&nbsp;:=&nbsp;(@arbitraryST&nbsp;_&nbsp;x&nbsp;_)&
 </div>
 
 <div class="doc">
-...and a coercion between the two: 
+……以及两者之间的强制转换： 
 </div>
 <div class="code">
 
@@ -1824,12 +1674,12 @@ Notation&nbsp;"'genST'&nbsp;x"&nbsp;:=&nbsp;(@arbitraryST&nbsp;_&nbsp;x&nbsp;_)&
 </div>
 
 <div class="doc">
-<a id="lab101"></a><h2 class="section">Using "SuchThat" Typeclasses</h2>
+<a id="lab101"></a><h2 class="section">使用「SuchThat」类型类</h2>
 
 <div class="paragraph"> </div>
 
- QuickChick can now (ab)use the typeclass resolution mechanism to
-    perform a bit of black magic: 
+ QuickChick 现在可以（巧妙地）利用【类型类解析|Typeclass Resolution】机制施展一点
+    黑魔法： 
 </div>
 <div class="code">
 
@@ -1847,20 +1697,19 @@ Notation&nbsp;"'genST'&nbsp;x"&nbsp;:=&nbsp;(@arbitraryST&nbsp;_&nbsp;x&nbsp;_)&
 
 <div class="paragraph"> </div>
 
- Notice the "0 discards": that means that quickchick is using
-    generators that produce <span class="inlinecode"><span class="id" title="var">x</span></span> and <span class="inlinecode"><span class="id" title="var">y</span></span> such that <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">y</span></span>! 
+ 注意这里的「0 discards」：这意味着 QuickChick 正在使用生成满足 <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">y</span></span> 的 <span class="inlinecode"><span class="id" title="var">x</span></span>
+    与 <span class="inlinecode"><span class="id" title="var">y</span></span> 的生成器！ 
 <div class="paragraph"> </div>
 
-<a id="lab102"></a><h1 class="section">Acknowledgements</h1>
+<a id="lab102"></a><h1 class="section">致谢</h1>
 
 <div class="paragraph"> </div>
 
- The first version of this material was developed in collaboration
-    with Nicolas Koh. 
+ 本章内容的第一版是与 Nicolas Koh 合作开发的。 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-06&nbsp;15:14&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-11&nbsp;18:12&nbsp;*)</span><br/>
 </div>
 </div>
 

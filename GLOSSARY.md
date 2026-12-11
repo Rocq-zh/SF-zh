@@ -714,3 +714,194 @@
 | Weakest Precondition Generator   | 最弱前置条件生成器   |
 | Well-Founded Induction           | 良基归纳             |
 | Well-Founded Relation            | 良基关系             |
+| Backtracking                     | 回溯                 |
+| Binary Search Tree               | 二叉搜索树           |
+| Canonical Structure              | 典范结构             |
+| Checker                          | 检查器               |
+| Class Constraint                 | 类约束               |
+| Conditional Property             | 条件性质             |
+| Conjecture                       | 猜想                 |
+| Delta Debugging                  | 差分调试             |
+| Dependent Record                 | 依值记录体           |
+| Diamond Problem                  | 菱形问题             |
+| Dynamic Type Error               | 动态类型错误         |
+| Enumerator                       | 枚举器               |
+| Executable Property              | 可执行性质           |
+| Fuel                             | 燃料                 |
+| Generator                        | 生成器               |
+| Implicit Generalization          | 隐式泛化             |
+| Interface                        | 接口                 |
+| Locally Minimal                  | 局部极小             |
+| Monad                            | 单子                 |
+| Mutant                           | 变异体               |
+| Mutation                         | 变异                 |
+| Mutation Testing                 | 变异测试             |
+| Non-Interference                 | 非干扰性             |
+| Overlapping Instances            | 重叠实例             |
+| Overloaded                       | 重载                 |
+| Printer                          | 打印器               |
+| Priority                         | 优先级               |
+| Property-Based Testing           | 基于性质的测试       |
+| Random Seed                      | 随机种子             |
+| Random Testing                   | 随机测试             |
+| Reader Monad                     | 读取器单子           |
+| Section Declaration              | 节声明               |
+| Shrinker                         | 缩减器               |
+| Shrinking                        | 缩减                 |
+| Sized Generator                  | 带大小生成器         |
+| Sparse Precondition              | 稀疏前置条件         |
+| Substructure                     | 子结构               |
+| Superclass                       | 超类                 |
+| Ternary Tree                     | 三叉树               |
+| Typeclass                        | 类型类               |
+| Typeclass Resolution             | 类型类解析           |
+| Typed Imp                        | 类型化 Imp           |
+| Unbundling                       | 解包                 |
+| Universe Polymorphism            | 宇宙多态             |
+| Abstract Model                   | 抽象模型             |
+| Abstract Value                   | 抽象值               |
+| Abstraction Function             | 抽象函数             |
+| Abstraction Relation             | 抽象关系             |
+| Adjacency Set                    | 邻接集               |
+| Algebraic Specification          | 代数规约             |
+| Antecedent                       | 前件                 |
+| Approximately Balanced           | 近似平衡             |
+| Association Table                | 关联表               |
+| BST Invariant                    | BST 不变式           |
+| Balanced Binary Search Tree      | 平衡二叉搜索树       |
+| Bijection                        | 双射                 |
+| Binary Representation            | 二进制表示           |
+| Binary Trie                      | 二进制前缀树         |
+| Binomial Heap                    | 二项堆               |
+| Binomial Queue                   | 二项队列             |
+| Black Height                     | 黑高                 |
+| Bubble Sort                      | 冒泡排序             |
+| Bytecode Interpreter             | 字节码解释器         |
+| Calculus of Inductive Constructions | 归纳构造演算      |
+| Cardinality                      | 基数                 |
+| Chromatic Number                 | 色数                 |
+| Coloring                         | 着色                 |
+| Complete Binary Tree             | 完全二叉树           |
+| Computational Reflection         | 计算反射             |
+| Concrete Value                   | 具体值               |
+| Convex Hull                      | 凸包                 |
+| Dependent Sum                    | 依值和               |
+| Deterministic Finite Automaton   | 确定有限自动机       |
+| Domain                           | 定义域               |
+| Encapsulate                      | 封装                 |
+| Equational Specification         | 等式规约             |
+| Global Invariant                 | 全局不变式           |
+| Graph Coloring                   | 图着色               |
+| Halting Problem                  | 停机问题             |
+| Heap Sort                        | 堆排序               |
+| Idempotent                       | 幂等的               |
+| Inductive Predicate              | 归纳谓词             |
+| Integer Linear Arithmetic        | 整数线性算术         |
+| Interference Constraint          | 冲突约束             |
+| Irreflexive                      | 反自反               |
+| Left-Leaning Red-Black Tree      | 左倾红黑树           |
+| Linked List                      | 链表                 |
+| Local Invariant                  | 局部不变式           |
+| Lookup Table                     | 查找表               |
+| Measure                          | 度量                 |
+| Merge Sort                       | 归并排序             |
+| Model-Based Specification        | 基于模型的规约       |
+| Module System                    | 模块系统             |
+| Multiplicity                     | 重数                 |
+| NP-Complete                      | NP 完全              |
+| Native Compiler                  | 原生编译器           |
+| Opaque                           | 不透明               |
+| Persistent                       | 持久化               |
+| Planar Graph                     | 平面图               |
+| Pointwise                        | 逐点                 |
+| Power-of-2 Heap                  | 2 的幂堆             |
+| Priority Queue                   | 优先队列             |
+| Purely Functional                | 纯函数式             |
+| Quicksort                        | 快速排序             |
+| Red-Black Invariant              | 红黑不变式           |
+| Red-Black Tree                   | 红黑树               |
+| Register Allocation              | 寄存器分配           |
+| Register Coalescing              | 寄存器合并           |
+| Representation Invariant         | 表示不变式           |
+| Representation Type              | 表示类型             |
+| Selection Sort                   | 选择排序             |
+| Sharing Constraint               | 共享约束             |
+| Sigma Type                       | Sigma 类型           |
+| Signature                        | 签名                 |
+| Sortedness                       | 有序性               |
+| Strict Order                     | 严格序               |
+| Strict Total Order               | 严格全序             |
+| Structurally Decreasing          | 结构递减             |
+| Subset Type                      | 子集类型             |
+| Total Order                      | 全序                 |
+| Transparent                      | 透明                 |
+| Trie                             | 前缀树               |
+| Unary Representation             | 一元表示             |
+| Undirected Graph                 | 无向图               |
+| Vector                           | 向量                 |
+| Worklist                         | 工作表               |
+| Alignment                        | 对齐                 |
+| Attacker Model                   | 攻击者模型           |
+| Backward Compiler Correctness    | 反向编译器正确性     |
+| Co-Termination                   | 协同终止             |
+| Confidentiality                  | 机密性               |
+| Constant-Time                    | 常量时间             |
+| Constant-Time Conditional        | 常量时间条件         |
+| Control Flow Security            | 控制流安全性         |
+| Cryptographic Constant-Time      | 密码学常量时间       |
+| Data Flow                        | 数据流               |
+| Dead Store                       | 死存储               |
+| Declassification                 | 降级                 |
+| Direction                        | 指示                 |
+| Dynamic Information-Flow Control | 动态信息流控制       |
+| Enforcement Mechanism            | 强制机制             |
+| Equitermination                  | 等终止性             |
+| Explicit Flow                    | 显式流               |
+| Flow-Sensitive                   | 流敏感               |
+| Forward Compiler Correctness     | 前向编译器正确性     |
+| Hardware Enclave                 | 安全飞地             |
+| Ideal Semantics                  | 理想语义             |
+| Implicit Flow                    | 隐式流               |
+| Information Flow Control         | 信息流控制           |
+| Instrumented Operational Semantics | 插桩操作语义       |
+| Join                             | 并                   |
+| Join-Semilattice                 | 并半格               |
+| Label Inference                  | 标签推导             |
+| Label Map                        | 标签映射             |
+| Leakage Model                    | 泄漏模型             |
+| Lockstep                         | 锁步                 |
+| Misspeculation                   | 错误推测             |
+| Misspeculation Bit               | 错误推测位           |
+| Monadic Interpreter              | 单子式解释器         |
+| Observation                      | 观测                 |
+| Observation Trace                | 观测迹               |
+| One-Sided Rule                   | 单侧规则             |
+| Out-Of-Bounds                    | 越界                 |
+| Output Security                  | 输出安全性           |
+| Parametricity                    | 参数性               |
+| Product Program                  | 乘积程序             |
+| Program Counter (PC) Label       | 程序计数器标签       |
+| Program Partitioning             | 程序划分             |
+| Public Slice                     | 公开切片             |
+| Relational Assertion             | 关系断言             |
+| Relational Hoare Logic           | 关系霍尔逻辑         |
+| Relational Judgment              | 关系判断             |
+| Relative Security                | 相对安全性           |
+| Secure Multi-Execution           | 安全多执行           |
+| Security Goal                    | 安全目标             |
+| Security Type System             | 安全类型系统         |
+| Selective Speculative Load Hardening | 选择性推测加载加固 |
+| Self-Composition                 | 自组合               |
+| Side Channel                     | 侧信道               |
+| Speculative Constant-Time        | 推测常量时间         |
+| Speculative Control-Flow Hijacking | 推测控制流劫持     |
+| Speculative Execution            | 推测执行             |
+| Speculative Load Hardening       | 推测加载加固         |
+| Speculative Semantics            | 推测语义             |
+| Taint Tracking                   | 污点追踪             |
+| Termination Measure              | 终止度量             |
+| Termination-Insensitive Noninterference | 终止不敏感非干扰性 |
+| Termination-Sensitive Noninterference | 终止敏感非干扰性 |
+| Timing Isolation                 | 时间隔离             |
+| Timing Side-Channel              | 时间侧信道           |
+| Two-Sided Rule                   | 双侧规则             |

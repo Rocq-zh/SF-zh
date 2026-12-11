@@ -1,6 +1,6 @@
-(** * QC: Core QuickChick *)
+(** * QC: QuickChick 核心 *)
 
-(* Suppress some annoying warnings: *)
+(* 抑制一些烦人的警告： *)
 Set Warnings "-extraction-opaque-accessed,-extraction".
 Set Warnings "-deprecated-dirpath-Coq".
 Set Warnings "-notation-incompatible-prefix".
@@ -14,23 +14,19 @@ Export MonadNotation. Open Scope monad_scope.
 From Stdlib Require Import String. Local Open Scope string.
 
 (* ################################################################# *)
-(** * Generators *)
+(** * 生成器 *)
 
-(** The heart of property-based random testing is generation of random
-    inputs.  *)
+(** 【基于性质的随机测试|Property-Based Random Testing】的核心在于生成随机输入。 *)
 
 (* ================================================================= *)
-(** ** The [G] Monad *)
+(** ** [G] 单子 *)
 
-(** In QuickChick, a generator for elements of some type [A] belongs
-    to the type [G A].  Intuitively, this type describes functions
-    that take a random seed to an element of [A].  We will see below
-    that [G] is actually a bit more than this, but this intuition will
-    do for now. *)
+(** 在 QuickChick 中，用于生成某类型 [A] 元素的【生成器|Generator】属于类型 [G A]。
+    直观上看，该类型描述了将【随机种子|Random Seed】映射到 [A] 中元素的函数。
+    下文我们会看到，[G] 的内涵其实不止于此，但目前这一直觉已经足够。 *)
 
-(** QuickChick provides a number of primitives for building
-    generators.  First, [returnGen] takes a constant value and yields
-    a generator that always returns this value. *)
+(** QuickChick 提供了若干用于构建生成器的原语。首先，[returnGen] 接受一个常量值，
+    返回一个始终产生该值的生成器。 *)
 
 Check returnGen.
 (**
@@ -38,19 +34,17 @@ Check returnGen.
      ===> returnGen : ?A -> G ?A
 *)
 
-(** We can see how it behaves by using the [Sample] command, which
-    supplies its generator argument with several different random
-    seeds: *)
+(** 我们可以用 [Sample] 命令观察其行为，该命令会向作为实参的生成器传入多个
+    不同的随机种子： *)
 
 (* Sample (returnGen 42).
 
      ===> [42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42]
 *)
 
-(** Next, given a random generator for [A] and a _function_ [f] taking
-    an [A] and yielding a random generator for [B], we can plumb the
-    two together into a generator for [B] that works by internally
-    generating a random [A] and applying [f] to it. *)
+(** 其次，给定 [A] 的随机生成器以及一个接受 [A] 并产生 [B] 的随机生成器的
+    【函数|Function】 [f]，我们可以将二者串联成一个 [B] 的生成器：它在内部先随机
+    生成一个 [A]，再将 [f] 应用到该值上。 *)
 
 Check bindGen.
 (**
@@ -58,11 +52,9 @@ Check bindGen.
      ===> bindGen : G ?A -> (?A -> G ?B) -> G ?B
 *)
 
-(** Naturally, the implementation of [bindGen] must take care
-    to pass different random seeds to the two sub-generators! *)
+(** 自然，[bindGen] 的实现必须小心向两个子生成器传递不同的随机种子！ *)
 
-(** With these two primitives in hand, we can make [G] an instance of
-    the [Monad] typeclass. *)
+(** 有了这两个原语，我们就可以将 [G] 定义为 [Monad] 【类型类|Typeclass】的实例。 *)
 
 Section GMonadDef.
 
@@ -75,10 +67,10 @@ Instance GMonad : `{Monad G} | 3 :=
 End GMonadDef.
 
 (* ================================================================= *)
-(** ** Primitive generators *)
+(** ** 原始生成器 *)
 
-(** QuickChick provides several primitive generators for "ordered
-    types," accessed via the [choose] combinator. *)
+(** QuickChick 为「有序类型」提供了若干原始生成器，可通过 [choose]
+    【组合子|Combinator】访问。 *)
 
 Check @choose.
 (**
@@ -91,11 +83,10 @@ Check @choose.
        ChoosableFromInterval A -> A * A -> G A
 *)
 
-(** The [ChoosableFromInterval] typeclass describes primitive types
-    [A], like natural numbers and integers ([Z]), for which it makes
-    sense to randomly generate elements from a given interval. The
-    [Producer] typeclass is another QuickChick abstraction that
-    generalizes generators and also encompasses enumerators --- you can safely ignore it for now.
+(** [ChoosableFromInterval] 类型类描述了诸如自然数与整数（[Z]）这类原始类型 [A]，
+    对它们而言，从给定区间中随机生成元素是有意义的。[Producer] 类型类是 QuickChick
+    中的另一层抽象，它泛化了生成器，同时也涵盖【枚举器|Enumerator】，目前你可以放心
+    忽略它。
 *)
 
 Print ChoosableFromInterval.
@@ -117,19 +108,18 @@ Print ChoosableFromInterval.
 
 (** **** 练习： 1 star，标准，可选 (cfi)
 
-    Print out the full definition of [ChoosableFromInterval].  Can you
-    understand what it means?
+    打印出 [ChoosableFromInterval] 的完整定义。你能理解它的含义吗？
 
     [] *)
 
 (* ================================================================= *)
-(** ** Lists *)
+(** ** 列表 *)
 
-(** Since they are a very commonly used compound datatype, lists have
-    special combinators in QuickChick: [listOf] and [vectorOf]. *)
+(** 由于列表是非常常用的复合数据类型，QuickChick 为其提供了专门的组合子：
+    [listOf] 和 [vectorOf]。 *)
 
-(** The [listOf] combinator takes as input a generator for elements of
-    type [A] and returns a generator for lists of [A]s. *)
+(** [listOf] 组合子接受一个 [A] 类型元素的生成器作为输入，返回一个 [A] 列表的
+    生成器。 *)
 
 Check listOf.
 (**
@@ -162,8 +152,7 @@ Check listOf.
         [  ] ]
 *)
 
-(** The second combinator, [vectorOf], receives an additional numeric
-    argument [n], the length of the list to be generated. *)
+(** 第二个组合子 [vectorOf] 额外接受一个数值实参 [n]，指定待生成列表的长度。 *)
 
 Check vectorOf.
 (**
@@ -187,16 +176,14 @@ Check vectorOf.
         [2, 0, 4]  ]
 *)
 
-(** This raises a question.  It's clear how [vectorOf] decides how big
-    to make its lists (we tell it!), but how does [listOf] do it?  The
-    answer is hidden inside [G].
+(** 这引出了一个问题。[vectorOf] 如何决定所生成列表的大小显而易见（因为是我们
+    告诉它的！），但 [listOf] 又是如何决定的呢？答案隐藏在 [G] 内部。
 
-    In addition to handling random-seed plumbing, the [G] monad also
-    maintains a "current maximum size" (in the style of a "reader
-    monad", if you like that terminology): a natural number that
-    can be used as an upper bound on the depth of generated objects. *)
+    除了处理随机种子的传递之外，[G] 【单子|Monad】还维护了一个「当前最大大小」
+    （如果你熟悉这个术语，它类似于【读取器单子|Reader Monad】的风格）：这是一个
+    自然数，可用作所生成对象深度的上界。 *)
 
-(** Internally, [G A] is just a synonym for [nat -> RandomSeed -> A]. *)
+(** 在内部，[G A] 只是 [nat -> RandomSeed -> A] 的同义词。 *)
 
 Module DefineG.
 
@@ -206,25 +193,22 @@ Arguments MkG {A}.
 
 End DefineG.
 
-(** When it is searching for counterexamples, QuickChick progressively
-    tries larger and larger values for the size bound [n], to
-    gradually explore deeper into the search space.
+(** 在搜索【反例|Counterexample】时，QuickChick 会逐步尝试越来越大的大小上界 [n]，
+    从而循序渐进地探索搜索空间的更深处。
 
-    Each generator can choose to interpret the size bound however it
-    wants, and there is no _enforced_ guarantee that generators pay
-    any attention to it at all; however, it is good practice to
-    respect this bound when programming generators. *)
+    每个生成器都可以自由决定如何解释该大小上界，系统并不会【强制】保证生成器一定
+    关注它；不过，在编写生成器时遵守这一上界是良好的实践。 *)
 
 (* ================================================================= *)
-(** ** Custom Generators *)
+(** ** 自定义生成器 *)
 
-(** Naturally, we also need generators for user-defined datatypes.
-    Here's a simple one to play with: *)
+(** 自然，我们也需要为用户自定义的数据类型编写生成器。下面这个简单的类型可供
+    练手： *)
 
 Inductive color := Red | Green | Blue | Yellow.
 
-(** In order for commands like [Sample] to display colors, we should
-    make [color] an instance of the [Show] typeclass: *)
+(** 为了让 [Sample] 等命令能够显示颜色，我们应当将 [color] 声明为 [Show]
+    类型类的实例： *)
 
 #[export] Instance show_color : Show color :=
   {| show c :=
@@ -236,9 +220,8 @@ Inductive color := Red | Green | Blue | Yellow.
        end
   |}.
 
-(** To generate a random color, we just need to pick one of the
-    constructors [Red], [Green], [Blue], or [Yellow]. This is done
-    using [elems_]. *)
+(** 要生成随机颜色，我们只需从构造子 [Red]、[Green]、[Blue] 或 [Yellow] 中
+    挑选一个。这可以用 [elems_] 实现。 *)
 
 Check elems_.
 (**
@@ -255,15 +238,13 @@ Definition genColor' : G color :=
    [Red, Green, Blue, Blue, Red, Yellow, Blue, Red, Blue, Blue, Red]
 *)
 
-(** The first argument to [elems_] serves as a default result.  If
-    its list argument is not empty, [elems_] returns a generator
-    that always picks an element of that list; otherwise the generator
-    always returns the default object.  This makes Rocq's totality
-    checker happy, but makes [elems_] a little awkward to use, since
-    typically its second argument will be a non-empty constant list. *)
+(** [elems_] 的第一个实参用作默认结果。若其列表实参非空，则 [elems_] 返回的
+    生成器始终从该列表中挑选元素；否则该生成器始终返回默认对象。这满足了 Rocq 的
+    全函数检查器的要求，却使 [elems_] 用起来略显繁琐，因为它的第二个实参通常是
+    非空常量列表。 *)
 
-(** To make the common case smoother, QuickChick provides convenient
-    notations that automatically extract the default element. *)
+(** 为了让常见情形更顺手，QuickChick 提供了便捷的【记法|Notation】，能够自动提取
+    默认元素。 *)
 
 (**
 
@@ -275,8 +256,7 @@ Definition genColor' : G color :=
          := elems_ x (cons x (cons y (.. (cons z nil))))
 *)
 
-(** Armed with [elems], we can write a [color] generator the way we'd
-    hope. *)
+(** 有了 [elems]，我们就能按理想的方式编写 [color] 生成器。 *)
 
 Definition genColor : G color :=
   elems [ Red ; Green ; Blue ; Yellow ].
@@ -286,12 +266,12 @@ Definition genColor : G color :=
      ===> [Red, Green, Blue, Blue, Red, Yellow, Blue, Red, Blue, Blue, Red]
 *)
 
-(** For more complicated ADTs, QuickChick provides more combinators.
+(** 对于更复杂的代数数据类型（ADT），QuickChick 提供了更多组合子。
 
-    We showcase these using everyone's favorite datatype: trees! *)
+    我们用大家最喜爱的数据类型（树）来展示它们！ *)
 
-(** Our trees are standard polymorphic binary trees; either [Leaf]s or
-    [Node]s containing some payload of type [A] and two subtrees. *)
+(** 我们的树是标准的多态二叉树，要么是叶节点 [Leaf]，要么是包含 [A] 类型载荷与
+    两棵子树的节点 [Node]。 *)
 
 Inductive Tree A :=
 | Leaf : Tree A
@@ -300,12 +280,9 @@ Inductive Tree A :=
 Arguments Leaf {A}.
 Arguments Node {A} _ _ _.
 
-(** Before getting to generators for trees, we again give a
-    straightforward [Show] instance.  (The need for a local [let fix]
-    declaration stems from the fact that Rocq's typeclasses, unlike
-    Haskell's, are not automatically recursive.  We could
-    alternatively define [aux] with a separate top-level
-    [Fixpoint].) *)
+(** 在编写树的生成器之前，我们同样先给出一个直接的 [Show] 实例。（之所以需要
+    局部的 [let fix] 声明，是因为 Rocq 的类型类与 Haskell 不同，不会自动递归。
+    我们也可以选择用单独的顶层 [Fixpoint] 来定义 [aux]。） *)
 
 #[export] Instance showTree {A} `{_ : Show A} : Show (Tree A) :=
   {| show := let fix aux t :=
@@ -319,7 +296,7 @@ Arguments Node {A} _ _ _.
      in aux
   |}.
 
-(** This brings us to our first generator _combinator_, called [oneOf_]. *)
+(** 这就引出了我们的第一个生成器【组合子|Combinator】，名为 [oneOf_]。 *)
 
 Check oneOf_.
 (**
@@ -327,20 +304,15 @@ Check oneOf_.
      ===> oneOf_ : G ?A -> list (G ?A) -> G ?A
 *)
 
-(** This combinator takes a default generator and a list of
-    generators, and it picks one of the generators from the list
-    uniformly at random (unless the list is empty, in which case it
-    picks from the default generator).  As with [elems_], QuickChick
-    introduces a more convenient notation [oneOf] to hide this default
-    element. *)
+(** 该组合子接受一个默认生成器与一个生成器列表，以均匀随机的方式从列表中挑选
+    一个生成器（若列表为空，则选用默认生成器）。与 [elems_] 类似，QuickChick
+    引入了更便捷的记法 [oneOf] 来隐藏这个默认元素。 *)
 
-(** Next, Rocq's termination checker will save us from shooting
-    ourselves in the foot!
+(** 接下来，Rocq 的【终止检查器|Termination Checker】会阻止我们搬起石头砸自己的脚！
 
-    The "obvious" first attempt at a generator is the following
-    function [genTree], which generates either a [Leaf] or else a
-    [Node] whose subtrees are generated recursively (and whose payload
-    is produced by a generator [g] for elements of type [A]).*)
+    最「显而易见」的初次尝试是下面这个函数 [genTree]：它要么生成一个 [Leaf]，
+    要么生成一个 [Node]，后者的两棵子树递归生成，其载荷由 [A] 类型元素的生成器
+    [g] 产生。 *)
 
 (**
 
@@ -349,22 +321,15 @@ Check oneOf_.
                 liftM3 Node g (genTree g) (genTree g) ].
 *)
 
-(** Of course, this fixpoint will not pass Rocq's termination
-    checker. Attempting to justify this fixpoint informally, one might
-    first say that at some point the random generation will pick a
-    [Leaf] so it will eventually terminate.  But the termination
-    checker cannot understand this kind of probabilistic reasoning.
-    Moreover, even informally, the reasoning is wrong: Every time we
-    choose to generate a [Node], we create two separate branches that
-    must both be terminated with leaves.  It is not hard to show that
-    the _expected_ size of the generated trees is actually
-    infinite! *)
+(** 当然，这个不动点无法通过 Rocq 的终止检查器。若试着非形式化地为它辩护，
+    人们起初可能会说，随机生成总会在某个时刻选到 [Leaf]，因此最终会终止。但终止
+    检查器无法理解此类概率推理。此外，即便在非形式化层面上，这种推理也是错误的：
+    每次我们选择生成一个 [Node]，都会分出两条独立的分支，且两条分支都必须以叶节点
+    结束。不难证明，所生成树的【期望|Expected】大小实际上是无穷大！ *)
 
-(** The solution is to use the standard "fuel" idiom that Rocq users
-    are familiar with.  We add a natural number [sz] as a parameter.  We
-    decrease this size in each recursive call, and when it reaches
-    [O], we always generate [Leaf].  Thus, the initial [sz] parameter
-    serves as a bound on the depth of the tree. *)
+(** 解决办法是采用 Rocq 用户熟悉的标准「燃料」习语：添加自然数形参 [sz]，在每次
+    递归调用时递减该大小；当它降为 [O] 时，始终生成 [Leaf]。如此一来，初始形参
+    [sz] 便充当了树深度的上界。 *)
 
 Fixpoint genTreeSized {A} (sz : nat) (g : G A) : G (Tree A) :=
   match sz with
@@ -402,15 +367,12 @@ Fixpoint genTreeSized {A} (sz : nat) (g : G A) : G (Tree A) :=
          Leaf ]
 *)
 
-(** While this generator succeeds in avoiding nontermination, we can
-    see just by observing the result of [Sample] that there is a
-    problem: it produces way too many [Leaf]s!  This is actually not
-    surprising, since half the time we generate a [Leaf] right at the
-    outset.  *)
+(** 虽然这个生成器成功避免了非终止，但仅凭观察 [Sample] 的结果就能发现一个问题：
+    它产生的 [Leaf] 实在太多了！其实这并不意外，因为有一半的概率我们在一开始就
+    直接生成了 [Leaf]。 *)
 
-(** We can obtain bigger trees more often if we skew the distribution
-    towards [Node]s using a more expressive QuickChick combinator,
-    [freq_]. *)
+(** 若使用表达力更强的 QuickChick 组合子 [freq_]，将分布偏向 [Node]，我们就能更
+    频繁地得到更大的树。 *)
 
 Check freq_.
 (**
@@ -418,12 +380,9 @@ Check freq_.
      ===> freq_ : G ?A -> list (nat * G ?A) -> G ?A
 *)
 
-(** As with [oneOf], we usually use a convenient derived notation,
-    called [freq], that takes a list of generators, each tagged with a
-    natural number that serves as the weight of that generator.  For
-    example, in the following generator, a [Leaf] will be generated 1
-    / (sz + 1) of the time and a [Node] the remaining sz / (sz + 1) of
-    the time. *)
+(** 与 [oneOf] 类似，我们通常使用一个便捷的派生记法 [freq]，它接受一个生成器列表，
+    每个生成器都附带一个自然数作为权重。例如，在下面的生成器中，生成 [Leaf] 的
+    概率为 1 / (sz + 1)，其余 sz / (sz + 1) 的概率则生成 [Node]。 *)
 
 Fixpoint genTreeSized' {A} (sz : nat) (g : G A) : G (Tree A) :=
   match sz with
@@ -470,11 +429,11 @@ Fixpoint genTreeSized' {A} (sz : nat) (g : G A) : G (Tree A) :=
            Leaf ]
 *)
 
-(** This looks better. *)
+(** 这样看起来好多了。 *)
 
 (** **** 练习： 2 stars，标准 (genListSized)
 
-    Write a sized generator for lists, following [genTreeSized']. *)
+    仿照 [genTreeSized']，为列表编写一个【带大小生成器|Sized Generator】。 *)
 
 (* 在这里填写
 
@@ -482,20 +441,18 @@ Fixpoint genTreeSized' {A} (sz : nat) (g : G A) : G (Tree A) :=
 
 (** **** 练习： 3 stars，标准 (genColorOption)
 
-    Write a custom generator for values of type [option color].  Make
-    it generate [None] about 1/10th of the time, and make it generate
-    [Some Red] three times as often as the other colors. *)
+    为 [option color] 类型的值编写一个自定义生成器，使其大约有 1/10 的概率生成
+    [None]，且生成 [Some Red] 的频率是其他颜色的三倍。 *)
 
 (* 在这里填写
 
     [] *)
 
 (* ================================================================= *)
-(** ** Checkers *)
+(** ** 检查器 *)
 
-(** To showcase how such generators can be used to find
-    counterexamples, suppose we define a function for "mirroring" a
-    tree -- swapping its left and right subtrees recursively. *)
+(** 为了展示如何利用这类生成器寻找反例，假设我们定义一个对树求「镜像」的函数，
+    即递归交换树的左右子树。 *)
 
 Fixpoint mirror {A : Type} (t : Tree A) : Tree A :=
   match t with
@@ -503,35 +460,29 @@ Fixpoint mirror {A : Type} (t : Tree A) : Tree A :=
     | Node x l r => Node x (mirror r) (mirror l)
   end.
 
-(** To formulate a property about [mirror], we need a structural
-    equality test on trees.  We can obtain that with minimal effort
-    using the [Dec] typeclass and the [dec_eq] tactic. *)
+(** 要表述关于 [mirror] 的性质，我们需要树上的结构相等测试。借助 [Dec] 类型类
+    与 [dec_eq] 【策略|Tactic】，只需极少的工作就能得到它。 *)
 
 #[export] Instance eq_dec_tree (t1 t2 : Tree nat) : Dec (t1 = t2).
 Proof. constructor; dec_eq. Defined.
 
-(** We expect that mirroring a tree twice should yield the original
-    tree.  *)
+(** 我们预期对一棵树求两次镜像应当得到原来的树。 *)
 
 Definition mirrorP (t : Tree nat) := (mirror (mirror t)) = t?.
 
-(** Now we want to use our generator to create a lot of random trees
-    and, for each one, check whether [mirrorP] returns [true] or
-    [false].
+(** 现在我们希望用生成器创建大量随机树，并对每一棵树检查 [mirrorP] 返回 [true]
+    还是 [false]。
 
-    Another way to say this is that we want to use [mirrorP] to build
-    a _generator for test results_.
+    换句话说，我们希望用 [mirrorP] 构建一个【测试结果的生成器】。
 
-    Let's see how this works. *)
+    让我们看看这是如何实现的。 *)
 
-(** (Let's open a playground module so we can show simplified
-    versions of the actual QuickChick definitions.) *)
+(** （我们先打开一个演练模块，以便展示 QuickChick 实际定义的简化版本。） *)
 
 Module CheckerPlayground1.
 
-(** First, we need a type of test results -- let's call it [Result].
-    For the moment, think of [Result] as just an enumerated type with
-    constructors [Success] and [Failure].  *)
+(** 首先，我们需要一个表示测试结果的类型，姑且称之为 [Result]。目前，可将
+    [Result] 视为仅包含构造子 [Success] 和 [Failure] 的枚举类型。 *)
 
 Inductive Result := Success | Failure.
 
@@ -540,49 +491,41 @@ Inductive Result := Success | Failure.
     show r := match r with Success => "Success" | Failure => "Failure" end
   }.
 
-(** Then we can define the type [Checker] to be [G Result]. *)
+(** 然后就可以将【检查器|Checker】类型 [Checker] 定义为 [G Result]。 *)
 
 Definition Checker := G Result.
 
-(** That is, a [Checker] embodies some way of performing a randomized
-    test of the truth of some proposition, which, when applied to a
-    random seed, will yield either [Success] (meaning that the
-    proposition survived this test) or [Failure] (meaning that this
-    test demonstrates that the proposition was false).
+(** 也就是说，一个 [Checker] 体现了以某种随机方式测试某个命题真假的方法：当应用
+    于一个随机种子时，它会返回 [Success]（表示该命题通过了此次测试）或 [Failure]
+    （表示此次测试证明该命题为假）。
 
-    Sampling a [Checker] many times with different seeds will cause
-    many different tests to be performed. *)
+    用不同种子对一个 [Checker] 多次采样，就会执行许多不同的测试。 *)
 
-(** To check [mirrorP], we'll need a way to build a [Checker] out of a
-    function from trees to booleans.
+(** 要检查 [mirrorP]，我们需要一种从「树到布尔值的函数」构建 [Checker] 的方法。
 
-    Actually, we will be wanting to build [Checker]s based on many
-    different types.  So let's begin by defining a typeclass
-    [Checkable], where an instance for [Checkable A] will provide a
-    way of converting an [A] into a [Checker]. *)
+    实际上，我们会希望基于许多不同类型构建 [Checker]。因此，让我们先定义一个
+    类型类 [Checkable]，其中 [Checkable A] 的实例提供将 [A] 转换为 [Checker] 的
+    方法。 *)
 
 Class Checkable A :=
   {
     checker : A -> Checker
   }.
 
-(** It is easy to give a [bool] instance for [Checkable]. *)
+(** 为 [bool] 提供 [Checkable] 实例非常容易。 *)
 
 #[export] Instance checkableBool : Checkable bool :=
   {
     checker b := if b then ret Success else ret Failure
   }.
 
-(** That is, the boolean value [true] passes every test we might
-    subject it to (i.e., the result of [checker] is a [G] that returns
-    [true] for every seed), while [false] fails all tests. *)
+(** 也就是说，布尔值 [true] 能通过我们对它施加的所有测试（即 [checker] 的结果是
+    一个对任意种子都返回 [true] 的 [G]），而 [false] 在所有测试中都会失败。 *)
 
-(** Let's see what happens if we sample checkers for our favorite
-    booleans, [true] and [false].  *)
+(** 让我们看看对我们最喜欢的布尔值 [true] 和 [false] 的检查器进行采样会发生什么。 *)
 
-(** (We need to exit the playground so that we can do [Sample]:
-    because [Sample] is implemented internally via extraction to
-    OCaml, which usually does not work from inside a [Module].) *)
+(** （我们需要退出演练模块才能执行 [Sample]，因为 [Sample] 内部是通过提取到 OCaml
+    实现的，而在 [Module] 内部提取通常无法工作。） *)
 
 End CheckerPlayground1.
 
@@ -600,13 +543,12 @@ End CheckerPlayground1.
        Failure, Failure, Failure, Failure]
 *)
 
-(** What we've done so far may look a a bit strange, since these
-    checkers always generate the same results.  We'll make things more
-    interesting in a bit, but first let's pause to define one more
-    basic instance of [Checkable]. *)
+(** 到目前为止我们所做的看起来可能有些奇怪，因为这些检查器总是生成相同的
+    结果。稍后我们会让事情变得更有趣，不过先暂停一下，再定义一个 [Checkable] 的
+    基本实例。 *)
 
-(** A decidable [Prop] is not too different from a boolean, so we
-    should be able to build a checker from that too. *)
+(** 【可判定|Decidable】的 [Prop] 与布尔值相差无几，因此我们也应当能从中构建
+    检查器。 *)
 
 Module CheckerPlayground2.
 Export CheckerPlayground1.
@@ -616,25 +558,20 @@ Export CheckerPlayground1.
     checker p := if P? then ret Success else ret Failure
   }.
 
-(** (The definition looks a bit strange since it doesn't use its
-    argument [p].  The intuition is that all the information in [p] is
-    already encoded in [P]!) *)
+(** （这个定义看起来有点奇怪，因为它没有使用实参 [p]。直观上看，[p] 中的全部信息
+    早已编码在 [P] 中了！） *)
 
-(** Now suppose we pose a couple of (decidable) conjectures: *)
+(** 现在假设我们提出一对（可判定的）猜想： *)
 
 Conjecture c1 : 0 = 42.
 Conjecture c2 : 41 + 1 = 42.
 
 End CheckerPlayground2.
 
-(** The somewhat astononishing thing about the [Checkable] instance
-    for decidable [Prop]s is that, even though these are
-    _conjectures_ (we haven't proved them, so the "evidence" that Rocq
-    has for them internally is just an uninstantiated "evar"), we can
-    still build checkers from them and sample from these
-    checkers! (Why?  Technically, it is because the [Checkable]
-    instance for decidable properties does not look at its
-    argument.) *)
+(** 可判定 [Prop] 的 [Checkable] 实例令人颇感惊奇之处在于：尽管这些只是
+    【猜想|Conjecture】（我们尚未证明它们，因此 Rocq 内部为其保留的「证据」只是
+    未实例化的「evar」），我们仍然可以从中构建检查器并进行采样！（为什么？从技术
+    上讲，这是因为可判定性质的 [Checkable] 实例根本不会查看它的实参。） *)
 
 (*  Sample (CheckerPlayground1.checker CheckerPlayground2.c1).
 
@@ -650,22 +587,18 @@ End CheckerPlayground2.
        Success, Success, Success, Success]
 *)
 
-(** Again, the intuition is that, although we didn't present
-    proofs (and could not have, in the first case!), Rocq already
-    "knows" either a proof or a disproof of each of these conjectures
-    because they are decidable. *)
+(** 再次说明，直觉在于：尽管我们没有给出证明（而且在第一种情况下根本不可能给出！），
+    但由于这些猜想是可判定的，Rocq 已经「知道」每个猜想的证明或反证。 *)
 
 Module CheckerPlayground3.
 Import CheckerPlayground2.
 
-(** Now let's go back to [mirrorP].
+(** 现在回到 [mirrorP]。
 
-    We have seen that the result of [mirrorP] is [Checkable].  What we
-    need is a way to take a function returning a checkable thing and
-    make the function itself checkable.
+    我们已经看到 [mirrorP] 的结果是 [Checkable] 的。我们需要的是一种方法，能够接受
+    返回可检查对象的函数，并使该函数本身也成为可检查的。
 
-    We can easily do this, as long as the argument type of the
-    function is something we know how to generate! *)
+    只要该函数的实参类型是我们知道如何生成的，就能轻松做到这一点！ *)
 
 Definition forAll {A B : Type} `{Checkable B}
              (g : G A) (f : A -> B)
@@ -675,11 +608,10 @@ Definition forAll {A B : Type} `{Checkable B}
 
 End CheckerPlayground3.
 
-(** Let's try this out!
+(** 让我们试一试！
 
-    First, let's revisit our color example to execute a simple check.
-    We can define a boolean test that returns [true] for [Red] and
-    [false] for other colors. *)
+    首先回到颜色的例子，执行一次简单的检查。我们可以定义一个布尔测试，对 [Red]
+    返回 [true]，对其他颜色返回 [false]。 *)
 
 Definition isRed c :=
   match c with
@@ -687,9 +619,8 @@ Definition isRed c :=
   | _ => false
   end.
 
-(** Since we can generate elements of [color] and we have a
-    [Checkable] instance for [bool], we can apply [forAll] to [isRed]
-    and sample from the resulting [Checker] to run some tests. *)
+(** 由于我们能够生成 [color] 的元素，并且拥有 [bool] 的 [Checkable] 实例，我们
+    可以将 [forAll] 应用到 [isRed] 上，并对所得的 [Checker] 采样以运行若干测试。 *)
 
 (* Sample (CheckerPlayground3.forAll genColor isRed).
 
@@ -698,11 +629,11 @@ Definition isRed c :=
        Failure, Success, Failure, Failure, Success]
 *)
 
-(** Looks like not all colors are [Red].
+(** 看来并非所有颜色都是 [Red]。
 
-    Good to know. *)
+    了解这一点挺不错。 *)
 
-(** Now back to a more realistic example. What about [mirrorP]? *)
+(** 现在回到一个更贴近实际的例子。[mirrorP] 表现如何？ *)
 
 (*
 Sample (CheckerPlayground3.forAll
@@ -716,11 +647,9 @@ Sample (CheckerPlayground3.forAll
        Success, Success, Success, Success]
 *)
 
-(** Excellent: It looks like many tests are succeeding -- maybe the
-    property is true. *)
+(** 太棒了：看来许多测试都成功了，这个性质也许是真的。 *)
 
-(** Let's instead try defining a bad property and see if we can detect
-    that it's bad... *)
+(** 相反，让我们试着定义一个错误的性质，看看能否检测出它的错误…… *)
 
 Definition faultyMirrorP (t : Tree nat) := (mirror t) = t ?.
 
@@ -736,15 +665,12 @@ Sample (CheckerPlayground3.forAll
        Success, Failure, Failure, Success]
 *)
 
-(** Great -- looks like a good number of tests are failing now, as
-    expected. *)
+(** 很好，如预期一样，现在有相当数量的测试失败了。 *)
 
-(** There's only one little issue: What _are_ the tests that are
-    failing?  We can tell by looking at the samples that the property
-    is bad, but we can't see the counterexamples!
+(** 只有一个小问题：失败的测试究竟【是】哪些？通过观察采样结果，我们能看出性质是
+    错误的，却看不到反例！
 
-    We can fix this by going back to the beginning and enriching the
-    [Result] type to keep track of failing counterexamples. *)
+    为了解决这个问题，我们可以回到起点，扩充 [Result] 类型以记录导致失败的反例。 *)
 
 Module CheckerPlayground4.
 
@@ -772,9 +698,8 @@ Class Checkable A :=
     show u := "tt"
   }.
 
-(** The failure cases in the [bool] and [Dec] checkers don't need to
-    record anything except the [Failure], so we put [tt] (the sole
-    value of type [unit]) as the "failure reason." *)
+(** [bool] 和 [Dec] 检查器的失败分支除了 [Failure] 之外不需要记录任何内容，因此
+    我们放入 [tt]（[unit] 类型的唯一值）作为「失败原因」。 *)
 
 #[export] Instance checkableBool : Checkable bool :=
   {
@@ -786,9 +711,8 @@ Class Checkable A :=
     checker p := if P? then ret Success else ret (Failure tt)
   }.
 
-(** The interesting case is the [forAll] combinator.  Here, we _do_
-    have some useful information to record in the failure case --
-    namely, the argument that caused the failure. *)
+(** 有趣的情形在于 [forAll] 组合子。在这里，我们在失败分支中【确实】有有用的信息
+    需要记录，即导致失败的实参。 *)
 
 Definition forAll {A B : Type} `{Show A} `{Checkable B}
                   (g : G A) (f : A -> B)
@@ -800,10 +724,9 @@ Definition forAll {A B : Type} `{Show A} `{Checkable B}
   | Failure b => ret (Failure (a,b))
   end.
 
-(** Note that, rather than just returning [Failure a], we package up
-    [a] together with [b], which explains the reason for the failure
-    of [f a].  This allows us to write several [forAll]s in sequence
-    and capture all of their results in a nested tuple. *)
+(** 注意，我们没有直接返回 [Failure a]，而是将 [a] 与解释 [f a] 失败原因的 [b]
+    打包在一起。这使我们能够连续串联多个 [forAll]，并将它们的全部结果捕获在一个
+    嵌套元组中。 *)
 
 End CheckerPlayground4.
 
@@ -830,13 +753,10 @@ Sample (CheckerPlayground4.forAll
       Success]
 *)
 
-(** The bug is found several times and actual counterexamples are
-    reported: nice! *)
+(** 错误被多次发现，而且报告了具体的反例：真不错！ *)
 
-(** Sampling repeatedly from a generator is just what the [QuickChick]
-    command does, except that, instead of running a fixed number of
-    tests and returning their results in a list, it runs tests only
-    until the first counterexample is found. *)
+(** [QuickChick] 命令所做的正是反复从生成器中采样，区别仅在于它不会运行固定次数的
+    测试并以列表返回结果，而是只运行到找到第一个反例为止。 *)
 
 (*
 QuickChick
@@ -856,36 +776,29 @@ QuickChick
      *** Failed after 1 tests and 0 shrinks. (0 discards)
 *)
 
-(** However, these counterexamples themselves still leave something to
-    be desired: they are all _much_ larger than is really needed to
-    illustrate the bad behavior of [faultyMirrorP].
+(** 然而，这些反例本身仍有不足之处：它们都比真正展示 [faultyMirrorP] 错误行为
+    所需的大小要大得【多】。
 
-    This is where _shrinking_ comes in. *)
+    这正是【缩减|Shrinking】大显身手的地方。 *)
 
 (* ################################################################# *)
-(** * Shrinking *)
+(** * 缩减 *)
 
-(** Shrinking (sometimes known as "delta debugging") is a process
-    that, given a counterexample to some property, searches (greedily)
-    for smaller counterexamples.
+(** 缩减（有时也称为【差分调试|Delta Debugging】）是指在给定某性质的一个反例后，
+    （贪心地）搜索更小反例的过程。
 
-    Given a shrinking function [s] of type [A -> list A] and a value
-    [x] of type [A] that is known to falsify some property [P],
-    QuickChick tries [P] on all members of [s x] until it finds
-    another counterexample.  It repeats this process, starting from
-    the new counterexample, until it reaches a point where [x] fails
-    property [P] but every element of [s x] succeeds.  This [x] is a
-    "locally minimal" counterexample. *)
+    给定类型为 [A -> list A] 的缩减函数 [s] 以及已知能证伪性质 [P] 的 [A] 类型值
+    [x]，QuickChick 会依次对 [s x] 中的每个元素尝试 [P]，直到找到另一个反例。
+    接着，它从这个新反例出发重复该过程，直至到达这样一点：[x] 使性质 [P] 失败，
+    但 [s x] 中的每个元素都通过测试。此时的 [x] 便是一个「【局部极小|Locally Minimal】」
+    反例。 *)
 
-(** Clearly, this greedy algorithm only work if all elements of
-    [s x] are strictly "smaller" than [x] for all [x] -- that is,
-    there should be some total order on the type of [x] such that [s]
-    is strictly decreasing in this order.  This is the basic
-    correctness requirement for a shrinker.  It is guaranteed by all
-    the shrinkers that QuickChick derives automatically, but ifyou
-    roll your own shrinkers you need to be careful to maintain it. *)
+(** 显然，这一贪心算法只有在对所有 [x]，[s x] 中的每个元素都严格「小于」
+    [x] 时才能正常工作，也就是说，在 [x] 的类型上应当存在某个全序，使得 [s] 在该
+    序下严格递减。这是【缩减器|Shrinker】的基本正确性要求。QuickChick 自动派生的
+    所有缩减器都保证满足这一要求，但若你自行编写缩减器，则需要小心维护它。 *)
 
-(** Here is a shrinker for [color]s. *)
+(** 下面是 [color] 的缩减器。 *)
 
 #[export] Instance shrinkColor : Shrink color :=
   {
@@ -898,10 +811,8 @@ QuickChick
       end
   }.
 
-(** Most of the time, shrinking functions should try to return
-    elements that are "just one step" smaller than the one they are
-    given. For example, consider the default shrinking function for
-    lists provided by QuickChick. *)
+(** 大多数时候，缩减函数应尽量返回比输入「仅小一步」的元素。例如，考虑 QuickChick
+    为列表提供的默认缩减函数。 *)
 
 Print shrinkList.
 (**
@@ -931,23 +842,17 @@ Print shrinkListAux.
        : forall A : Type, (A -> list A) -> list A -> list (list A)
 *)
 
-(** An empty list cannot be shrunk, as there is no smaller list.  A
-    cons cell can be shrunk in three ways: by returning the tail of
-    the list, by shrinking the tail of the list and keeping the same
-    head, or by shrinking the head and keeping the same tail. By
-    induction, this process can generate all smaller lists.
+(** 空列表无法缩减，因为不存在更小的列表。一个 cons 单元可以通过三种方式缩减：
+    返回列表的尾部、保持头部不变而缩减尾部，或保持尾部不变而缩减头部。由归纳法
+    可知，该过程能够生成所有更小的列表。
 
-    (Pro tip: One refinement to the advice that shrinkers should
-    return "one step smaller" values is that, for potentially large
-    data structures, it can sometimes greatly improve performance if a
-    shrinker returns not only all the "slightly smaller" structures
-    but also one or two "much smaller" structures.  E.g. for a number
-    [x] greater than [2], we might shrink to [0; x div 2; pred x].) *)
+    （进阶技巧：对于「缩减器应返回小一步的值」这条建议，有一项改进：面对可能
+    很大的数据结构时，若缩减器除了返回所有「略小」的结构外，还额外返回一两个
+    「小得多」的结构，有时能大幅提升性能。例如，对于大于 [2] 的数 [x]，我们
+    可以将其缩减为 [0; x div 2; pred x]。） *)
 
-(** Writing a shrinking instance for trees is equally straightforward:
-    we don't shrink [Leaf]s, while for [Node]s we can either return
-    the left or right subtree, or shrink the payload, or shrink one of
-    the subtrees. *)
+(** 为树编写缩减实例同样直截了当：我们不缩减 [Leaf]，而对于 [Node]，要么返回
+    左子树或右子树，要么缩减其载荷，要么缩减其中一棵子树。 *)
 
 Open Scope list.
 Fixpoint shrinkTreeAux {A}
@@ -964,9 +869,8 @@ Fixpoint shrinkTreeAux {A}
 #[export] Instance shrinkTree {A} `{Shrink A} : Shrink (Tree A) :=
   {| shrink x := shrinkTreeAux shrink x |}.
 
-(** With [shrinkTree] in hand, we can use the [forAllShrink] property
-    combinator, a variant of [forAll] that takes a shrinker as an
-    additional argument, to test properties like [faultyMirrorP]. *)
+(** 有了 [shrinkTree]，我们就可以使用性质组合子 [forAllShrink]（它是 [forAll] 的
+    变体，额外接受一个缩减器作为实参）来测试诸如 [faultyMirrorP] 之类的性质。 *)
 
 (*
   QuickChick
@@ -983,16 +887,14 @@ Fixpoint shrinkTreeAux {A}
        *** Failed! After 1 tests and 8 shrinks
 *)
 
-(** We now get a quite simple counterexample (in fact, one of two
-    truly minimal ones), from which it is easy to see that the bad
-    behavior occurs when the subtrees of a [Node] are different. *)
+(** 现在我们得到了一个相当简洁的反例（实际上是两个真正极小的反例之一），从中
+    可以轻松看出，错误行为发生在 [Node] 的两棵子树不相同时。 *)
 
 (* ================================================================= *)
-(** ** Exercise: Ternary Trees *)
+(** ** 练习：三叉树 *)
 
-(** For a comprehensive but still fairly simple exercise involving
-    most of what we have seen, let's consider ternary trees, whose
-    nodes have three childen instead of two. *)
+(** 为了综合练习我们目前所学的大部分内容，下面考虑一个全面但仍较简单的习题：
+    【三叉树|Ternary Tree】，其节点拥有三个子节点而非两个。 *)
 
 Inductive TernaryTree A :=
 | TLeaf : TernaryTree A
@@ -1002,8 +904,8 @@ Inductive TernaryTree A :=
 Arguments TLeaf {A}.
 Arguments TNode {A} _ _ _ _.
 
-(** Also consider the following (faulty?) mirror function. We'll want to do some
-    testing to see what we can find about this function. *)
+(** 同时考虑下面这个（可能有缺陷的？）镜像函数。我们将做一些测试，看看能发现
+    它的什么问题。 *)
 
 Fixpoint tern_mirror {A : Type} (t : TernaryTree A) : TernaryTree A :=
   match t with
@@ -1013,7 +915,7 @@ Fixpoint tern_mirror {A : Type} (t : TernaryTree A) : TernaryTree A :=
 
 (** **** 练习： 1 star，标准 (show_tern_tree)
 
-    Write a [Show] instance for Ternary Trees. *)
+    为三叉树编写一个 [Show] 实例。 *)
 
 (* 在这里填写
 
@@ -1021,31 +923,30 @@ Fixpoint tern_mirror {A : Type} (t : TernaryTree A) : TernaryTree A :=
 
 (** **** 练习： 2 stars，标准 (gen_tern_tree)
 
-    Write a generator for ternary trees. *)
+    为三叉树编写一个生成器。 *)
 
 (* 在这里填写 *)
 
-(** The following line should generate a bunch of nat ternary trees. *)
+(** 下面这行代码应当生成一批自然数三叉树。 *)
 (* Sample (@genTernTreeSized nat 3 (choose (0,10))).
 
     [] *)
 
 (** **** 练习： 2 stars，标准 (shrink_tern_tree)
 
-    Write a shrinker for ternary trees. *)
+    为三叉树编写一个缩减器。 *)
 
 (* 在这里填写
 
     [] *)
 
-(** From the root node, we can define a path in a ternary tree by first
-    defining a direction corresponding to a choice of child tree... *)
+(** 从根节点出发，我们可以先定义一个表示子树选择的方向，由此定义三叉树中的
+    路径…… *)
 
 Inductive direction := Left | Middle | Right.
 
-(** A direction tells us which child node we wish to visit. The
-    [traverse_node] function uses a [direction] to visit the
-    corresponding child. *)
+(** 方向告诉我们要访问哪个子节点。[traverse_node] 函数根据给定的 [direction]
+    访问对应的子节点。 *)
 
 Definition traverse_node {A} (t:direction) (l m r: TernaryTree A) :=
   match t with
@@ -1054,11 +955,10 @@ Definition traverse_node {A} (t:direction) (l m r: TernaryTree A) :=
   | Right => r
   end.
 
-(** A [path] in a ternary tree is a list of [direction]s. *)
+(** 三叉树中的一条路径 [path] 即为 [direction] 的列表。 *)
 Definition path := list direction.
 
-(** We can traverse a path by iterating over the [direction]s in the
-    path and traversing the corresponding nodes. *)
+(** 我们可以按路径中的 [direction] 依次前进，遍历对应的节点。 *)
 
 Fixpoint traverse_path {A} (p:path) (t: TernaryTree A) :=
   match t with
@@ -1071,8 +971,7 @@ Fixpoint traverse_path {A} (p:path) (t: TernaryTree A) :=
     end
   end.
 
-(** And we can mirror a path by simply swapping left and
-    right throughout. *)
+(** 而对路径求镜像只需将整条路径中的左与右互换。 *)
 
 Definition path_mirror := map (fun t => match t with
                                      | Left => Right
@@ -1080,25 +979,21 @@ Definition path_mirror := map (fun t => match t with
                                      | _ => t
                                      end).
 
-(** Before we can state some properties about paths in ternary trees, it's
-    useful to have a decidable equality for ternary trees of [nat]s. *)
+(** 在陈述关于三叉树路径的性质之前，先为自然数三叉树定义可判定相等会很有用。 *)
 
 #[export] Instance eq_dec_tern_tree (t1 t2 : TernaryTree nat) : Dec (t1 = t2).
 Proof. constructor; dec_eq. Defined.
 
-(** Traversing a path in a tree should be the same as traversing the
-    mirror of the path in the mirror of the tree, just with a mirrored
-    tree result. *)
+(** 在一棵树中按某路径遍历的结果，应当与在镜像树中按镜像路径遍历后再对结果树求
+    镜像所得一致。 *)
 
 Definition tern_mirror_path_flip (t:TernaryTree nat) (p:path) :=
   (  traverse_path p t
    = tern_mirror (traverse_path (path_mirror p) (tern_mirror t))) ?.
 
-(** Before using this property to test [tern_mirror], we'll need to be
-    able to generate, show, and shrink paths. To start, we'll derive
-    those For [directions]. The [Show] and [G] definitions for
-    [direction] are simple to write; the [shrink] will by default go
-    left. *)
+(** 在使用该性质测试 [tern_mirror] 之前，我们需要能够生成、显示并缩减路径。
+    首先为 [direction] 定义这些操作。[direction] 的 [Show] 与 [G] 定义都很简单；
+    [shrink] 则默认向左缩减。 *)
 
 #[export] Instance showDirection : Show direction :=
   {| show x :=
@@ -1118,10 +1013,9 @@ Definition genDirection : G direction :=
        | Right | Middle => [Left]
        end |}.
 
-(** For generating a list of paths, we'll use the built-in function
-    [listOf], which takes a generator for a type and generates lists
-    of elements of that type.  We do the same for [show] and [shrink]
-    with [showList] and [shrinkList] respectively. *)
+(** 要生成路径列表，可以使用内置函数 [listOf]，它接受某类型的生成器并生成该类型
+    元素的列表。对 [show] 和 [shrink]，我们同样分别使用 [showList] 和
+    [shrinkList]。 *)
 
 #[export] Instance showPath : Show path := showList.
 
@@ -1132,24 +1026,21 @@ Definition genDirection : G direction :=
 
 (** **** 练习： 4 stars，标准 (bug_finding_tern_tree)
 
-    Using [genTernTreeSized] and [shrinkTernTree] find (and fix!) any
-    bugs in [tern_mirror]. *)
+    使用 [genTernTreeSized] 和 [shrinkTernTree] 找出（并修复！）[tern_mirror]
+    中的所有错误。 *)
 
 (* 在这里填写
 
     [] *)
 
 (* ################################################################# *)
-(** * Putting it all Together *)
+(** * 融会贯通 *)
 
-(** Now we've got pretty much all the basic machinery we need, but the
-    way we write properties -- using [forAllShrink] and explicitly
-    providing generators and shrinkers -- is still heavier than it
-    needs to be.  We can use a bit more typeclass magic to further
-    lighten things.
+(** 至此我们已经具备了几乎所有基本机制，但目前编写性质的方式（使用 [forAllShrink]
+    并显式提供生成器与缩减器）仍然显得过于繁重。我们可以再借助一点类型类魔法来
+    进一步简化它。
 
-    First, we introduce a typeclass [Gen A] with a single operator
-    [arbitrary] of type [G A]. *)
+    首先，我们引入类型类 [Gen A]，它包含单一操作 [arbitrary]，其类型为 [G A]。 *)
 
 Module DefineGen.
 
@@ -1160,49 +1051,43 @@ Class Gen (A : Type) :=
 
 End DefineGen.
 
-(** Intuitively, [Gen] is a way of uniformly packaging up the
-    generators for various types so that we do not need to remember
-    their individual names -- we can just call them all
-    [arbitrary]. *)
+(** 直观上，[Gen] 是一种将各种类型的生成器统一打包的方式，使我们不必记住它们
+    各自的名称，只需统一调用 [arbitrary] 即可。 *)
 
 #[export] Instance gen_color : Gen color :=
   {
     arbitrary := genColor
   }.
 
-(** Next, for convenience we package [Gen] and [Shrink] together into
-    an [Arbitrary] typeclass that is a subclass of both. *)
+(** 接着，为了方便，我们将 [Gen] 和 [Shrink] 打包进一个 [Arbitrary] 类型类中，
+    使其成为两者的子类。 *)
 
 Module DefineArbitrary.
 Import DefineGen.
 
 Class Arbitrary (A : Type) `{Gen A} `{Shrink A}.
 
-(** (The empty "body" of [Arbitrary] is elided.) *)
+(** （[Arbitrary] 的空「类体」已省略。） *)
 
 End DefineArbitrary.
 
-(** We can use the top-level [QuickChick] command on quantified
-    propositions with generatable and decidable conclusions, stating
-    just the property and letting the typeclass machinery figure out
-    the rest.
+(** 我们可以直接对带有可生成参数和可判定结论的量化命题调用顶层命令 [QuickChick]，
+    只需陈述性质本身，其余工作交给类型类机制自动推导。
 
-    For example, suppose we want to test this: *)
+    例如，假设我们想测试下面这个猜想： *)
 
 Conjecture every_color_is_red : forall c, c = Red.
 
-(** Since we have already defined [Gen] and [Shrink] instances for
-    [color], we automatically get an [Arbitrary] instance.  The [Gen]
-    part is used by the checker instance for "forall" propositions to
-    generate random [color] arguments.
+(** 由于我们已经为 [color] 定义了 [Gen] 和 [Shrink] 实例，我们便自动获得了
+    [Arbitrary] 实例。针对「forall」命题的检查器实例会使用其中的 [Gen] 部分来
+    生成随机的 [color] 实参。
 
-    To show that the conclusion is decidable, we need to define a
-    [Dec] instance for equality on colors. *)
+    为了表明结论是可判定的，我们还需要为颜色上的相等关系定义 [Dec] 实例。 *)
 
 #[export] Instance eq_dec_color (x y : color) : Dec (x = y).
 Proof. dec_eq. Defined.
 
-(** Putting it all together: *)
+(** 综合运用以上所有内容： *)
 
 (* QuickChick every_color_is_red.
 
@@ -1213,18 +1098,17 @@ Proof. dec_eq. Defined.
 *)
 
 (* ################################################################# *)
-(** * Sized Generators *)
+(** * 带大小生成器 *)
 
-(** Suppose we want to build an [Arbitrary] instance for trees.
+(** 假设我们想为树构建一个 [Arbitrary] 实例。
 
-    We would like to use [genTreeSized']; however, that generator
-    takes an additional [size] argument.
+    我们希望使用 [genTreeSized']，然而该生成器需要一个额外的 [size] 实参。
 
-    Fortunately, since the [G] monad itself includes a size argument,
-    we can "plumb" this argument into generators like [genTreeSized'].
+    幸运的是，由于 [G] 单子本身就包含一个大小实参，我们可以将这个实参「接入」到
+    [genTreeSized'] 这类生成器中。
 
-    In other words, we can define an operator [sized] that takes a
-]    sized generator and produces an unsized one. *)
+    换句话说，我们可以定义一个算子 [sized]，它接受一个带大小生成器并生成一个
+    无大小生成器。 *)
 
 Module DefineSized.
 Import DefineG.
@@ -1238,9 +1122,8 @@ Definition sized {A : Type} (f : nat -> G A) : G A :=
 
 End DefineSized.
 
-(** To streamline assembling generators, it is convenient to introduce
-    one more typeclass, [GenSized], whose instances are sized
-    generators. *)
+(** 为了简化生成器的组装，引入另一个类型类 [GenSized] 会很方便，它的实例即为
+    带大小生成器。 *)
 
 Module DefineGenSized.
 
@@ -1249,8 +1132,8 @@ Class GenSized (A : Type) :=
     arbitrarySized : nat -> G A
   }.
 
-(** We can then define a generic [Gen] instance for types that have a
-    [GenSized] instance, using [sized]: *)
+(** 随后我们可以利用 [sized]，为所有拥有 [GenSized] 实例的类型定义一个通用的
+    [Gen] 实例： *)
 
 #[export] Instance GenOfGenSized {A} `{GenSized A} : Gen A :=
   {
@@ -1259,21 +1142,20 @@ Class GenSized (A : Type) :=
 
 End DefineGenSized.
 
-(** Now we can make a [Gen] instance for trees by providing just an
-    implementation of [arbitrarySized]. *)
+(** 现在，只需提供 [arbitrarySized] 的实现，就能为树定义一个 [Gen] 实例。 *)
 
 #[export] Instance genTree {A} `{Gen A} : GenSized (Tree A) :=
   {| arbitrarySized n := genTreeSized' n arbitrary |}.
 
-(** Finally, with the [Arbitrary] instance for trees, we can supply
-    just [faultyMirrorP] to the [QuickChick] command. *)
+(** 最后，有了树的 [Arbitrary] 实例，我们只需将 [faultyMirrorP] 直接传给
+    [QuickChick] 命令即可。 *)
 
 (* QuickChick faultyMirrorP. *)
 
 (** **** 练习： 2 stars，标准 (tern_tree_typeclasses)
 
-    Add typeclass instances for [GenSized] and [Shrink] so that you
-    can [QuickChick tern_mirror_path_flip] directly. *)
+    为 [GenSized] 和 [Shrink] 添加【类型类实例|Typeclass Instance】，使你可以直接
+    执行 [QuickChick tern_mirror_path_flip]。 *)
 
 (* 在这里填写 *)
 
@@ -1282,13 +1164,11 @@ End DefineGenSized.
     [] *)
 
 (* ################################################################# *)
-(** * Automation *)
+(** * 自动化 *)
 
-(** Writing [Show] and [Arbitrary] instances is usually not hard, but
-    it can get tedious when we are testing code that involves many new
-    [Inductive] type declarations.  To streamline this process,
-    [QuickChick] provides some automation for deriving such instances
-    for simple datatypes automatically! *)
+(** 编写 [Show] 和 [Arbitrary] 实例通常并不困难，但当被测代码涉及大量新的
+    [Inductive] 类型声明时，这项工作会变得枯燥乏味。为了简化该过程，[QuickChick]
+    提供了一些自动化功能，可为简单数据类型自动派生此类实例！ *)
 
 QCDerive Arbitrary for Tree.
 (**
@@ -1306,18 +1186,15 @@ QCDerive Show for Tree.
 Print ShowTree.
 
 (* ################################################################# *)
-(** * Collecting Statistics *)
+(** * 收集统计信息 *)
 
-(** Earlier in this tutorial we observed that our first definition of
-    [genTreeSized] seemed to be producing too many [Leaf]
-    constructors.
+(** 在本教程前面，我们注意到 [genTreeSized] 的第一个定义似乎生成了过多的 [Leaf]
+    构造子。
 
-    In that case, just eyeballing at a few results from [Sample] gave
-    us an idea that something was wrong with the distribution of test
-    cases, but it's often useful to collect more extensive statistics
-    from larger sets of samples.
+    在那个例子中，单凭肉眼观察 [Sample] 的几个结果，我们就察觉到测试用例的分布
+    有些问题；但通常从更大规模的样本集中收集更详尽的统计信息会更有帮助。
 
-    This is where [collect], another property combinator, comes in. *)
+    这正是另一个性质组合子 [collect] 的用武之地。 *)
 
 Check @collect.
 (**
@@ -1328,15 +1205,12 @@ Check @collect.
            A -> prop -> Checker
 *)
 
-(** That is, [collect] takes a checkable proposition and returns a new
-    [Checker] (for the same proposition).
+(** 也就是说，[collect] 接受一个可检查命题并返回一个新的 [Checker]（针对同一命题）。
 
-    On the side, it takes a value from some [Show]able type [A], which
-    it remembers internally (in an enriched variant of the [Result]
-    structure that we saw above) so that it can be collated and
-    displayed at the end. *)
+    与此同时，它还接受一个属于某个可 [Show] 类型 [A] 的值，并在内部记住它（存放于
+    我们前文所见 [Result] 结构的扩充变体中），以便在测试结束时汇总并显示。 *)
 
-(** For example, suppose we measure the [size] of [Tree]s like this: *)
+(** 例如，假设我们这样度量 [Tree] 的大小 [size]： *)
 
 Fixpoint size {A} (t : Tree A) : nat :=
   match t with
@@ -1344,8 +1218,7 @@ Fixpoint size {A} (t : Tree A) : nat :=
     | Node _ l r => 1 + size l + size r
   end.
 
-(** We can write a dummy property [treeProp] to collect the sizes of
-    the trees we are generating. *)
+(** 我们可以编写一个哑性质 [treeProp] 来收集所生成树的大小。 *)
 
 Definition treeProp (g : nat -> G nat -> G (Tree nat)) n :=
   forAll (g n (choose (0,n))) (fun t => collect (size t) true).
@@ -1380,11 +1253,10 @@ Definition treeProp (g : nat -> G nat -> G (Tree nat)) n :=
        +++ OK, passed 10000 tests
 *)
 
-(** We see that 62.5%% of the tests (4947 + 1258 / 10000) are either
-    [Leaf]s or empty [Node]s, while rather few tests have larger
-    sizes.  *)
+(** 可以看到，有 62.5%% 的测试（(4947 + 1258) / 10000）要么是 [Leaf]，要么是
+    空的 [Node]，而较大尺寸的测试则寥寥无几。 *)
 
-(** Compare this with [genTreeSized'].  *)
+(** 将其与 [genTreeSized'] 进行对比。 *)
 
 (* QuickChick (treeProp genTreeSized' 5).
 
@@ -1421,35 +1293,29 @@ Definition treeProp (g : nat -> G nat -> G (Tree nat)) n :=
        +++ OK, passed 10000 tests
 *)
 
-(** This generates far fewer tiny examples, likely leading to more
-    efficient testing of interesting properties. However, there are
-    still a lot of empty trees being generated.  Can we do something
-    about that?
- *)
+(** 这样生成的微小样例少得多，因而更有可能高效地测试有趣的性质。不过，生成的
+    空树仍然不少。我们能对此做些改进吗？ *)
 
 (** **** 练习： 2 stars，标准 (genTreeSized'')
 
-    Write a generator [genTreeSized''] that generates fewer empty
-    trees. Check your results using [collect].
-*)
+    编写一个生成器 [genTreeSized'']，使其生成更少的空树。使用 [collect] 检查
+    你的结果。 *)
 
 (* 在这里填写
 
     [] *)
 
 (* ################################################################# *)
-(** * Dealing with Preconditions *)
+(** * 处理前置条件 *)
 
-(** A large class of properties that are commonly encountered in
-    property-based testing are _properties with preconditions_.  The
-    default QuickChick approach of generating inputs based on type
-    information can be inefficient for such properties, especially for
-    those with sparse preconditions (i.e. ones that are satisfied
-    rarely with respect to their input domain). *)
+(** 在【基于性质的测试|Property-Based Testing】中，有一大类常见性质是【带前置条件的
+    性质|Properties with Preconditions】。QuickChick 默认根据类型信息生成输入的
+    做法对此类性质可能效率不高，尤其是那些具有【稀疏前置条件|Sparse Precondition】
+    的性质（即在输入域中很少得到满足的前置条件）。 *)
 
 Open Scope bool. Open Scope nat.
 
-(** Consider a function that inserts a natural number into a sorted list. *)
+(** 考虑一个将自然数插入已排序列表的函数。 *)
 
 Fixpoint sorted (l : list nat) :=
   match l with
@@ -1467,8 +1333,8 @@ Fixpoint insert (x : nat) (l : list nat) :=
              else y :: insert x ys
   end.
 
-(** We could test [insert] using a _conditional_ property, which uses _==>_ to encode implication:
- *)
+(** 我们可以用【条件性质|Conditional Property】来测试 [insert]，它使用 [==>]
+    来编码蕴含： *)
 
 Check implication.
 (*
@@ -1476,12 +1342,9 @@ Check implication.
      ===> implication : bool -> Checker -> Checker
 *)
 
-(**
-   The _implication_ function takes a boolean (the precondition) and a
-   Checker (the conclusion of the property); if the boolean is true,
-   it tests the Checker, otherwise, it rejects the current test. The _==>_ notation is in _Checker_scope_.
-
- *)
+(** 【蕴含|Implication】函数 [implication] 接受一个布尔值（前置条件）和一个
+    [Checker]（性质的结论）；若该布尔值为真，则测试该 [Checker]，否则丢弃当前
+    测试。[==>] 记法位于 [Checker_scope] 中。 *)
 
 Open Scope Checker_scope.
 Definition insert_spec (x : nat) (l : list nat) :=
@@ -1499,18 +1362,13 @@ Definition test_insert_spec :=
        +++ Passed 10000 tests (17325 discards)
 *)
 
-(** To test this property, QuickChick will try to generate random
-    integers [x] and lists [l], _check_ whether the generated [l] is
-    sorted, and, if it is, proceed to check the conclusion. If it is
-    not, it will discard the generated inputs and try again.
+(** 为了测试这一性质，QuickChick 会尝试生成随机整数 [x] 与列表 [l]，【检查】所
+    生成的 [l] 是否已排序；若已排序，则继续检查结论；否则丢弃生成的输入并重试。
 
-    As we can see, this can lead to many discarded tests (in this
-    case, about twice as many as successful ones), which wastes a
-    lot of CPU and leads to inefficient testing. *)
+    正如我们所见，这会导致大量测试被丢弃（在本例中，被丢弃的测试约是通过测试的
+    两倍），从而浪费大量 CPU 时间并降低测试效率。 *)
 
-(** But the wasted effort is the least of our problems! Let's take a
-    peek at the distribution of the lengths of generated lists using
-    [collect]. *)
+(** 但浪费算力还只是最小的问题！让我们用 [collect] 查看一下所生成列表长度的分布。 *)
 
 Definition insert_spec' (x : nat) (l : list nat) :=
   collect (List.length l) (insert_spec x l).
@@ -1540,19 +1398,15 @@ Definition test_insert_spec' :=
    1 : 7
    +++ Passed 10000 tests (18325 discards)
 *)
-(** The vast majority of inputs have length 2 or less, while the larger
-    lists are almost always discarded!
+(** 绝大多数输入的长度都不超过 2，而更长的列表几乎全被丢弃了！
 
-    (This explains something you might have found suspicious in the
-    previous statistics: that 1/3 of the randomly generated lists were
-    already sorted!) *)
+    （这也解释了你在之前的统计中可能觉得可疑的现象：随机生成的列表竟然有 1/3
+    原本就是有序的！） *)
 
-(** When dealing with properties with preconditions, it is common
-    practice to write custom generators for well-distributed random
-    data that satisfy the property. *)
+(** 处理带前置条件的性质时，常见做法是编写自定义生成器，直接生成分布良好且满足
+    前置条件的随机数据。 *)
 
-(** For example, we can generate sorted lists with elements between
-    [low] and [high] like this... *)
+(** 例如，我们可以像这样生成元素位于 [low] 与 [high] 之间的有序列表…… *)
 
 Fixpoint genSortedList (low high : nat) (size : nat)
              : G (list nat) :=
@@ -1567,20 +1421,15 @@ Fixpoint genSortedList (low high : nat) (size : nat)
                     xs <- genSortedList x high size';;
                     ret (x :: xs)) ] end.
 
-(** We use a [size] parameter as usual to control the length of generated
-    lists. *)
+(** 我们照常使用 [size] 形参来控制所生成列表的长度。 *)
 
-(** If [size] is zero, we can only return the empty list which
-    is always sorted. If [size] is nonzero, we need to perform an
-    additional check whether [high] is less than [low] (in which case
-    we also return the empty list).  If it is not, we can proceed to
-    choose to generate a cons cell, with its head generated between
-    [low] and [high] and its tail generated recursively. *)
+(** 若 [size] 为零，则我们只能返回始终有序的空列表。若 [size] 非零，则
+    需额外检查 [high] 是否小于 [low]（若是，则同样返回空列表）。否则，我们可以
+    选择生成一个 cons 单元，其头部在 [low] 与 [high] 之间生成，尾部则递归生成。 *)
 
 (* Sample (genSortedList 0 10 10). *)
 
-(** Finally, we can use [forAllShrink] to define a property using the
-    new generator: *)
+(** 最后，我们可以使用 [forAllShrink] 结合新生成器来定义性质： *)
 
 Definition insert_spec_sorted (x : nat) :=
   forAllShrink
@@ -1588,8 +1437,7 @@ Definition insert_spec_sorted (x : nat) :=
     shrink
     (fun l => insert_spec' x l).
 
-(** Now the distribution of lengths looks much better, and we don't
-    discard any tests! *)
+(** 现在长度分布看起来好多了，而且没有任何测试被丢弃！ *)
 
 QuickChick insert_spec_sorted.
 (**
@@ -1609,29 +1457,26 @@ QuickChick insert_spec_sorted.
        847 : 1
        +++ Passed 10000 tests (0 discards)
 *)
-(** Does this mean we are happy? *)
+(** 这意味着我们满意了吗？ *)
 
 (** **** 练习： 5 stars，标准，可选 (uniform_sorted)
 
-    Using "collect", find out whether generating a sorted list of
-    numbers between 0 and 5 is uniform in the frequencies with which
-    different _numbers_ are found in the generated lists.
+    使用 [collect]，检查生成元素位于 0 到 5 之间的有序列表时，不同【数字】在所
+    生成列表中出现的频率是否均匀。
 
-    If not, figure out why.  Then write a different generator that
-    achieves a more uniform distribution (preserving uniformity in the
-    lengths). *)
+    若不均匀，请查明原因。然后编写另一个生成器，使其达到更均匀的分布（同时保持
+    长度分布的均匀性）。 *)
 
 (* 在这里填写
 
     [] *)
 
 (* ================================================================= *)
-(** ** Another Precondition: Binary Search Trees *)
+(** ** 另一个前置条件：二叉搜索树 *)
 
-(** To conclude this chapter, let's look at _binary search trees_.
+(** 作为本章的结尾，我们来看【二叉搜索树|Binary Search Tree】。
 
-    The [isBST] predicate characterizes trees with elements between
-    [low] and [high]. *)
+    谓词 [isBST] 刻画了元素位于 [low] 与 [high] 之间的二叉搜索树。 *)
 
 Fixpoint isBST (low high: nat) (t : Tree nat) :=
   match t with
@@ -1640,7 +1485,7 @@ Fixpoint isBST (low high: nat) (t : Tree nat) :=
                   && (isBST low x l) && (isBST x high r)
   end.
 
-(** Here is a (faulty?) insertion function for binary search trees. *)
+(** 下面是一个（可能有缺陷的？）二叉搜索树插入函数。 *)
 
 Fixpoint insertBST (x : nat) (t : Tree nat) :=
   match t with
@@ -1649,9 +1494,8 @@ Fixpoint insertBST (x : nat) (t : Tree nat) :=
                    else Node x' l (insertBST x r)
   end.
 
-(** We would expect that if we insert an element that is within
-    the bounds [low] and [high] into a binary search tree, then
-    the result is also a binary search tree. *)
+(** 我们预期，若将一个位于边界 [low] 与 [high] 之间的元素插入一棵二叉搜索树，
+    则结果仍是一棵二叉搜索树。 *)
 
 Definition insertBST_spec (low high : nat) (x : nat) (t : Tree nat) :=
   (low <? x) ==>
@@ -1670,12 +1514,10 @@ Definition insertBST_spec (low high : nat) (x : nat) (t : Tree nat) :=
       *** Failed after 85 tests and 1 shrinks. (1274 discards)
 *)
 
-(** We can see that a bug exists when inserting an element into a
-    [Node] with the same payload: if the element already exists in the
-    binary search tree, we should not change it. *)
+(** 可以看出，当向具有相同载荷的 [Node] 插入元素时存在错误：若该元素已存在于
+    二叉搜索树中，我们不应当改变它。 *)
 
-(** However we are wasting too much testing effort.  Indeed, if we fix the
-    bug ... *)
+(** 然而我们浪费了太多测试开销。实际上，若我们修复这个错误…… *)
 
 Fixpoint insertBST' (x : nat) (t : Tree nat) :=
   match t with
@@ -1689,7 +1531,7 @@ Definition insertBST_spec' (low high : nat) (x : nat) (t : Tree nat) :=
   (low <? x) ==> (x <? high) ==> (isBST low high t) ==>
   isBST low high (insertBST' x t).
 
-(** ... and try again... *)
+(** ……再试一次…… *)
 
 (* QuickChick insertBST_spec'.
 
@@ -1698,15 +1540,14 @@ Definition insertBST_spec' (low high : nat) (x : nat) (t : Tree nat) :=
      *** Gave up! Passed only 1281 tests
      Discarded: 20000
 *)
-(** ... we see that 90%% of tests are being discarded. *)
+(** ……我们会发现有 90%% 的测试被丢弃了。 *)
 
 (** **** 练习： 4 stars，标准 (gen_bst)
 
-    Write a generator that produces binary search trees directly, so
-    that you run 10000 tests with 0 discards. *)
+    编写一个直接生成二叉搜索树的生成器，使你能够运行 10000 次测试且丢弃数为 0。 *)
 
 (* 在这里填写
 
     [] *)
 
-(* 2026-12-06 15:14 *)
+(* 2026-12-11 18:12 *)

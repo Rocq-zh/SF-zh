@@ -1115,4 +1115,4 @@ End FromPreToPostGC.
     按仿射方式处理、哪些应当按线性方式处理。这种直接控制线性性的方式是在 CFML 的
     语境下提出的，见 [Guéneau, Jourdan, Charguéraud, and Pottier 2019] (in Bib.v)。 *)
 
-(* 2026-12-06 15:08 *)
+(* 2026-12-11 18:05 *)

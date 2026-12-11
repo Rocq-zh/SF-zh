@@ -1,4 +1,4 @@
-(** * TImp: Case Study: a Typed Imperative Language *)
+(** * TImp: 案例研究：类型化指令式语言 *)
 
 Set Warnings "-notation-overridden,-parsing".
 Set Warnings "-extraction-opaque-accessed,-extraction".
@@ -15,60 +15,43 @@ Set Bullet Behavior "Strict Subproofs".
 
 From QC Require Import QC.
 
-(** Having covered the basics of QuickChick in the previous
-    chapter, we are ready to dive into a more realistic case study: a
-    typed variant of Imp, the simple imperative language introduced in
-    _Logical Foundations_.
+(** 在上一章介绍了 QuickChick 的基础知识后，我们现在准备深入一个更贴近现实的
+    案例研究：Imp 的类型化变体。Imp 是在【《逻辑基础》】中引入的简单指令式语言。
 
-    The version of Imp presented there enforces a syntactic separation
-    between boolean and arithmetic expressions: [bexp] just ranges
-    over boolean expressions, while [aexp] ranges over arithmetic
-    ones.  Moreover, variables are only allowed in [aexp] and hence
-    only take numeric values.  By contrast, in _Typed Imp_ (TImp) we
-    collapse the expression syntax and allow variables to range over
-    both numbers and booleans. With the unified syntax, we introduce
-    the notion of _well-typed_ Imp expressions and programs (where
-    every variable only ranges over values of a single type throughout
-    the whole program).  We then give an operational semantics to TImp
-    in the form of a (partial) evaluation function -- partial since,
-    in the unified syntax, we can write nonsensical expressions such
-    as [0 + True].
+    原版 Imp 在语法上强制区分了布尔表达式和算术表达式：[bexp] 仅表示布尔表达式，
+    而 [aexp] 仅表示算术表达式。此外，变量只允许出现在 [aexp] 中，因此只能取数值。
+    相比之下，在【类型化 Imp|Typed Imp】（TImp）中，我们合并了表达式语法，允许变量
+    同时取值于数值和布尔值。在统一语法的基础上，我们引入了【良型|Well-Typed】Imp
+    表达式和程序的概念（其中每个变量在整个程序中都只取单一类型的值）。随后，我们以
+    （偏）求值函数的形式为 TImp 给出操作语义。该函数之所以是偏函数，是因为在统一语法下
+    我们可以写出诸如 [0 + True] 这样无意义的表达式。
 
-    A common mantra in functional programming is "well-typed programs
-    cannot go wrong," and TImp is no exception. The _soundness_
-    property for TImp will state that evaluating well-typed
-    expressions and programs always succeeds.
+    函数式编程中有一句常见格言：「良型程序不会出错」，TImp 也不例外。TImp 的
+    【可靠性|Soundness】性质指出，对良型表达式和程序求值总是会成功。
 
-    From the point of view of testing, soundness is interesting
-    because it is a _conditional_ property. As we saw in the previous
-    chapter, testing such properties effectively requires custom
-    generators.  In this chapter, we show how to scale the techniques
-    for writing generators explained in [QC] to more realistic
-    generators for well-typed expressions and programs. In addition,
-    we dicuss the need for custom shrinkers preserving invariants, a
-    problem dual to that of custom generators. *)
+    从测试的角度来看，可靠性之所以有趣，是因为它是一条【条件|Conditional】性质。
+    正如上一章所见，要高效地测试这类性质，需要自定义【生成器|Generator】。本章将展示
+    如何把 [QC] 中介绍的生成器编写技术推广到更贴近现实的场景，为良型表达式和程序
+    编写生成器。此外，我们还将讨论保持不变式的自定义【缩减器|Shrinker】的必要性，这是
+    与自定义生成器对偶的问题。 *)
 
-(** Acknowledgement: We are grateful to Nicolas Koh for important
-    contributions to an early version of this chapter. *)
+(** 致谢：衷心感谢 Nicolas Koh 对本章早期版本作出的重要贡献。 *)
 
 (* ################################################################# *)
-(** * Identifiers, Types and Contexts *)
+(** * 标识符、类型与语境 *)
 
 (* ================================================================= *)
-(** ** Identifiers *)
+(** ** 标识符 *)
 
-(** For the type of identifiers of TImp we will use a wrapper around
-    plain natural numbers. *)
+(** 对于 TImp 的标识符类型，我们将使用普通自然数的包装类型。 *)
 
 Inductive id :=
 |  Id : nat -> id.
 
-(** We will need one identifier-specific operation, [fresh]: given any
-    finite set of identifiers, we can produce one that is distinct
-    from all other identifiers in the set.
+(** 我们需要一个专用于标识符的操作 [fresh]：给定任意有限的标识符集合，它能生成
+    一个与集合中所有标识符都不同的新标识符。
 
-    To compute a fresh [id] given a list of [id]s we can just produce
-    the number that is 1 larger than the maximum element: *)
+    要在给定 [id] 列表时计算一个新的 [id]，只需生成比最大元素大 1 的自然数： *)
 
 Fixpoint max_elt (al:list id) : nat :=
   match al with
@@ -79,25 +62,19 @@ Fixpoint max_elt (al:list id) : nat :=
 Definition fresh (al:list id) : id :=
   Id (S (max_elt al)).
 
-(** We will also need a way of testing for equality, which we can
-    derive with the standard [dec_eq] tactic. *)
+(** 我们还需要一种测试相等性的方法，可以用标准的 [dec_eq] 策略来推导。 *)
 #[export] Instance eq_id_dec (x1 x2 : id) : Dec (x1 = x2).
 Proof. dec_eq. Defined.
 
-(** One advantage of using natural numbers as identifiers is that
-    we can take advantage of the [Show] instance of [nat] to print
-    them. *)
+(** 使用自然数作为标识符的一个好处在于，我们可以借用 [nat] 的 [Show] 实例来打印它们。 *)
 
 #[export] Instance show_id : Show id :=
   { show x := let '(Id n) := x in show n }.
 
-(** To generate identifiers for TImp, we will not just generate
-    arbitrary natural numbers. More often than not, we will need to
-    generate a set of identifiers, or pick an identifier from such a
-    set. If we represent a set as a list, we can do the former with a
-    recursive function that generates [n] fresh [nat]s starting from
-    the empty list. For the latter, we have QuickChick's [elems_]
-    combinator. *)
+(** 为 TImp 生成标识符时，我们不会只生成任意自然数。大多数情况下，我们需要生成一组
+    标识符，或者从这样的集合中挑选一个标识符。若用列表表示集合，则可以用一个递归函数从
+    空列表出发生成 [n] 个全新的 [nat] 来实现前者；对于后者，我们可以使用 QuickChick 的
+    [elems_] 组合子。 *)
 
 Fixpoint get_fresh_ids n l :=
   match n with
@@ -107,39 +84,32 @@ Fixpoint get_fresh_ids n l :=
 
 (** **** 练习： 2 stars，标准 (genId)
 
-    Write a [Gen] instance for [id] using the [elems_]
-    combinator and [get_fresh_ids].  *)
+    使用 [elems_] 组合子和 [get_fresh_ids] 为 [id] 编写一个 [Gen] 实例。 *)
 
 (* 在这里填写
 
     [] *)
 
-(** There remains the question of how to [shrink] [id]s.
-    We will answer that question when [id]s are used later
-    in the chapter. For now, let's leave the [Shrink] instance
-    as a no-op.
+(** 还有一个问题是如何对 [id] 进行 [shrink]。我们将在本章后面用到 [id] 时再回答
+    这个问题。目前，我们先把 [Shrink] 实例留作空操作。
  *)
 #[export] Instance shrinkId : Shrink id :=
   { shrink x := [] }.
 
 (* ================================================================= *)
-(** ** Types *)
+(** ** 类型 *)
 
-(** Here is the type of TImp types: *)
+(** 以下是 TImp 类型的定义： *)
 
 Inductive ty := TBool | TNat.
 
-(** That is, TImp has two kinds of values: booleans and natural
-    numbers. *)
+(** 也就是说，TImp 有两种值：布尔值和自然数。 *)
 
-(** To use [ty] in testing, we will need [Arbitrary], [Show], and
-    [Dec] instances. *)
+(** 为了在测试中使用 [ty]，我们需要 [Arbitrary]、[Show] 和 [Dec] 实例。 *)
 
-(** In QC.v, we saw how to write such generators by hand.
-    We also saw, however, that this process can largely be automated
-    for simple inductive types (like [ty], [nat], [list], [tree], etc.).
-    QuickChick provides a top-level vernacular command to derive such
-    instances. *)
+(** 在 QC.v 中，我们见识了如何手动编写这类生成器。不过我们也看到，对于简单的
+    归纳类型（如 [ty]、[nat]、[list]、[tree] 等），这一过程在很大程度上可以自动化。
+    QuickChick 提供了一个顶层命令来自动派生这些实例。 *)
 
 QCDerive (Arbitrary, Show) for ty.
 (* ==>
@@ -155,49 +125,40 @@ Check Shrinkty.
 Check Showty.
 (* ==> Showty : Show ty     *)
 
-(** Decidable equality instances are not yet derived fully
-    automatically by QuickChick.  However, the boilerplate we have to
-    write is largely straightforward. As we saw in the previous
-    chapters, [Dec] is a typeclass wrapper around ssreflect's
-    [decidable] and we can use the [dec_eq] tactic to automate
-    the process. *)
+(** QuickChick 目前尚不能完全自动地派生可判定相等性实例，但需要编写的样板代码非常
+    直接。正如前几章所见，[Dec] 是围绕 ssreflect 的 [decidable] 构建的
+    【类型类|Typeclass】包装，我们可以使用 [dec_eq] 策略来自动化这一过程。 *)
 
 #[export] Instance eq_dec_ty (x y : ty) : Dec (x = y).
 Proof. dec_eq. Defined.
 
 (* ================================================================= *)
-(** ** List-Based Maps *)
+(** ** 基于列表的映射 *)
 
-(** To encode typing environments (and, later on, states), we will
-    need maps from identifiers to values. However, the function-based
-    representation in the _Software Foundations_ version of Imp is not
-    well suited for testing: we need to be able to access the domain
-    of the map, fold over it, and test for equality; these are all
-    awkward to define for Rocq functions. Therefore, we introduce a
-    simple list-based map representation that uses [id]s as the keys.
+(** 为了编码类型环境（以及稍后的状态），我们需要从标识符到值的映射。然而，
+    【《软件基础》】版本 Imp 中基于函数的表示方式并不适合测试：我们需要访问映射的
+    定义域、对映射进行折叠，以及测试映射是否相等；这些操作对 Rocq 函数而言都很难定义。
+    因此，我们引入一种简单的、基于列表的映射表示，以 [id] 作为键。
 
-    The operations we need are:
-       - [empty] : To create the empty map.
-       - [get] : To look up the binding of an element, if any.
-       - [set] : To update the binding of an element.
-       - [dom] : To get the list of keys in the map. *)
+    我们需要的操作有：
+       - [empty]：创建空映射。
+       - [get]：查找元素的绑定（若存在）。
+       - [set]：更新元素的绑定。
+       - [dom]：获取映射中所有键组成的列表。 *)
 
 
 
-(** The implementation of a map is a simple association list.  If a
-    list contains multiple tuples with the same key, then the binding
-    of the key in the map is the one that appears first in the list;
-    that is, later bindings can be shadowed. *)
+(** 映射的实现就是一个简单的关联列表。若列表中包含多个具有相同键的二元组，则该键在
+    映射中的绑定取列表中首次出现的那一个；也就是说，后出现的绑定会被遮蔽。 *)
 
 Definition Map A := list (id * A).
 
-(** The [empty] map is the empty list. *)
+(** [empty] 映射即为空列表。 *)
 
 Definition map_empty {A} : Map A := [].
 
-(** To [get] the binding of an identifier [x], we just need to walk
-    through the list and find the first [cons] cell where the key
-    is equal to [x], if any. *)
+(** 要 [get] 标识符 [x] 的绑定，只需遍历列表，找到第一个键等于 [x] 的 [cons] 单元
+    （若存在）。 *)
 
 Fixpoint map_get {A} (m : Map A) x : option A :=
   match m with
@@ -205,33 +166,29 @@ Fixpoint map_get {A} (m : Map A) x : option A :=
   | (k, v) :: m' => if x = k ? then Some v else map_get m' x
   end.
 
-(** To [set] the binding of an identifier, we just need to [cons]
-    it at the front of the list. *)
+(** 要 [set] 标识符的绑定，只需将其 [cons] 到列表头部。 *)
 
 Definition map_set {A} (m:Map A) (x:id) (v:A) : Map A := (x, v) :: m.
 
-(** Finally, the domain of a map is just the set of its keys. *)
+(** 最后，映射的定义域就是其所有键组成的集合。 *)
 Fixpoint map_dom {A} (m:Map A) : list id :=
   match m with
   | [] => []
   | (k', v) :: m' => k' :: map_dom m'
   end.
 
-(** We next introduce a simple inductive relation, [bound_to m x a], that
-    holds precisely when the binding of some identifier [x] is equal to [a] in
-    [m] *)
+(** 接下来我们引入一个简单的归纳关系 [bound_to m x a]，它当且仅当标识符 [x] 在 [m]
+    中的绑定等于 [a] 时成立。 *)
 
 Inductive bound_to {A} : Map A -> id -> A -> Prop :=
   | Bind : forall x m a, map_get m x = Some a -> bound_to m x a.
 
 (* ================================================================= *)
-(** ** Deciding [bound_to] (optional) *)
+(** ** 判定 [bound_to]（可选） *)
 
-(** We can now decide whether [bound_to m x a] holds for a given
-    arrangement of [m], [x] and [a].  On a first reading, you may
-    prefer to skip the next few paragraphs (until the start of the
-    [Context] subsection), which deal with partially automating the
-    proofs for such instances. *)
+(** 现在我们可以判定对于给定的 [m]、[x] 和 [a]，[bound_to m x a] 是否成立。
+    初次阅读时，你可以跳过接下来的几段（直到「语境」小节开头），它们主要介绍如何对
+    这类实例的证明进行部分自动化。 *)
 
 #[export] Instance dec_bound_to {A : Type} Gamma x (T : A)
          `{D : forall (x y : A), Dec (x = y)}
@@ -240,49 +197,42 @@ Proof.
   constructor. unfold ssrbool.decidable.
   destruct (map_get Gamma x) eqn:Get.
 
-(** After unfolding [decidable] and destructing [map_get Gamma x], we are
-    left with two subgoals. In the first, we know that [map_get Gamma x =
-    Some a] and effectively want to decide whether [map_get Gamma x = Some
-    T] or not. Which means we need to decide whether [a = T]. Thankfully,
-    we can decide that using our hypothesis [D]. *)
+(** 展开 [decidable] 并解构 [map_get Gamma x] 后，我们剩下两个子目标。在第一个子目标中，
+    我们已知 [map_get Gamma x = Some a]，实际上需要判定 [map_get Gamma x = Some T]
+    是否成立，也就是说需要判定 [a = T] 是否成立。幸好，我们可以利用假设 [D] 来判定这一点。 *)
 
   - destruct (D a T) as [[Eq | NEq]]; subst.
 
-(** At this point, the first goal can be immediately decided positevely
-    using constructor. *)
+(** 此时，第一个子目标可以用构造子立即给出肯定判定。 *)
 
     + left. constructor. auto.
 
-(** In the second subgoal, we can show that [bound_to] doesn't hold. *)
+(** 在第二个子目标中，我们可以证明 [bound_to] 不成立。 *)
 
     + right; intro Contra; inversion Contra; subst; clear Contra.
       congruence.
 
-(** Both of these tactic patterns are very common in non-trival [Dec]
-    instances. It is worth we automating them a bit using LTac. *)
+(** 这两种策略模式在非平凡的 [Dec] 实例中都非常常见，值得用 Ltac 稍作自动化。 *)
 
 Abort.
 
-(** A lot of the time, we can immediately decide a property positivly
-    using constructor applications. That is captured in [solve_left]. *)
+(** 很多时候，我们可以通过应用构造子立即对性质给出肯定判定，这由 [solve_left] 封装。 *)
 
 Ltac solve_left  := try solve [left; econstructor; eauto].
 
-(** Much of the time, we can also immediately decide that a property
-    _doesn't_ hold by assuming it, doing inversion, and using
-    [congruence]. *)
+(** 同样，很多时候我们可以通过假定性质成立、执行反演并使用 [congruence]，立即判定某条
+    性质【不】成立。 *)
 
 Ltac solve_right :=
   let Contra := fresh "Contra" in
   try solve [right; intro Contra; inversion Contra; subst;
              clear Contra; eauto; congruence].
 
-(** We group both in a single tactic, which does nothing at all if
-    it fails to solve a goal, thanks to [try solve]. *)
+(** 我们将两者合二为一；得益于 [try solve]，该策略在无法解出目标时不会产生任何影响。 *)
 
 Ltac solve_sum := solve_left; solve_right.
 
-(** We can now prove the [Dec] instance quite concisely. *)
+(** 现在我们可以非常简洁地证明这个 [Dec] 实例了。 *)
 
 #[export] Instance dec_bound_to {A : Type} Gamma x (T : A)
          `{D : forall (x y : A), Dec (x = y)}
@@ -294,22 +244,20 @@ Proof.
 Defined.
 
 (* ================================================================= *)
-(** ** Contexts *)
+(** ** 语境 *)
 
-(** Typing contexts in TImp are just maps from identifiers to types. *)
+(** TImp 中的定型语境就是从标识符到类型的映射。 *)
 
 Definition context := Map ty.
 
-(** Given a context [Gamma] and a type [T], we can try to generate a
-    random [identifier] whose binding in [Gamma] is [T].
+(** 给定语境 [Gamma] 和类型 [T]，我们可以尝试随机生成一个在 [Gamma] 中绑定为 [T]
+    的标识符。
 
-    We use [List.filter] to extract all of the elements in [Gamma]
-    whose type is equal to [T] and then, for each [(a,T')] that
-    remains, return the name [a]. We use the [oneOf_] combinator to
-    pick an generator from this list at random.
+    我们用 [List.filter] 提取 [Gamma] 中所有类型为 [T] 的元素，然后对每个留下的
+    [(a,T')] 返回名称 [a]，再用 [oneOf_] 组合子从该列表中随机挑选一个生成器。
 
-    Since the filtered list might be empty we return an [option],
-    we use [ret None] as the default element for [oneOf_].
+    由于过滤后的列表可能为空，我们返回一个 [option]，并将 [ret None] 作为 [oneOf_]
+    的默认元素。
  *)
 
 Definition gen_typed_id_from_context (Gamma : context) (T : ty)
@@ -318,13 +266,11 @@ Definition gen_typed_id_from_context (Gamma : context) (T : ty)
          (List.map (fun '(x,T') => ret (Some x))
                    (List.filter (fun '(x,T') => T = T'?) Gamma)).
 
-(** We also need to generate typing contexts. *)
+(** 我们还需要生成定型语境。 *)
 
-(** Given some natural number [n] to serve as the size of the context,
-    we first create its domain, [n] fresh identifiers.  We then create [n]
-    arbitrary types with [vectorOf], using the [Gen] instance for [ty]
-    we derived earlier.  Finally, we zip ([List.combine]) the domain
-    with the ranges which creates the (list-based) map.
+(** 给定自然数 [n] 作为语境的大小，我们首先创建其定义域，即 [n] 个新标识符；
+    接着利用前面派生的 [ty] 的 [Gen] 实例，用 [vectorOf] 生成 [n] 个任意类型；最后用
+    [List.combine] 将定义域与值域配对，构成（基于列表的）映射。
 *)
 
 Definition gen_context (n : nat) : G context :=
@@ -333,14 +279,11 @@ Definition gen_context (n : nat) : G context :=
   ret (List.combine domain range).
 
 (* ################################################################# *)
-(** * Expressions *)
+(** * 表达式 *)
 
-(** We are now ready to introduce the syntax of expressions in TImp.
-    The original Imp had two distinct types of expressions,
-    arithmetic and boolean expressions; variables were only
-    allowed to range over natural numbers. In TImp, we extend
-    variables to range over boolean values as well, and we collapse
-    expressions into a single type [exp]. *)
+(** 现在我们准备引入 TImp 中表达式的语法。原版 Imp 有两种不同的表达式类型，即算术表达式
+    和布尔表达式，且变量只能取值于自然数。在 TImp 中，我们将变量扩展为也可取值于布尔值，
+    并将表达式合并为单一类型 [exp]。 *)
 
 Inductive exp : Type :=
   | EVar : id -> exp
@@ -355,16 +298,15 @@ Inductive exp : Type :=
   | ENot : exp -> exp
   | EAnd : exp -> exp -> exp.
 
-(** To print expressions we derive a [Show] Instance. *)
+(** 为了打印表达式，我们派生一个 [Show] 实例。 *)
 
 QCDerive Show for exp.
 
 (* ================================================================= *)
-(** ** Typed Expressions *)
+(** ** 带类型表达式 *)
 
-(** The following inductive relation characterizes well-typed
-    expressions of a particular type. It is straightforward, using
-    [bound_to] to access the typing context in the variable case *)
+(** 以下归纳关系刻画了具有特定类型的良型表达式。它非常直接，在变量情形下使用
+    [bound_to] 来访问定型语境。 *)
 
 Reserved Notation "Gamma '||-' e '\IN' T" (at level 40).
 
@@ -398,32 +340,24 @@ Inductive has_type : context -> exp -> ty -> Prop :=
 
 where "Gamma '||-' e '\IN' T" := (has_type Gamma e T).
 
-(** While the typing relation is almost entirely standard, there is a
-    choice to make about the [Ty_Eq] rule. The [Ty_Eq] constructor
-    above requires that the arguments to an equality check are both
-    arithmetic expressions (just like it was in Imp), which simplifies
-    some of the discussion in the remainder of the chapter. We could
-    have allowed for equality checks between booleans as well - that will
-    become an exercise at the end of this chapter. *)
+(** 尽管这套定型关系几乎完全是标准的，但关于 [Ty_Eq] 规则仍有一个设计选择。上面的
+    [Ty_Eq] 构造子要求相等性检查的两个参数都是算术表达式（正如原版 Imp 中那样），这
+    简化了本章余下部分的一些讨论。我们本也可以允许对布尔值进行相等性检查，这将作为
+    本章末尾的一道习题。 *)
 
-(** Once again, we need a decidable instance for the typing relation of
-    TImp. You can skip to the next exercise if you are not interested in
-    specific proof details. Or read later in the chapter about how to automatically derive such instances! *)
+(** 同样地，我们需要为 TImp 的定型关系编写可判定实例。若你对具体证明细节不感兴趣，
+    可以跳过直接看下一道习题，或者阅读本章后面关于如何自动派生这类实例的内容！ *)
 
-(** We will need a bit more automation for this proof. We will
-    have a lot of hypotheses of the form:
+(** 这个证明还需要一点额外的自动化。我们会遇到很多形如下式的假设：
 
    IH : forall (T : ty) (Gamma : context),
           ssrbool.decidable (Gamma ||- e1 \IN T)
 
-    Using a brute-force approach, we instantiate such [IH]
-    with both [TNat] and [TBool], destruct them and then
-    call [solve_sum].
+    我们采用暴力方法，用 [TNat] 和 [TBool] 分别实例化这样的 [IH]，将它们解构，
+    然后调用 [solve_sum]。
 
-    The [pose proof] tactic introduces a new hypothesis
-    in our context, while [clear IH] removes it so that
-    we don't try the same instantiations again and
-    again.
+    [pose proof] 策略会在语境中引入一条新假设，而 [clear IH] 则将其移除，以免我们
+    反复尝试相同的实例化。
 *)
 
 Ltac solve_inductives Gamma :=
@@ -437,8 +371,8 @@ Ltac solve_inductives Gamma :=
       destruct H1; destruct H2; solve_sum
     end).
 
-(** Typing in TImp is decidable: given an expression [e], a context [Gamma]
-    and a type [T], we can decide whether [has_type Gamma e T] holds. *)
+(** TImp 中的定型是可判定的：给定表达式 [e]、语境 [Gamma] 和类型 [T]，我们可以判定
+    [has_type Gamma e T] 是否成立。 *)
 
 #[export] Instance dec_has_type (e : exp) (Gamma : context) (T : ty)
   : Dec (Gamma ||- e \IN T).
@@ -449,47 +383,38 @@ Proof with solve_sum.
   induction e; intros T Gamma; unfold ssrbool.decidable;
     try solve [destruct T; solve_sum];
     try solve [destruct T; solve_inductives Gamma].
-  (* bound_to case: *)
+  (* bound_to 的情况：*)
   destruct (dec_bound_to Gamma i T); destruct dec; solve_sum.
 Defined.
 
 (** **** 练习： 3 stars，标准 (arbitraryExp)
 
-    Derive [Arbitrary] for expressions.  To see how good it is at
-    generating _well-typed_ expressions, write a conditional property
-    [cond_prop] that is (trivially) always true, with the precondition
-    that some expression is well-typed. Try to check that property like
-    this:
+    为表达式派生 [Arbitrary]。为了观察它在生成【良型】表达式方面的表现，编写一条
+    （平凡地）恒为真的条件性质 [cond_prop]，其前置条件为某个表达式是良型的。尝试用
+    如下方式检查该性质：
 
     QuickChickWith (updMaxSize stdArgs 3) cond_prop.
 
-    This idiom sets the maximum-size parameter for all generators to
-    [3], rather the default, which is something larger like 10.  When
-    generating examples, QuickChick will start with size 0, gradually
-    increase the size until the maximum size is reached, and then
-    start over.  What happens when you vary the size bound? *)
+    这一习语将所有生成器的最大大小参数设为 [3]，而非默认值（默认是更大的数，比如 10）。
+    生成测试样例时，QuickChick 会从大小 0 开始，逐步增大直到达到最大大小，然后再重新
+    开始。当你改变大小上限时会发生什么？ *)
 
 (* 在这里填写
 
     [] *)
 
 (* ================================================================= *)
-(** ** Generating Typed Expressions *)
+(** ** 生成带类型表达式 *)
 
-(** Instead of generating expressions and filtering them using
-    [has_type], we can be smarter and generate _well-typed_
-    expressions for a given context directly.
+(** 与其先生成表达式再用 [has_type] 过滤，不如更聪明一些，直接为给定语境生成【良型】
+    表达式。
 
-    It is common for conditional generators to return [option]s,
-    allowing the possibility of failure if a wrong choice is made
-    internally. For example, if we wanted to generate an expression of
-    type [TNat] and chose to try to do so by generating a variable,
-    then we might not be able to finish (if the context is empty or
-    only binds booleans). *)
+    条件生成器通常返回 [option]，以便在内部做出错误选择时允许失败。例如，若我们想
+    生成一个类型为 [TNat] 的表达式，并选择尝试通过生成变量来实现，则可能无法完成
+    （比如语境为空或只绑定了布尔变量）。 *)
 
-(** To chain together two generators with types of the form
-    [G (option ...)], we need to execute the first generator, match
-    on its result, and, when it is a [Some], apply the second generator. *)
+(** 要将两个形如 [G (option ...)] 的生成器串联起来，我们需要先执行第一个生成器，对其
+    结果进行模式匹配，并在结果为 [Some] 时应用第二个生成器。 *)
 
 Definition bindGenOpt {A B : Type}
              (gma : G (option A)) (k : A -> G (option B))
@@ -500,22 +425,17 @@ Definition bindGenOpt {A B : Type}
   | None => ret None
   end.
 
-(** This pattern is common enough that QuickChick introduces explicit
-monadic notations, using a double arrow, that have to be explicitly
-imported. *)
+(** 这种模式非常常见，因此 QuickChick 为此引入了使用双箭头的显式单子式记法，需要
+    显式导入才能使用。 *)
 
 Import BindOptNotation.
 
-(** This brings us to our first interesting generator -- one for typed
-    expressions.  We assume that [Gamma] and [T] are inputs to the
-    generation process.  We also use a [size] parameter to control the
-    depth of generated expressions (i.e., we'll define a sized
-    generator). *)
+(** 这就引出了我们的第一个有趣生成器：带类型表达式生成器。我们假定 [Gamma] 和 [T] 是
+    生成过程的输入，同时使用 [size] 形参控制所生成表达式的深度（也就是说，我们将定义
+    一个【带大小生成器|Sized Generator】）。 *)
 
-(** Let's start with a much smaller relation: [has_type_1] (which
-    consists of just the first constructor of [has_type]), to
-    demonstrate how to build up complex generators for typed
-    expressions from smaller parts. *)
+(** 我们先从一个小得多的关系 [has_type_1]（只包含 [has_type] 的第一个构造子）入手，
+    以演示如何从较小的部件逐步构建出复杂的带类型表达式生成器。 *)
 
 Module TypePlayground1.
 
@@ -525,23 +445,20 @@ Inductive has_type : context -> exp -> ty -> Prop :=
 
 End TypePlayground1.
 
-(** To generate [e] such that [has_type Gamma e T] holds, we need to
-    pick one of its constructors (there is only one choice, here) and
-    then try to satisfy its preconditions by generating more things.
-    To satisfy [Ty_Var] (given [Gamma] and [T]), we need to generate
-    [x] such that [bound_to Gamma x T]. But we already have such a
-    generator!  We just need to wrap it in an [EVar].  *)
+(** 要生成满足 [has_type Gamma e T] 的 [e]，我们需要挑选它的一个构造子（这里只有一种
+    选择），然后尝试通过生成更多内容来满足其前置条件。要满足 [Ty_Var]（给定 [Gamma]
+    和 [T]），我们需要生成满足 [bound_to Gamma x T] 的 [x]。但我们已经有了这样的生成器！
+    只需将结果包装在 [EVar] 中即可。 *)
 
 Definition gen_typed_evar (Gamma : context) (T : ty) : G (option exp) :=
   x <-- gen_typed_id_from_context Gamma T;;
   ret (Some (EVar x)).
 
-(** (Note that this is the [ret] of the [GOpt] monad.) *)
+(** （注意，这里的 [ret] 是 [GOpt] 【单子|Monad】的 [ret]。） *)
 
-(** Now let's consider an extended typing relation, extending the
-    previous one with all of the constructors of [has_type] that do
-    not recursively require [has_type] as a side-condition. These will
-    be the _base cases_ for our final generator. *)
+(** 现在我们考虑一个扩展的定型关系，它在前一个关系的基础上加入了 [has_type] 中所有
+    不递归要求 [has_type] 作为附加条件的构造子。这些构造子将构成最终生成器的
+    【基本情况|Base Case】。 *)
 
 Module TypePlayground2.
 
@@ -555,11 +472,9 @@ Inductive has_type : context -> exp -> ty -> Prop :=
 
 End TypePlayground2.
 
-(** We can already generate values satisfying [Ty_Var] using
-    [gen_typed_evar].  For the rest of the rules, we will need to
-    pattern match on the input [T], since [Ty_Num] can only be used if
-    [T = TNat], while [Ty_True] and [Ty_False] can only be used if [T
-    = TBool].  *)
+(** 我们已经可以用 [gen_typed_evar] 生成满足 [Ty_Var] 的值。至于其余规则，我们需要对
+    输入 [T] 进行模式匹配，因为 [Ty_Num] 仅在 [T = TNat] 时可用，而 [Ty_True] 和
+    [Ty_False] 仅在 [T = TBool] 时可用。 *)
 
 Definition base' Gamma T : list (G (option exp)) :=
       gen_typed_evar Gamma T ::
@@ -568,21 +483,18 @@ Definition base' Gamma T : list (G (option exp)) :=
       | TBool => [ ret (Some ETrue) ; ret (Some EFalse) ]
       end.
 
-(** We now need to go from a list of (optional) generators to a
-    single generator. We could do that using the [oneOf] combinator (which
-    chooses uniformly), or the [freq] combinator (by adding weights).
+(** 现在我们需要将一个（可选）生成器列表合并为单个生成器。我们可以用 [oneOf] 组合子
+    （均匀选择），也可以用 [freq] 组合子（加上权重）。
 
-    Instead, we introduce a new one, called [backtrack]:
+    不过，这里我们引入一个名为 [backtrack] 的新组合子：
 
        backtrack : list (nat * GOpt ?A) -> GOpt ?A
 *)
 
-(** Just like [freq], [backtrack] selects one of the generators
-    according to the input weights. Unlike [freq], if the chosen
-    generator fails (i.e. produces [None]), [backtrack] will discard
-    it, choose another, and keep going until one succeeds or all
-    possibilities are exhausted. Our base-case generator could then be
-    like this: *)
+(** 与 [freq] 一样，[backtrack] 根据输入权重挑选一个生成器。但与 [freq] 不同的是，
+    若选中的生成器失败（即产生 [None]），[backtrack] 会将其丢弃并另选一个，持续
+    【回溯|Backtracking】直到某个生成器成功或耗尽所有可能。这样一来，我们的基本情况
+    生成器就可以写成如下形式： *)
 
 Definition base Gamma T :=
       (2, gen_typed_evar Gamma T) ::
@@ -594,8 +506,7 @@ Definition base Gamma T :=
 
 Definition gen_has_type_2 Gamma T := backtrack (base Gamma T).
 
-(** To see how we handle recursive rules, let's consider a third
-    sub-relation, [has_type_3], with just variables and addition: *)
+(** 为了演示如何处理递归规则，我们来看第三个子关系 [has_type_3]，它只包含变量和加法： *)
 
 Module TypePlayground3.
 
@@ -608,13 +519,10 @@ Inductive has_type : context -> exp -> ty -> Prop :=
 
 End TypePlayground3.
 
-(** Typing derivations involving [EPlus] nodes are binary trees, so we
-    need to add a [size] parameter to enforce termination. The base
-    case ([Ty_Var3]) is handled using [gen_typed_evar] just like
-    before.  The non-base case can choose between trying to generate
-    [Ty_Var3] and trying to generate [Ty_Plus3]. For the latter, the
-    input type [T] must be [TNat], otherwise it is not
-    applicable. Once again, this leads to a match on [T]: *)
+(** 涉及 [EPlus] 节点的定型导出式是二叉树，因此我们需要添加 [size] 参数以保证终止。
+    基本情况（[Ty_Var3]）仍像之前一样用 [gen_typed_evar] 处理。非基本情况则可以在尝试
+    生成 [Ty_Var3] 和尝试生成 [Ty_Plus3] 之间进行选择。对于后者，输入类型 [T] 必须是
+    [TNat]，否则该规则不适用。这再一次引出了对 [T] 的模式匹配： *)
 
 Fixpoint gen_has_type_3 size Gamma T : G (option exp) :=
   match size with
@@ -631,8 +539,7 @@ Fixpoint gen_has_type_3 size Gamma T : G (option exp) :=
          end)
   end.
 
-(** Putting all this together, we get the full generator for
-    well-typed expressions. *)
+(** 将以上各部分组合起来，我们就得到了完整的良型表达式生成器。 *)
 
 Fixpoint gen_exp_typed_sized
             (size : nat) (Gamma : context) (T : ty)
@@ -670,12 +577,10 @@ Fixpoint gen_exp_typed_sized
     backtrack (base ++ recs size')
   end.
 
-(** When writing such complex generators, it's good to have some tests
-    to verify that we are generating what we expect. For example, here
-    we would expect [gen_exp_typed_sized] to always return expressions
-    that are well typed.
+(** 编写这类复杂生成器时，最好配上一些测试，以验证生成器确实在产生我们期望的数据。
+    例如，这里我们期望 [gen_exp_typed_sized] 总是返回良型表达式。
 
-    We can use [forAll] to encode such a property. *)
+    我们可以用 [forAll] 来编码这一性质。 *)
 
 Definition gen_typed_has_type :=
   let num_vars := 4 in
@@ -691,23 +596,20 @@ Definition gen_typed_has_type :=
 (* QuickChick gen_typed_has_type. *)
 
 (* ################################################################# *)
-(** * Values and States *)
+(** * 值与状态 *)
 
 (* ================================================================= *)
-(** ** Values *)
+(** ** 值 *)
 
-(** In the original Imp language from _Logical Foundations_, variables
-    ranged over natural numbers, so states were just maps from
-    identifiers to [nat].  Since we now want to extend this to also
-    include booleans, we need a type of [value]s that includes
-    both. *)
+(** 在【《逻辑基础》】的原版 Imp 语言中，变量取值于自然数，因此状态只是从标识符到 [nat]
+    的映射。既然现在我们希望扩展到也包含布尔值，就需要定义一个同时涵盖两者的 [value]
+    类型。 *)
 
 Inductive value := VNat : nat -> value | VBool : bool -> value.
 
 QCDerive Show for value.
 
-(** We can also quickly define a typing relation for values, a Dec instance
-    for it, and a generator for values of a given type. *)
+(** 我们还可以迅速为值定义定型关系、对应的 Dec 实例，以及针对给定类型的值生成器。 *)
 
 Inductive has_type_value : value -> ty -> Prop :=
   | TyVNat  : forall n, has_type_value (VNat  n) TNat
@@ -725,21 +627,17 @@ Definition gen_typed_value (T : ty) : G value :=
   end.
 
 (* ================================================================= *)
-(** ** States *)
+(** ** 状态 *)
 
-(** _States_ in TImp are just maps from identifiers to values *)
+(** TImp 中的【状态|State】就是从标识符到值的映射。 *)
 
 Definition state := Map value.
 
-(** We introduce an inductive relation that specifies when a state is
-    well typed in a context (that is, when all of its variables are
-    mapped to values of appropriate types).
+(** 我们引入一个归纳关系来刻画状态在语境下何时是良型的（即所有变量都映射到了类型恰当
+    的值）。
 
-    We encode this in an element-by-element style inductive relation:
-    empty states are only well typed with respect to an empty context,
-    while non-empty states need to map their head identifier to a value of
-    the appropriate type (and their tail must similarly be well
-    typed). *)
+    我们以逐元素的方式将其编码为归纳关系：空状态仅相对于空语境才是良型的，而非空状态
+    必须将其表头标识符映射到类型恰当的值，且其表尾也必须同样是良型的。 *)
 
 Inductive well_typed_state : context -> state -> Prop :=
 | TS_Empty : well_typed_state map_empty map_empty
@@ -758,15 +656,12 @@ subst; specialize (IHst Gamma); destruct IHst; solve_sum.
 destruct (dec_has_type_value v T); destruct dec; solve_sum.
 Defined.
 
-(** To write a generator for well-typed states given a context
-    [Gamma], we use the QuickChick combinator
-    [sequenceGen : list (G A) -> G (list A)], which takes a list of
-    generators and produces a generator for lists.
+(** 要在给定语境 [Gamma] 下编写良型状态的生成器，我们使用 QuickChick 的组合子
+    [sequenceGen : list (G A) -> G (list A)]，它接受一个生成器列表，并产生一个列表
+    生成器。
 
-    We just need to iterate ([map]) through the context, producing an
-    arbitrary value of the appropriate type for each pair [(x,T)]. The
-    [sequenceGen] combinator will then chain all those generators in
-    sequence, producing a generator for well-typed states *)
+    我们只需遍历（[map]）语境，为每个二元组 [(x,T)] 生成一个相应类型的任意值。随后，
+    [sequenceGen] 组合子会将这些生成器依次串联起来，得到一个良型状态的生成器。 *)
 
 Definition gen_well_typed_state (Gamma : context) : G state :=
   sequenceGen (List.map (fun '(x, T) =>
@@ -774,12 +669,10 @@ Definition gen_well_typed_state (Gamma : context) : G state :=
                            ret (x, v)) Gamma).
 
 (* ################################################################# *)
-(** * Evaluation *)
+(** * 求值 *)
 
-(** The evaluation function takes a state and an expression and
-    returns an optional value, which can be [None] if the expression
-    encounters a dynamic type error like trying to perform addition on
-    a boolean. *)
+(** 求值函数接受一个状态和一个表达式，返回一个可选值；若表达式在求值时遇到
+    【动态类型错误|Dynamic Type Error】（例如试图对布尔值做加法），则结果可能为 [None]。 *)
 
 Fixpoint eval (st : state) (e : exp) : option value :=
   match e with
@@ -819,20 +712,18 @@ Fixpoint eval (st : state) (e : exp) : option value :=
     end
   | EAnd e1 e2  =>
     match eval st e1, eval st e2 with
-(* Let's include a silly bug here! *)
+(* 我们在这里故意引入一个愚蠢的错误！ *)
     | Some (VBool b), Some (VNat n2) => Some (VBool (negb b))
 (*  | Some (VBool b1), Some (VBool b2) => Some (VBool (andb b1 b2)) *)
     | _, _ => None
     end
   end.
 
-(** We will see in a later chapter ([QuickChickTool]) how we can
-    use QuickChick to introduce such _mutations_ and have them
-    automatically checked. *)
+(** 在后面的章节（[QuickChickTool]）中，我们将看到如何利用 QuickChick 引入这类
+    【变异|Mutation】并自动进行检查。 *)
 
-(** _Type soundness_ states that, if we have an expression [e] of a
-    given type [T] as well as a well-typed state [st], then evaluating
-    [e] in [st] will never fail.*)
+(** 【类型可靠性|Type Soundness】指出：若有一个类型为 [T] 的表达式 [e] 和一个良型状态
+    [st]，则在 [st] 中对 [e] 求值绝不会失败。 *)
 
 Definition isNone {A : Type} (m : option A) :=
   match m with
@@ -844,7 +735,7 @@ Conjecture expression_soundness : forall Gamma st e T,
     well_typed_state Gamma st ->  Gamma ||- e \IN T ->
     isNone (eval st e) = false.
 
-(** To test this property, we construct an appropriate checker: *)
+(** 为了测试这一性质，我们构造一个合适的【检查器|Checker】： *)
 
 Definition expression_soundness_exec :=
   let num_vars := 4 in
@@ -868,13 +759,12 @@ Definition expression_soundness_exec :=
        Some EAnd (EAnd (EEq (EVar 4) (EVar 1)) (EEq (ENum 0) (EVar 4))) EFalse
        *** Failed after 8 tests and 0 shrinks. (0 discards)
 *)
-(** Where is the bug??  Looks like we need some shrinking! *)
+(** 错在哪里呢？看来我们需要做一点【缩减|Shrinking】！ *)
 
 (* ================================================================= *)
-(** ** Shrinking for Expressions *)
+(** ** 表达式的缩减 *)
 
-(** Let's see what happens if we use the default shrinker for
-    expressions carelessly. *)
+(** 我们来看看若草率地使用表达式的默认缩减器会发生什么。 *)
 
 QCDerive Shrink for exp.
 
@@ -901,29 +791,19 @@ Definition expression_soundness_exec_firstshrink :=
        *** Failed after 28 tests and 7 shrinks. (0 discards)
 *)
 
-(** The expression shrank to something ill-typed! Since it causes the
-    checker to fail, QuickChick views this as a succesfull shrink, even
-    though this could not actually be produced by our generator and
-    doesn't satisfy our preconditions!  One solution would be to check
-    the preconditions in the Checker, filtering out shrinks.  But that
-    would be inefficient. *)
+(** 表达式被缩减成了一个非良型表达式！由于它同样会导致检查器失败，QuickChick 会将其
+    视为一次成功的缩减，尽管我们的生成器实际上不可能产生它，且它并不满足前置条件！一种
+    解决办法是在检查器中检查前置条件，以过滤掉不合格的缩减结果，但这样做效率很低。 *)
 
-(** We not only need to shrink expressions, we need to shrink them so
-    that their type is preserved! To accomplish this, we need to
-    intuitively follow the opposite of the procedure we did for
-    generators: look at a typing derivation and see what parts of it
-    we can shrink to while maintaining their types so that the type of
-    the entire thing is preserved.
+(** 我们不仅要缩减表达式，还要在缩减的同时保持其类型不变！为此，直观上需要沿与编写
+    生成器相反的思路行事：观察一个定型导出式，看看我们可以把其中哪些部分缩减成保持类型
+    不变的更小部分，从而保持整个表达式的类型不变。
 
-    As in the case of [gen_exp_typed], we are going to build up the
-    full shrinker in steps. Let's begin with shrinking constants.
+    和 [gen_exp_typed] 一样，我们将分步构建完整的缩减器。首先从缩减常量开始：
 
-    - If [e = ENum x] for some [x], all we can do is try to shrink
-      [x].
-    - If [e = ETrue] or [e = EFalse], we could shrink it to the other.
-      But remember, we don't want to do both, as this would lead to an
-      infinite loop in shrinking!  We choose to shrink [EFalse] to
-      [ETrue]. *)
+    - 若 [e = ENum x]（对某个 [x]），我们唯一能做的就是尝试缩减 [x]。
+    - 若 [e = ETrue] 或 [e = EFalse]，我们可以把其中一个缩减为另一个。但请记住，我们
+      不能两者都做，否则缩减会陷入死循环！这里我们选择将 [EFalse] 缩减为 [ETrue]。 *)
 
 Definition shrink_base (e : exp) : list exp :=
   match e with
@@ -933,11 +813,9 @@ Definition shrink_base (e : exp) : list exp :=
   | _ => []
   end.
 
-(** The next case, [EVar], must take the type [T] to be preserved into
-    account. To shrink an [EVar] we could try shrinking the inner
-    identifier, but shrinking an identifier by shrinking its natural
-    number representation makes little sense. Better, we can try to
-    shrink the [EVar] to a constant of the appropriate type. *)
+(** 下一种情况 [EVar] 必须考虑需要保持的类型 [T]。要缩减 [EVar]，我们固然可以尝试
+    缩减其中的标识符，但通过缩减其自然数表示来缩减标识符意义不大。更好的做法是尝试将
+    [EVar] 缩减为相应类型的常量。 *)
 
 Definition shrink_evar (T : ty) (e : exp) : list exp :=
   match e with
@@ -949,19 +827,14 @@ Definition shrink_evar (T : ty) (e : exp) : list exp :=
   | _ => []
   end.
 
-(** Finally, we need to be able to shrink the recursive cases. Consider
-    [EPlus e1 e2]:
-      - We could try (recursively) shrinking [e1] or [e2] preserving their
-        [TNat] type.
-      - We could try to shrink directly to [e1] or [e2] since their type
-        is the same as [EPlus e1 e2]. *)
+(** 最后，我们需要能够缩减递归情况。考虑 [EPlus e1 e2]：
+      - 我们可以尝试（递归地）缩减 [e1] 或 [e2]，同时保持它们的 [TNat] 类型。
+      - 我们可以尝试直接缩减为 [e1] 或 [e2]，因为它们的类型与 [EPlus e1 e2] 相同。 *)
 
-(** On the other hand, consider [EEq e1 e2]:
-      - Again, we could recursively shrink [e1] or [e2].
-      - But we can't shrink _to_ [e1] or [e2] since they are of a
-        different type.
-      - For faster shrinking, we can also try to shrink such expressions
-        to boolean constants directly. *)
+(** 另一方面，考虑 [EEq e1 e2]：
+      - 同样，我们可以递归地缩减 [e1] 或 [e2]。
+      - 但我们不能直接缩减【为】[e1] 或 [e2]，因为它们的类型不同。
+      - 为了加快缩减，我们还可以尝试将这类表达式直接缩减为布尔常量。 *)
 
 Fixpoint shrink_rec (T : ty) (e : exp) : list exp :=
   match e with
@@ -976,7 +849,7 @@ Fixpoint shrink_rec (T : ty) (e : exp) : list exp :=
   | _ => []
   end.
 
-(** Putting it all together yields the following smart shrinker: *)
+(** 将以上全部组合起来，就得到了如下的智能缩减器： *)
 
 Fixpoint shrink_exp_typed (T : ty) (e : exp) : list exp :=
   match e with
@@ -1016,9 +889,8 @@ Fixpoint shrink_exp_typed (T : ty) (e : exp) : list exp :=
        ++ (List.map (fun e2' => EAnd e1 e2') (shrink_exp_typed TBool e2))
   end.
 
-(** As we saw for generators, we can also perform sanity checks on our
-    shrinkers.  Here, when the shrinker is applied to an expression of
-    a given type, all of its results should have the same type. *)
+(** 正如我们对生成器所做的那样，我们也可以对缩减器进行合理性检查。在这里，当缩减器
+    应用于给定类型的表达式时，其所有结果都应该具有相同的类型。 *)
 
 Definition shrink_typed_has_type :=
   let num_vars := 4 in
@@ -1035,10 +907,9 @@ Definition shrink_typed_has_type :=
 (* QuickChick shrink_typed_has_type. *)
 
 (* ================================================================= *)
-(** ** Back to Soundness
+(** ** 回到可靠性
 
-    To lift the shrinker to optional expressions, QuickChick provides
-    the following function. *)
+    为了将缩减器提升到可选表达式上，QuickChick 提供了如下函数。 *)
 
 Definition lift_shrink {A}
               (shr : A -> list A) (m : option A)
@@ -1048,8 +919,7 @@ Definition lift_shrink {A}
   | _ => []
   end.
 
-(** Armed with shrinking, we can pinpoint the bug in the [EAnd] branch
-    of the evaluator. *)
+(** 有了缩减器的助力，我们就能精准定位求值器 [EAnd] 分支中的错误。 *)
 
 Definition expression_soundness_exec' :=
   let num_vars := 4 in
@@ -1077,10 +947,9 @@ Definition expression_soundness_exec' :=
 *)
 
 (* ################################################################# *)
-(** * Well-Typed Programs *)
+(** * 良型程序 *)
 
-(** Now we're ready to introduce TImp commands; they are just like the
-    ones in Imp. *)
+(** 现在我们准备引入 TImp 的命令，它们与 Imp 中的命令完全相同。 *)
 
 Inductive com : Type :=
   | CSkip  : com
@@ -1102,14 +971,11 @@ Notation "'TEST' c1 'THEN' c2 'ELSE' c3 'FI'" :=
 
 QCDerive Show for com.
 
-(** (Of course, the derived [Show] instance is not going to use these
-    notations!) *)
+(** （当然，自动派生的 [Show] 实例并不会使用这些记法！） *)
 
-(** We can now define what it means for a command to be well typed
-    for a given context. The interesting cases are [TAsgn] and [TIf]/[TWhile].
-    The first one, ensures that the type of the variable we are
-    assigning to is the same as that of the expression. The latter,
-    requires that the conditional is indeed a boolean expression.
+(** 现在我们可以定义命令在给定语境下何谓良型。有趣的情况是 [TAsgn] 和
+    [TIf]/[TWhile]。前者确保被赋值变量的类型与表达式的类型相同；后者则要求条件表达式
+    确实是布尔表达式。
  *)
 
 Inductive well_typed_com : context -> com -> Prop :=
@@ -1130,10 +996,9 @@ Inductive well_typed_com : context -> com -> Prop :=
       well_typed_com Gamma (CWhile b c).
 
 (* ================================================================= *)
-(** ** Decidable instance for well-typed. *)
+(** ** 良型命令的可判定实例 *)
 
-(** A couple of lemmas and a custom tactic will help the decidability
-    proof... *)
+(** 下面几个引理和一个自定义策略将有助于可判定性证明…… *)
 
 Lemma bind_deterministic Gamma x (T1 T2 : ty) :
   bound_to Gamma x T1 -> bound_to Gamma x T2 ->
@@ -1163,8 +1028,7 @@ Ltac solve_det :=
     assert (T1 = T2) by (eapply bind_deterministic; eauto)
   end.
 
-(** Now, here is a brute-force decision procedure for the typing
-    relation (which amounts to a simple typechecker). *)
+(** 下面给出该定型关系的暴力判定过程（它相当于一个简单的类型检查器）。 *)
 
 #[export] Instance dec_well_typed_com (Gamma : context) (c : com)
   : Dec (well_typed_com Gamma c).
@@ -1188,20 +1052,16 @@ Qed.
 
 (** **** 练习： 4 stars，标准 (arbitrary_well_typed_com)
 
-    Write a generator and a shrinker for well_typed programs given
-    some context [Gamma].  Write some appropriate sanity checks and
-    make sure they give expected results. *)
+    为给定语境 [Gamma] 下的良型程序编写一个生成器和一个缩减器。编写一些恰当的合理性
+    检查，并确保它们给出预期结果。 *)
 
 (* 在这里填写
 
     [] *)
 
-(** To complete the tour of testing for TImp, here is a (buggy??)
-    evaluation function for commands given a state. To ensure
-    termination, we've included a "fuel" parameter: if it gets to zero
-    we return [OutOfGas], signifying that we're not sure if evaluation
-    would have succeeded, failed, or diverged if we'd gone on
-    evaluating. *)
+(** 为了完成 TImp 的测试之旅，下面给出一个在给定状态下对命令求值的（有错的？？）求值
+    函数。为了确保终止，我们加入了一个【燃料|Fuel】参数：若它降为零，则返回
+    [OutOfGas]，表示我们无法确定若继续求值下去，求值会成功、失败还是发散。 *)
 
 Inductive result :=
 | Success : state -> result
@@ -1248,7 +1108,7 @@ Definition isFail r :=
   | _ => false
   end.
 
-(** _Type soundness_: well-typed commands never fail. *)
+(** 【类型可靠性】：良型命令绝不会失败。 *)
 
 Conjecture well_typed_state_never_stuck :
   forall Gamma st, well_typed_state Gamma st ->
@@ -1257,41 +1117,35 @@ Conjecture well_typed_state_never_stuck :
 
 (** **** 练习： 4 stars，标准 (well_typed_state_never_stuck)
 
-    Write a checker for the above property, find any bugs, and fix them. *)
+    为上述性质编写一个检查器，找出其中的错误并加以修复。 *)
 
 (* 在这里填写 *)
 
 (** **** 练习： 4 stars，标准 (ty_eq_polymorphic)
 
-    In the [has_type] relation we allowed equality checks between
-    only arithmetic expressions. Introduce an additional typing
-    rule that allows for equality checks between booleans.
+    在 [has_type] 关系中，我们只允许对算术表达式进行相等性检查。请引入一条额外的
+    定型规则，允许对布尔值也进行相等性检查：
 
     | Ty_Eq : forall Gamma e1 e2,
         Gamma ||- e1 \IN TBool -> Gamma ||- e2 \IN TBool ->
         Gamma ||- EEq e1 e2 \IN TBool
 
-   Make sure you also update the evaluation relation to
-   compare boolean values. Update the generators and shrinkers
-   accordingly to find counterexamples to the buggy properties
-   above.
+    请确保同时更新求值关系以比较布尔值，并相应更新生成器和缩减器，以便为上述有错的
+    性质找到反例。
 
-   HINT: When updating the shrinker, you will need to
-   come up with the type of the equated expressions. The
-   [Dec] instance of [has_type] will come in handy.
+    提示：在更新缩减器时，你需要确定参与相等比较的两个表达式的类型。[has_type] 的
+    [Dec] 实例将会派上用场。
 *)
 
 (* ################################################################# *)
-(** * Automation (Revisited) *)
+(** * 再论自动化 *)
 
-(** QuickChick is under very active development.  Our vision is that
-    it should automate most of the tedious parts of testing, while
-    retaining full customizability.
+(** QuickChick 正处于非常活跃的开发阶段。我们的愿景是让它自动化测试中绝大多数繁琐的
+    部分，同时保留完全的可定制性。
 
-    We close this case study with a brief demo of some things it can
-    do now. *)
+    在本案例研究的最后，我们简要演示它目前已经能够做到的一些事情。 *)
 
-(** Recall the [has_type_value] property and its corresponding generator:
+(** 回顾 [has_type_value] 性质及其对应的生成器：
 
   Inductive has_type_value : value -> ty -> Prop :=
     | TyVNat  : forall n, has_type_value (VNat  n) TNat
@@ -1303,16 +1157,14 @@ Conjecture well_typed_state_never_stuck :
     | TBool => b <- arbitrary;; ret (VBool b)
     end.
 
-    QuickChick includes a derivation mechanism that can _automatically_
-    produce such generators -- i.e., generators for data structures
-    satisfying inductively defined properties! *)
+    QuickChick 包含一种派生机制，能够【自动】生成这类生成器，即用于生成满足归纳定义
+    性质的数据结构的生成器！ *)
 
 QCDerive ArbitrarySizedSuchThat for (fun v => has_type_value v T).
 (** ===>
   GenSizedSuchThathas_type_value is defined. *)
 
-(** Let's take a closer look at what is being generated (after
-    doing some renaming and reformatting). *)
+(** 让我们仔细看看它生成了什么（经过了适当重命名与重新排版）。 *)
 
 Print GenSizedSuchThathas_type_value.
 (**
@@ -1350,44 +1202,42 @@ Print GenSizedSuchThathas_type_value.
                (fun v => has_type_value v T)
 *)
 
-(** This is a rather more verbose version of the [gen_typed_value]
-    generator, but the end result is actually exactly the same
-    distribution! *)
+(** 这相当于 [gen_typed_value] 生成器的一个略显冗长的版本，但最终结果实际上具有完全
+    相同的分布！ *)
 
-(** Moreover, QuickChick can also derive DecOpt instances automatically, as well as proofs of correctness! *)
+(** 此外，QuickChick 还能自动派生 DecOpt 实例以及正确性证明！ *)
 
 QCDerive DecOpt for (has_type_value v T).
 
 Print DecOpthas_type_value.
 
-(* For more information as to how that's possible, look at the PLDI
-'22 paper [Computing Correctly with Inductive Relations] *)
+(* 关于这是如何实现的更多信息，请参阅 PLDI '22 论文
+   [Computing Correctly with Inductive Relations]。 *)
 
 (* ================================================================= *)
-(** ** (More) Typeclasses for Generation *)
+(** ** 用于生成的（更多）类型类 *)
 
-(** QuickChick provides typeclasses for automating the generation
-    for data satisfying predicates. *)
+(** QuickChick 提供了一些类型类，用于自动化生成满足谓词的数据。 *)
 
 Module GenSTPlayground.
 
-(** A variant that takes a size,... *)
+(** 一个接受大小参数的变体，…… *)
 
 Class GenSizedSuchThat (A : Type) (P : A -> Prop) :=
   { arbitrarySizeST : nat -> G (option A) }.
 
-(** ...an unsized variant,... *)
+(** ……一个不带大小参数的变体，…… *)
 
 Class GenSuchThat (A : Type) (P : A -> Prop) :=
   { arbitraryST : G (option A) }.
 
-(** ...convenient notation,... *)
+(** ……便捷的记法，…… *)
 
 (*
 Notation "'genST' x" := (@arbitraryST _ x _) (at level 70).
  *)
 
-(** ...and a coercion between the two: *)
+(** ……以及两者之间的强制转换： *)
 
 #[export] Instance GenSuchThatOfBounded (A : Type) (P : A -> Prop)
          (H : GenSizedSuchThat A P)
@@ -1397,10 +1247,10 @@ Notation "'genST' x" := (@arbitraryST _ x _) (at level 70).
 End GenSTPlayground.
 
 (* ================================================================= *)
-(** ** Using "SuchThat" Typeclasses *)
+(** ** 使用「SuchThat」类型类 *)
 
-(** QuickChick can now (ab)use the typeclass resolution mechanism to
-    perform a bit of black magic: *)
+(** QuickChick 现在可以（巧妙地）利用【类型类解析|Typeclass Resolution】机制施展一点
+    黑魔法： *)
 
 Conjecture conditional_prop_example :
   forall (x y : nat), x = y -> x = y.
@@ -1412,13 +1262,12 @@ Conjecture conditional_prop_example :
     +++ Passed 10000 tests (0 discards)
 *)
 
-(** Notice the "0 discards": that means that quickchick is using
-    generators that produce [x] and [y] such that [x = y]! *)
+(** 注意这里的「0 discards」：这意味着 QuickChick 正在使用生成满足 [x = y] 的 [x]
+    与 [y] 的生成器！ *)
 
 (* ################################################################# *)
-(** * Acknowledgements *)
+(** * 致谢 *)
 
-(** The first version of this material was developed in collaboration
-    with Nicolas Koh. *)
+(** 本章内容的第一版是与 Nicolas Koh 合作开发的。 *)
 
-(* 2026-12-06 15:14 *)
+(* 2026-12-11 18:12 *)

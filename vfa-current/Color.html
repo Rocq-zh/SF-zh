@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <link href="common/css/sf.css" rel="stylesheet" type="text/css" />
-<title>Color: Graph Coloring</title>
+<title>Color: 图着色</title>
 <link href="common/jquery-ui/jquery-ui.css" rel="stylesheet">
 <script src="common/jquery-ui/external/jquery/jquery.js"></script>
 <script src="common/jquery-ui/jquery-ui.js"></script>
@@ -31,104 +31,94 @@
 
 <div id="main">
 
-<h1 class="libtitle">Color<span class="subtitle">Graph Coloring</span></h1>
+<h1 class="libtitle">Color<span class="subtitle">图着色</span></h1>
 
 
 <div class="doc">
 
 <div class="paragraph"> </div>
 
- Required reading:
+ 必读材料：
+  Andrew W. Appel 著，
   <a class=citation href="https://www.cs.princeton.edu/~appel/Color.pdf"
-  >Kempe's graph-coloring algorithm</a>, by Andrew W. Appel, 2016.
+  >Kempe's graph-coloring algorithm</a>，2016 年。
 
 <div class="paragraph"> </div>
 
-  Suggested reading:
+  推荐阅读：
+  Sandrine Blazy、Benoit Robillard 与 Andrew W. Appel 合著，
   <a class=citation href="https://www.cs.princeton.edu/~appel/papers/regalloc.pdf"
-  >Formal Verification of Coalescing Graph-Coloring Register Allocation</a>,
-  by Sandrine Blazy, Benoit Robillard, and Andrew W. Appel.
-  ESOP 2010: 19th European Symposium on Programming, pp. 145-164, March 2010.
+  >Formal Verification of Coalescing Graph-Coloring Register Allocation</a>，
+  ESOP 2010：第 19 届欧洲程序设计研讨会，第 145-164 页，2010 年 3 月。
 
 <div class="paragraph"> </div>
 
-   <i>Coloring</i> an undirected graph means, assigning a color to each node,
-  so that any two nodes directly connected by an edge have different colors.
-  The <i>chromatic number</i> of a graph is the minimum number of colors
-  needed to color the graph.  Graph coloring is NP-complete, so there is no
-  polynomial-time algorithm; but we need to do it anyway, for applications
-  such as register allocation in compilers.  So therefore we often use
-  incomplete algorithms:  ones that work only on certain classes of graphs,
-  or ones that color <i>most</i> but not all of the nodes.  Those algorithms are
-  often good enough for important applications.
+  对【无向图|Undirected Graph】【着色|Coloring】，是指为每个节点分配一种颜色，
+  使任意两个由边直接相连的节点拥有不同颜色。图的【色数|Chromatic Number】
+  是指为该图着色所需的最少颜色数。【图着色|Graph Coloring】问题是
+  【NP 完全|NP-Complete】的，因此不存在多项式时间算法；但在编译器中的
+  【寄存器分配|Register Allocation】等应用里，我们仍必须求解它。因此，
+  人们常采用不完备算法：有些仅适用于特定类别的图，有些则只为【大多数】而非
+  全部节点着色。对于许多重要应用而言，这类算法往往已经足够好用。
 
 <div class="paragraph"> </div>
 
-  In this chapter we will study Kempe's algorithm for K-coloring a graph.
-  It was invented by Alfred Kempe in 1879, for use in his attempt to prove
-  the four-color theorem (that every planar graph is 4-colorable).  His 4-color
-  proof had a bug; but his algorithm continues to be useful:  a (major) variation of
-  it was used in the successful 1976 proof of the 4-color theorem, and in 1979
-  Kempe's algorithm was adapted by Gregory Chaitin for application to register
-  allocation. It is the Kempe-Chaitin algorithm that we'll prove here.
+  本章将研究用于对图进行 K 着色的 Kempe 算法。该算法由 Alfred Kempe 于
+  1879 年提出，最初旨在证明【四色定理|Four-Color Theorem】（即每个
+  【平面图|Planar Graph】都可 4 着色）。他的四色证明存在漏洞，但其算法
+  依然颇具价值：1976 年四色定理的成功证明正用到了它的一个（重要）变体；
+  1979 年，Gregory Chaitin 将 Kempe 算法改造并应用于寄存器分配。本章将
+  要证明的正是这一 Kempe-Chaitin 算法。
 
 <div class="paragraph"> </div>
 
-  We implement a program to K-color an undirected graph, perhaps leaving
-  some nodes uncolored.  In a register-allocation problem, the graph nodes
-  correspond to variables in a program, the colors correspond to registers,
-  and the graph edges are interference constraints:  two nodes connected
-  by an edge cannot be assigned the same color.  Nodes left uncolored are
-  "spilled," that is, a register allocator would implement such nodes in
-  memory locations instead of in registers.  We desire to have as few
-  uncolored nodes as possible, but this desire is not formally specified.
+  我们将实现一个对无向图进行 K 着色的程序，它允许部分节点保持未着色状态。
+  在寄存器分配问题中，图的节点对应程序中的变量，颜色对应寄存器，图的边则是
+  【冲突约束|Interference Constraint】：由边相连的两个节点不能分配相同颜色。
+  未着色的节点被称为「溢出」（spilled），即寄存器分配器会将这些节点存放在内存
+  位置而非寄存器中。我们希望未着色节点越少越好，但这一愿望不会写入形式化规约。
 
 <div class="paragraph"> </div>
 
-  In this exercise we show a simple and unsophisticated algorithm; the program
-  described by Blazy et al. (cited above) is more sophisticated in several ways,
-  such as the use of "register coalescing" to get better results and the use of
-  worklists to make it run faster.
+  本节练习展示的是一个简单朴素的算法；上文引用的 Blazy 等人所描述的程序在
+  多方面更为精巧，例如利用「【寄存器合并|Register Coalescing】」获得更好的
+  着色结果，以及借助【工作表|Worklist】提升运行速度。
 
 <div class="paragraph"> </div>
 
-  Our algorithm does, at least, make use of efficient data structures for
-  representing undirected graphs, adjacency sets, and so on. 
+  不过，我们的算法至少采用了高效的数据结构来表示无向图、【邻接集|Adjacency Set】
+  等对象。 
 <div class="paragraph"> </div>
 
-<a id="lab294"></a><h1 class="section">Preliminaries: Representing Graphs</h1>
-
-<div class="paragraph"> </div>
-
- In the <a href="Trie.html"><span class="inlineref">Trie</span></a> chapter we saw how to represent efficient maps (lookup tables)
-    where the keys are <span class="inlinecode"><span class="id" title="var">positive</span></span> numbers in Coq.  Those tries are implemented
-    in the Coq standard library as <span class="inlinecode"><span class="id" title="var">FMaps</span></span>, functional maps, and we will use them
-   directly from the standard library.   <span class="inlinecode"><span class="id" title="var">FMaps</span></span> represent <i>partial functions</i>, that is,
-   mapping keys to <span class="inlinecode"><span class="id" title="var">option</span>(<span class="id" title="var">t</span>)</span> for whatever <span class="inlinecode"><span class="id" title="var">t</span></span>.
+<a id="lab294"></a><h1 class="section">预备知识：表示图</h1>
 
 <div class="paragraph"> </div>
 
-   We will also use <span class="inlinecode"><span class="id" title="var">FSets</span></span>, efficient sets of keys; you can <i>think</i> of those as FMaps from
-   keys to <span class="inlinecode"><span class="id" title="var">unit</span></span>, where <span class="inlinecode"><span class="id" title="var">None</span></span> means absent and <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">tt</span></span> means present; but their
-   implementation is a bit more efficient. 
+ 在 <a href="Trie.html"><span class="inlineref">Trie</span></a> 一章中，我们学习了如何高效表示以 Coq 中的 <span class="inlinecode"><span class="id" title="var">positive</span></span> 数为键
+    的映射（查找表）。这些前缀树在 Coq 标准库中以 <span class="inlinecode"><span class="id" title="var">FMaps</span></span>（函数式映射）的形式
+    实现，本章将直接从标准库中调用它们。<span class="inlinecode"><span class="id" title="var">FMaps</span></span> 表示【偏函数|Partial Function】，
+    即将键映射到任意类型 <span class="inlinecode"><span class="id" title="var">t</span></span> 上的 <span class="inlinecode"><span class="id" title="var">option</span>(<span class="id" title="var">t</span>)</span>。
+
+<div class="paragraph"> </div>
+
+    我们还将用到 <span class="inlinecode"><span class="id" title="var">FSets</span></span>，即高效的键集合；你可以将其【看作】从键到 <span class="inlinecode"><span class="id" title="var">unit</span></span> 的
+    FMap，其中 <span class="inlinecode"><span class="id" title="var">None</span></span> 表示不存在，<span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">tt</span></span> 表示存在，只是其底层实现更高效一些。 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#"><span class="id" title="library">List</span></a>.<br/>
-<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Setoids.Setoid.html#"><span class="id" title="library">Setoid</span></a>. <span class="comment">(*&nbsp;Generalized&nbsp;rewriting&nbsp;*)</span><br/>
-<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.FSets.FSets.html#"><span class="id" title="library">FSets</span></a>. <span class="comment">(*&nbsp;Efficient&nbsp;functional&nbsp;sets&nbsp;*)</span><br/>
-<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.FSets.FMaps.html#"><span class="id" title="library">FMaps</span></a>. <span class="comment">(*&nbsp;Efficient&nbsp;functional&nbsp;maps&nbsp;*)</span><br/>
-<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.PArith.html#"><span class="id" title="library">PArith</span></a>. <span class="comment">(*&nbsp;Positives&nbsp;*)</span><br/>
-<span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>. <span class="comment">(*&nbsp;to&nbsp;use&nbsp;&lt;?&nbsp;notation&nbsp;and&nbsp;<span class="inlinecode"><span class="id" title="var">bdestruct</span></span>&nbsp;tactic&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Setoids.Setoid.html#"><span class="id" title="library">Setoid</span></a>. <span class="comment">(*&nbsp;广义改写&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.FSets.FSets.html#"><span class="id" title="library">FSets</span></a>. <span class="comment">(*&nbsp;高效函数式集合&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.FSets.FMaps.html#"><span class="id" title="library">FMaps</span></a>. <span class="comment">(*&nbsp;高效函数式映射&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.PArith.PArith.html#"><span class="id" title="library">PArith</span></a>. <span class="comment">(*&nbsp;正整数&nbsp;*)</span><br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">VFA</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="Perm.html#"><span class="id" title="library">Perm</span></a>. <span class="comment">(*&nbsp;用于使用&nbsp;&lt;?&nbsp;记法与&nbsp;<span class="inlinecode"><span class="id" title="var">bdestruct</span></span>&nbsp;策略&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-The nodes in our graph will be named by positive numbers.
-  <span class="inlinecode"><span class="id" title="var">FSets</span></span> and <span class="inlinecode"><span class="id" title="var">FMaps</span></span> are interfaces for sets and maps over an element type.
-  One instance is when the element type is <span class="inlinecode"><span class="id" title="var">positive</span></span>, with a particular
-  comparison operator corresponding to easy lookup in tries.  The
-  Coq module for this element type (with its total order) is <span class="inlinecode"><span class="id" title="var">PositiveOrderedTypeBits</span></span>.
-  We'll use <span class="inlinecode"><span class="id" title="var">E</span></span> as an abbreviation for this module name.  
+图中的节点将用正整数命名。<span class="inlinecode"><span class="id" title="var">FSets</span></span> 与 <span class="inlinecode"><span class="id" title="var">FMaps</span></span> 分别是某元素类型上集合与映射
+    的接口。其中一个实例以 <span class="inlinecode"><span class="id" title="var">positive</span></span> 作为元素类型，并配有一个便于在前缀树中查找
+    的特定比较运算符。Coq 中对应此元素类型（及其【全序|Total Order】）的模块为
+    <span class="inlinecode"><span class="id" title="var">PositiveOrderedTypeBits</span></span>。我们将用 <span class="inlinecode"><span class="id" title="var">E</span></span> 作为该模块名的缩写。 
 </div>
 <div class="code">
 
@@ -138,9 +128,8 @@ The nodes in our graph will be named by positive numbers.
 </div>
 
 <div class="doc">
-The <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="keyword">Type</span></span> <span class="inlinecode"><span class="id" title="var">FSetInterface.S</span></span> gives the API of "functional sets."
-   One instance of this, <span class="inlinecode"><span class="id" title="var">PositiveSet</span></span>, has keys = positive numbers.  We
-   abbreviate this as <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span>. 
+<span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="keyword">Type</span></span> <span class="inlinecode"><span class="id" title="var">FSetInterface.S</span></span> 给出了「函数式集合」的 API。它的一个实例
+    <span class="inlinecode"><span class="id" title="var">PositiveSet</span></span> 以正整数为键。我们将其简记为 <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span>。 
 </div>
 <div class="code">
 
@@ -150,7 +139,7 @@ The <span class="inlinecode"><span class="id" title="keyword">Module</span></spa
 </div>
 
 <div class="doc">
-And similarly for functional maps over positives 
+正整数上的函数式映射也与之类似 
 </div>
 <div class="code">
 
@@ -160,35 +149,31 @@ And similarly for functional maps over positives
 </div>
 
 <div class="doc">
-<a id="lab295"></a><h1 class="section">Lemmas About Sets and Maps</h1>
+<a id="lab295"></a><h1 class="section">关于集合与映射的引理</h1>
 
 <div class="paragraph"> </div>
 
- In order to reason about a graph coloring algorithm, we need to
-   prove lemmas such as, "if you remove an element (one domain<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>range binding)
-   from a finite map, then the result is a new finite map whose domain
-   has fewer elements."  (Duh!)  But to prove this, we need to build up
-   some definitions and lemmas.  We start by importing some modules
-   that have some already-proved properties of FMaps. 
+ 为了对图着色算法进行推理，我们需要证明诸如此类的引理：「若从有限映射中移除一个
+    元素（一条定义域到值域的绑定），所得新有限映射的定义域将包含更少的元素。」
+    （显而易见！）但要证明这一点，我们需要先构建一些定义与引理。首先导入几个模块，
+    它们已经证明了 FMap 的一些常用性质。 
 </div>
 <div class="code">
 
-<span class="id" title="keyword">Module</span> <a id="WF" class="idref" href="#WF"><span class="id" title="module">WF</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.FSets.FMapFacts.html#WFacts_fun"><span class="id" title="module">WFacts_fun</span></a> <a class="idref" href="Color.html#E"><span class="id" title="module">E</span></a> <a class="idref" href="Color.html#M"><span class="id" title="module">M</span></a>. <span class="comment">(*&nbsp;Library&nbsp;of&nbsp;useful&nbsp;lemmas&nbsp;about&nbsp;maps&nbsp;*)</span><br/>
-<span class="id" title="keyword">Module</span> <a id="WP" class="idref" href="#WP"><span class="id" title="module">WP</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.FSets.FMapFacts.html#WProperties_fun"><span class="id" title="module">WProperties_fun</span></a> <a class="idref" href="Color.html#E"><span class="id" title="module">E</span></a> <a class="idref" href="Color.html#M"><span class="id" title="module">M</span></a>. <span class="comment">(*&nbsp;More&nbsp;useful&nbsp;stuff&nbsp;about&nbsp;maps&nbsp;*)</span><br/>
+<span class="id" title="keyword">Module</span> <a id="WF" class="idref" href="#WF"><span class="id" title="module">WF</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.FSets.FMapFacts.html#WFacts_fun"><span class="id" title="module">WFacts_fun</span></a> <a class="idref" href="Color.html#E"><span class="id" title="module">E</span></a> <a class="idref" href="Color.html#M"><span class="id" title="module">M</span></a>. <span class="comment">(*&nbsp;关于映射的实用引理库&nbsp;*)</span><br/>
+<span class="id" title="keyword">Module</span> <a id="WP" class="idref" href="#WP"><span class="id" title="module">WP</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.FSets.FMapFacts.html#WProperties_fun"><span class="id" title="module">WProperties_fun</span></a> <a class="idref" href="Color.html#E"><span class="id" title="module">E</span></a> <a class="idref" href="Color.html#M"><span class="id" title="module">M</span></a>. <span class="comment">(*&nbsp;更多关于映射的实用性质&nbsp;*)</span><br/>
 <span class="id" title="keyword">Print</span> <span class="id" title="keyword">Module</span> <span class="id" title="var">WF</span>.<br/>
 <span class="id" title="keyword">Print</span> <span class="id" title="keyword">Module</span> <span class="id" title="var">WP</span>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#lt"><span class="id" title="definition">E.lt</span></a>. <span class="comment">(*&nbsp;&nbsp;&nbsp;:&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;positive&nbsp;<span class="nowrap"><span style='font-size:85%;'><span style='vertical-align:5%;'><span style='letter-spacing:-.2em;'>-</span></span>&gt;</span></span>&nbsp;Prop&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-<span class="inlinecode"><span class="id" title="var">E.lt</span></span> is a comparison predicate on <span class="inlinecode"><span class="id" title="var">positive</span></span> numbers.  It
-   is <i>not</i> the usual less-than operator; it is a different ordering
-   that is more compatible with the order that a Positive Trie arranges
-   its keys.  In the application of certain lemmas about maps and sets,
-   we will need the facts that <span class="inlinecode"><span class="id" title="var">E.lt</span></span> is a <span class="inlinecode"><span class="id" title="var">StrictOrder</span></span> (irreflexive and
-   transitive) and respects a congruence over equality (is <span class="inlinecode"><span class="id" title="var">Proper</span></span>
-   for <span class="inlinecode"><span class="id" title="var">eq</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">eq</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">iff</span></span>).   As shown here, we just have to dig up
-   these facts from a submodule of a submodule of a submodule of <span class="inlinecode"><span class="id" title="var">M</span></span>. 
+<span class="inlinecode"><span class="id" title="var">E.lt</span></span> 是 <span class="inlinecode"><span class="id" title="var">positive</span></span> 数上的一个比较谓词。它【并非】通常意义下的小于运算符，
+    而是另一种更契合正整数前缀树键排列方式的序关系。在应用某些关于映射与集合的引理
+    时，我们需要用到以下事实：<span class="inlinecode"><span class="id" title="var">E.lt</span></span> 是一个 <span class="inlinecode"><span class="id" title="var">StrictOrder</span></span>（【严格序|Strict Order】，
+    即【反自反|Irreflexive】且传递的），并且保持相等关系上的合同（对
+    <span class="inlinecode"><span class="id" title="var">eq</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">eq</span></span> <span class="inlinecode">==&gt;</span> <span class="inlinecode"><span class="id" title="var">iff</span></span> 是 <span class="inlinecode"><span class="id" title="var">Proper</span></span> 的）。如下所示，我们只需从 <span class="inlinecode"><span class="id" title="var">M</span></span> 的子模块的
+    子模块的子模块中把这些事实提取出来即可。 
 </div>
 <div class="code">
 
@@ -199,16 +184,15 @@ And similarly for functional maps over positives
 </div>
 
 <div class="doc">
-The domain of a map is the set of elements that map to <span class="inlinecode"><span class="id" title="var">Some</span>(<span class="id" title="var">_</span>)</span>.  To calculate
-   the domain, we can use <span class="inlinecode"><span class="id" title="var">M.fold</span></span>, an operation that comes with the <span class="inlinecode"><span class="id" title="var">FMaps</span></span>
-   abstract data type.  It takes a map <span class="inlinecode"><span class="id" title="var">m</span></span>, function <span class="inlinecode"><span class="id" title="var">f</span></span> and base value <span class="inlinecode"><span class="id" title="var">b</span></span>, and calculates
-   <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>3</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>3</sub></span></span> <span class="inlinecode">(...</span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">xn</span></span> <span class="inlinecode"><span class="id" title="var">yn</span></span> <span class="inlinecode"><span class="id" title="var">b</span>)...)))</span>, where <span class="inlinecode">(<span class="id" title="var">xi</span>,<span class="id" title="var">yi</span>)</span> are the individual elements
-   of <span class="inlinecode"><span class="id" title="var">m</span></span>.  That is, <span class="inlinecode"><span class="id" title="var">M.find</span></span> <span class="inlinecode"><span class="id" title="var">xi</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">yi</span></span>, for each <span class="inlinecode"><span class="id" title="var">i</span></span>.
+映射的【定义域|Domain】是指所有映射到 <span class="inlinecode"><span class="id" title="var">Some</span>(<span class="id" title="var">_</span>)</span> 的元素构成的集合。为计算定义域，
+    我们可以使用 <span class="inlinecode"><span class="id" title="var">FMaps</span></span> 抽象数据类型自带的操作 <span class="inlinecode"><span class="id" title="var">M.fold</span></span>。它接受一个映射 <span class="inlinecode"><span class="id" title="var">m</span></span>、函数 <span class="inlinecode"><span class="id" title="var">f</span></span>
+    以及初始值 <span class="inlinecode"><span class="id" title="var">b</span></span>，计算 <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>1</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>1</sub></span></span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>2</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>2</sub></span></span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">x<sub>3</sub></span></span> <span class="inlinecode"><span class="id" title="var">y<sub>3</sub></span></span> <span class="inlinecode">(...</span> <span class="inlinecode">(<span class="id" title="var">f</span></span> <span class="inlinecode"><span class="id" title="var">xn</span></span> <span class="inlinecode"><span class="id" title="var">yn</span></span> <span class="inlinecode"><span class="id" title="var">b</span>)...)))</span>，其中
+    <span class="inlinecode">(<span class="id" title="var">xi</span>,<span class="id" title="var">yi</span>)</span> 是 <span class="inlinecode"><span class="id" title="var">m</span></span> 中的各个元素，即对每个 <span class="inlinecode"><span class="id" title="var">i</span></span> 都有 <span class="inlinecode"><span class="id" title="var">M.find</span></span> <span class="inlinecode"><span class="id" title="var">xi</span></span> <span class="inlinecode"><span class="id" title="var">m</span></span> <span class="inlinecode">=</span> <span class="inlinecode"><span class="id" title="var">Some</span></span> <span class="inlinecode"><span class="id" title="var">yi</span></span>。
 
 <div class="paragraph"> </div>
 
-   So, to compute the domain, we just use an <span class="inlinecode"><span class="id" title="var">f</span></span> function that adds <span class="inlinecode"><span class="id" title="var">xi</span></span> to a set;
-   mapping this over all the nodes will add all the keys in <span class="inlinecode"><span class="id" title="var">m</span></span> to the set <span class="inlinecode"><span class="id" title="var">S.empty</span></span>.  
+    因此，只需选用一个将 <span class="inlinecode"><span class="id" title="var">xi</span></span> 加入集合的函数 <span class="inlinecode"><span class="id" title="var">f</span></span>，对所有节点执行该折叠操作，即可将
+    <span class="inlinecode"><span class="id" title="var">m</span></span> 中的全部键加入空集 <span class="inlinecode"><span class="id" title="var">S.empty</span></span>，从而求得定义域。 
 </div>
 <div class="code">
 
@@ -217,9 +201,8 @@ The domain of a map is the set of elements that map to <span class="inlinecode">
 </div>
 
 <div class="doc">
-Example:  Make a map from <i>node</i> (represented as <span class="inlinecode"><span class="id" title="var">positive</span></span>) to
-      <i>set of node</i> (represented as <span class="inlinecode"><span class="id" title="var">S.t</span></span>), in which nodes <span class="inlinecode">3,9,2</span> each map
-      to the empty set, and no other nodes map to anything. 
+示例：构造一个从【节点】（以 <span class="inlinecode"><span class="id" title="var">positive</span></span> 表示）到【节点集合】（以 <span class="inlinecode"><span class="id" title="var">S.t</span></span> 表示）的
+    映射，其中节点 <span class="inlinecode">3,9,2</span> 各自映射到空集，其余节点均无映射。 
 </div>
 <div class="code">
 
@@ -245,17 +228,15 @@ Example:  Make a map from <i>node</i> (represented as <span class="inlinecode"><
 </div>
 
 <div class="doc">
-Suppose two lists <span class="inlinecode"><span class="id" title="var">al</span>,<span class="id" title="var">bl</span></span> both contain the same elements, not necessarily in the same
-     order.  That is, <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>:<span class="id" title="var">A</span>,</span> <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode">↔</span> <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span>.  In fact from this definition you can
-     see that <span class="inlinecode"><span class="id" title="var">al</span></span> or <span class="inlinecode"><span class="id" title="var">bl</span></span> might even have different numbers of repetitions of certain
-     elements.  Then we say the lists are "equivalent."
+假定两个列表 <span class="inlinecode"><span class="id" title="var">al</span>,<span class="id" title="var">bl</span></span> 包含相同的元素，顺序未必一致，即
+    <span class="inlinecode"><span class="id" title="keyword">∀</span></span> <span class="inlinecode"><span class="id" title="var">x</span>:<span class="id" title="var">A</span>,</span> <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode">↔</span> <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span>。实际上从该定义可以看出，某些元素在 <span class="inlinecode"><span class="id" title="var">al</span></span> 与
+    <span class="inlinecode"><span class="id" title="var">bl</span></span> 中的重复次数甚至可能不同。此时我们称这两个列表「等价」。
 
 <div class="paragraph"> </div>
 
-     We can generalize this.  Suppose instead of <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span>, which says that the value <span class="inlinecode"><span class="id" title="var">x</span></span>
-     is in the list <span class="inlinecode"><span class="id" title="var">al</span></span>, we use a different equivalence relation on that <span class="inlinecode"><span class="id" title="var">A</span></span>.  That is,
-     <span class="inlinecode"><span class="id" title="var">InA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> says that some element of <span class="inlinecode"><span class="id" title="var">al</span></span> is <i>equivalent</i> to <span class="inlinecode"><span class="id" title="var">x</span></span>, using the
-     equivalence relation <span class="inlinecode"><span class="id" title="var">eqA</span></span>.  For example: 
+    我们可以将其进一步推广。不再使用表示值 <span class="inlinecode"><span class="id" title="var">x</span></span> 位于列表 <span class="inlinecode"><span class="id" title="var">al</span></span> 中的 <span class="inlinecode"><span class="id" title="var">In</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span>，
+    而是改用类型 <span class="inlinecode"><span class="id" title="var">A</span></span> 上的另一个等价关系。于是 <span class="inlinecode"><span class="id" title="var">InA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> 表示 <span class="inlinecode"><span class="id" title="var">al</span></span> 中存在某个
+    元素在等价关系 <span class="inlinecode"><span class="id" title="var">eqA</span></span> 下与 <span class="inlinecode"><span class="id" title="var">x</span></span>【等价】。例如： 
 </div>
 <div class="code">
 
@@ -265,8 +246,8 @@ Suppose two lists <span class="inlinecode"><span class="id" title="var">al</span
 </div>
 
 <div class="doc">
-The predicate <span class="inlinecode"><span class="id" title="var">equivlistA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span> says that lists <span class="inlinecode"><span class="id" title="var">al</span></span> and <span class="inlinecode"><span class="id" title="var">bl</span></span> have equivalent
-    sets of elements, using the equivalence relation <span class="inlinecode"><span class="id" title="var">eqA</span></span>.  For example: 
+谓词 <span class="inlinecode"><span class="id" title="var">equivlistA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span> 表示列表 <span class="inlinecode"><span class="id" title="var">al</span></span> 与 <span class="inlinecode"><span class="id" title="var">bl</span></span> 在等价关系 <span class="inlinecode"><span class="id" title="var">eqA</span></span> 下拥有
+    等价的元素集合。例如： 
 </div>
 <div class="code">
 
@@ -285,26 +266,23 @@ The predicate <span class="inlinecode"><span class="id" title="var">equivlistA</
 
 <div class="doc">
 <a id="lab297"></a><h2 class="section">SortA_equivlistA_eqlistA</h2>
- Suppose two lists <span class="inlinecode"><span class="id" title="var">al</span>,<span class="id" title="var">bl</span></span> are "equivalent:" they contain the same set of elements
-    (modulo an equivalence relation <span class="inlinecode"><span class="id" title="var">eqA</span></span> on elements, perhaps in different orders,
-    and perhaps with different numbers of repetitions).  That is, suppose
-    <span class="inlinecode"><span class="id" title="var">equivlistA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span>.
+ 假定两个列表 <span class="inlinecode"><span class="id" title="var">al</span>,<span class="id" title="var">bl</span></span>「等价」：它们在元素上的等价关系 <span class="inlinecode"><span class="id" title="var">eqA</span></span> 意义下包含相同的元素
+    集合（顺序可能不同，重复次数也可能不同），即假定 <span class="inlinecode"><span class="id" title="var">equivlistA</span></span> <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span>。
 
 <div class="paragraph"> </div>
 
-    And suppose list <span class="inlinecode"><span class="id" title="var">al</span></span> is sorted, in some strict total order (respecting the same equivalence
-    relation <span class="inlinecode"><span class="id" title="var">eqA</span></span>).  And suppose list <span class="inlinecode"><span class="id" title="var">bl</span></span> is sorted.  Then the lists must be <i>equal</i>
-    (modulo <span class="inlinecode"><span class="id" title="var">eqA</span></span>).
+    再假定列表 <span class="inlinecode"><span class="id" title="var">al</span></span> 按某个【严格全序|Strict Total Order】（与同一等价关系 <span class="inlinecode"><span class="id" title="var">eqA</span></span> 相容）
+    有序，且列表 <span class="inlinecode"><span class="id" title="var">bl</span></span> 也有序。则这两个列表必然（在模 <span class="inlinecode"><span class="id" title="var">eqA</span></span> 意义下）【相等】。
 
 <div class="paragraph"> </div>
 
-    Just to make this easier to think about, suppose <span class="inlinecode"><span class="id" title="var">eqA</span></span> is just ordinary equality.
-    Then if <span class="inlinecode"><span class="id" title="var">al</span></span> and <span class="inlinecode"><span class="id" title="var">bl</span></span> contain the same set of elements (perhaps reordered),
-    and each list is sorted (by <i>less-than</i>, not by <i>less-or-equal</i>), then they must be equal.  Obviously.
+    为便于理解，不妨先假定 <span class="inlinecode"><span class="id" title="var">eqA</span></span> 就是普通的相等关系。此时，若 <span class="inlinecode"><span class="id" title="var">al</span></span> 与 <span class="inlinecode"><span class="id" title="var">bl</span></span> 包含相同
+    的元素集合（或许次序不同），且两者均（按【小于】而非【小于等于】）有序，则它们
+    必然相等。这显而易见。
 
 <div class="paragraph"> </div>
 
-    That's what the theorem <span class="inlinecode"><span class="id" title="var">SortA_equivlistA_eqlistA</span></span> says, in the Coq library: 
+    Coq 标准库中的定理 <span class="inlinecode"><span class="id" title="var">SortA_equivlistA_eqlistA</span></span> 所陈述的正是这一结论： 
 </div>
 <div class="code">
 
@@ -320,20 +298,17 @@ The predicate <span class="inlinecode"><span class="id" title="var">equivlistA</
 </div>
 
 <div class="doc">
-That is, suppose <span class="inlinecode"><span class="id" title="var">eqA</span></span> is an equivalence relation on type <span class="inlinecode"><span class="id" title="var">A</span></span>, that is,
-     <span class="inlinecode"><span class="id" title="var">eqA</span></span> is reflexive, symmetric, and transitive.  And suppose <span class="inlinecode"><span class="id" title="var">ltA</span></span> is a strict order,
-     that is, irreflexive and transitive.   And suppose <span class="inlinecode"><span class="id" title="var">ltA</span></span> respects the equivalence
-     relation, that is, if <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">x'</span></span> and <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode"><span class="id" title="var">y'</span></span>, then <span class="inlinecode"><span class="id" title="var">ltA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode">↔</span> <span class="inlinecode"><span class="id" title="var">ltA</span></span> <span class="inlinecode"><span class="id" title="var">x'</span></span> <span class="inlinecode"><span class="id" title="var">y'</span></span>.
-     THEN, if <span class="inlinecode"><span class="id" title="var">l</span></span> is sorted (using the comparison <span class="inlinecode"><span class="id" title="var">ltA</span></span>), and l' is sorted,
-     and <span class="inlinecode"><span class="id" title="var">l</span>,<span class="id" title="var">l'</span></span> contain equivalent sets of elements, then <span class="inlinecode"><span class="id" title="var">l</span>,<span class="id" title="var">l'</span></span> must be equal lists,
-     modulo the equivalence relation.
+也就是说，假定 <span class="inlinecode"><span class="id" title="var">eqA</span></span> 是类型 <span class="inlinecode"><span class="id" title="var">A</span></span> 上的等价关系（即自反、对称且传递），<span class="inlinecode"><span class="id" title="var">ltA</span></span> 是
+    严格序（即反自反且传递），且 <span class="inlinecode"><span class="id" title="var">ltA</span></span> 保持该等价关系（即若 <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">x'</span></span> 且
+    <span class="inlinecode"><span class="id" title="var">eqA</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode"><span class="id" title="var">y'</span></span>，则 <span class="inlinecode"><span class="id" title="var">ltA</span></span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode">↔</span> <span class="inlinecode"><span class="id" title="var">ltA</span></span> <span class="inlinecode"><span class="id" title="var">x'</span></span> <span class="inlinecode"><span class="id" title="var">y'</span></span>）。那么，若 <span class="inlinecode"><span class="id" title="var">l</span></span>（按比较关系 <span class="inlinecode"><span class="id" title="var">ltA</span></span>）
+    有序，<span class="inlinecode"><span class="id" title="var">l'</span></span> 也有序，且 <span class="inlinecode"><span class="id" title="var">l</span>,<span class="id" title="var">l'</span></span> 包含等价的元素集合，则 <span class="inlinecode"><span class="id" title="var">l</span>,<span class="id" title="var">l'</span></span> 在该等价关系下
+    必然是相等的列表。
 
 <div class="paragraph"> </div>
 
-    To make this easier to think about, let's use ordinary equality for eqA.
-    We will be making sets and maps over the "node" type, <span class="inlinecode"><span class="id" title="var">E.t</span></span>, but that's just
-    type <span class="inlinecode"><span class="id" title="var">positive</span></span>.  Therefore, the equivalence <span class="inlinecode"><span class="id" title="var">E.eq</span>:</span> <span class="inlinecode"><span class="id" title="var">E.t</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">E.t</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span> is just
-    the same as <span class="inlinecode"><span class="id" title="var">eq</span></span>. 
+    为方便思考，我们用普通的相等关系作为 <span class="inlinecode"><span class="id" title="var">eqA</span></span>。我们将围绕「节点」类型 <span class="inlinecode"><span class="id" title="var">E.t</span></span> 构造
+    集合与映射，而 <span class="inlinecode"><span class="id" title="var">E.t</span></span> 不过就是类型 <span class="inlinecode"><span class="id" title="var">positive</span></span>。因此，等价关系
+    <span class="inlinecode"><span class="id" title="var">E.eq</span>:</span> <span class="inlinecode"><span class="id" title="var">E.t</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="var">E.t</span></span> <span class="inlinecode">→</span> <span class="inlinecode"><span class="id" title="keyword">Prop</span></span> 与 <span class="inlinecode"><span class="id" title="var">eq</span></span> 完全相同。 
 </div>
 <div class="code">
 
@@ -342,7 +317,7 @@ That is, suppose <span class="inlinecode"><span class="id" title="var">eqA</span
 </div>
 
 <div class="doc">
-And therefore, <span class="inlinecode"><span class="id" title="var">eqlistA</span></span> <span class="inlinecode"><span class="id" title="var">E.eq</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span> means the same as <span class="inlinecode"><span class="id" title="var">al</span>=<span class="id" title="var">bl</span></span>. 
+由此，<span class="inlinecode"><span class="id" title="var">eqlistA</span></span> <span class="inlinecode"><span class="id" title="var">E.eq</span></span> <span class="inlinecode"><span class="id" title="var">al</span></span> <span class="inlinecode"><span class="id" title="var">bl</span></span> 与 <span class="inlinecode"><span class="id" title="var">al</span>=<span class="id" title="var">bl</span></span> 含义相同。 
 </div>
 <div class="code">
 
@@ -356,8 +331,7 @@ And therefore, <span class="inlinecode"><span class="id" title="var">eqlistA</sp
 </div>
 
 <div class="doc">
-So now, the theorem:  if <span class="inlinecode"><span class="id" title="var">al</span></span> and <span class="inlinecode"><span class="id" title="var">bl</span></span> are sorted, and contain "the same" elements,
-   then they are equal: 
+于是有如下定理：若 <span class="inlinecode"><span class="id" title="var">al</span></span> 与 <span class="inlinecode"><span class="id" title="var">bl</span></span> 均有序且包含「相同」的元素，则它们相等： 
 </div>
 <div class="code">
 
@@ -373,8 +347,8 @@ So now, the theorem:  if <span class="inlinecode"><span class="id" title="var">a
 </div>
 
 <div class="doc">
-If list <span class="inlinecode"><span class="id" title="var">l</span></span> is sorted, and you apply <span class="inlinecode"><span class="id" title="var">List.filter</span></span> to remove the elements on which
-     <span class="inlinecode"><span class="id" title="var">f</span></span> is <span class="inlinecode"><span class="id" title="var">false</span></span>, then the result is still sorted.  Obviously.  
+若列表 <span class="inlinecode"><span class="id" title="var">l</span></span> 有序，再用 <span class="inlinecode"><span class="id" title="var">List.filter</span></span> 滤除使 <span class="inlinecode"><span class="id" title="var">f</span></span> 返回 <span class="inlinecode"><span class="id" title="var">false</span></span> 的元素，所得结果
+    依然有序。这同样显而易见。 
 </div>
 <div class="code">
 
@@ -388,8 +362,8 @@ If list <span class="inlinecode"><span class="id" title="var">l</span></span> is
 </div>
 
 <div class="doc">
-<a id="lab298"></a><h2 class="section">S.remove and S.elements</h2>
- The <span class="inlinecode"><span class="id" title="var">FSets</span></span> interface (and therefore our <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span>) provides these two functions: 
+<a id="lab298"></a><h2 class="section">S.remove 与 S.elements</h2>
+ <span class="inlinecode"><span class="id" title="var">FSets</span></span> 接口（因而也包括我们的 <span class="inlinecode"><span class="id" title="keyword">Module</span></span> <span class="inlinecode"><span class="id" title="var">S</span></span>）提供了如下两个函数： 
 </div>
 <div class="code">
 
@@ -398,11 +372,11 @@ If list <span class="inlinecode"><span class="id" title="var">l</span></span> is
 </div>
 
 <div class="doc">
-In module <span class="inlinecode"><span class="id" title="var">S</span></span>, of course, <span class="inlinecode"><span class="id" title="var">S.elt</span>=<span class="id" title="var">positive</span></span>, as these are sets of positive numbers.
+在模块 <span class="inlinecode"><span class="id" title="var">S</span></span> 中自然有 <span class="inlinecode"><span class="id" title="var">S.elt</span>=<span class="id" title="var">positive</span></span>，因为这些集合的元素都是正整数。
 
 <div class="paragraph"> </div>
 
-    Now, this relationship between <span class="inlinecode"><span class="id" title="var">S.remove</span></span> and <span class="inlinecode"><span class="id" title="var">S.elements</span></span> will soon be useful: 
+    下面这条关于 <span class="inlinecode"><span class="id" title="var">S.remove</span></span> 与 <span class="inlinecode"><span class="id" title="var">S.elements</span></span> 的关系很快就会派上用场： 
 </div>
 <div class="code">
 
@@ -410,12 +384,12 @@ In module <span class="inlinecode"><span class="id" title="var">S</span></span>,
 &nbsp;&nbsp;<a class="idref" href="Color.html#In"><span class="id" title="definition">S.In</span></a> <a class="idref" href="Color.html#i:13"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s:14"><span class="id" title="variable">s</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a> (<a class="idref" href="Color.html#remove"><span class="id" title="definition">S.remove</span></a> <a class="idref" href="Color.html#i:13"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s:14"><span class="id" title="variable">s</span></a>) <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#filter"><span class="id" title="definition">List.filter</span></a> (<span class="id" title="keyword">fun</span> <a id="x:15" class="idref" href="#x:15"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Color.html#eq_dec"><span class="id" title="lemma">E.eq_dec</span></a> <a class="idref" href="Color.html#x:15"><span class="id" title="variable">x</span></a> <a class="idref" href="Color.html#i:13"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>) (<a class="idref" href="Color.html#elements"><span class="id" title="definition">S.elements</span></a> <a class="idref" href="Color.html#s:14"><span class="id" title="variable">s</span></a>).<br/>
-<span class="id" title="keyword">Abort</span>. <span class="comment">(*&nbsp;Before&nbsp;we&nbsp;prove&nbsp;that,&nbsp;there&nbsp;is&nbsp;some&nbsp;preliminary&nbsp;work&nbsp;to&nbsp;do.&nbsp;*)</span><br/>
+<span class="id" title="keyword">Abort</span>. <span class="comment">(*&nbsp;在证明该引理之前，需要先做一些准备工作。&nbsp;*)</span><br/>
 </div>
 
 <div class="doc">
-That is, if <span class="inlinecode"><span class="id" title="var">i</span></span> is in the set <span class="inlinecode"><span class="id" title="var">s</span></span>, then the elements of <span class="inlinecode"><span class="id" title="var">S.remove</span></span> <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> is the
-    list that you get by filtering <span class="inlinecode"><span class="id" title="var">i</span></span> out of <span class="inlinecode"><span class="id" title="var">S.elements</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span>.  Go ahead and prove it! 
+也就是说，若 <span class="inlinecode"><span class="id" title="var">i</span></span> 在集合 <span class="inlinecode"><span class="id" title="var">s</span></span> 中，则 <span class="inlinecode"><span class="id" title="var">S.remove</span></span> <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> 的元素列表就是从
+    <span class="inlinecode"><span class="id" title="var">S.elements</span></span> <span class="inlinecode"><span class="id" title="var">s</span></span> 中滤除 <span class="inlinecode"><span class="id" title="var">i</span></span> 后得到的列表。请动手证明它！ 
 <div class="paragraph"> </div>
 
 <a id="lab299"></a><h4 class="section">练习： 3 stars，标准 (Sremove_elements)</h4>
@@ -435,16 +409,16 @@ That is, if <span class="inlinecode"><span class="id" title="var">i</span></span
 <span class="id" title="tactic">intros</span>.<br/>
 <span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#eqlistA_Eeq_eq"><span class="id" title="lemma">eqlistA_Eeq_eq</span></a>.<br/>
 <span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#SortE_equivlistE_eqlistE"><span class="id" title="lemma">SortE_equivlistE_eqlistE</span></a>.<br/>
-× <span class="comment">(*&nbsp;To&nbsp;prove&nbsp;this&nbsp;one,&nbsp;<span class="inlinecode"><span class="id" title="keyword">Search</span></span> <span class="inlinecode"><span class="id" title="var">S.elements</span></span>&nbsp;*)</span><br/>
+× <span class="comment">(*&nbsp;欲证此目标，可尝试&nbsp;<span class="inlinecode"><span class="id" title="keyword">Search</span></span> <span class="inlinecode"><span class="id" title="var">S.elements</span></span>&nbsp;*)</span><br/>
 <span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
-× <span class="comment">(*&nbsp;Use&nbsp;<span class="inlinecode"><span class="id" title="var">filter_sortE</span></span>&nbsp;to&nbsp;prove&nbsp;this&nbsp;one&nbsp;*)</span><br/>
+× <span class="comment">(*&nbsp;使用&nbsp;<span class="inlinecode"><span class="id" title="var">filter_sortE</span></span>&nbsp;证明此目标&nbsp;*)</span><br/>
 <span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
 ×<br/>
 <span class="id" title="tactic">intro</span> <span class="id" title="var">j</span>.<br/>
 <span class="id" title="tactic">rewrite</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Sorting.SetoidList.html#filter_InA"><span class="id" title="lemma">filter_InA</span></a>; [ | <span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#Proper_eq_eq"><span class="id" title="axiom">Proper_eq_eq</span></a>].<br/>
 <span class="id" title="tactic">destruct</span> (<a class="idref" href="Color.html#eq_dec"><span class="id" title="lemma">E.eq_dec</span></a> <span class="id" title="var">j</span> <span class="id" title="var">i</span>).<br/>
-<span class="comment">(*&nbsp;To&nbsp;prove&nbsp;this&nbsp;one,&nbsp;you'll&nbsp;need&nbsp;&nbsp;S.remove_1,&nbsp;S.remove_2,&nbsp;S.remove_3,<br/>
-&nbsp;&nbsp;&nbsp;&nbsp;S.elements_1,&nbsp;S.elements_2.&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;欲证此目标，你将需要&nbsp;S.remove_1、S.remove_2、S.remove_3、<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;S.elements_1&nbsp;与&nbsp;S.elements_2。&nbsp;*)</span><br/>
 &nbsp;+ <span class="comment">(*&nbsp;j=i&nbsp;*)</span><br/>
 <span class="comment">(*&nbsp;在这里填写&nbsp;*)</span> <span class="id" title="var">admit</span>.<br/>
 &nbsp;+ <span class="comment">(*&nbsp;j&nbsp;&lt;&gt;&nbsp;i&nbsp;*)</span><br/>
@@ -456,12 +430,12 @@ That is, if <span class="inlinecode"><span class="id" title="var">i</span></span
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab300"></a><h2 class="section">Lists of (key,value) Pairs</h2>
+<a id="lab300"></a><h2 class="section">键值对列表</h2>
 
 <div class="paragraph"> </div>
 
- The elements of a finite map from positives to type A
-     (that is, the <span class="inlinecode"><span class="id" title="var">M.elements</span></span> of a <span class="inlinecode"><span class="id" title="var">M.t</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span>) is a list of pairs <span class="inlinecode">(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span>. 
+ 从正整数到类型 A 的有限映射的元素列表（即 <span class="inlinecode"><span class="id" title="var">M.t</span></span> <span class="inlinecode"><span class="id" title="var">A</span></span> 的 <span class="inlinecode"><span class="id" title="var">M.elements</span></span>）是一个由
+    二元组 <span class="inlinecode">(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span> 组成的列表。 
 </div>
 <div class="code">
 
@@ -469,8 +443,8 @@ That is, if <span class="inlinecode"><span class="id" title="var">i</span></span
 </div>
 
 <div class="doc">
-Let's start with a little lemma about lists of pairs:  Suppose <span class="inlinecode"><span class="id" title="var">l</span>:</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode">(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span>.
-     Then <span class="inlinecode"><span class="id" title="var">j</span></span> is in <span class="inlinecode"><span class="id" title="var">map</span></span> <span class="inlinecode"><span class="id" title="var">fst</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span>   iff   there is some e such that (j,e) is in l. 
+先从一条关于二元组列表的小引理开始：假定 <span class="inlinecode"><span class="id" title="var">l</span>:</span> <span class="inlinecode"><span class="id" title="var">list</span></span> <span class="inlinecode">(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span>，则 <span class="inlinecode"><span class="id" title="var">j</span></span> 在
+    <span class="inlinecode"><span class="id" title="var">map</span></span> <span class="inlinecode"><span class="id" title="var">fst</span></span> <span class="inlinecode"><span class="id" title="var">l</span></span> 中，当且仅当存在某个 <span class="inlinecode"><span class="id" title="var">e</span></span> 使得 <span class="inlinecode">(<span class="id" title="var">j</span>,<span class="id" title="var">e</span>)</span> 在 <span class="inlinecode"><span class="id" title="var">l</span></span> 中。 
 <div class="paragraph"> </div>
 
 <a id="lab301"></a><h4 class="section">练习： 2 stars，标准 (InA_map_fst_key)</h4>
@@ -488,10 +462,10 @@ Let's start with a little lemma about lists of pairs:  Suppose <span class="inli
 <div class="paragraph"> </div>
 
 <a id="lab302"></a><h4 class="section">练习： 3 stars，标准 (Sorted_lt_key)</h4>
- The function <span class="inlinecode"><span class="id" title="var">M.lt_key</span></span> compares two elements of an <span class="inlinecode"><span class="id" title="var">M.elements</span></span> list,
-    that is, two pairs of type <span class="inlinecode"><span class="id" title="var">positive</span>×<span class="id" title="var">A</span></span>, by just comparing their first elements
-    using <span class="inlinecode"><span class="id" title="var">E.lt</span></span>.  Therefore, an elements list (of type <span class="inlinecode"><span class="id" title="var">list</span>(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span> is <span class="inlinecode"><span class="id" title="var">Sorted</span></span>
-    by <span class="inlinecode"><span class="id" title="var">M.lt_key</span></span> iff its list-of-first-elements is <span class="inlinecode"><span class="id" title="var">Sorted</span></span> by <span class="inlinecode"><span class="id" title="var">E.lt</span></span>. 
+ 函数 <span class="inlinecode"><span class="id" title="var">M.lt_key</span></span> 用于比较 <span class="inlinecode"><span class="id" title="var">M.elements</span></span> 列表中的两个元素（即类型为 <span class="inlinecode"><span class="id" title="var">positive</span>×<span class="id" title="var">A</span></span>
+    的两个二元组），它仅用 <span class="inlinecode"><span class="id" title="var">E.lt</span></span> 比较它们的第一个分量。因此，元素列表（类型为
+    <span class="inlinecode"><span class="id" title="var">list</span>(<span class="id" title="var">positive</span>×<span class="id" title="var">A</span>)</span>）按 <span class="inlinecode"><span class="id" title="var">M.lt_key</span></span> 有序，当且仅当其第一分量构成的列表按 <span class="inlinecode"><span class="id" title="var">E.lt</span></span>
+    有序。 
 </div>
 <div class="code">
 
@@ -506,13 +480,12 @@ Let's start with a little lemma about lists of pairs:  Suppose <span class="inli
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab303"></a><h2 class="section">Cardinality</h2>
+<a id="lab303"></a><h2 class="section">基数</h2>
 
 <div class="paragraph"> </div>
 
- The <i>cardinality</i> of a set is the number of distinct elements.
-  The cardinality of a finite map is, essentially, the cardinality of
-   its domain set. 
+ 集合的【基数|Cardinality】是指其中不同元素的个数。有限映射的基数本质上就是其
+    定义域集合的基数。 
 <div class="paragraph"> </div>
 
 <a id="lab304"></a><h4 class="section">练习： 4 stars，标准 (cardinal_map)</h4>
@@ -524,8 +497,7 @@ Let's start with a little lemma about lists of pairs:  Suppose <span class="inli
 </div>
 
 <div class="doc">
-Hint:  To prove this theorem, I used these lemmas.
-     You might find a different way. 
+提示：我在证明此定理时用到了以下引理，你也可以另辟蹊径。 
 </div>
 <div class="code">
 
@@ -564,10 +536,9 @@ Hint:  To prove this theorem, I used these lemmas.
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- We have a lemma <span class="inlinecode"><span class="id" title="var">SortA_equivlistA_eqlistA</span></span> that talks about
-    arbitrary equivalence relations and arbitrary total-order relations
-    (as long as they are compatible.  Here is a specialization to
-    a particular equivalence (<span class="inlinecode"><span class="id" title="var">M.eq_key_elt</span></span>) and order (<span class="inlinecode"><span class="id" title="var">M.lt_key</span></span>). 
+ 我们已有引理 <span class="inlinecode"><span class="id" title="var">SortA_equivlistA_eqlistA</span></span>，它适用于任意等价关系与任意全序关系
+    （只要两者相容）。下面将其特化到特定的等价关系（<span class="inlinecode"><span class="id" title="var">M.eq_key_elt</span></span>）与序关系
+    （<span class="inlinecode"><span class="id" title="var">M.lt_key</span></span>）上。 
 </div>
 <div class="code">
 
@@ -605,7 +576,7 @@ Hint:  To prove this theorem, I used these lemmas.
 &nbsp;&nbsp;<a class="idref" href="Color.html#In"><span class="id" title="definition">M.In</span></a> <a class="idref" href="Color.html#i:39"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s:40"><span class="id" title="variable">s</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Sorting.SetoidList.html#eqlistA"><span class="id" title="inductive">eqlistA</span></a> (@<a class="idref" href="Color.html#eq_key_elt"><span class="id" title="definition">M.eq_key_elt</span></a> <a class="idref" href="Color.html#A:38"><span class="id" title="variable">A</span></a>) (<a class="idref" href="Color.html#elements"><span class="id" title="definition">M.elements</span></a> (<a class="idref" href="Color.html#remove"><span class="id" title="definition">M.remove</span></a> <a class="idref" href="Color.html#i:39"><span class="id" title="variable">i</span></a> <a class="idref" href="Color.html#s:40"><span class="id" title="variable">s</span></a>))<br/>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#filter"><span class="id" title="definition">List.filter</span></a> (<span class="id" title="keyword">fun</span> <a id="x:41" class="idref" href="#x:41"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="keyword">if</span> <a class="idref" href="Color.html#eq_dec"><span class="id" title="lemma">E.eq_dec</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#x:41"><span class="id" title="variable">x</span></a>) <a class="idref" href="Color.html#i:39"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">then</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#false"><span class="id" title="constructor">false</span></a> <span class="id" title="keyword">else</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#true"><span class="id" title="constructor">true</span></a>) (<a class="idref" href="Color.html#elements"><span class="id" title="definition">M.elements</span></a> <a class="idref" href="Color.html#s:40"><span class="id" title="variable">s</span></a>)).<br/><hr class='doublespaceincode'/>
-<span class="comment">(*&nbsp;Hints:&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;提示：&nbsp;*)</span><br/>
 <span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#specialize_SortA_equivlistA_eqlistA"><span class="id" title="lemma">specialize_SortA_equivlistA_eqlistA</span></a>.<br/>
 <span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements_1"><span class="id" title="lemma">M.elements_1</span></a>.<br/>
 <span class="id" title="keyword">Check</span> <a class="idref" href="Color.html#elements_2"><span class="id" title="lemma">M.elements_2</span></a>.<br/>
@@ -631,8 +602,7 @@ Hint:  To prove this theorem, I used these lemmas.
 </div>
 
 <div class="doc">
-Look at the proof of <span class="inlinecode"><span class="id" title="var">Sremove_cardinal_less</span></span>, if you succeeded
-   in that, for an idea of how to do this one.   
+若你已成功证出 <span class="inlinecode"><span class="id" title="var">Sremove_cardinal_less</span></span>，不妨参考其证明来构思此题。 
 </div>
 <div class="code">
 
@@ -668,8 +638,8 @@ Look at the proof of <span class="inlinecode"><span class="id" title="var">Sremo
 </div>
 
 <div class="doc">
-To reason about <span class="inlinecode"><span class="id" title="var">M.fold</span></span>, used in the definition of <span class="inlinecode"><span class="id" title="var">Mdomain</span></span>,
-    a useful theorem is <span class="inlinecode"><span class="id" title="var">WP.fold_rec_bis</span></span>. 
+要对 <span class="inlinecode"><span class="id" title="var">Mdomain</span></span> 定义中用到的 <span class="inlinecode"><span class="id" title="var">M.fold</span></span> 进行推理，一条很有用的定理是
+    <span class="inlinecode"><span class="id" title="var">WP.fold_rec_bis</span></span>。 
 </div>
 <div class="code">
 
@@ -680,7 +650,7 @@ To reason about <span class="inlinecode"><span class="id" title="var">M.fold</sp
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab310"></a><h1 class="section">Now Begins the Graph Coloring Program</h1>
+<a id="lab310"></a><h1 class="section">图着色程序由此开始</h1>
 
 </div>
 <div class="code">
@@ -702,7 +672,7 @@ To reason about <span class="inlinecode"><span class="id" title="var">M.fold</sp
 </div>
 
 <div class="doc">
-A node has "low degree" if the cardinality of its adjacency set is less than <span class="inlinecode"><span class="id" title="var">K</span></span> 
+若某节点邻接集的基数小于 <span class="inlinecode"><span class="id" title="var">K</span></span>，则称该节点具有「低度数」 
 </div>
 <div class="code">
 
@@ -712,9 +682,8 @@ A node has "low degree" if the cardinality of its adjacency set is less than <sp
 </div>
 
 <div class="doc">
-<a id="lab311"></a><h2 class="section">Some Proofs in Support of Termination</h2>
- We need to prove some lemmas related to the termination of the algorithm
-  before we can actually define the <span class="inlinecode"><span class="id" title="keyword">Function</span></span>. 
+<a id="lab311"></a><h2 class="section">支撑停机性的若干证明</h2>
+ 在实际定义 <span class="inlinecode"><span class="id" title="keyword">Function</span></span> 之前，我们需要先证明一些与算法停机性相关的引理。 
 <div class="paragraph"> </div>
 
 <a id="lab312"></a><h4 class="section">练习： 3 stars，标准 (subset_nodes_sub)</h4>
@@ -744,18 +713,18 @@ A node has "low degree" if the cardinality of its adjacency set is less than <sp
 <div class="doc"> 
 <div class="paragraph"> </div>
 
-<a id="lab314"></a><h2 class="section">The Rest of the Algorithm</h2>
+<a id="lab314"></a><h2 class="section">算法的其余部分</h2>
 
 </div>
 <div class="code">
-<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.funind.Recdef.html#"><span class="id" title="library">Recdef</span></a>. <span class="comment">(*&nbsp;Must&nbsp;import&nbsp;this&nbsp;to&nbsp;use&nbsp;the&nbsp;<span class="inlinecode"><span class="id" title="keyword">Function</span></span>&nbsp;feature&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.funind.Recdef.html#"><span class="id" title="library">Recdef</span></a>. <span class="comment">(*&nbsp;必须导入此模块方可使用&nbsp;<span class="inlinecode"><span class="id" title="keyword">Function</span></span>&nbsp;特性&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Function</span> <span class="id" title="var">select</span> (<a id="K:79" class="idref" href="#K:79"><span class="id" title="binder"><span id="K:82" class="id"><span id="K:84" class="id"><span id="K:87" class="id"><span id="K:89" class="id"><span id="K:91" class="id">K</span></span></span></span></span></span></a>: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) (<a id="g:80" class="idref" href="#g:80"><span class="id" title="binder"><span id="g:83" class="id"><span id="g:85" class="id"><span id="g:88" class="id"><span id="g:90" class="id"><span id="g:92" class="id">g</span></span></span></span></span></span></a>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) {<span class="id" title="keyword">measure</span> <a class="idref" href="Color.html#cardinal"><span class="id" title="definition">M.cardinal</span></a> <span class="id" title="var">g</span>}: <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#list"><span class="id" title="inductive">list</span></a> <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a> :=<br/>
 &nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="Color.html#choose"><span class="id" title="definition">S.choose</span></a> (<a class="idref" href="Color.html#subset_nodes"><span class="id" title="definition">subset_nodes</span></a> (<a class="idref" href="Color.html#low_deg"><span class="id" title="definition">low_deg</span></a> <a class="idref" href="Color.html#K:79"><span class="id" title="variable">K</span></a>) <a class="idref" href="Color.html#g:80"><span class="id" title="variable">g</span></a>) <span class="id" title="keyword">with</span><br/>
 &nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">n</span> ⇒ <span class="id" title="var">n</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#::list_scope:x_'::'_x"><span class="id" title="notation">::</span></a> <a class="idref" href="Color.html#select:81"><span class="id" title="definition">select</span></a> <a class="idref" href="Color.html#K:79"><span class="id" title="variable">K</span></a> (<a class="idref" href="Color.html#remove_node"><span class="id" title="definition">remove_node</span></a> <span class="id" title="var">n</span> <a class="idref" href="Color.html#g:80"><span class="id" title="variable">g</span></a>)<br/>
 &nbsp;&nbsp;| <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a> ⇒ <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#nil"><span class="id" title="constructor">nil</span></a><br/>
 &nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
 <span class="id" title="keyword">Proof</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="Color.html#select_terminates"><span class="id" title="axiom">select_terminates</span></a>.<br/>
-<span class="id" title="keyword">Defined</span>. <span class="comment">(*&nbsp;Do&nbsp;not&nbsp;use&nbsp;Qed&nbsp;on&nbsp;a&nbsp;Function,&nbsp;otherwise&nbsp;it&nbsp;won't&nbsp;Compute!&nbsp;*)</span><br/><hr class='doublespaceincode'/>
+<span class="id" title="keyword">Defined</span>. <span class="comment">(*&nbsp;切勿对&nbsp;Function&nbsp;使用&nbsp;Qed，否则无法执行&nbsp;Compute！&nbsp;*)</span><br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Definition</span> <a id="coloring" class="idref" href="#coloring"><span class="id" title="definition">coloring</span></a> := <a class="idref" href="Color.html#t"><span class="id" title="definition">M.t</span></a> <a class="idref" href="Color.html#node"><span class="id" title="definition">node</span></a>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Definition</span> <a id="colors_of" class="idref" href="#colors_of"><span class="id" title="definition">colors_of</span></a> (<a id="f:104" class="idref" href="#f:104"><span class="id" title="binder">f</span></a>: <a class="idref" href="Color.html#coloring"><span class="id" title="definition">coloring</span></a>) (<a id="s:105" class="idref" href="#s:105"><span class="id" title="binder">s</span></a>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a>) : <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a> :=<br/>
 &nbsp;&nbsp;&nbsp;<a class="idref" href="Color.html#fold"><span class="id" title="definition">S.fold</span></a> (<span class="id" title="keyword">fun</span> <a id="n:106" class="idref" href="#n:106"><span class="id" title="binder">n</span></a> <a id="s:107" class="idref" href="#s:107"><span class="id" title="binder">s</span></a> ⇒ <span class="id" title="keyword">match</span> <a class="idref" href="Color.html#find"><span class="id" title="definition">M.find</span></a> <a class="idref" href="Color.html#n:106"><span class="id" title="variable">n</span></a> <a class="idref" href="Color.html#f:104"><span class="id" title="variable">f</span></a> <span class="id" title="keyword">with</span> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">c</span> ⇒ <a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> <span class="id" title="var">c</span> <a class="idref" href="Color.html#s:107"><span class="id" title="variable">s</span></a> | <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a> ⇒ <a class="idref" href="Color.html#s:107"><span class="id" title="variable">s</span></a> <span class="id" title="keyword">end</span>) <a class="idref" href="Color.html#s:105"><span class="id" title="variable">s</span></a> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a>.<br/><hr class='doublespaceincode'/>
@@ -769,13 +738,12 @@ A node has "low degree" if the cardinality of its adjacency set is less than <sp
 </div>
 
 <div class="doc">
-<a id="lab315"></a><h1 class="section">Proof of Correctness of the Algorithm.</h1>
+<a id="lab315"></a><h1 class="section">算法正确性证明</h1>
 
 <div class="paragraph"> </div>
 
- We want to show that any coloring produced by the <span class="inlinecode"><span class="id" title="var">color</span></span> function actually
-  respects the interference constraints.  This property is called <span class="inlinecode"><span class="id" title="var">coloring_ok</span></span>.
-
+ 我们希望证明 <span class="inlinecode"><span class="id" title="var">color</span></span> 函数生成的任何着色结果都确实满足冲突约束。这一性质称为
+    <span class="inlinecode"><span class="id" title="var">coloring_ok</span></span>。 
 </div>
 <div class="code">
 
@@ -827,17 +795,17 @@ A node has "low degree" if the cardinality of its adjacency set is less than <sp
 <div class="doc"> 
 <div class="paragraph"> </div>
 
- That concludes the proof that the algorithm is correct. 
+ 至此，算法正确性的证明全部完成。 
 <div class="paragraph"> </div>
 
-<a id="lab319"></a><h1 class="section">Trying Out the Algorithm on an Actual Test Case</h1>
+<a id="lab319"></a><h1 class="section">在实际测试用例上试用算法</h1>
 
 </div>
 <div class="code">
 
 <span class="id" title="keyword">Local Open</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">positive</span>.<br/>
-<span class="comment">(*&nbsp;now&nbsp;1,2,3,&nbsp;etc.&nbsp;are&nbsp;notation&nbsp;for&nbsp;<span class="inlinecode"><span class="id" title="var">positive</span></span>&nbsp;numbers.&nbsp;*)</span><br/>
-<span class="comment">(*&nbsp;Let's&nbsp;use&nbsp;only&nbsp;three&nbsp;colors&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;现在&nbsp;1、2、3&nbsp;等都是&nbsp;<span class="inlinecode"><span class="id" title="var">positive</span></span>&nbsp;数的记法。&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;我们只使用三种颜色&nbsp;*)</span><br/>
 <span class="id" title="keyword">Definition</span> <a id="palette" class="idref" href="#palette"><span class="id" title="definition">palette</span></a>: <a class="idref" href="Color.html#t"><span class="id" title="definition">S.t</span></a> := <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#fold_right"><span class="id" title="definition">fold_right</span></a> <a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> <a class="idref" href="Color.html#empty"><span class="id" title="definition">S.empty</span></a> <a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">[</span></a>1<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a> 2<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">;</span></a> 3<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/stdlib//Stdlib.Lists.List.html#e76c6291366b599375c28eba0aae94bb"><span class="id" title="notation">]</span></a>.<br/><hr class='doublespaceincode'/>
 <span class="id" title="keyword">Definition</span> <a id="add_edge" class="idref" href="#add_edge"><span class="id" title="definition">add_edge</span></a> (<a id="e:131" class="idref" href="#e:131"><span class="id" title="binder">e</span></a>: (<a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a><a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#11c698c8685bb8ab1cf725545c085ac<sub>4</sub>"><span class="id" title="notation">×</span></a><a class="idref" href="Color.html#t"><span class="id" title="definition">E.t</span></a>)) (<a id="g:132" class="idref" href="#g:132"><span class="id" title="binder">g</span></a>: <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a>) : <a class="idref" href="Color.html#graph"><span class="id" title="definition">graph</span></a> :=<br/>
 &nbsp;<a class="idref" href="Color.html#add"><span class="id" title="definition">M.add</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#e:131"><span class="id" title="variable">e</span></a>) (<a class="idref" href="Color.html#add"><span class="id" title="definition">S.add</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#snd"><span class="id" title="definition">snd</span></a> <a class="idref" href="Color.html#e:131"><span class="id" title="variable">e</span></a>) (<a class="idref" href="Color.html#adj"><span class="id" title="definition">adj</span></a> <a class="idref" href="Color.html#g:132"><span class="id" title="variable">g</span></a> (<a class="idref" href="https://rocq-prover.org/doc/V9.0.0/corelib//Corelib.Init.Datatypes.html#fst"><span class="id" title="definition">fst</span></a> <a class="idref" href="Color.html#e:131"><span class="id" title="variable">e</span></a>)))<br/>
@@ -851,12 +819,12 @@ A node has "low degree" if the cardinality of its adjacency set is less than <sp
 </div>
 
 <div class="doc">
-That is our graph coloring:  Node <span class="inlinecode">4</span> is colored with color <span class="inlinecode">1</span>, node <span class="inlinecode">2</span> with color <span class="inlinecode">3</span>,
-  nodes <span class="inlinecode">6</span> and <span class="inlinecode">1</span> with <span class="inlinecode">2</span>, and node <span class="inlinecode">5</span> with color <span class="inlinecode">1</span>. 
+这就是我们的图着色结果：节点 <span class="inlinecode">4</span> 着以颜色 <span class="inlinecode">1</span>，节点 <span class="inlinecode">2</span> 着以颜色 <span class="inlinecode">3</span>，
+    节点 <span class="inlinecode">6</span> 与 <span class="inlinecode">1</span> 着以颜色 <span class="inlinecode">2</span>，节点 <span class="inlinecode">5</span> 着以颜色 <span class="inlinecode">1</span>。 
 </div>
 <div class="code">
 
-<span class="comment">(*&nbsp;2026-12-06&nbsp;15:10&nbsp;*)</span><br/>
+<span class="comment">(*&nbsp;2026-12-11&nbsp;18:07&nbsp;*)</span><br/>
 </div>
 </div>
 

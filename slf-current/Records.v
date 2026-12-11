@@ -697,4 +697,4 @@ Ltac xapp_nosubst_for_records tt ::=
 (** 上述定义正是 [LibSepReference] 中所使用的定义，并已在 [Basic] 与 [Repr]
     两章中投入实践。 *)
 
-(* 2026-12-06 15:08 *)
+(* 2026-12-11 18:05 *)

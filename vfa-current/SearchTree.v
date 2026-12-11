@@ -1,45 +1,39 @@
-(** * SearchTree: Binary Search Trees *)
+(** * SearchTree: 二叉搜索树 *)
 
-(** We have implemented maps twice so far: with lists in
-    [Lists], and with higher-order functions in [Maps].
-    Those are simple but inefficient implementations: looking up the
-    value bound to a given key takes time linear in the number of
-    bindings, both in the worst and expected case. *)
+(** 截至目前，我们已经两次实现了映射：一次在 [Lists] 中用列表实现，
+    另一次在 [Maps] 中用高阶函数实现。这些实现虽然简单但效率不高：
+    无论在最坏情况还是期望情况下，查找给定键所绑定的值所需时间都与绑定数量成线性关系。 *)
 
-(** If the type of keys can be totally ordered -- that is, it supports
-    a well-behaved [<] comparison -- then maps can be implemented with
-    _binary search trees_ (BSTs).  Insert and lookup operations on
-    BSTs take time proportional to the height of the tree.  If the
-    tree is balanced, the operations therefore take logarithmic time. *)
+(** 若键的类型具有【全序|Total Order】（即支持性质良好的 [<] 比较），
+    则可以用【二叉搜索树|Binary Search Tree】（BST）来实现映射。
+    在 BST 上执行插入和查找操作所需的时间与树的高度成正比。
+    因此，若树是平衡的，这些操作只需对数时间。 *)
 
-(** If you don't recall BSTs or haven't seen them in a while, see
-    Wikipedia or read any standard textbook; for example:
+(** 若你记不清 BST 或很久没接触过，可以查阅维基百科或任意标准教材，例如：
 
-    - Section 3.2 of _Algorithms, Fourth Edition_, by Sedgewick and
-      Wayne, Addison Wesley 2011; or
+    - Sedgewick 与 Wayne 所著【《算法（第 4 版）》】（Addison Wesley，2011）
+      第 3.2 节；或
 
-    - Chapter 12 of _Introduction to Algorithms, 3rd Edition_, by
-      Cormen, Leiserson, and Rivest, MIT Press 2009. *)
+    - Cormen、Leiserson 与 Rivest 所著【《算法导论（第 3 版）》】
+      （MIT Press，2009）第 12 章。 *)
 
 Set Warnings "-notation-overridden,-parsing,-deprecated-hint-without-locality".
-From Stdlib Require Import String.  (* for an example, and manual grading *)
+From Stdlib Require Import String.  (* 用于示例和人工评分 *)
 From Stdlib Require Import FunctionalExtensionality.
 From VFA Require Import Perm.
 From VFA Require Import Maps.
 From VFA Require Import Sort.
 
 (* ################################################################# *)
-(** * BST Implementation *)
+(** * BST 的实现 *)
 
-(** We use [nat] as the key type in our implementation of BSTs,
-    since it has a convenient total order [<=?] with lots of theorems
-    and automation available. *)
+(** 在 BST 的实现中，我们以 [nat] 作为键的类型，因为它自带方便的全序
+    [<=?]，并配有大量现成的定理和自动化工具。 *)
 
 Definition key := nat.
 
-(** [E] represents the empty map.  [T l k v r] represents the
-    map that binds [k] to [v], along with all the bindings in [l] and
-    [r].  No key may be bound more than once in the map. *)
+(** [E] 表示空映射。[T l k v r] 表示将 [k] 绑定到 [v]，
+    同时包含 [l] 和 [r] 中所有绑定的映射。映射中每个键最多只能被绑定一次。 *)
 
 Inductive tree (V : Type) : Type :=
 | E
@@ -48,7 +42,7 @@ Inductive tree (V : Type) : Type :=
 Arguments E {V}.
 Arguments T {V}.
 
-(** An example tree:
+(** 示例树：
 
       4 -> "four"
       /        \
@@ -59,12 +53,12 @@ Arguments T {V}.
 Definition ex_tree : tree string :=
   (T (T E 2 "two" E) 4 "four" (T E 5 "five" E))%string.
 
-(** [empty_tree] contains no bindings. *)
+(** [empty_tree] 不包含任何绑定。 *)
 
 Definition empty_tree {V : Type} : tree V :=
   E.
 
-(** [bound k t] is whether [k] is bound in [t]. *)
+(** [bound k t] 表示 [k] 是否在 [t] 中有绑定。 *)
 
 Fixpoint bound {V : Type} (k : key) (t : tree V) :=
   match t with
@@ -74,8 +68,8 @@ Fixpoint bound {V : Type} (k : key) (t : tree V) :=
                      else true
   end.
 
-(** [lookup d k t] is the value bound to [k] in [t], or is default
-    value [d] if [k] is not bound in [t]. *)
+(** [lookup d k t] 返回 [t] 中绑定到 [k] 的值；若 [k] 在 [t] 中未绑定，
+    则返回默认值 [d]。 *)
 
 Fixpoint lookup {V : Type} (d : V) (k : key) (t : tree V) : V :=
   match t with
@@ -85,8 +79,7 @@ Fixpoint lookup {V : Type} (d : V) (k : key) (t : tree V) : V :=
                      else v
   end.
 
-(** [insert k v t] is the map containing all the bindings of [t] along
-    with a binding of [k] to [v]. *)
+(** [insert k v t] 返回包含 [t] 中所有绑定以及 [k] 到 [v] 绑定的映射。 *)
 
 Fixpoint insert {V : Type} (k : key) (v : V) (t : tree V) : tree V :=
   match t with
@@ -96,13 +89,12 @@ Fixpoint insert {V : Type} (k : key) (v : V) (t : tree V) : tree V :=
                       else T l k v r
   end.
 
-(** Note that [insert] is a _functional_ aka _persistent_
-    implementation: [t] is not changed. *)
+(** 注意 [insert] 是一种【函数式|Functional】、即【持久化|Persistent】实现：
+    原有的 [t] 并不会被修改。 *)
 
 Module Tests.
 
-(** Here are some unit tests to check that BSTs behave the way we
-    expect. *)
+(** 下面是一些单元测试，用来检查 BST 的行为是否符合预期。 *)
 
   Open Scope string_scope.
 
@@ -121,19 +113,15 @@ Module Tests.
 
 End Tests.
 
-(** Although we can spot-check the behavior of BST operations with
-    unit tests like these, we of course should prove general theorems
-    about their correctness.  We will do that later in the chapter. *)
+(** 尽管我们可以用这类单元测试抽查 BST 操作的行为，但我们当然应该证明关于它们
+    正确性的通用定理。本章稍后会完成这项工作。 *)
 
 (* ################################################################# *)
-(** * BST Invariant *)
+(** * BST 不变式 *)
 
-(** The implementations of [lookup] and [insert] assume that
-    values of type [tree] obey the _BST invariant_: for any non-empty
-    node with key [k], all the values of the left subtree are less
-    than [k] and all the values of the right subtree are greater than
-    [k].  But that invariant is not part of the definition of
-    [tree]. For example, the following tree is not a BST: *)
+(** [lookup] 和 [insert] 的实现假定 [tree] 类型的值满足【BST 不变式|BST Invariant】：
+    对于任意键为 [k] 的非空节点，其左子树中所有键都小于 [k]，右子树中所有键都大于 [k]。
+    然而，该不变式并不包含在 [tree] 的定义中。例如，下面这棵树就不是 BST： *)
 
 Module NotBst.
   Open Scope string_scope.
@@ -141,10 +129,9 @@ Module NotBst.
   Definition t : tree string :=
     T (T E 5 "five" E) 4 "four" (T E 2 "two" E).
 
-  (** The [insert] function we wrote above would never produce
-      such a tree, but we can still construct it by manually applying
-      [T]. When we try to lookup [2] in that tree, we get the wrong
-      answer, because [lookup] assumes [2] is in the left subtree: *)
+  (** 上面编写的 [insert] 函数绝不会构造出这样的树，但我们仍可通过手动应用
+      [T] 来构造它。当我们尝试在这棵树中查找 [2] 时，会得到错误的结果，因为
+      [lookup] 假定 [2] 位于左子树中： *)
 
   Example not_bst_lookup_wrong :
     lookup "" 2 t <> "two".
@@ -153,9 +140,8 @@ Module NotBst.
   Qed.
 End NotBst.
 
-(** So, let's formalize the BST invariant. Here's one way to do
-    so.  First, we define a helper [ForallT] to express that idea that
-    a predicate holds at every node of a tree: *)
+(** 因此，我们来形式化 BST 不变式。下面是一种做法。首先，我们定义一个辅助函数
+    [ForallT]，用于表达某个谓词在树的每个节点上都成立： *)
 
 Fixpoint ForallT {V : Type} (P: key -> V -> Prop) (t: tree V) : Prop :=
   match t with
@@ -163,13 +149,12 @@ Fixpoint ForallT {V : Type} (P: key -> V -> Prop) (t: tree V) : Prop :=
   | T l k v r => P k v /\ ForallT P l /\ ForallT P r
   end.
 
-(** Second, we define the BST invariant:
+(** 其次，我们定义 BST 不变式：
 
-    - An empty tree is a BST.
+    - 空树是 BST。
 
-    - A non-empty tree is a BST if all its left nodes have a lesser
-      key, its right nodes have a greater key, and the left and
-      right subtrees are themselves BSTs. *)
+    - 若非空树的左子树中所有节点的键都更小，右子树中所有节点的键都更大，
+      且左右子树本身也是 BST，则该非空树是 BST。 *)
 
 Inductive BST {V : Type} : tree V -> Prop :=
 | BST_E : BST E
@@ -182,8 +167,7 @@ Inductive BST {V : Type} : tree V -> Prop :=
 
 Hint Constructors BST : core.
 
-(** Let's check that [BST] correctly classifies a couple of example
-    trees: *)
+(** 我们来验证 [BST] 能够正确区分几棵示例树： *)
 
 Example is_BST_ex :
   BST ex_tree.
@@ -201,7 +185,7 @@ Qed.
 
 (** **** 练习： 1 star，标准 (empty_tree_BST) *)
 
-(** Prove that the empty tree is a BST. *)
+(** 证明空树是 BST。 *)
 
 Theorem empty_tree_BST : forall (V : Type),
     BST (@empty_tree V).
@@ -212,10 +196,9 @@ Proof.
 
 (** **** 练习： 3 stars，标准 (insert_BST) *)
 
-(** Prove that [insert] produces a BST, assuming it is given one.
+(** 证明若输入是 BST，则 [insert] 产生的树也是 BST。
 
-    Start by proving this helper lemma, which says that [insert]
-    preserves any node predicate. Proceed by induction on [t]. *)
+    先证明下面这个辅助引理：它表明 [insert] 保持任意节点谓词。请对 [t] 进行归纳。 *)
 
 Lemma ForallT_insert : forall (V : Type) (P : key -> V -> Prop) (t : tree V),
     ForallT P t -> forall (k : key) (v : V),
@@ -223,8 +206,7 @@ Lemma ForallT_insert : forall (V : Type) (P : key -> V -> Prop) (t : tree V),
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Now prove the main theorem. Proceed by induction on the evidence
-    that [t] is a BST. *)
+(** 现在证明主定理。请对 [t] 是 BST 的证据进行归纳。 *)
 
 Theorem insert_BST : forall (V : Type) (k : key) (v : V) (t : tree V),
     BST t -> BST (insert k v t).
@@ -233,25 +215,19 @@ Proof.
 
 (** [] *)
 
-(** Since [empty_tree] and [insert] are the only operations that
-    create BSTs, we are guaranteed that any [tree] is a BST -- unless
-    it was constructed manually with [T].  It would therefore make
-    sense to limit the use of [T] to only within the tree operations,
-    rather than expose it.  Coq, like OCaml and other functional
-    languages, can do this with its module system.  See [ADT] for
-    details. *)
+(** 由于 [empty_tree] 和 [insert] 是唯二创建 BST 的操作，因此除非手动使用
+    [T] 构造，否则任何 [tree] 必然都是 BST。由此可见，将 [T] 的使用限制在树操作内部
+    而非对外暴露是很有意义的。与 OCaml 等函数式语言一样，Coq 可以通过模块系统做到这一点。
+    详见 [ADT]。 *)
 
 (* ################################################################# *)
-(** * Correctness of BST Operations *)
+(** * BST 操作的正确性 *)
 
-(** To prove the correctness of [lookup] and [bound], we need
-    specifications for them.  We'll study two different techniques for
-    that in this chapter.
+(** 要证明 [lookup] 和 [bound] 的正确性，我们需要为它们写出规约。
+    本章将学习两种不同的规约技术。
 
-    The first is called _algebraic specification_.  With it, we write
-    down equations relating the results of operations.  For example,
-    we could write down equations like the following to specify the
-    [+] and [*] operations:
+    第一种称为【代数规约|Algebraic Specification】，即通过写出一组等式来刻画各操作
+    结果之间的关系。例如，我们可以写出以下等式来规约 [+] 和 [*] 操作：
 
       (a + b) + c = a + (b + c)
       a + b = b + a
@@ -262,30 +238,23 @@ Proof.
       a * 0 = 0
       a * (b + c) = a * b + a * c
 
-    For BSTs, let's examine how [lookup] should interact with
-    when applied to other operations.  It is easy to see what needs to
-    be true for [empty_tree]: looking up any value at all in the empty
-    tree should fail and return the default value:
+    对于 BST，我们来看看 [lookup] 应用于其他操作结果时应当如何表现。
+    对于 [empty_tree]，性质显而易见：在空树中查找任意键都应当失败并返回默认值：
 
       lookup d k empty_tree = d
 
-    What about non-empty trees?  The only way to build a non-empty
-    tree is by applying [insert k v t] to an existing tree [t]. So it
-    suffices to describe the behavior of [lookup] on the result of an
-    arbitrary [insert] operation. There are two cases.  If we look up
-    the same key that was just inserted, we should get the value that
-    was inserted with it:
+    那么非空树呢？构造非空树的唯一方式是对已有树 [t] 应用 [insert k v t]。
+    因此，只需描述 [lookup] 在任意 [insert] 操作结果上的行为即可。这分为两种情况。
+    若查找的键正是刚插入的键，则应当得到随之一同插入的值：
 
       lookup d k (insert k v t) = v
 
-    If we look up a different key than was just inserted, the insert
-    should not affect the answer -- which should be the same as if we
-    did the lookup in the original tree before the insert occured:
+    若查找的是与刚插入的键不同的另一个键，则插入不应影响结果，
+    该结果应当与插入前在原树中查找所得相同：
 
       lookup d k' (insert k v t) = lookup d k' t      if k <> k'
 
-    These three basic equations specify the correct behavior of maps.
-    Let's prove that they hold. *)
+    这三个基本等式规约了映射的正确行为。下面我们来证明它们成立。 *)
 
 Theorem lookup_empty : forall (V : Type) (d : V) (k : key),
     lookup d k empty_tree = d.
@@ -304,9 +273,8 @@ Proof.
     + bdestruct (k0 <? k0); bdestruct (k0 >? k0); try lia; auto.
 Qed.
 
-(** The basic method of that proof is to repeatedly [bdestruct]
-    everything in sight, followed by generous use of [lia] and
-    [auto]. Let's automate that. *)
+(** 该证明的基本思路是反复对眼前所有比较表达式执行 [bdestruct]，随后大量使用
+    [lia] 和 [auto]。我们来将这一过程自动化。 *)
 
 Ltac bdestruct_guard :=
   match goal with
@@ -327,8 +295,7 @@ Proof.
   induction t; intros; bdall.
 Qed.
 
-(** The tactic immediately pays off in proving the third
-    equation. *)
+(** 这个策略在证明第三个等式时立刻派上了用场。 *)
 
 Theorem lookup_insert_neq :
   forall (V : Type) (t : tree V) (d : V) (k k' : key) (v : V),
@@ -337,18 +304,14 @@ Proof.
   induction t; intros; bdall.
 Qed.
 
-(** Perhaps surprisingly, the proofs of these results do not
-    depend on whether [t] satisfies the BST invariant.  That's because
-    [lookup] and [insert] follow the same path through the tree, so
-    even if nodes are in the "wrong" place, they are consistently
-    "wrong". *)
+(** 也许令人意外的是，这些结论的证明并不依赖于 [t] 是否满足 BST 不变式。
+    这是因为 [lookup] 和 [insert] 沿着树中相同的路径下行，所以即便节点放在了
+    「错误」的位置，它们也会一致地「错」到同一处。 *)
 
 (** **** 练习： 3 stars，标准，可选 (bound_correct) *)
 
-(** Specify and prove the correctness of [bound]. State and prove
-    three theorems, inspired by those we just proved for [lookup]. If
-    you have the right theorem statements, the proofs should all be
-    quite easy -- thanks to [bdall]. *)
+(** 规约并证明 [bound] 的正确性。仿照刚才为 [lookup] 证明的三个定理，陈述并证明
+    三个定理。只要定理陈述得当，借助 [bdall]，所有证明都会相当轻松。 *)
 
 (* 在这里填写 *)
 
@@ -358,8 +321,7 @@ Definition manual_grade_for_bound_correct : option (nat*string) := None.
 
 (** **** 练习： 1 star，标准，可选 (bound_default) *)
 
-(** Prove that if [bound] returns [false], then [lookup] returns
-    the default value. Proceed by induction on the tree. *)
+(** 证明若 [bound] 返回 [false]，则 [lookup] 返回默认值。请对树进行归纳。 *)
 
 Theorem bound_default :
   forall (V : Type) (k : key) (d : V) (t : tree V),
@@ -371,14 +333,12 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * BSTs vs. Higher-order Functions (Optional) *)
+(** * BST 与高阶函数的比较（可选） *)
 
-(** The three theorems we just proved for [lookup] should seem
-    familiar: we proved equivalent theorems in [Maps] for maps
-    defined as higher-order functions. *)
+(** 我们刚刚为 [lookup] 证明的三个定理看起来应该很眼熟：在 [Maps] 中，
+    我们曾为用高阶函数定义的映射证明过等价的定理。 *)
 
-(** - [lookup_empty] and [t_apply_empty] both state that the empty map
-      binds all keys to the default value. *)
+(** - [lookup_empty] 和 [t_apply_empty] 都表明空映射将所有键绑定到默认值。 *)
 
 Check lookup_empty : forall (V : Type) (d : V) (k : key),
     lookup d k empty_tree = d.
@@ -386,8 +346,8 @@ Check lookup_empty : forall (V : Type) (d : V) (k : key),
 Check t_apply_empty : forall (V : Type) (k : key) (d : V),
     t_empty d k = d.
 
-(** - [lookup_insert_eq] and [t_update_eq] both state that updating a map
-      then looking for the updated key produces the updated value. *)
+(** - [lookup_insert_eq] 和 [t_update_eq] 都表明：更新映射后再查找被更新的键，
+      会得到更新后的值。 *)
 
 Check lookup_insert_eq : forall (V : Type) (t : tree V) (d : V) (k : key) (v : V),
     lookup d k (insert k v t) = v.
@@ -395,9 +355,8 @@ Check lookup_insert_eq : forall (V : Type) (t : tree V) (d : V) (k : key) (v : V
 Check t_update_eq : forall (V : Type) (m : total_map V) (k : key) (v : V),
     (t_update m k v) k = v.
 
-(** - [lookup_insert_neq] and [t_update_neq] both state that updating
-      a map then looking for a different key produces the same value
-      as the original map. *)
+(** - [lookup_insert_neq] 和 [t_update_neq] 都表明：更新映射后再查找另一个不同的键，
+      会得到与原映射相同的值。 *)
 
 Check lookup_insert_neq :
   forall (V : Type) (t : tree V) (d : V) (k k' : key) (v : V),
@@ -406,9 +365,8 @@ Check lookup_insert_neq :
 Check t_update_neq : forall (V : Type) (v : V) (k k' : key) (m : total_map V),
     k <> k' -> (t_update m k v) k' = m k'.
 
-(** In [Maps], we also proved three other theorems about the
-    behavior of functional maps on various combinations of updates and
-    lookups: *)
+(** 在 [Maps] 中，我们还证明了关于函数式映射在各种更新与查找组合下行为的
+    另外三个定理： *)
 
 Check t_update_shadow : forall (V : Type) (m : total_map V) (v1 v2 : V) (k : key),
     t_update (t_update m k v1) k v2 = t_update m k v2.
@@ -421,11 +379,10 @@ Check t_update_permute :
     k2 <> k1 ->
     t_update (t_update m k2 v2) k1 v1 = t_update (t_update m k1 v1) k2 v2.
 
-(** Let's prove analogues to these three theorems for search trees.
+(** 下面为搜索树证明这三个定理的类似结论。
 
-    Hint: you do not need to unfold the definitions of [empty_tree],
-    [insert], or [lookup].  Instead, use [lookup_insert_eq] and
-    [lookup_insert_neq]. *)
+    提示：无需展开 [empty_tree]、[insert] 或 [lookup] 的定义，
+    直接利用 [lookup_insert_eq] 和 [lookup_insert_neq] 即可。 *)
 
 (** **** 练习： 2 stars，标准，可选 (lookup_insert_shadow) *)
 
@@ -460,17 +417,13 @@ Proof.
 
 (** [] *)
 
-(** Our ability to prove these lemmas without reference to the
-    underlying tree implementation demonstrates they hold for any map
-    implementation that satisfies the three basic equations. *)
+(** 我们能够不涉及底层树实现而证明这些引理，这说明它们适用于任意满足上述三个基本
+    等式的映射实现。 *)
 
-(** Each of these lemmas just proved was phrased as an equality
-    between the results of looking up an arbitrary key [k'] in two
-    maps.  But the lemmas for the function-based maps were phrased as
-    direct equalities between the maps themselves.
+(** 刚刚证明的每条引理，都表述为在两个映射中查找任意键 [k'] 所得结果的相等；
+    而基于函数的映射的引理则表述为映射本身的直接相等。
 
-    Could we state the tree lemmas with direct equalities?  For
-    [insert_shadow], the answer is yes: *)
+    我们能否用直接相等来陈述关于树的引理？对于 [insert_shadow]，答案是肯定的： *)
 
 Lemma insert_shadow_equality : forall (V : Type) (t : tree V) (k : key) (v v' : V),
     insert k v (insert k v' t) = insert k v t.
@@ -480,15 +433,12 @@ Proof.
   - rewrite IHt2; auto.
 Qed.
 
-(** But the other two direct equalities on BSTs do not necessarily
-    hold. *)
+(** 但另外两个直接相等性在 BST 上并不一定成立。 *)
 
 (** **** 练习： 2 stars，标准，可选 (direct_equalities_break) *)
 
-(** Prove that the other equalities do not hold.  Hint: find a counterexample
-    first on paper, then use the [exists] tactic to instantiate the theorem
-    on your counterexample.  The simpler your counterexample, the simpler
-    the rest of the proof will be. *)
+(** 证明另外两个等式不成立。提示：先在纸上找出一个反例，然后用 [exists] 策略将定理
+    实例化到该反例上。反例越简单，后续证明也就越简单。 *)
 
 Lemma insert_same_equality_breaks :
   exists (V : Type) (d : V) (t : tree V) (k : key),
@@ -505,14 +455,11 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Converting a BST to a List *)
+(** * 将 BST 转换为列表 *)
 
-(** Let's add a new operation to our BST: converting it to an
-    _association list_ that contains the key--value bindings from the
-    tree stored as pairs.  If that list is sorted by the keys, then
-    any two trees that represent the same map would be converted to
-    the same list. Here's a function that does so with an in-order
-    traversal of the tree: *)
+(** 下面为 BST 添加一个新操作：将其转换为以二元组存放树中键值绑定的
+    【关联列表|Association List】。若该列表按键有序，则任意两棵表示相同映射的树
+    都会被转换为同一个列表。下面通过树的中序遍历来实现这一函数： *)
 
 Fixpoint elements {V : Type} (t : tree V) : list (key * V) :=
   match t with
@@ -524,32 +471,27 @@ Example elements_ex :
     elements ex_tree = [(2, "two"); (4, "four"); (5, "five")]%string.
 Proof. reflexivity. Qed.
 
-(** Here are three desirable properties for [elements]:
+(** [elements] 应当满足以下三条理想性质：
 
-    1. The list has the same bindings as the tree.
+    1. 列表包含与树相同的绑定。
 
-    2. The list is sorted by keys.
+    2. 列表按键有序。
 
-    3. The list contains no duplicate keys.
+    3. 列表中不含重复的键。
 
-    Let's formally specify and verify them. *)
+    下面我们对这些性质进行形式化规约并加以验证。 *)
 
 (* ================================================================= *)
-(** ** Part 1: Same Bindings *)
+(** ** 第 1 部分：相同的绑定 *)
 
-(** We want to show that a binding is in [elements t] iff it's in
-    [t]. We'll prove the two directions of that bi-implication
-    separately:
+(** 我们希望证明：一个绑定在 [elements t] 中，当且仅当它在 [t] 中。
+    我们将分别证明这一双向蕴含的两个方向：
 
-    - [elements] is _complete_: if a binding is in [t] then it's in
-      [elements t].
+    - [elements] 是【完备|Complete】的：若一个绑定在 [t] 中，则它在 [elements t] 中。
 
-    - [elements] is _correct_: if a binding is in [elements t] then
-      it's in [t].  *)
+    - [elements] 是【正确|Correct】的：若一个绑定在 [elements t] 中，则它在 [t] 中。 *)
 
-(** Getting the specification of completeness right is a little
-    tricky.  It's tempting to start off with something too simple like
-    this: *)
+(** 要正确写出完备性的规约稍微有些棘手。人们很容易先写出下面这样过于简单的版本： *)
 
 Definition elements_complete_broken_spec :=
   forall (V : Type) (k : key) (v d : V) (t : tree V),
@@ -557,22 +499,19 @@ Definition elements_complete_broken_spec :=
     lookup d k t = v ->
     In (k, v) (elements t).
 
-(** The problem with that specification is how it handles the default
-    element [d]: the specification would incorrectly require [elements
-    t] to contain a binding [(k, d)] for all keys [k] unbound in
-    [t]. That would force [elements t] to be infinitely long, since
-    it would have to contain a binding for every natural number. We can
-    observe this problem right away if we begin the proof: *)
+(** 这条规约的问题在于它对默认元素 [d] 的处理：它会错误地要求 [elements t] 为所有
+    在 [t] 中未绑定的键 [k] 都包含一个绑定 [(k, d)]。这会迫使 [elements t] 成为
+    无限长的列表，因为它必须为每个自然数都包含一条绑定。一旦开始证明，我们就能立刻
+    发现这个问题： *)
 
 Theorem elements_complete_broken : elements_complete_broken_spec.
 Proof.
   unfold elements_complete_broken_spec. intros. induction t.
   - (* t = E *) simpl.
-    (** We have nothing to work with, since [elements E] is [[]]. *)
+    (** 我们无从下手，因为 [elements E] 等于 [[]]。 *)
 Abort.
 
-(** The solution is to check first to see whether [k] is bound in [t].
-    Only bound keys need be in the list of elements: *)
+(** 解决办法是先检查 [k] 是否在 [t] 中有绑定。只有已绑定的键才需要出现在元素列表中： *)
 
 Definition elements_complete_spec :=
   forall (V : Type) (k : key) (v d : V) (t : tree V),
@@ -582,7 +521,7 @@ Definition elements_complete_spec :=
 
 (** **** 练习： 3 stars，标准 (elements_complete) *)
 
-(** Prove that [elements] is complete. Proceed by induction on [t]. *)
+(** 证明 [elements] 是完备的。请对 [t] 进行归纳。 *)
 
 Theorem elements_complete : elements_complete_spec.
 Proof.
@@ -590,8 +529,7 @@ Proof.
 
 (** [] *)
 
-(** The specification for correctness likewise mentions that the
-    key must be bound: *)
+(** 正确性的规约同样需要指明该键必须已被绑定： *)
 
 Definition elements_correct_spec :=
   forall (V : Type) (k : key) (v d : V) (t : tree V),
@@ -599,29 +537,24 @@ Definition elements_correct_spec :=
     In (k, v) (elements t) ->
     bound k t = true /\ lookup d k t = v.
 
-(** Proving correctness requires more work than completeness.
+(** 证明正确性比证明完备性需要更多工作。
 
-    [BST] uses [ForallT] to say that all nodes in the left/right
-    subtree have smaller/greater keys than the root.  We need to
-    relate [ForallT], which expresses that all nodes satisfy a
-    property, to [Forall], which expresses that all list elements
-    satisfy a property.
+    [BST] 使用 [ForallT] 来表示左、右子树中的所有节点的键都分别小于、大于根节点。
+    我们需要将表达「所有节点满足某性质」的 [ForallT] 与表达「所有列表元素满足某性质」
+    的 [Forall] 联系起来。
 
-    The standard library contains a helpful lemma about [Forall]: *)
+    标准库中有一条关于 [Forall] 的有用引理： *)
 
 Check Forall_app.
 
 (** **** 练习： 2 stars，标准 (elements_preserves_forall) *)
 
-(** Prove that if a property [P] holds of every node in a tree [t],
-    then that property holds of every pair in [elements t]. Proceed
-    by induction on [t].
+(** 证明若性质 [P] 对树 [t] 中的每个节点都成立，则该性质对 [elements t] 中的每个
+    二元组也成立。请对 [t] 进行归纳。
 
-    There is a little mismatch between the type of [P] in [ForallT]
-    and the type of the property accepted by [Forall], so we have to
-    _uncurry_ [P] when we pass it to [Forall]. (See [Poly] for
-    more about uncurrying.) The single quote used below is the Coq
-    syntax for doing a pattern match in the function arguments. *)
+    [ForallT] 中 [P] 的类型与 [Forall] 所接受性质的类型略有不匹配，因此在将 [P]
+    传给 [Forall] 时需要对其进行【反柯里化|Uncurrying】。（关于反柯里化的更多内容
+    参见 [Poly]。）下方使用的单引号是 Coq 在函数参数中进行模式匹配的语法。 *)
 
 Definition uncurry {X Y Z : Type} (f : X -> Y -> Z) '(a, b) :=
   f a b.
@@ -638,16 +571,12 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (elements_preserves_relation) *)
 
-(** Prove that if all the keys in [t] are in a relation [R] with a
-    distinguished key [k'], then any key [k] in [elements t] is also
-    related by [R] to [k']. For example, [R] could be [<], in which
-    case the lemma says that if all the keys in [t] are less than
-    [k'], then all the keys in [elements t] are also less than
-    [k'].
+(** 证明若 [t] 中所有键都与指定键 [k'] 满足关系 [R]，则 [elements t] 中的任意键
+    [k] 也与 [k'] 满足关系 [R]。例如，[R] 可以是 [<]，此时该引理表明：若 [t] 中所有键
+    都小于 [k']，则 [elements t] 中所有键也小于 [k']。
 
-    Hint: you don't need induction.  Immediately look for a way
-    to use [elements_preserves_forall] and library theorem
-    [Forall_forall]. *)
+    提示：这里无需使用归纳，直接设法结合 [elements_preserves_forall] 与标准库定理
+    [Forall_forall] 即可。 *)
 
 Lemma elements_preserves_relation :
   forall (V : Type) (k k' : key) (v : V) (t : tree V) (R : key -> key -> Prop),
@@ -661,8 +590,7 @@ Proof.
 
 (** **** 练习： 4 stars，标准 (elements_correct) *)
 
-(** Prove that [elements] is correct. Proceed by induction on the
-    evidence that [t] is a BST. *)
+(** 证明 [elements] 是正确的。请对 [t] 是 BST 的证据进行归纳。 *)
 
 Theorem elements_correct : elements_correct_spec.
 Proof.
@@ -670,20 +598,17 @@ Proof.
 
 (** [] *)
 
-(** The inverses of completeness and correctness also should hold:
+(** 完备性与正确性的逆命题同样应当成立：
 
-    - inverse completeness: if a binding is not in [t] then it's not
-      in [elements t].
+    - 逆完备性：若一个绑定不在 [t] 中，则它也不在 [elements t] 中。
 
-    - inverse correctness: if a binding is not in [elements t] then
-      it's not in [t]. *)
+    - 逆正确性：若一个绑定不在 [elements t] 中，则它也不在 [t] 中。 *)
 
-(* Let's prove that they do. *)
+(* 下面我们来证明它们成立。 *)
 
 (** **** 练习： 2 stars，高级 (elements_complete_inverse) *)
 
-(** This inverse doesn't require induction.  Look for a way to use
-    [elements_correct] to quickly prove the result. *)
+(** 该逆命题无需归纳。请设法利用 [elements_correct] 快速证明该结论。 *)
 
 Theorem elements_complete_inverse :
   forall (V : Type) (k : key) (v : V) (t : tree V),
@@ -697,15 +622,14 @@ Proof.
 
 (** **** 练习： 4 stars，高级 (elements_correct_inverse) *)
 
-(** Prove the inverse.  First, prove this helper lemma by induction on
-    [t]. *)
+(** 证明该逆命题。首先通过对 [t] 归纳来证明下面这个辅助引理。 *)
 
 Lemma bound_value : forall (V : Type) (k : key) (t : tree V),
     bound k t = true -> exists v, forall d, lookup d k t = v.
 Proof.
   (* 在这里填写 *) Admitted.
 
-(** Prove the main result.  You don't need induction. *)
+(** 证明主结论。此处无需归纳。 *)
 
 Theorem elements_correct_inverse :
   forall (V : Type) (k : key) (t : tree V),
@@ -717,16 +641,13 @@ Proof.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Part 2: Sorted (Advanced) *)
+(** ** 第 2 部分：有序性（进阶） *)
 
-(** We want to show that [elements] is sorted by keys.  We follow a
-    proof technique contributed by Lydia Symmons et al.*)
+(** 我们希望证明 [elements] 按键有序。这里采用由 Lydia Symmons 等人贡献的证明技巧。 *)
 
 (** **** 练习： 3 stars，高级 (sorted_app) *)
 
-(** Prove that inserting an intermediate value between two lists
-    maintains sortedness. Proceed by induction on the evidence
-    that [l1] is sorted. *)
+(** 证明在两个列表之间插入一个中间值会保持有序性。请对 [l1] 有序的证据进行归纳。 *)
 
 Lemma sorted_app: forall l1 l2 x,
   Sort.sorted l1 -> Sort.sorted l2 ->
@@ -739,14 +660,12 @@ Proof.
 
 (** **** 练习： 4 stars，高级 (sorted_elements) *)
 
-(** The keys in an association list are the first elements of every
-    pair: *)
+(** 关联列表中的键即每个二元组的第一个元素： *)
 
 Definition list_keys {V : Type} (lst : list (key * V)) :=
   map fst lst.
 
-(** Prove that [elements t] is sorted by keys. Proceed by induction
-    on the evidence that [t] is a BST. *)
+(** 证明 [elements t] 按键有序。请对 [t] 是 BST 的证据进行归纳。 *)
 
 Theorem sorted_elements : forall (V : Type) (t : tree V),
     BST t -> Sort.sorted (list_keys (elements t)).
@@ -755,28 +674,24 @@ Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Part 3: No Duplicates (Advanced and Optional) *)
+(** ** 第 3 部分：无重复键（进阶且可选） *)
 
-(** We want to show that [elements t] contains no duplicate
-    key bindings. Tree [t] itself cannot contain any duplicates, so the
-    list that [elements] produces shouldn't either. The standard
-    library already contains a helpful inductive proposition,
-    [NoDup]. *)
+(** 我们希望证明 [elements t] 不包含重复的键绑定。树 [t] 本身不能包含任何重复键，
+    因此 [elements] 生成的列表也不应当包含。标准库中已经提供了一个有用的归纳命题
+    [NoDup]。 *)
 
 Print NoDup.
 
-(** The library is missing a theorem, though, about [NoDup] and [++].
-    To state that theorem, we first need to formalize what it means
-    for two lists to be disjoint: *)
+(** 不过标准库缺少一条关于 [NoDup] 和 [++] 的定理。为了陈述该定理，
+    我们需要先形式化两个列表不相交的含义： *)
 
 Definition disjoint {X:Type} (l1 l2: list X) := forall (x : X),
     In x l1 -> ~ In x l2.
 
 (** **** 练习： 3 stars，高级，可选 (NoDup_append) *)
 
-(** Prove that if two lists are disjoint, appending them preserves
-    [NoDup].  Hint: You might already have proved this theorem in an
-    advanced exercise in [IndProp]. *)
+(** 证明若两个列表不相交，则将它们拼接起来仍保持 [NoDup]。提示：你或许已在
+    [IndProp] 的一道进阶习题中证明过该定理。 *)
 
 Lemma NoDup_append : forall (X:Type) (l1 l2: list X),
   NoDup l1 -> NoDup l2 -> disjoint l1 l2 ->
@@ -787,9 +702,8 @@ Proof.
 
 (** **** 练习： 4 stars，高级，可选 (elements_nodup_keys) *)
 
-(** Prove that there are no duplicate keys in the list returned
-    by [elements]. Proceed by induction on the evidence that [t] is a
-    BST. Make use of library theorems about [map] as needed. *)
+(** 证明 [elements] 返回的列表中不含重复键。请对 [t] 是 BST 的证据进行归纳，
+    并按需使用标准库中关于 [map] 的定理。 *)
 
 Theorem elements_nodup_keys : forall (V : Type) (t : tree V),
     BST t ->
@@ -799,17 +713,15 @@ Proof.
 
 (** [] *)
 
-(** That concludes the proof of correctness of [elements]. *)
+(** 至此，我们完成了 [elements] 正确性的证明。 *)
 
 (* ################################################################# *)
-(** * A Faster [elements] Implementation *)
+(** * 更快的 [elements] 实现 *)
 
-(** The implemention of [elements] is inefficient because of how
-    it uses the [++] operator.  On a balanced tree its running time is
-    linearithmic, because it does a linear number of concatentations
-    at each level of the tree. On an unbalanced tree it's quadratic
-    time.  Here's a tail-recursive implementation than runs in linear
-    time, regardless of whether the tree is balanced: *)
+(** [elements] 的实现效率不高，原因在于它对 [++] 运算符的使用方式。
+    在平衡树上，其运行时间是线性对数级的，因为在树的每一层都要执行线性次数的拼接；
+    在不平衡树上，其运行时间则是二次方的。下面给出一个尾递归实现，无论树是否平衡，
+    它都在线性时间内运行： *)
 
 Fixpoint fast_elements_tr {V : Type} (t : tree V)
          (acc : list (key * V)) : list (key * V) :=
@@ -823,8 +735,7 @@ Definition fast_elements {V : Type} (t : tree V) : list (key * V) :=
 
 (** **** 练习： 3 stars，标准 (fast_elements_eq_elements) *)
 
-(** Prove that [fast_elements] and [elements] compute the same
-    function. *)
+(** 证明 [fast_elements] 和 [elements] 计算的是同一个函数。 *)
 
 Lemma fast_elements_tr_helper :
   forall (V : Type) (t : tree V) (lst : list (key * V)),
@@ -839,9 +750,8 @@ Proof.
 
 (** [] *)
 
-(** Since the two implementations compute the same function, all
-    the results we proved about the correctness of [elements]
-    also hold for [fast_elements].  For example: *)
+(** 由于这两个实现计算的是同一个函数，之前为 [elements] 证明的所有正确性结论
+    对 [fast_elements] 同样成立。例如： *)
 
 Corollary fast_elements_correct :
   forall (V : Type) (k : key) (v d : V) (t : tree V),
@@ -853,22 +763,19 @@ Proof.
   apply elements_correct; assumption.
 Qed.
 
-(** This corollary illustrates a general technique:  prove the correctness
-    of a simple, slow implementation; then prove that the slow version
-    is functionally equivalent to a fast implementation.  The proof of
-    correctness for the fast implementation then comes "for free". *)
+(** 这条推论展示了一种通用技巧：先证明一个简单但较慢实现的正确性，再证明该慢速版本
+    与快速实现在函数上等价。如此一来，快速实现的正确性证明便「免费」可得。 *)
 
 (* ################################################################# *)
-(** * An Algebraic Specification of [elements] *)
+(** * [elements] 的代数规约 *)
 
-(** The verification of [elements] we did above did not adhere to the
-    algebraic specification approach, which would suggest that we look
-    for equations of the form
+(** 上面对 [elements] 的验证并未采用代数规约的方法。若按代数规约的思路，
+    我们会寻找如下形式的等式：
 
       elements empty_tree = ...
       elements (insert k v t) = ... (elements t) ...
 
-    The first of these is easy; we can trivially prove the following:
+    第一条等式很简单，我们可以平凡地证明如下引理：
     *)
 
 Lemma elements_empty : forall (V : Type),
@@ -877,11 +784,9 @@ Proof.
   intros. simpl. reflexivity.
 Qed.
 
-(** But for the second equation, we have to express the result of
-    inserting [(k, v)] into the elements list for [t], accounting for
-    ordering and the possibility that [t] may already contain a pair
-    [(k, v')] which must be replaced.  The following rather ugly
-    function will do the trick: *)
+(** 但对于第二条等式，我们需要表达将 [(k, v)] 插入 [t] 的元素列表后的结果，
+    既要考虑顺序，又要考虑 [t] 中可能已存在需被替换的二元组 [(k, v')]。
+    下面这个颇为丑陋的函数可以完成这项任务： *)
 
 Fixpoint kvs_insert {V : Type} (k : key) (v : V) (kvs : list (key * V)) :=
   match kvs with
@@ -892,11 +797,9 @@ Fixpoint kvs_insert {V : Type} (k : key) (v : V) (kvs : list (key * V)) :=
          else (k, v) :: kvs'
   end.
 
-(** That's not satisfactory, because the definition of
-    [kvs_insert] is so complex. Moreover, this equation doesn't tell
-    us anything directly about the overall properties of [elements t]
-    for a given tree [t].  Nonetheless, we can proceed with a rather
-    ugly verification. *)
+(** 这并不令人满意，因为 [kvs_insert] 的定义过于复杂。此外，这条等式
+    也没有直接告诉我们给定树 [t] 时 [elements t] 的整体性质。尽管如此，
+    我们还是可以完成这一略显丑陋的验证。 *)
 
 (** **** 练习： 3 stars，标准，可选 (kvs_insert_split) *)
 Lemma kvs_insert_split :
@@ -924,64 +827,39 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Model-based Specifications *)
+(** * 基于模型的规约 *)
 
-(** At the outset, we mentioned studying two techniques for
-    specifying the correctness of BST operations in this chapter.  The
-    first was algebraic specification.
+(** 本章开头提到，我们会学习两种规约 BST 操作正确性的技术。第一种是代数规约。
 
-    Another approach to proving correctness of search trees is to
-    relate them to our existing implementation of functional partial
-    maps, as developed in [Maps]. To prove the correctness of a
-    search-tree algorithm, we can prove:
+    证明搜索树正确性的另一种方法，是将其与我们在 [Maps] 中已实现的函数式偏映射
+    建立联系。要证明搜索树算法的正确性，我们可以证明：
 
-    - Any search tree corresponds to some functional partial map,
-      using a function or relation that we write down.
+    - 通过我们编写的某个函数或关系，任意搜索树都对应于某个函数式偏映射。
 
-    - The [lookup] operation on trees gives the same result as the
-      [find] operation on the corresponding map.
+    - 在树上执行 [lookup] 操作与在对应映射上执行 [find] 操作所得结果相同。
 
-    - Given a tree and corresponding map, if we [insert] on the tree
-      and [update] the map with the same key and value, the resulting
-      tree and map are in correspondence.
+    - 给定一棵树及其对应的映射，若以相同的键和值对树执行 [insert]、对映射执行
+      [update]，则所得的树和映射仍保持对应关系。
 
-    This approach is sometimes called _model-based specification_: we
-    show that our implementation of a data type corresponds to a
-    more abstract _model_ type that we already understand. To reason
-    about programs that use the implementation, it suffices to reason
-    about the behavior of the abstract type, which may be
-    significantly easier.  For example, we can take advantage of laws
-    that we proved for the abstract type, like [update_eq] for
-    functional maps, without having to prove them again for the
-    concrete tree type.
+    这种方法有时被称为【基于模型的规约|Model-Based Specification】：我们证明自己实现的
+    数据类型对应于一个已经充分理解的更抽象的【模型|Model】类型。要推理使用该实现的程序，
+    只需推理抽象类型的行为即可，而这往往要容易得多。例如，我们可以直接复用已为抽象类型
+    证明的定律（如函数式映射的 [update_eq]），而不必在具体树类型上重新证明。
 
-    We also need to be careful here, because the type of functional
-    maps as defined in [Maps] do not actually behave quite like
-    our tree-based maps. For one thing, functional maps can be defined
-    on an infinite number of keys, and there is no mechanism for
-    enumerating over the key set. To maintain correspondence with our
-    finite trees, we need to make sure that we consider only
-    functional maps built by finitely many applications of constructor
-    functions ([empty] and [update]). Also, thanks to functional
-    extensionality, functional maps obey stronger equality laws than
-    our trees do (as we investigated in the [direct_equalities]
-    exercise above), so we should not be misled into thinking that
-    every fact we can prove about abstract maps necessarily holds for
-    concrete ones.
+    在这里我们也需要格外小心，因为 [Maps] 中定义的函数式映射类型在行为上并不完全
+    等同于基于树的映射。一方面，函数式映射可以定义在无穷多个键上，且没有枚举键集合的机制。
+    为了保持与有限树的对应关系，我们必须确保只考虑通过有限次应用构造子函数（[empty] 和
+    [update]）构造出的函数式映射。另一方面，由于函数外延性，函数式映射满足比树更强的
+    相等定律（正如我们在前面的 [direct_equalities] 习题中所探讨的），因此我们不应被误导，
+    误以为能对抽象映射证明的每个事实都必然对具体树成立。
 
-    Compared to the algebraic-specification approach described earlier
-    in this chapter, the model-based approach can save some proof
-    effort, especially if we already have a well-developed theory for
-    the abstract model type.  On the other hand, we have to give an
-    explicit _abstraction_ relation between trees and maps, and show
-    that it is maintained by all operations. In the end, about the
-    same amount of work is needed to show correctness, though the work
-    shows up in different places depending on how the abstraction
-    relation is defined. *)
+    与本章前面介绍的代数规约方法相比，基于模型的方法可以省去一部分证明工作量，尤其是当
+    抽象模型类型已有完善理论时。但另一方面，我们必须给出树与映射之间显式的
+    【抽象关系|Abstraction Relation】，并证明所有操作都保持该关系。归根结底，证明正确性
+    所需的总工作量大致相当，只是根据抽象关系定义方式的不同，工作量分布在不同位置。 *)
 
-(** We now give a model-based specification for trees in terms
-    of functional partial maps. It is based on a simple abstraction
-    relation that builds a functional map element by element. *)
+(** 下面我们基于函数式偏映射为树给出基于模型的规约。它建立在一个简单的抽象关系
+    之上，该关系逐个元素地构造出函数式映射。 *)
 
 Fixpoint map_of_list {V : Type} (el : list (key * V)) : partial_map V :=
   match el with
@@ -992,17 +870,13 @@ Fixpoint map_of_list {V : Type} (el : list (key * V)) : partial_map V :=
 Definition Abs {V : Type} (t : tree V) : partial_map V :=
   map_of_list (elements t).
 
-(** In general, model-based specifications may use an abstraction
-    relation, allowing each concrete value to be related to multiple
-    abstract values.  But in this case a simple abstraction _function_
-    will do, assigning a unique abstract value to each concrete
-    one. *)
+(** 一般而言，基于模型的规约可以使用抽象关系，允许每个具体值对应于多个抽象值。
+    但在本例中，一个简单的【抽象函数|Abstraction Function】就足够了，它为每个具体值
+    赋予唯一的抽象值。 *)
 
-(** One difference between trees and functional maps is that
-    applying the latter returns an [option V] which might be [None],
-    whereas [lookup] returns a default value if key is not bound
-    lookup fails.  We can easily provide a function on functional
-    partial maps having the latter behavior. *)
+(** 树与函数式映射的一个区别在于：应用函数式映射返回的是可能为 [None] 的
+    [option V]，而 [lookup] 在键未绑定导致查找失败时返回默认值。我们很容易在函数式
+    偏映射上定义一个具有后一种行为的函数。 *)
 
 Definition find {V : Type} (d : V) (k : key) (m : partial_map V) : V :=
   match m k with
@@ -1010,7 +884,7 @@ Definition find {V : Type} (d : V) (k : key) (m : partial_map V) : V :=
   | None => d
   end.
 
-(** We also need a [bound] operation on maps. *)
+(** 我们还需要映射上的 [bound] 操作。 *)
 
 Definition map_bound {V : Type} (k : key) (m : partial_map V) : bool :=
   match m k with
@@ -1018,8 +892,7 @@ Definition map_bound {V : Type} (k : key) (m : partial_map V) : bool :=
   | None => false
   end.
 
-(** We now prove that each operation preserves (or establishes)
-    the abstraction function.
+(** 下面我们证明每个操作都保持（或建立）这一抽象函数。
 
     concrete        abstract
     --------        --------
@@ -1029,8 +902,7 @@ Definition map_bound {V : Type} (k : key) (m : partial_map V) : bool :=
     insert          update
 *)
 
-(** The following lemmas will be useful, though you are not required
-    to prove them. They can all be proved by induction on the list. *)
+(** 以下引理会很有用，但并不要求你必须证明它们。它们都可以通过对列表归纳来证明。 *)
 
 (** **** 练习： 2 stars，标准，可选 (in_fst) *)
 Lemma in_fst : forall (X Y : Type) (lst : list (X * Y)) (x : X) (y : Y),
@@ -1086,13 +958,12 @@ Proof.
   intros.
   rewrite kvs_insert_elements; auto.
   remember (elements t) as l.
-  clear -l. (* clear everything not about [l] *)
-  (* Hint: proceed by induction on [l]. *)
+  clear -l. (* 清除所有与 [l] 无关的内容 *)
+  (* 提示：对 [l] 进行归纳。 *)
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** The previous three lemmas are in essence saying that the following
-    diagrams commute.
+(** 前面三条引理实质上是说，下面这些图表是交换的：
 
              bound k
       t -------------------+
@@ -1118,16 +989,14 @@ Proof.
       m -----------------> m'
             update' k v
 
-    Where we define:
+    其中我们定义：
 
       update' k v m = update m k v
 
 *)
 
-(** Functional partial maps lack a way to extract or iterate
-    over their elements, so we cannot give an analogous abstract
-    operation for [elements]. Instead, we can prove this trivial
-    little lemma. *)
+(** 函数式偏映射无法提取或遍历其中的元素，因此我们不能为 [elements] 给出类似的
+    抽象操作。作为替代，我们可以证明下面这条平凡的小引理。 *)
 
 Lemma elements_relate : forall (V : Type) (t : tree V),
   BST t ->
@@ -1137,19 +1006,15 @@ Proof.
 Qed.
 
 (* ################################################################# *)
-(** * An Alternative Abstraction Relation (Optional, Advanced) *)
+(** * 另一种抽象关系（可选，进阶） *)
 
-(** There is often more than one way to specify a suitable abstraction
-    relation between given concrete and abstract datatypes. The
-    following exercises explore another way to relate search trees to
-    functional partial maps without using [elements] as an
-    intermediate step.
+(** 在给定的具体数据类型与抽象数据类型之间，往往存在不止一种合适的抽象关系。
+    以下习题探讨了另一种在不借助 [elements] 作为中间步骤的情况下，将搜索树与函数式
+    偏映射关联起来的方法。
 
-    We extend our definition of functional partial maps by adding a
-    new primitive for combining two partial maps, which we call
-    [union].  Our intention is that it only be used to combine maps
-    with disjoint key sets; to keep the operation symmetric, we make
-    the result be undefined on any key they have in common.  *)
+    我们通过添加一个用于合并两个偏映射的新原语 [union] 来扩展函数式偏映射的定义。
+    我们的本意是仅用它来合并键集合不相交的映射；为保持操作的对称性，我们规定结果
+    在两个映射共有的任何键上均无定义。 *)
 
 Definition union {X} (m1 m2: partial_map X) : partial_map X :=
   fun k =>
@@ -1160,8 +1025,7 @@ Definition union {X} (m1 m2: partial_map X) : partial_map X :=
     | (Some _, Some _) => None
     end.
 
-(** We can prove some simple properties of lookup and update on unions,
-    which will prove useful later. *)
+(** 我们可以证明关于并集上查找与更新的一些简单性质，这些性质稍后会派上用场。 *)
 
 (** **** 练习： 2 stars，标准，可选 (union_collapse) *)
 Lemma union_left : forall {X} (m1 m2: partial_map X) k,
@@ -1197,9 +1061,8 @@ Proof.
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** We can now write a direct conversion function from trees to maps
-    based on the structure of the tree, and prove a basic property
-    preservation result. *)
+(** 现在我们可以基于树的结构直接编写从树到映射的转换函数，并证明一条基本的
+    性质保持结论。 *)
 
 Fixpoint map_of_tree {V : Type} (t: tree V) : partial_map V :=
   match t with
@@ -1216,8 +1079,7 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Finally, we define our new abstraction function, and prove the
-    same lemmas as before. *)
+(** 最后，我们定义新的抽象函数，并证明与之前相同的引理。 *)
 
 Definition Abs' {V : Type} (t: tree V) : partial_map V :=
   map_of_tree t.
@@ -1250,9 +1112,8 @@ Proof.
   (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** The [elements_relate] lemma, which was trivial for our previous [Abs]
-    function, is considerably harder this time.  We suggest starting with
-    an auxiliary lemma. *)
+(** 对于先前的 [Abs] 函数而言平凡的 [elements_relate] 引理，这一次要困难得多。
+    我们建议先从一个辅助引理入手。 *)
 
 (** **** 练习： 3 stars，高级，可选 (map_of_list_app) *)
 Lemma map_of_list_app : forall (V : Type) (el1 el2: list (key * V)),
@@ -1271,55 +1132,41 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Efficiency of Search Trees *)
+(** * 搜索树的效率 *)
 
-(** All the theory we've developed so far has been about
-    correctness.  But the reason we use binary search trees is that
-    they are efficient.  That is, if there are [N] elements in a
-    (reasonably well balanced) BST, each insertion or lookup takes
-    about [log N] time.
+(** 迄今为止我们发展的理论全都是关于正确性的。但我们使用二叉搜索树的原因在于
+    它的效率：若一棵（相当平衡的）BST 中有 [N] 个元素，则每次插入或查找大约耗时
+    [log N]。
 
-    What could go wrong? *)
+    哪些地方可能会出问题呢？ *)
 
-(**  1. The search tree might not be balanced.  In that case, each
-        insertion or lookup will take as much as linear time.
+(**  1. 搜索树可能不平衡。在这种情况下，每次插入或查找可能需要长达线性的时间。
 
-        - SOLUTION: use an algorithm that ensures the trees stay
-          balanced.  We'll do that in [Redblack]. *)
+        - 解决方案：使用能够确保树保持平衡的算法。我们将在 [Redblack] 中这样做。 *)
 
-(**   2. Our keys are natural numbers, and Coq's [nat] type takes linear
-        time per comparison.  That is, computing (j <? k) takes time
-        proportional to the value of [k-j].
+(**   2. 我们的键是自然数，而 Coq 的 [nat] 类型每次比较需要线性时间。也就是说，
+        计算 (j <? k) 所需的时间与 [k-j] 的值成正比。
 
-        - SOLUTION: represent keys by a data type that has a more
-          efficient comparison operator.  We used [nat] in this chapter
-          because it's something easy to work with. *)
+        - 解决方案：用具有更高效比较运算符的数据类型来表示键。本章之所以使用 [nat]，
+          是因为它便于处理。 *)
 
-(**   3. There's no notion of running time in Coq.  That is, we can't
-        say what it means that a Coq function "takes N steps to
-        evaluate."  Therefore, we can't prove that binary search trees
-        are efficient.
+(**   3. Coq 中没有运行时间的概念。也就是说，我们无法表述一个 Coq 函数「需要 N 步
+        求值」。因此，我们无法证明二叉搜索树是高效的。
 
-        - SOLUTION 1: Don't prove (in Coq) that they're efficient;
-          just prove that they are correct.  Prove things about their
-          efficiency the old-fashioned way, on pencil and paper.
+        - 解决方案 1：不在 Coq 中证明其效率，只证明其正确性；用传统的纸笔方式证明
+          关于其效率的结论。
 
-        - SOLUTION 2: Prove in Coq some facts about the height of the
-          trees, which have direct bearing on their efficiency.  We'll
-          explore that in [Redblack].
+        - 解决方案 2：在 Coq 中证明关于树高度的一些事实，而树高与效率直接相关。
+          我们将在 [Redblack] 中探讨这一方法。
 
-        - SOLUTION 3: Apply bleeding-edge frameworks for reasoning
-          about run-time of programs represented in Coq. *)
+        - 解决方案 3：应用前沿框架来推理 Coq 中所表示程序的运行时间。 *)
 
-(**   4. Our functions in Coq are models of implementations in "real"
-         programming languages.  What if the real implementations
-         differ from the Coq models?
+(**   4. 我们在 Coq 中的函数是「真实」编程语言中实现的模型。若真实实现与 Coq 模型
+         存在差异怎么办？
 
-         - SOLUTION: Use Coq's [extraction] feature to derive the real
-	   implementation (in Ocaml or Haskell) automatically from the
-	   Coq function.  Or, use Coq's [Compute] or [Eval
-	   native_compute] feature to compile and run the programs
-	   efficiently inside Coq.  We'll explore [extraction] in
-	   [Extract]. *)
+         - 解决方案：使用 Coq 的 [extraction]（提取）特性，从 Coq 函数自动导出
+           （OCaml 或 Haskell 中的）真实实现；或者使用 Coq 的 [Compute] 或
+           [Eval native_compute] 特性，在 Coq 内部高效编译并运行程序。我们将在
+           [Extract] 中探讨 [extraction]。 *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

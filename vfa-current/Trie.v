@@ -1,16 +1,14 @@
-(** * Trie:  Number Representations and Efficient Lookup Tables *)
+(** * Trie: 数值表示与高效查找表 *)
 
 (* ################################################################# *)
-(** * LogN Penalties in Functional Programming *)
+(** * 函数式编程中的 LogN 代价 *)
 
-(** Purely functional algorithms sometimes suffer from an asymptotic
-  slowdown of order logN compared to imperative algorithms.  The
-  reason is that imperative programs can do _indexed array update_
-  in constant time, while functional programs cannot.
+(** 与【指令式|Imperative】算法相比，纯函数式算法有时会承受 logN 量级的渐近
+  减速。原因在于指令式程序可以在常数时间内完成【索引数组更新|Indexed Array Update】，
+  而函数式程序无法做到这一点。
 
-  Let's take an example.  Give an algorithm for detecting duplicate
-  values in a sequence of N integers, each in the range 0..2N.
-  As an imperative program, there's a very simple linear-time algorithm:
+  举个例子：给出一个算法，用于检测包含 N 个整数（每个整数都在 0..2N 范围内）的
+  序列中的重复值。若写成指令式程序，有一个非常简单的线性时间算法：
 
   collisions=0;
   for (i=0; i<2N; i++)
@@ -23,51 +21,41 @@
   }
   return collisions;
 
-  In a functional program, we must replace [a[i]=1] with the update
-  of a finite map.  If we use the inefficient maps in [Maps.v], each
-  lookup and update will take (worst-case) linear time, and the whole
-  algorithm is quadratic time.  If we use balanced binary search trees
-  [Redblack.v], each lookup and update will take (worst-case) logN time,
-  and the whole algorithm takes NlogN.  Comparing O(NlogN) to O(N),
-  we see that there is a logN asymptotic penalty for using a functional
-  implementation of finite maps.  This penalty arises not only in this
-  "duplicates" algorithm, but in any algorithm that relies on random
-  access in arrays.
+  在函数式程序中，我们必须将 [a[i]=1] 替换为对【有限映射|Finite Map】的更新。
+  若使用 [Maps.v] 中低效的映射，每次查找与更新在最坏情况下都需要线性时间，
+  整个算法就是二次时间。若使用平衡【二叉搜索树|Binary Search Tree】
+  （[Redblack.v]），每次查找与更新在最坏情况下需要 logN 时间，整个算法耗时
+  NlogN。将 O(NlogN) 与 O(N) 对比，可见使用有限映射的函数式实现带来了 logN 的
+  渐近性能代价。这种代价不仅出现在这个「查重」算法中，而且出现在任何依赖数组
+  随机访问的算法中。
 
-  One way to avoid this problem is to use the imperative (array) features
-  of a not-really-functional language such as ML.  But that's not really
-  a functional program!  In particular, in _Verified Functional Algorithms_
-  we prove program correct by relying on the _tractable proof theory_
-  of purely functional programs; if we use nonfunctional features of ML,
-  then this style of proof will not work.  We'd have to use something like
-  Hoare logic instead (see [Hoare.v] in volume 2 of _Software Foundations_),
-  and that is not _nearly_ as nice.
+  避免这一问题的方法之一，是使用诸如 ML 这种并非纯粹函数式的语言所提供的指令式
+  （数组）特性。但这并非真正的函数式程序！特别地，在【《已验证的函数式算法》】中，
+  我们依赖纯函数式程序【易处理的证明论|Tractable Proof Theory】来证明程序的
+  正确性；若使用 ML 的非函数式特性，这种证明风格就行不通了。我们将不得不改用
+  【霍尔逻辑|Hoare Logic】之类的方法（参见【《软件基础》】第二卷中的 [Hoare.v]），
+  而那【远远】没有那么优雅。
 
-  Another choice is to use a purely functional programming language
-  designed for imperative programming:  Haskell with the IO monad.
-  The IO monad provides a pure-functional interface to efficient random-access
-  arrays.  This might be a reasonable approach, but we will not cover it
-  here.
+  另一种选择是使用专为指令式编程设计的纯函数式编程语言：带有 IO 单子的 Haskell。
+  IO 单子为高效的随机访问数组提供了纯函数式接口。这或许是一种合理的途径，但本章
+  不会涉及。
 
-  Here, we accept the logN penalty, and focus on making the "constant
-  factors" small: that is, let us at least have efficient functional finite maps.
+  在这里，我们接受 logN 的代价，并专注于缩小「常数因子」：也就是说，至少让我们
+  拥有高效的函数式有限映射。
 
-  [Extract] showed one approach: use Ocaml integers.
-  The advantage: constant-time greater-than comparison.
-  The disadvantages: (1) Need to make sure you axiomatize them correctly
-   in Coq, otherwise your proofs are unsound.  (2) Can't easily axiomatize
-   addition, multiplication, subtraction, because Ocaml integers don't
-   behave like the "mathematical" integers upon 31-bit (or 63-bit) overflow.
-   (3) Can _only_ run the programs in Ocaml, not inside Coq.
+  [Extract] 展示了一种方法：使用 OCaml 整数。其优点在于常数时间的大于比较。
+  缺点则有三点：（1）必须确保在 Coq 中对其正确公理化，否则证明将不可靠；
+  （2）难以对加法、乘法、减法进行公理化，因为 OCaml 整数在发生 31 位（或 63 位）
+  溢出时，其行为不同于「数学意义上的」整数；
+  （3）【只能】在 OCaml 中运行程序，而无法在 Coq 内部运行。
 
-   So let's examine another approach, which is quite standard inside Coq:
-   use a construction in Coq of arbitrary-precision binary numbers,
-   with logN-time addition, subtraction, and comparison. *)
+  因此，让我们考察另一种在 Coq 中相当标准的方法：在 Coq 中构造任意精度的二进制数，
+  使其加法、减法和比较操作均在 logN 时间内完成。 *)
 
 (* ################################################################# *)
-(** * A Simple Program That's Waaaaay Too Slow. *)
+(** * 一个慢得离谱的简单程序 *)
 
-From Stdlib Require Import Strings.String.  (* for manual grading *)
+From Stdlib Require Import Strings.String.  (* 用于人工评分 *)
 From Stdlib Require Import ZArith.
 From Stdlib Require Import PArith.
 From VFA Require Import Perm.
@@ -90,18 +78,15 @@ Definition collisions (input: list nat) : nat :=
 Example collisions_pi: collisions [3;1;4;1;5;9;2;6] = 1.
 Proof. reflexivity. Qed.
 
-(** This program takes cubic time, O(N^3).   Let's assume that there are
-      few duplicates, or none at all.  There are [N] iterations
-      of [loop], each iteration does a [table] lookup, most iterations do
-      a [t_update] as well, and those operations each do [N] comparisons.
-      The average length of the [table] (the number of elements) averages
-      only N/2, and (if there are few duplicates) the lookup will have to
-      traverse the entire list, so really in each iteration there will be only
-      [N/2] comparisons instead of [N], but in asymptotic analysis we ignore
-      the constant factors.
+(** 这个程序需要立方时间 O(N^3)。假设重复元素很少，甚至完全没有重复。
+      [loop] 会执行 [N] 次迭代，每次迭代执行一次 [table] 查找，大多数迭代
+      还会执行一次 [t_update]，而这些操作每次都要进行 [N] 次比较。[table]
+      的平均长度（即元素个数）仅为 N/2，且（若重复很少）查找操作必须遍历
+      整个列表，因此每次迭代实际上只做 [N/2] 次比较而非 [N] 次；但在渐近分析中
+      我们忽略常数因子。
 
-      So far it seems like this is a quadratic-time algorithm, O(N^2).  But
-      to compare Coq natural numbers for equality takes O(N) time as well: *)
+      到此为止，这似乎是一个二次时间算法 O(N^2)。然而，比较 Coq 自然数是否
+      相等同样需要 O(N) 时间： *)
 
 Print eqb.
  (* fix eqb (n m : nat) {struct n} : bool :=
@@ -110,39 +95,38 @@ Print eqb.
   | S n1 => match m with 0 => false | S m1 => eqb n1 m1 end
   end *)
 
-(** Remember, [nat] is a unary representation, with a number of [S] constructors
-     proportional to the number being represented! *)
+(** 记住，[nat] 是一种【一元表示|Unary Representation】，其 [S] 构造子的数量与
+     所表示的数值成正比！ *)
 
 End VerySlow.
 
 (* ################################################################# *)
-(** * Efficient Positive Numbers
+(** * 高效的正整数
 
-    We can do better; we _must_ do better.  In fact, Coq's integer type,
-     called [Z], is a binary representation (not unary), so that operations
-     such as [plus] and [leq] take time linear in the number of bits, that is,
-     logarithmic in the value of the numbers.  Here we will explore how [Z]
-     is built. *)
+    我们可以做得更好，也【必须】做得更好。事实上，Coq 的整数类型 [Z] 采用的是
+     【二进制表示|Binary Representation】（而非一元表示），因此 [plus] 和 [leq]
+     等操作的时间与比特位数成线性关系，也就是说与数值大小成对数关系。下面我们来
+     探索 [Z] 是如何构造的。 *)
 
 Module Integers.
 
-(** We start with positive numbers. *)
+(** 我们从正整数开始。 *)
 
 Inductive positive : Set :=
   | xI : positive -> positive
   | xO : positive -> positive
   | xH : positive.
 
-(** A positive number is either
-     -    1, that is, [xH]
-     -    0+2n, that is,  [xO n]
-     -    1+2n, that is,  [xI n].
-    For example, ten is 0+2(1+2(0+2(1))).
+(** 一个正整数要么是
+     -    1，即 [xH]
+     -    0+2n，即 [xO n]
+     -    1+2n，即 [xI n]。
+    例如，10 是 0+2(1+2(0+2(1)))。
 *)
 
 Definition ten := xO (xI (xO xH)).
 
-(** To interpret a [positive] number as a [nat], *)
+(** 要将 [positive] 数解释为 [nat]，可以定义： *)
 
 Fixpoint positive2nat (p: positive) : nat :=
   match p with
@@ -153,9 +137,8 @@ Fixpoint positive2nat (p: positive) : nat :=
 
 Eval compute in positive2nat ten.  (* = 10 : nat *)
 
-(** We can read the binary representation of a positive number
-    as the _backwards_ sequence of [xO] (meaning 0) and [xI/xH] (1).
-    Thus, ten is 1010 in binary. *)
+(** 我们可以将正整数的二进制表示看作由 [xO]（表示 0）与 [xI/xH]（表示 1）
+    构成的【反向】序列。因此，10 的二进制表示就是 1010。 *)
 
 Fixpoint print_in_binary (p: positive) : list nat :=
   match p with
@@ -166,26 +149,21 @@ Fixpoint print_in_binary (p: positive) : list nat :=
 
 Eval compute in print_in_binary ten.  (*  = [1; 0; 1; 0] *)
 
-(** Another way to see the "binary representation" is to make up
-     postfix notation for [xI] and [xO], as follows *)
+(** 观察「二进制表示」的另一种方式，是为 [xI] 和 [xO] 定义如下后缀记法： *)
 
 Notation "p ~ 1" := (xI p).
 Notation "p ~ 0" := (xO p).
 
 Print ten. (* = xH~0~1~0 : positive *)
 
-(** Why are we using positive numbers anyway?  Since the zero was
-    invented 2300 years ago by the Babylonians, it's sort of old-fashioned
-    to use number systems that start at 1.
+(** 话说回来，我们为什么要用正整数呢？既然巴比伦人早在 2300 年前就发明了零，
+    使用从 1 开始的数系似乎有点过时。
 
-    The answer is that it's highly inconvenient to have number systems
-    with several different representations of the same number.
-    For one thing, we don't want to worry about  00110=110.
-    Then, when we extend this to the integers, with a "minus sign",
-    we don't have to worry about -0 = +0.    *)
+    原因在于，若同一个数在数系中存在多种不同表示，会带来极大的不便。首先，我们
+    不想操心 00110=110 这样的问题。其次，当我们将其扩展到带「负号」的整数时，
+    也不必操心 -0 = +0。 *)
 
-(**  To find the successor of a binary number--that is to increment--
-    we work from low-order to high-order, until we hit a zero bit. *)
+(** 求二进制数的后继（即加 1）时，我们从低位向高位处理，直到遇到一个 0 位。 *)
 
 Fixpoint succ x :=
   match x with
@@ -194,8 +172,7 @@ Fixpoint succ x :=
     | xH => xH~0
   end.
 
-(** To add binary numbers, we work from low-order to high-order,
-    keeping track of the carry. *)
+(** 对二进制数求和时，我们从低位向高位逐位计算，并维护进位。 *)
 
 Fixpoint addc (carry: bool) (x y: positive) {struct x} : positive :=
   match carry, x, y with
@@ -221,19 +198,14 @@ Fixpoint addc (carry: bool) (x y: positive) {struct x} : positive :=
 
 Definition add (x y: positive) : positive := addc false x y.
 
-(** In the rest of this chapter, you may use [lia] instead of proving results
-    about arithmetic "by hand".
+(** 在本章其余部分，你可以使用 [lia]，而不必「手工」证明算术结论。
 
-    Note that conceptually, however, that is a bit of a shortcut: the
-    arithmetic reasoning that [lia] performs rests on the correctness
-    of the standard-library number representations such as [Z] and
-    [positive], and their associated operations such as [add].
-    Therefore, in the Rocq standard library, lemmas like those below
-    are proved first, and only afterward is [lia] be built on top of
-    them.
+    但从概念上讲，这其实有点像走捷径：[lia] 所执行的算术推理，依赖于标准库中
+    [Z] 和 [positive] 等数值表示以及 [add] 等相关操作的正确性。因此，在 Rocq
+    标准库中，像下面这样的引理是先被证明的，之后才在其之上构建 [lia]。
 
-    Nonetheless [lia] is allowed here so that you can focus on the algorithms
-    and their correctness, rather than on routine arithmetic manipulation. *)
+    尽管如此，这里仍允许使用 [lia]，以便你可以专注于算法及其正确性，而非繁琐的
+    常规算术推导。 *)
 
 (** **** 练习： 2 stars，标准 (succ_correct) *)
 Lemma succ_correct: forall p,
@@ -259,22 +231,18 @@ apply addc_correct.
 Qed.
 (** [] *)
 
-(** Claim:  the [add] function on positive numbers takes worst-case time
-    proportional to the log base 2 of the result.
+(** 断言：正整数上的 [add] 函数在最坏情况下的时间与结果以 2 为底的对数成正比。
 
-    We can't prove this in Coq, since Coq has no cost model for execution.
-    But we can prove it informally. Notice that [addc] is structurally recursive
-   on [p], that is, the number of recursive calls is at most the height of the
-    [p] structure; that's equal to log base 2 of [p] (rounded up to the nearest
-    integer). The last call may call [succ q], which is structurally recursive on [q],
-    but this [q] argument is what remained of the original [q] after
-    stripping off a number of constructors equal to the height of [p].
+    我们无法在 Coq 中证明这一点，因为 Coq 没有用于执行的代价模型，但可以进行
+    非形式化证明。注意 [addc] 在 [p] 上是结构上递归的，即递归调用的次数至多为
+    [p] 的结构高度，这等于 [p] 以 2 为底的对数（向上取整）。最后一次调用可能会
+    调用 [succ q]，它在 [q] 上是结构上递归的，而此处的实参 [q] 是原始 [q] 剥离了
+    与 [p] 的高度相等数量的构造子之后剩下的部分。
 *)
 
-(** To implement comparison algorithms on positives, the recursion
-    (Fixpoint) is easier to implement if we compute not only
-    "less-than / not-less-than", but actually, "less / equal / greater".
-    To express these choices, we use an Inductive data type. *)
+(** 为了在正整数上实现比较算法，若我们不仅计算「小于 / 不小于」，而是直接计算
+    「小于 / 等于 / 大于」，递归（Fixpoint）会更容易实现。为表达这些选择，我们
+    使用一个归纳数据类型。 *)
 
 Inductive comparison : Set :=
     Eq : comparison | Lt : comparison | Gt : comparison.
@@ -286,7 +254,7 @@ Fixpoint compare x y {struct x}:=
     | p~1, q~0 => match compare p q with Lt => Lt | _ => Gt end
     | p~1, xH => Gt
 
-  (* DELETE THIS CASE!  Replace it with cases that actually work. *)
+  (* 删除此分支！请替换为真正有效的分支。 *)
     | _, _ => Lt
   end.
 
@@ -309,33 +277,30 @@ induction x; destruct y; simpl.
 (* 在这里填写 *) Admitted.
 (** [] *)
 
-(** Claim: [compare x y] takes time proportional to the log base 2 of [x].
-     Proof: it's structurally inductive on the height of [x]. *)
+(** 断言：[compare x y] 的耗时与 [x] 以 2 为底的对数成正比。
+     证明：它在 [x] 的高度上是结构归纳的。 *)
 
 (* ================================================================= *)
-(** ** Coq's Integer Type, [Z]
+(** ** Coq 的整数类型 [Z]
 
-    Coq's integer type is constructed from positive numbers: *)
+    Coq 的整数类型是由正整数构造出来的： *)
 
 Inductive Z : Set :=
   | Z0 : Z
   | Zpos : positive -> Z
   | Zneg : positive -> Z.
 
-(** We can construct efficient (logN time) algorithms for operations
-   on [Z]:  [add], [subtract], [compare], and so on.  These algorithms
-   call upon the efficient algorithms for [positive]s.
+(** 我们可以为 [Z] 上的操作（如 [add]、[subtract]、[compare] 等）构造高效
+   （logN 时间）的算法。这些算法会调用 [positive] 上的高效算法。
 
-   We won't show these here, because in this chapter we now turn
-   to efficient maps over positive numbers. *)
+   这里不再展示这些算法，因为本章接下来将转向正整数上的高效映射。 *)
 
-End Integers.  (* Hide away our experiments with [positive] *)
+End Integers.  (* 隐藏我们对 [positive] 的实验 *)
 
-(** These types, [positive] and [Z], are part of the Coq standard library.
-   We can access them here, because we imported [PArith] and [ZArith]
-   at the top of the file. *)
+(** 类型 [positive] 和 [Z] 都是 Coq 标准库的一部分。由于我们在文件开头导入了
+   [PArith] 和 [ZArith]，因此可以直接在这里访问它们。 *)
 
-Print positive.  (* from the Coq standard library:
+Print positive.  (* 来自 Coq 标准库：
   Inductive positive : Set :=
   |  xI : positive -> positive
   | xO : positive -> positive
@@ -347,11 +312,10 @@ Check Pos.add. (* : positive -> positive -> positive *)
 Check Z.add. (* : Z -> Z -> Z *)
 
 (* ================================================================= *)
-(** ** From [N*N*N] to [N*N*logN] *)
+(** ** 从 [N*N*N] 到 [N*N*logN] *)
 
-(** This program runs in [(N^2)*(log N)] time.  The [loop] does [N]
-    iterations; the table lookup does [O(N)] comparisons, and each
-    comparison takes [O(log N)] time. *)
+(** 该程序的运行时间为 [(N^2)*(log N)]。[loop] 执行 [N] 次迭代；表查找执行
+    [O(N)] 次比较，而每次比较耗时 [O(log N)]。 *)
 
 Module RatherSlow.
 
@@ -378,37 +342,32 @@ Proof. reflexivity. Qed.
 End RatherSlow.
 
 (* ================================================================= *)
-(** ** From [N*N*logN] to [N*logN*logN] *)
+(** ** 从 [N*N*logN] 到 [N*logN*logN] *)
 
-(** We can use balanced binary search trees (red-black trees), with
-   keys of type [Z].  Then the [loop] does [N] iterations; the table lookup
-   does [O(logN)] comparisons, and each comparison takes [O(log N)] time.
-   Overall, the asymptotic run time is [N*(logN)^2]. *)
+(** 我们可以使用键类型为 [Z] 的平衡二叉搜索树（【红黑树|Red-Black Tree】）。
+   此时 [loop] 执行 [N] 次迭代；表查找执行 [O(logN)] 次比较，每次比较耗时
+   [O(log N)]。总体而言，渐近运行时间为 [N*(logN)^2]。 *)
 
 (* ################################################################# *)
-(** * Tries: Efficient Lookup Tables on Positive Binary Numbers *)
+(** * 前缀树：正二进制数上的高效查找表 *)
 
-(** Binary search trees are very nice, because they can implement lookup
-    tables from _any_ totally ordered type to any other type.  But when the
-    type of keys is known specifically to be (small-to-medium size) integers,
-    then we can use a more specialized representation.
+(** 二叉搜索树非常好用，因为它们可以实现从【任何】全序类型到任意其他类型的
+    【查找表|Lookup Table】。但当键的类型明确是（中小规模的）整数时，我们
+    可以采用更专门的表示方式。
 
-    By analogy, in imperative programming languages (C, Java, ML),
-    when the index of a table is the integers in a certain range,
-    you can use arrays.    When the keys are not integers, you have
-    to use something like hash tables or binary search trees.
+    类比指令式编程语言（C、Java、ML）：当表的索引是某个范围内的整数时，可以
+    使用数组；当键不是整数时，则必须使用哈希表或二叉搜索树之类的结构。
 
-    A _trie_ is a tree in which the edges are labeled with letters from
-    an alphabet, and you look up a word by following edges labeled
-    by successive letters of the word.  In fact, a trie is a special case
-    of a Deterministic Finite Automaton (DFA) that happens to be a
-    tree rather than a more general graph.
+    【前缀树|Trie】是一种边上标有字母表中字母的树，查找一个词时只需沿该词的
+    连续字母所标记的边向下走即可。事实上，前缀树是
+    【确定有限自动机|Deterministic Finite Automaton】（DFA）的一种特例，
+    其结构恰好是一棵树而非更一般的图。
 
-   A _binary trie_ is a trie in which the alphabet is just {0,1}.  The "word"
-   is a sequence of bits, that is, a binary number.  To look up the "word"
-   10001, use 0 as a signal to "go left", and 1 as a signal to "go right."
+   【二进制前缀树|Binary Trie】是指字母表仅为 {0,1} 的前缀树。其中的「词」
+   是一个比特位序列，即一个二进制数。要查找「词」10001，可将 0 作为「向左走」
+   的信号，将 1 作为「向右走」的信号。
 
-   The binary numbers we use will be type [positive]:  *)
+   我们使用的二进制数类型为 [positive]： *)
 
 Print positive.
 (* Inductive positive : Set :=
@@ -419,10 +378,9 @@ Print positive.
 Goal   10%positive = xO (xI (xO xH)).
 Proof. reflexivity. Qed.
 
-(** Given a [positive] number such as ten, we will go left to right in
-   the [xO]/[xI] constructors (which is from the low-order bit to the high-order bit),
-   using [xO] as a signal to go left, [xI] as a signal to go right,
-   and [xH] as a signal to stop. *)
+(** 给定一个 [positive] 数（例如 10），我们将从左到右读取 [xO]/[xI] 构造子
+   （即从低位到高位），以 [xO] 为向左走的信号，以 [xI] 为向右走的信号，
+   并以 [xH] 为停止的信号。 *)
 
 Inductive trie (A : Type) :=
     | Leaf : trie A
@@ -484,7 +442,7 @@ Eval compute in
 (*      = [true; false; false; false; false]  : list bool *)
 
 (* ================================================================= *)
-(** ** From [N*logN*logN] to [N*logN] *)
+(** ** 从 [N*logN*logN] 到 [N*logN] *)
 
 Module FastEnough.
 
@@ -503,46 +461,38 @@ Proof. reflexivity. Qed.
 
 End FastEnough.
 
-(** This program takes [O(N log N)] time:  the loop executes [N]
-    iterations, the [lookup] takes [log N] time, the [insert] takes [log N] time.
-    One might worry about [1+c] computed in the natural numbers (unary
-    representation), but this evaluates in one step to [S c], which
-    takes constant time, no matter how long [c] is.  In "real life", one
-    might be advised to use [Z] instead of [nat] for the [c] variables,
-    in which case, [1+c] takes worst-case [log N], and average-case
-    constant time. *)
+(** 这个程序耗时 [O(N log N)]：循环执行 [N] 次迭代，[lookup] 耗时 [log N]，
+    [insert] 耗时 [log N]。有人可能会担心 [1+c] 是在自然数（一元表示）上计算的，
+    但它一步就会求值为 [S c]，无论 [c] 有多大都只需常数时间。在「现实生活」中，
+    人们或许会建议用 [Z] 而非 [nat] 来表示变量 [c]；在这种情况下，[1+c] 在最坏
+    情况下耗时 [log N]，在平均情况下耗时为常数。 *)
 
 (** **** 练习： 2 stars，标准 (successor_of_Z_constant_time)
 
-    Explain why the average-case time for successor of a binary
-     integer, with carry, is constant time.  Assume that the input integer
-     is random (uniform distribution from 1 to N), or assume that
-     we are iterating successor starting at 1, so that each number
-     from 1 to N is touched exactly once -- whichever way you like. *)
+    请解释为什么带进位的二进制整数求后继操作的平均时间是常数时间。你可以假定
+     输入的整数是随机的（在 1 到 N 上均匀分布），也可以假定我们从 1 开始迭代求
+     后继，使得从 1 到 N 的每个数恰好被访问一次，任选其一即可。 *)
 
-(* [explain here]
+(* [在此处解释]
 *)
 (* 不要修改下面这行： *)
 Definition manual_grade_for_successor_of_Z_constant_time : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
-(** * Proving the Correctness of Trie Tables *)
+(** * 证明前缀树表的正确性 *)
 
-(** Trie tables are just another implementation of the [Maps]
-     abstract data type.  What we have to prove is the same as usual for an ADT:
-     define a representation invariant, define an abstraction relation, prove
-     that the operations respect the invariant and the abstraction relation.
+(** 前缀树表只是 [Maps] 【抽象数据类型|Abstract Data Type】的另一种实现。
+     我们需要证明的内容与常规 ADT 相同：定义【表示不变式|Representation Invariant】，
+     定义【抽象关系|Abstraction Relation】，并证明各个操作保持不变式与抽象关系。
 
-     We will indeed do that.  But this time we'll take a different approach.
-     Instead of defining a "natural" abstraction relation based on what
-     we see in the data structure, we'll define an abstraction relation
-     that says, "what you get is what you get."    This will work, but it means
-     we've moved the work into directly proving some things about the
-     relation between the [lookup] and the [insert] operators. *)
+     我们确实会这样做，但这次采取不同的思路。我们不再根据数据结构中的直观形态来
+     定义一个「自然」的抽象关系，而是定义一个意为「所得即所取」的抽象关系。这同样
+     行得通，但意味着我们将工作转移到了直接证明 [lookup] 与 [insert] 操作之间关系
+     的若干性质上。 *)
 
 (* ================================================================= *)
-(** ** Lemmas About the Relation Between [lookup] and [insert] *)
+(** ** 关于 [lookup] 与 [insert] 之间关系的引理 *)
 
 (** **** 练习： 1 star，标准 (look_leaf) *)
 Lemma look_leaf:
@@ -552,7 +502,7 @@ Lemma look_leaf:
 
 (** **** 练习： 2 stars，标准 (look_ins_same)
 
-    This is a rather simple induction. *)
+    这是一个相当简单的归纳证明。 *)
 
 Lemma look_ins_same: forall {A} a k (v:A) t, look a k (ins a k v t) = v.
 (* 在这里填写 *) Admitted.
@@ -560,7 +510,7 @@ Lemma look_ins_same: forall {A} a k (v:A) t, look a k (ins a k v t) = v.
 
 (** **** 练习： 3 stars，标准 (look_ins_other)
 
-    This also requires induction. *)
+    这同样需要归纳。 *)
 
 Lemma look_ins_other: forall {A} a j k (v:A) t,
    j <> k -> look a j (ins a k v t) = look a j t.
@@ -568,17 +518,17 @@ Lemma look_ins_other: forall {A} a j k (v:A) t,
 (** [] *)
 
 (* ================================================================= *)
-(** ** Bijection Between [positive] and [nat]. *)
+(** ** [positive] 与 [nat] 之间的双射 *)
 
-(** In order to relate [lookup] on positives to [total_map] on nats,
-   it's helpful to have a bijection between [positive] and [nat].
-   We'll relate [1%positive] to [0%nat],  [2%positive] to [1%nat], and so on. *)
+(** 为了将正整数上的 [lookup] 与自然数上的 [total_map] 联系起来，在 [positive]
+   和 [nat] 之间建立一个【双射|Bijection】会很有帮助。我们将 [1%positive] 对应到
+   [0%nat]，将 [2%positive] 对应到 [1%nat]，依此类推。 *)
 
 Definition nat2pos (n: nat) : positive := Pos.of_succ_nat n.
 Definition pos2nat (n: positive) : nat := pred (Pos.to_nat n).
 
 Lemma pos2nat2pos: forall p, nat2pos (pos2nat p) = p.
-Proof. (* You don't need to read this proof! *)
+Proof. (* 你无需阅读此证明！ *)
 intro. unfold nat2pos, pos2nat.
 rewrite <- (Pos2Nat.id p) at 2.
 destruct (Pos.to_nat p) eqn:?.
@@ -588,13 +538,13 @@ reflexivity.
 Qed.
 
 Lemma nat2pos2nat: forall i, pos2nat (nat2pos i) = i.
-Proof. (* You don't need to read this proof! *)
+Proof. (* 你无需阅读此证明！ *)
 intro. unfold nat2pos, pos2nat.
 rewrite SuccNat2Pos.id_succ.
 reflexivity.
 Qed.
 
-(** Now, use those two lemmas to prove that it's really a bijection! *)
+(** 现在，利用这两个引理来证明它确实是一个双射！ *)
 
 (** **** 练习： 2 stars，标准 (pos2nat_bijective) *)
 Lemma pos2nat_injective: forall p q, pos2nat p = pos2nat q -> p=q.
@@ -605,21 +555,17 @@ Lemma nat2pos_injective: forall i j, nat2pos i = nat2pos j -> i=j.
 (** [] *)
 
 (* ================================================================= *)
-(** ** Proving That Tries are a "Table" ADT. *)
+(** ** 证明前缀树是一种「表」ADT *)
 
-(** Representation invariant.  Under what conditions is a trie
-    well-formed?  Fill in the simplest thing you can, to start; then
-    correct it later as necessary. *)
+(** 表示不变式。在什么条件下前缀树是良构的？一开始请先填入你能想到的最简单的
+    条件，之后再按需修正。 *)
 
 Definition is_trie {A: Type} (t: trie_table A) : Prop
 (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
 
-(** Abstraction relation.  This is what we mean by, "what you get is
-    what you get."  That is, the abstraction of a [trie_table] is the
-    total function, from naturals to [A] values, that you get by
-    running the [lookup] function.  Based on this abstraction
-    relation, it'll be trivial to prove [lookup_relate].  But
-    [insert_relate] will NOT be trivial. *)
+(** 抽象关系。这就是我们所说的「所得即所取」。也就是说，[trie_table] 的抽象
+    就是通过运行 [lookup] 函数所得到的从自然数到 [A] 值的全函数。基于这个抽象
+    关系，证明 [lookup_relate] 将轻而易举，但 [insert_relate] 则【并非】易事。 *)
 
 Definition abstract {A: Type} (t: trie_table A) (n: nat) : A :=
   lookup (nat2pos n) t.
@@ -629,9 +575,8 @@ Definition Abs {A: Type} (t: trie_table A) (m: total_map A) :=
 
 (** **** 练习： 2 stars，标准 (is_trie)
 
-    If you picked a _really simple_ representation invariant, these should be easy.
-    Later, if you need to change the representation invariant in order to
-    get the [_relate] proofs to work, then you'll need to fix these proofs. *)
+    若你选择了【非常简单】的表示不变式，这些证明应该很容易。之后，若为了使
+    [_relate] 系列证明通过而需要修改表示不变式，你也需要相应修正这些证明。 *)
 
 Theorem empty_is_trie: forall {A} (default: A), is_trie (empty default).
 (* 在这里填写 *) Admitted.
@@ -643,9 +588,8 @@ Theorem insert_is_trie: forall {A} i x (t: trie_table A),
 
 (** **** 练习： 2 stars，标准 (empty_relate)
 
-    Just unfold a bunch of definitions, use [extensionality], and
-    use one of the lemmas you proved above, in the section
-    "Lemmas about the relation between [lookup] and [insert]." *)
+    只需展开若干定义，使用 [extensionality]，并应用你在上面
+    「关于 [lookup] 与 [insert] 之间关系的引理」一节中证明过的某条引理即可。 *)
 
 Theorem empty_relate: forall {A} (default: A),
     Abs (empty default) (t_empty default).
@@ -655,7 +599,7 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (lookup_relate)
 
-    Given the abstraction relation we've chosen, this one should be really simple. *)
+    在我们选定的抽象关系下，这条证明应该非常简单。 *)
 
 Theorem lookup_relate: forall {A} i (t: trie_table A) m,
     is_trie t -> Abs t m -> lookup i t = m (pos2nat i).
@@ -664,12 +608,10 @@ Theorem lookup_relate: forall {A} i (t: trie_table A) m,
 
 (** **** 练习： 3 stars，标准 (insert_relate)
 
-    Given the abstraction relation we've chosen, this one should NOT be simple.
-   However, you've already done the heavy lifting, with the lemmas
-  [look_ins_same] and [look_ins_other].   You will not need induction here.
-  Instead, unfold a bunch of things, use extensionality, and get to a case analysis
-  on whether [pos2nat k =? pos2nat j].   To handle that case analysis,
-   use [bdestruct]. You may also need [pos2nat_injective]. *)
+    在我们选定的抽象关系下，这条证明并【不】简单。不过，你已经通过引理
+   [look_ins_same] 和 [look_ins_other] 完成了最繁重的工作。此处无需使用归纳，
+   只需展开若干定义、使用外延性，然后对 [pos2nat k =? pos2nat j] 进行分类讨论。
+   要处理该分类讨论，请使用 [bdestruct]。你可能还会用到 [pos2nat_injective]。 *)
 
 Theorem insert_relate: forall {A} k (v: A) t cts,
     is_trie t ->
@@ -679,7 +621,7 @@ Theorem insert_relate: forall {A} k (v: A) t cts,
 (** [] *)
 
 (* ================================================================= *)
-(** ** Sanity Check *)
+(** ** 合理性检查 *)
 
 Example Abs_three_ten:
     Abs
@@ -689,24 +631,20 @@ Proof.
 try (apply insert_relate; [hnf; auto | ]).
 try (apply insert_relate; [hnf; auto | ]).
 try (apply empty_relate).
-(* Change this to Qed once you have [is_trie] defined and working. *)
+(* 定义好 [is_trie] 并使其正常工作后，将此处改为 Qed。 *)
 (* 在这里填写 *) Admitted.
 
 (* ################################################################# *)
-(** * Conclusion
+(** * 总结
 
-    Efficient functional maps with (positive) integer keys are one of the most
-   important data structures in functional programming.  They are used for
-  symbol tables in compilers and static analyzers; to represent directed graphs
-  (the mapping from node-ID to edge-list); and (in general) anywhere that
-  an imperative algorithm uses an array or _requires_ a mutable pointer.
+    以（正）整数为键的高效函数式映射，是函数式编程中最重要的数据结构之一。它们被
+   广泛用于编译器和静态分析器中的符号表、有向图的表示（从节点 ID 到边列表的映射），
+   以及（一般而言）任何指令式算法使用数组或【需要】可变指针的场合。
 
-  Therefore, these _tries_ on positive numbers are very important in Coq programming.
-  They were introduced by Xavier Leroy and Sandrine Blazy in the CompCert
-  compiler (2006), and are now available in the Coq standard library as the
-  [PositiveMap] module, which implements the [FMaps] interface.
-  The core implementation of [PositiveMap] is just as shown in this chapter,
-  but [FMaps] uses different names for the functions [insert] and [lookup],
-  and also provides several other operations on maps.  *)
+  因此，正整数上的这类【前缀树】在 Coq 编程中至关重要。它们由 Xavier Leroy 和
+  Sandrine Blazy 在 CompCert 编译器（2006）中引入，如今已作为 [PositiveMap]
+  模块收录于 Coq 标准库中，实现了 [FMaps] 接口。[PositiveMap] 的核心实现与本章
+  展示的完全一致，只不过 [FMaps] 为 [insert] 和 [lookup] 函数使用了不同的名称，
+  并额外提供了若干其他映射操作。 *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)

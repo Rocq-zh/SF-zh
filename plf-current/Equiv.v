@@ -1692,4 +1692,4 @@ Theorem zprop_preserving : forall c c',
 Proof. (* 在这里填写 *) Admitted.
 (** [] *)
 
-(* 2026-12-06 15:05 *)
+(* 2026-12-11 18:02 *)

@@ -547,4 +547,4 @@ idtac "---------- Exercises.Church.exp_3 ---------".
 Print Assumptions Exercises.Church.exp_3.
 Abort.
 
-(* 2026-12-06 15:03 *)
+(* 2026-12-11 18:01 *)

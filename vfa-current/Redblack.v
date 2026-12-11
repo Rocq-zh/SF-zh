@@ -1,34 +1,29 @@
-(** * Redblack: Red-Black Trees *)
+(** * Redblack: 红黑树 *)
 
-(** Red-black trees are a kind of _balanced_ binary search tree (BST).
-    Keeping the tree balanced ensures that the worst-case running
-    time of operations is logarithmic rather than linear. *)
+(** 【红黑树|Red-Black Tree】是一种【平衡|Balanced】【二叉搜索树|Binary Search Tree】
+    （BST）。保持树的平衡能确保各操作的最坏情况运行时间为对数级，而非线性级。 *)
 
-(** This chapter uses Okasaki's algorithms for red-black trees.
-    If you don't recall those or haven't seem them in a while, read one
-    of the following:
+(** 本章采用 Okasaki 的红黑树算法。若你不记得或已有一段时间未接触该算法，
+    可阅读以下任一文献：
 
-    - Red-Black Trees in a Functional Setting, by Chris Okasaki.
-      _Journal of Functional Programming_, 9(4):471-477, July 1999.
-      Available from {https://doi.org/10.1017/S0956796899003494}.
-      Archived at
-      {https://web.archive.org/web/20070926220746/http://www.eecs.usma.edu/webs/people/okasaki/jfp99.ps}.
+    - Red-Black Trees in a Functional Setting，作者 Chris Okasaki。
+      《Journal of Functional Programming》，9(4):471-477，1999 年 7 月。
+      获取地址：{https://doi.org/10.1017/S0956796899003494}。
+      归档地址：
+      {https://web.archive.org/web/20070926220746/http://www.eecs.usma.edu/webs/people/okasaki/jfp99.ps}。
 
-    - _Purely Functional Data Structures_, by Chris Okasaki. Section
-      3.3.  Cambridge University Press, 1998.
+    - 《Purely Functional Data Structures》，作者 Chris Okasaki，第 3.3 节，
+      Cambridge University Press，1998 年。
 
-    You can also consult Wikipedia or other standard textbooks, though
-    they are likely to use different, imperative implementations. *)
+    你也可以查阅维基百科或其他标准教材，但它们往往采用不同的【指令式|Imperative】实现。 *)
 
-(** This chapter is based on the Coq standard library module
-    [MSetRBT], which can be found at
-    [https://coq.inria.fr/distrib/current/stdlib/Coq.MSets.MSetRBT.html].
-    The design decisions for that module are described in the
-    following paper:
+(** 本章基于 Coq 标准库模块 [MSetRBT]，其文档位于
+    [https://coq.inria.fr/distrib/current/stdlib/Coq.MSets.MSetRBT.html]。
+    该模块的设计决策详见以下论文：
 
-    - Efficient Verified Red-Black Trees, by Andrew W. Appel,
-      September 2011.  Available from
-      {http://www.cs.princeton.edu/~appel/papers/redblack.pdf}.  *)
+    - Efficient Verified Red-Black Trees，作者 Andrew W. Appel，
+      2011 年 9 月。获取地址：
+      {http://www.cs.princeton.edu/~appel/papers/redblack.pdf}。 *)
 
 Set Warnings "-undo-batch-mode".
 From Stdlib Require Import String.
@@ -39,10 +34,9 @@ From VFA Require Import Extract.
 Open Scope Z_scope.
 
 (* ################################################################# *)
-(** * Implementation *)
+(** * 实现 *)
 
-(** We use the [int] type axiomatized in [Extract] as the
-    key type. *)
+(** 我们使用在 [Extract] 中公理化的 [int] 类型作为键类型。 *)
 Definition key := int.
 
 Inductive color := Red | Black.
@@ -57,9 +51,8 @@ Arguments T {V}.
 Definition empty_tree (V : Type) : tree V :=
   E.
 
-(** The [lookup] implementation for red-black trees is exactly
-    the same as the [lookup] for BSTs, except that the [T] constructor
-    carries a [color] component that is ignored. *)
+(** 红黑树的 [lookup] 实现与 BST 的 [lookup] 完全相同，
+    只是构造子 [T] 多了一个被忽略的 [color] 分量。 *)
 
 Fixpoint lookup {V : Type} (d : V) (x: key) (t : tree V) : V :=
   match t with
@@ -69,16 +62,13 @@ Fixpoint lookup {V : Type} (d : V) (x: key) (t : tree V) : V :=
                          else v
   end.
 
-(** We won't explain the [insert] algorithm here; read Okasaki's
-    work if you want to understand it.  In fact, you'll need very
-    little understanding of it to follow along with the verification
-    below. It uses [balance] and [ins] as helpers:
+(** 这里不再解释 [insert] 算法；若想了解细节，请阅读 Okasaki 的著作。
+    事实上，你几乎无需理解该算法本身，也能跟上下面的验证过程。它使用了
+    [balance] 和 [ins] 两个辅助函数：
 
-    - [ins] recurses down the tree to find where to insert, and is
-      mostly the same as the BST [insert] algorithm.
+    - [ins] 沿树向下递归寻找插入位置，与 BST 的 [insert] 算法大体相同。
 
-    - [balance] takes care of rebalancing the tree on the way back
-      up. *)
+    - [balance] 在回溯途中负责重新平衡这棵树。 *)
 
 Definition balance
            {V : Type} (c : color) (t1 : tree V) (k : key) (vk : V)
@@ -117,8 +107,7 @@ Definition make_black {V : Type} (t : tree V) : tree V :=
 Definition insert {V : Type} (x : key) (vx : V) (t : tree V) :=
   make_black (ins x vx t).
 
-(** The [elements] implementation is the same as for BSTs,
-    except that it ignores colors. *)
+(** [elements] 的实现与 BST 相同，只是忽略颜色。 *)
 
 Fixpoint elements_aux {V : Type} (t : tree V) (acc: list (key * V))
   : list (key * V) :=
@@ -130,21 +119,18 @@ Fixpoint elements_aux {V : Type} (t : tree V) (acc: list (key * V))
 Definition elements {V : Type} (t : tree V) : list (key * V) :=
   elements_aux t [].
 
-(** Sedgewick has proposed _left-leaning red-black trees_, which
-    have a simpler [balance] function but a more complicated
-    representation invariant. He does this in order to make the proof
-    of correctness easier: there are fewer cases in the [balance]
-    function, and therefore fewer cases in the case-analysis of the
-    proof of correctness of [balance]. But as you will see, our proofs
-    about [balance] will have automated case analyses, so we don't
-    care how many cases there are! *)
+(** Sedgewick 提出了【左倾红黑树|Left-Leaning Red-Black Tree】，
+    其 [balance] 函数更简单，但【表示不变式|Representation Invariant】更复杂。
+    他这样设计是为了简化正确性证明：[balance] 函数中的情况更少，
+    因此证明 [balance] 正确性时【分类讨论|Case Analysis】的情况也更少。
+    但正如你即将看到的，我们关于 [balance] 的证明将采用自动化分类讨论，
+    所以根本不在乎有多少种情况！ *)
 
 (* ################################################################# *)
-(** * Case-Analysis Automation *)
+(** * 分类讨论自动化 *)
 
-(** Before verifying the correctness of our red-black tree
-    implementation, let's warm up by proving that the result of any
-    [insert] is a nonempty tree. *)
+(** 在验证红黑树实现的正确性之前，我们先热身一下，
+    证明任意 [insert] 的结果都是一棵非空树。 *)
 
 Lemma ins_not_E : forall (V : Type) (x : key) (vx : V) (t : tree V),
     ins x vx t <> E.
@@ -152,38 +138,35 @@ Proof.
   intros. destruct t; simpl.
   discriminate.
 
-  (* Let's [destruct] on the topmost case, [ltb x k]. We can use
-     [destruct] instead of [bdestruct] because we don't need to know
-     whether [x < k] or [x >= k]. *)
+  (* 我们对最顶层的情况 [ltb x k] 执行 [destruct]。这里可以用
+     [destruct] 而非 [bdestruct]，因为我们不需要知道 [x < k] 还是 [x >= k]。 *)
 
   destruct (ltb x k).
   unfold balance.
 
-  (* A huge goal!  The proof of this goal begins by matching
-     against a color. *)
+  (* 好大一个目标！这个目标的证明从对颜色做模式匹配开始。 *)
 
   destruct c.
   discriminate.
 
-  (* Another [match], this time against a tree. *)
+  (* 又一个 [match]，这次是对树匹配。 *)
 
   destruct (ins x vx t1).
 
-  (* Another [match] against a tree. *)
+  (* 再一个对树的 [match]。 *)
 
   destruct t2.
   discriminate.
 
-  (* Yet another [match]. This pattern deserves automation.  The
-     following tactic applies [destruct] whenever the current goal is
-     a [match] against a color or a tree. *)
+  (* 还是一个 [match]。这种模式值得自动化。下面这条策略会在当前目标是
+     对颜色或树的 [match] 时自动应用 [destruct]。 *)
 
   match goal with
   | |- match ?c with Red => _ | Black => _  end <> _ => destruct c
   | |- match ?t with E => _ | T _ _ _ _ _ => _ end  <> _=> destruct t
   end.
 
-  (* Let's apply that tactic repeatedly. *)
+  (* 让我们重复应用该策略。 *)
 
   repeat
     match goal with
@@ -191,17 +174,17 @@ Proof.
     | |- match ?t with E => _ | T _ _ _ _ _ => _ end  <> _=> destruct t
     end.
 
-  (* Now we're down to a base case. *)
+  (* 现在化简到了一个基本情况。 *)
 
   discriminate.
 
-  (* And another base case. We could match against those, too. *)
+  (* 又一个基本情况。我们同样可以匹配这类目标。 *)
 
   match goal with
   | |- T _ _ _ _ _ <> E => discriminate
   end.
 
-  (* Let's restart the proof to incorporate this automation. *)
+  (* 让我们重新开始证明，将上述自动化纳入其中。 *)
 
 Abort.
 
@@ -220,19 +203,15 @@ Proof.
       end.
 Qed.
 
-(** This automation of case analysis will be quite useful in the
-    rest of our development. *)
+(** 这种分类讨论自动化将在后续开发中非常有用。 *)
 
 (* ################################################################# *)
-(** * The BST Invariant *)
+(** * BST 不变式 *)
 
-(** The BST invariant is mostly the same for red-black trees as
-    it was for ordinary BSTs as defined in [SearchTree].  We
-    adapt it by ignoring the color of each node, and changing from [nat]
-    keys to [int]. *)
+(** 红黑树的 BST 不变式与 [SearchTree] 中定义的普通 BST 基本相同。
+    我们只需忽略每个节点的颜色，并将键从 [nat] 改为 [int]。 *)
 
-(** [ForallT P t] holds if [P k v] holds for every [(k, v)] node
-    of tree [t]. *)
+(** 当树 [t] 中的每个 [(k, v)] 节点都满足 [P k v] 时，[ForallT P t] 成立。 *)
 
 Fixpoint ForallT {V : Type} (P: int -> V -> Prop) (t : tree V) : Prop :=
   match t with
@@ -254,17 +233,16 @@ Proof.
   unfold empty_tree. constructor.
 Qed.
 
-(** Let's show that [insert] preserves the BST invariant, that is: *)
+(** 让我们证明 [insert] 保持 BST 不变式，即： *)
 
 Theorem insert_BST : forall (V : Type) (t : tree V) (v : V) (k : key),
     BST t ->
     BST (insert k v t).
 Abort.
 
-(** It will take quite a bit of work, but automation will help. *)
+(** 这需要不少工作，但自动化会帮上大忙。 *)
 
-(** First, we show that if a non-empty tree would be a BST, then the
-    balanced version of it is also a BST: *)
+(** 首先证明：若一棵非空树本是 BST，则其平衡后的版本也是 BST： *)
 
 Lemma balance_BST: forall (V : Type) (c : color) (l : tree V) (k : key)
                      (v : V) (r : tree V),
@@ -282,16 +260,16 @@ Proof.
     | |- BST (match ?t with E => _ | T _ _ _ _ _ => _ end)  => destruct t
     end.
 
-  (* 58 cases remaining. *)
+  (* 还剩 58 种情况。 *)
 
   - constructor. assumption. assumption. assumption. assumption.
   - constructor; auto.
   - constructor; auto.
-  - (* Now the tree gets bigger, and the proof gets more complicated. *)
+  - (* 现在树变大了，证明也随之复杂起来。 *)
     constructor; auto.
 
     + simpl in *. repeat split.
-      (* The intro pattern [?] means to let Coq choose the name. *)
+      (* 引入模式 [?] 表示让 Coq 自动选择名称。 *)
       destruct PR as [? _]. lia.
 
     + simpl in *. repeat split.
@@ -305,28 +283,25 @@ Proof.
 
   - constructor; auto.
 
-  - (* 53 cases remain. This could go on for a while... *)
+  - (* 还剩 53 种情况。这样下去要写很久…… *)
 
 Abort.
 
-(** Let's use some of what we discovered above to automate.
-    Whenever we have a subgoal of the form
+(** 让我们利用刚才的发现来编写自动化脚本。每当遇到形如
 
     ForallT _ (T _ _ _ _ _)
 
-    we can split it.  Whenever we have a hypothesis of the form
+    的子目标，就可以将其拆分。每当遇到形如
 
     BST (T _ _ _ _ _)
 
-    we can invert it.  And with a hypothesis
+    的假设，就可以对其反演。对于形如
 
     ForallT _ (T _ _ _ _ _)
 
-    we can simplify then destruct it.  Actually, the simplification
-    is optional -- Coq will do the destruct without needing the
-    simplification.  Anything else seems able to be finished with
-    [constructor], [auto], and [lia].  Let's see how far that can
-    take us...  *)
+    的假设，则可以先化简再解构。其实化简并非必需，Coq 无需化简即可直接解构。
+    其余部分似乎都能用 [constructor]、[auto] 和 [lia] 解决。
+    来看看这样能走多远…… *)
 
 Lemma balance_BST: forall (V : Type) (c : color) (l : tree V) (k : key)
                      (v : V) (r : tree V),
@@ -349,21 +324,20 @@ Proof.
     end;
     auto; try lia.
 
-(** 41 cases remain.  It's a little disappointing that we didn't clear
-    more of them.  Let's look at why are we stuck.
+(** 还剩 41 种情况。没能消掉更多子目标，多少有些令人失望。
+    我们来看看卡在哪里了。
 
-    All the remaining subgoals appear to be about proving an inequality
-    over all the nodes of a subtree.  For example, the first subgoal
-    follows from the hypotheses:
+    剩下所有子目标似乎都是要证明子树全部节点满足某个不等式。例如，
+    第一个子目标可以由以下假设推出：
 
     ForallT (fun (k' : int) (_ : V) => Abs k' > Abs k0) r2
     Abs k1 < Abs k0
 
-    The other goals look similar. *)
+    其他子目标也类似。 *)
 
 Abort.
 
-(** To make progress, we can set up some helper lemmas. *)
+(** 为了继续推进，我们可以先建立几个辅助引理。 *)
 
 Lemma ForallT_imp : forall (V : Type) (P Q : int -> V -> Prop) t,
     ForallT P t ->
@@ -393,7 +367,7 @@ Proof.
   intros. simpl in H1. lia.
 Qed.
 
-(** Now we can return to automating the proof. *)
+(** 现在可以继续自动化这个证明了。 *)
 
 Lemma balance_BST: forall (V : Type) (c : color) (l : tree V) (k : key)
                      (v : V) (r : tree V),
@@ -416,14 +390,13 @@ Proof.
     end;
     auto; try lia.
 
-  (* [all: t] applies [t] to every subgoal. *)
+  (* [all: t] 会将策略 [t] 应用到每一个子目标。 *)
   all: try eapply ForallT_greater; try eapply ForallT_less; eauto; try lia.
 Qed.
 
 (** **** 练习： 2 stars，标准 (balanceP) *)
 
-(** Prove that [balance] preserves [ForallT P]. Use proof automation
-    with [match goal] and/or [all:].*)
+(** 证明 [balance] 保持 [ForallT P]。请使用包含 [match goal] 和/或 [all:] 的证明自动化。 *)
 
 Lemma balanceP : forall (V : Type) (P : key -> V -> Prop) (c : color) (l r : tree V)
                    (k : key) (v : V),
@@ -438,8 +411,8 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (insP) *)
 
-(** Prove that [ins] preserves [ForallT P]. Hint: proceed by induction on [t].
-    Use the previous lemma. There's no need for automated case analysis. *)
+(** 证明 [ins] 保持 [ForallT P]。提示：对 [t] 进行归纳，并使用前一个引理。
+    此处无需自动化分类讨论。 *)
 
 Lemma insP : forall (V : Type) (P : key -> V -> Prop) (t : tree V) (k : key) (v : V),
     ForallT P t ->
@@ -452,8 +425,7 @@ Proof.
 
 (** **** 练习： 3 stars，标准 (ins_BST) *)
 
-(** Prove that [ins] maintains [BST].  Proceed by induction on [t].
-    You don't need any automated case analysis. *)
+(** 证明 [ins] 维持 [BST] 性质。对 [t] 进行归纳，无需任何自动化分类讨论。 *)
 
 Lemma ins_BST : forall (V : Type) (t : tree V) (k : key) (v : V),
     BST t ->
@@ -465,8 +437,7 @@ Proof.
 
 (** **** 练习： 2 stars，标准 (insert_BST) *)
 
-(** Prove the main theorem: [insert] preserves [BST]. You do
-    not need induction. *)
+(** 证明主定理：[insert] 保持 [BST]。此处不需要归纳。 *)
 
 Theorem insert_BST : forall (V : Type) (t : tree V) (v : V) (k : key),
     BST t ->
@@ -476,27 +447,25 @@ Proof.
 (** [] *)
 
 (* ################################################################# *)
-(** * Verification *)
+(** * 验证 *)
 
-(** We now verify that the equational specification of maps holds for
-    red-black trees:
+(** 下面我们验证映射的等式规约对红黑树成立：
 
         lookup d k empty_tree = d
         lookup d k (insert k v t) = v
         lookup d k' (insert k v t) = lookup d k' t       if k <> k'
 
-    The first equation is trivial to verify. *)
+    第一个等式的验证十分平凡。 *)
 
 Lemma lookup_empty : forall (V : Type) (d : V) (k : key),
     lookup d k (@empty_tree V) = d.
 Proof. auto. Qed.
 
-(** The next two equations are more challenging because of [balance]. *)
+(** 由于涉及 [balance]，接下来两个等式更具挑战性。 *)
 
 (** **** 练习： 4 stars，标准 (balance_lookup) *)
 
-(** Prove that [balance] preserves the result of [lookup] on non-empty
-    trees. Use the same proof technique as in [balance_BST]. *)
+(** 证明 [balance] 对非空树保持 [lookup] 的结果。使用与 [balance_BST] 相同的证明技巧。 *)
 
 Lemma balance_lookup: forall (V : Type) (d : V) (c : color) (k k' : key) (v : V)
                         (l r : tree V),
@@ -517,13 +486,11 @@ Proof.
 
 (** **** 练习： 3 stars，标准 (lookup_ins_eq) *)
 
-(** Verify the second equation, though for [ins] rather than [insert].
-    Proceed by induction on the evidence that [t] is a [BST].  Note
-    that precondition [BST t] will be essential in your proof, unlike
-    the ordinary BST's we saw in [SearchTree].
+(** 验证第二个等式，但这里针对 [ins] 而非 [insert]。
+    请对「[t] 是 [BST]」的证据进行归纳。注意前置条件 [BST t] 在你的证明中至关重要，
+    这与我们在 [SearchTree] 中见到的普通 BST 不同。
 
-    Hint: no automation of case analysis is needed; rely on the lemmas
-    we've already proved above about [balance] and [ins]. *)
+    提示：无需自动化分类讨论，利用前面已经证明的关于 [balance] 和 [ins] 的引理即可。 *)
 
 Lemma lookup_ins_eq: forall (V : Type) (d : V) (t : tree V) (k : key) (v : V),
     BST t ->
@@ -535,8 +502,7 @@ Proof.
 
 (** **** 练习： 3 stars，标准 (lookup_ins_neq) *)
 
-(** Verify the third equation, again for [ins] instead of [insert].
-    The same hints as for the second equation hold. *)
+(** 验证第三个等式，同样针对 [ins] 而非 [insert]。第二个等式的提示在此同样适用。 *)
 
 Theorem lookup_ins_neq: forall (V : Type) (d : V) (t : tree V) (k k' : key)
                           (v : V),
@@ -548,8 +514,7 @@ Proof.
 
 (** [] *)
 
-(** Finish verifying the second and third equations. The proofs are
-    almost identical to each other. No induction is needed. *)
+(** 完成第二个和第三个等式的验证。两者的证明几乎完全相同，且无需归纳。 *)
 
 (** **** 练习： 2 stars，标准 (lookup_insert) *)
 
@@ -570,8 +535,7 @@ Proof.
 
 (** [] *)
 
-(** That concludes the verification of the map equations for red-black
-    trees.  We have proved these main theorems: *)
+(** 至此完成了红黑树映射等式的验证。我们已经证明了以下主要定理： *)
 
 Check empty_tree_BST :
   forall (V : Type),
@@ -595,49 +559,40 @@ Check lookup_insert_neq :
     k <> k' ->
     lookup d k' (insert k v t) = lookup d k' t.
 
-(** We could now proceed to reprove all the facts about [elements]
-    that we developed in [SearchTree].  But since [elements] does
-    not not pay attention to colors, and does not rebalance the tree,
-    these proofs should be a simple copy-paste from that chapter, with
-    only minor edits.  This would be an uninteresting exercise, so we
-    don't pursue it here. *)
+(** 我们现在可以接着重新证明在 [SearchTree] 中推导过的关于 [elements] 的所有性质。
+    不过由于 [elements] 既不关心颜色，也不对树进行重新平衡，这些证明只需从那一章复制粘贴
+    并做微小修改即可。这样的练习意义不大，因此这里不再展开。 *)
 
 (* ################################################################# *)
-(** * Efficiency *)
+(** * 效率 *)
 
-(** Red-black trees are more efficient than ordinary search
-    trees, because red-black trees stay balanced.  The [insert]
-    operation ensures that these _red-black invariants_ hold: *)
+(** 红黑树比普通搜索树更高效，因为红黑树始终保持平衡。[insert] 操作确保以下
+    【红黑不变式|Red-Black Invariant】成立： *)
 
-(** - Local Invariant: No red node has a red child.
+(** - 【局部不变式|Local Invariant】：任何红色节点都没有红色子节点。
 
-    - Global Invariant: Every path from the root to a leaf has the
-      same number of black nodes. *)
+    - 【全局不变式|Global Invariant】：从根节点到任意叶节点的每条路径上，
+      黑色节点的数量都相同。 *)
 
-(** Together these invariants guarantee that no leaf is more
-    than twice as deep as another leaf, a property that we will here
-    call _approximately balanced_.  The maximum depth of a node is
-    therefore [2 log N], so the running-time of [insert] and [lookup]
-    is [O(log N)], where [N] is the number of nodes in the tree.
+(** 这两条不变式共同保证了任意叶节点的深度都不超过另一叶节点深度的两倍，
+    我们在此称该性质为【近似平衡|Approximately Balanced】。因此节点的最大深度为
+    [2 log N]，从而 [insert] 和 [lookup] 的运行时间为 [O(log N)]，
+    其中 [N] 为树中节点的数量。
 
-    Coq does not have a formal time--cost model for its execution, so
-    we cannot verify that logarithmic running time in Coq.  But we can
-    prove that the trees are approximately balanced. *)
+    Coq 没有为其执行过程提供形式化的时间代价模型，因此我们无法在 Coq 中直接验证
+    对数级的运行时间。不过，我们可以证明这些树是近似平衡的。 *)
 
-(** These ensure that the tree remains approximately balanced. *)
+(** 这些不变式确保了树始终保持近似平衡。 *)
 
-(** Relation [RB], below, formalizes the red-black
-    invariants. Proposition [RB t c n] holds when [t] satisfies the
-    red-black invariants, assuming that [c] is the color of [t]'s
-    parent, and [n] is the black height that [t] is supposed to have.
+(** 下面的关系 [RB] 形式化了红黑不变式。命题 [RB t c n] 成立，当且仅当
+    在假定 [t] 的父节点颜色为 [c] 且 [t] 应具有的【黑高|Black Height】为 [n]
+    的条件下，[t] 满足红黑不变式。
 
-    If [t] happens to have no parent (i.e., it is the entire tree),
-    then it will be colored black by [insert], so it won't actually
-    matter what color its (non-existent) parent might purportedly
-    have: whether red or black, it can't violate the local invariant.
+    若 [t] 恰好没有父节点（即它是整棵树），则 [insert] 会将其染为黑色，
+    因此它（不存在的）父节点据称是什么颜色其实无关紧要：无论红黑，
+    都不会违反局部不变式。
 
-    If [t] is a leaf, then it likewise won't matter what its parent
-    color is, and its black height must be zero. *)
+    若 [t] 是叶节点，其父节点颜色同样无关紧要，且其黑高必须为零。 *)
 
 Inductive RB {V : Type} : tree V -> color -> nat -> Prop :=
 | RB_leaf: forall (c : color), RB E c 0
@@ -652,8 +607,7 @@ Inductive RB {V : Type} : tree V -> color -> nat -> Prop :=
 
 (** **** 练习： 1 star，标准 (RB_blacken_parent) *)
 
-(** Prove that blackening a parent would preserve the red-black
-    invariants. *)
+(** 证明将父节点染黑会保持红黑不变式。 *)
 
 Lemma RB_blacken_parent : forall (V : Type) (t : tree V) (n : nat),
     RB t Red n -> RB t Black n.
@@ -662,9 +616,8 @@ Proof.
 
 (** [] *)
 
-(** Relation [NearlyRB] expresses, "the tree is a red-black tree,
-    except that it's nonempty and it is permitted to have two
-    consecutive red nodes at the root only."  *)
+(** 关系 [NearlyRB] 表达了「该树是一棵红黑树，只是它非空，
+    并且仅允许在根节点处出现两个连续的红色节点」。 *)
 
 Inductive NearlyRB {V : Type} : tree V -> nat -> Prop :=
 | NearlyRB_r : forall (l r : tree V) (k : key) (v : V) (n : nat),
@@ -678,16 +631,12 @@ Inductive NearlyRB {V : Type} : tree V -> nat -> Prop :=
 
 (** **** 练习： 4 stars，标准 (ins_RB) *)
 
-(** Prove that [ins] creates a tree that is either red-black or nearly
-    so, depending on what the parent's color was.
+(** 证明 [ins] 构造出的树要么是红黑树，要么是近似红黑树，具体取决于父节点原来的颜色。
 
-    The proof is already completed for you, except for the tactic
-    [prove_RB]. Replace the provided [admit] with your own proof
-    automation. Use a technique similar to [ins_not_E] and
-    [balance_lookup] -- that is, write a [repeat match goal] that
-    finds opportunities to use tactics such as [bdestruct],
-    [destruct], [inv], and [constructor]; as well as previously proved
-    lemmas and [auto]. *)
+    除策略 [prove_RB] 外，其余证明均已为你写好。请用你自己的证明自动化脚本替换
+    所提供的 [admit]。可采用与 [ins_not_E] 和 [balance_lookup] 类似的技巧，
+    即编写一个 [repeat match goal]，寻找机会使用 [bdestruct]、[destruct]、[inv]
+    和 [constructor] 等策略，以及先前已证引理和 [auto]。 *)
 
 Ltac prove_RB := admit.
 
@@ -696,13 +645,13 @@ Lemma ins_RB : forall (V : Type) (k : key) (v : V) (t : tree V) (n : nat),
       (RB t Red n -> RB (ins k v t) Black n).
 Proof.
   induction t; split; intros; inv H; repeat constructor; simpl.
-  - (* Instantiate the inductive hypotheses. *)
+  - (* 实例化归纳假设。 *)
     specialize (IHt1 n). specialize (IHt2 n).
-    (* Derive what propositional facts we can from the hypotheses. *)
+    (* 从假设中推导出尽可能多的命题事实。 *)
     intuition.
-    (* Get rid of some extraneous hypotheses. *)
+    (* 清除若干多余的假设。 *)
     clear H H1.
-    (* Finish with automation. *)
+    (* 用自动化完成证明。 *)
     prove_RB.
 
   - specialize (IHt1 n0). specialize (IHt2 n0). intuition.
@@ -713,15 +662,13 @@ Proof.
     clear H0 H2.
     prove_RB.
 
-    (* There's nothing more you need to fill in here. Just don't
-       forget to change the [Admitted.] to [Qed.] when you have
-       finished developing [prove_RB]. *)
+    (* 这里不需要你再填写其他内容。只是在完成 [prove_RB] 的编写后，
+       别忘了将 [Admitted.] 改为 [Qed.]。 *)
     (* 在这里填写 *) Admitted.
 
 (** [] *)
 
-(** Therefore, [ins] produces a red-black tree when given one as input
-    -- though the parent color changes. *)
+(** 因此，当输入是一棵红黑树时，[ins] 会产生一棵红黑树，只是父节点的颜色会发生变化。 *)
 Corollary ins_red : forall (V : Type) (t : tree V) (k : key) (v : V) (n : nat),
     RB t Red n -> RB (ins k v t) Black n.
 Proof.
@@ -730,10 +677,8 @@ Qed.
 
 (** **** 练习： 1 star，标准 (RB_blacken_root) *)
 
-(** Prove that blackening a subtree root (whose hypothetical parent is
-    black) would preserve the red-black invariants, though the black
-    height of the subtree might change (and the color of the parent
-    would need to become red). *)
+(** 证明将子树根节点（其假设的父节点为黑色）染黑会保持红黑不变式，
+    不过该子树的黑高可能会改变（且父节点的颜色需要变为红色）。 *)
 
 Lemma RB_blacken_root : forall (V : Type) (t : tree V) (n : nat),
     RB t Black n ->
@@ -745,8 +690,8 @@ Proof.
 
 (** **** 练习： 1 star，标准 (insert_RB) *)
 
-(** Prove that [insert] produces a red-black tree when given one as
-    input.  This can be done entirely with lemmas already proved. *)
+(** 证明当输入是一棵红黑树时，[insert] 会产生一棵红黑树。
+    这一证明完全可以仅靠已证引理完成。 *)
 
 Lemma insert_RB : forall (V : Type) (t : tree V) (k : key) (v : V) (n : nat),
     RB t Red n ->
@@ -758,21 +703,17 @@ Proof.
 
 (** **** 练习： 4 stars，高级 (redblack_bound) *)
 
-(** To confirm that red-black trees are approximately balanced, define
-    functions to compute the height (i.e., maximum depth) and minimum
-    depth of a red-black tree, and prove that the height is bounded by
-    twice the minimum depth, plus 1.  Hints:
+(** 为确认红黑树确实近似平衡，请定义计算红黑树高度（即最大深度）与最小深度的函数，
+    并证明其高度不超过最小深度的两倍加 1。提示：
 
-    - The standard library has [min] and [max] functions for [nat].
+    - 标准库为 [nat] 提供了 [min] 和 [max] 函数。
 
-    - Note that [RB] does not require the root to be [Black].
+    - 注意 [RB] 并不要求根节点一定是 [Black]。
 
-    - Prove two auxiliary lemmas, one about an upper bound on the
-      number of black nodes in a path, and another about a lower
-      bound. Combine those lemmas to prove the main theorem.
+    - 证明两个辅助引理：一个给出路径上黑色节点数量的上界，另一个给出下界。
+      结合这两个引理即可证明主定理。
 
-    - All of the proofs can be quite short. The challenge is to invent
-      helpful lemmas. *)
+    - 所有证明都可以很简短，难点在于构思出有用的引理。 *)
 
 Fixpoint height {V : Type} (t : tree V) : nat
   (* 将本行替换成 ":= 【你的定义】 ." *). Admitted.
@@ -792,47 +733,43 @@ Definition manual_grade_for_redblack_bound : option (nat*string) := None.
 (** [] *)
 
 (* ################################################################# *)
-(** * Performance of Extracted Code *)
+(** * 提取代码的性能 *)
 
-(** We can extract the red-black tree implementation: *)
+(** 我们可以提取红黑树的实现： *)
 
 Extraction "redblack.ml" empty_tree insert lookup elements.
 
-(** Run it in the OCaml top level with these commands:
+(** 使用以下命令在 OCaml 顶层环境中运行：
 
     #use "redblack.ml";;
     #use "test_searchtree.ml";;
 
-    On a recent machine with a 2.9 GHz Intel Core i9 that prints:
+    在一台配备 2.9 GHz Intel Core i9 的现代机器上，输出如下：
 
     Insert and lookup 1000000 random integers in 0.860663 seconds.
     Insert and lookup 20000 random integers in 0.007908 seconds.
     Insert and lookup 20000 consecutive integers in 0.004668 seconds.
 
-    That execution uses the bytecode interpreter.  The native compiler
-    will have better performance:
+    上述执行使用的是【字节码解释器|Bytecode Interpreter】。【原生编译器|Native Compiler】
+    会带来更好的性能：
 
       $ ocamlopt -c redblack.mli redblack.ml
       $ ocamlopt redblack.cmx -open Redblack test_searchtree.ml -o test_redblack
       $ ./test_redblack
 
-On the same machine that prints,
+    在同一台机器上，输出如下：
 
     Insert and lookup 1000000 random integers in 0.475669 seconds.
     Insert and lookup 20000 random integers in 0.00312 seconds.
     Insert and lookup 20000 consecutive integers in 0.001183 seconds.
 *)
 
-(** The benchmark measurements above (and in [Extract])
-    demonstrate the following:
+(** 上述（以及 [Extract] 中的）基准测试结果表明：
 
-    - On random insertions, red-black trees are about the same as
-      ordinary BSTs.
+    - 在随机插入时，红黑树与普通 BST 性能大致相当。
 
-    - On consecutive insertions, red-black trees are _much_ faster
-      than ordinary BSTs.
+    - 在连续插入时，红黑树比普通 BST 快【得多】。
 
-    - Red-black trees are about as fast on consecutive insertions as
-      on random. *)
+    - 红黑树在连续插入时几乎与随机插入一样快。 *)
 
-(* 2026-12-06 15:10 *)
+(* 2026-12-11 18:07 *)
